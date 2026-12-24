@@ -1,0 +1,8 @@
+S0	SETUP	1033085578638350	03d029b57ee0	build v1.6.2-rc.9 from head, installed on inspire-e2e-c154uae (my-uae); /api/defaults envSkipsSetupWizard true, agentVersion v1.6.2-rc.9; served assets match build; 209/209 asset files. SETUP only, not a PASS claim.
+S1	BLOCKED	318161191451787	03d029b57ee0	Discover 1440x900 PASS: wizard W01-W09, monitor, review R01-R03 all PASS, 0 console/page errors, 0 4xx/5xx; Discover run SUCCESS 1085s, 16 use cases (walk runs 736480011826488, 1010095310512749). NOT done: Match Use Cases path, 1280x800 pass (run pending). Stage is not PASS until both are walked.
+REQ-109	NOT-SEEN	S1	samples.bakehouse tables walked through Review+Start at 1440x900 and Discover finished; value-at-stake and no-notice not checked by the walk script
+REQ-1383	NOT-SEEN	S1	W07_domains PASS at 1440x900 (domains step, no errors/5xx) but 502-specific propose check not asserted
+REQ-1575	NOT-SEEN	S1	Match Use Cases with 3 typed use cases not walked (no matching walk run)
+REQ-1164	NOT-SEEN	S1	needs a table grant revoked before Start; GRANTs forbidden in this walk
+REQ-1121	NOT-SEEN	S1	needs a second signed-in person with a denied table
+REQ-1579	NOT-SEEN	S1	thin-notebook Discover start: Discover run launched and SUCCEEDED (318161191451787) on the fresh install but the thin-notebook condition was not inspected
