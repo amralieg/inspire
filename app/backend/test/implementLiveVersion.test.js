@@ -138,3 +138,11 @@ test('the App reads record names the live App and reads the live row objects (Ap
   assert.equal(record.row.spec_version, 6, 'the objects come from the kept row that the live App serves');
   assert.deepEqual(record.tables.map((t) => t.table).sort(), ['cat.sch.reasons_v6', 'cat.sch.tbl_v6']);
 });
+
+test('REQ-241 guard: after a keep-previous publish the Build page names v6 live and v7 as the side App', async () => {
+  const W = await lib('implementWizard.js');
+  const rows = keepRows();
+  assert.equal(W.liveAppVersion(rows), 6);
+  assert.equal(W.sideAppVersion(rows), 7);
+  assert.notEqual(W.liveAppVersion(rows), 7, 'the newest build is never reported as live under keep-previous');
+});
