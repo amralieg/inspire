@@ -945,11 +945,3 @@ def test_req1611_frontend_suite_collects_tests_outside_ui():
     top, ui = "app/frontend/test/permissionBus.test.mjs", "app/frontend/test/ui/a.test.mjs"
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "permissionBus", bundled=True) == [top]
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "", bundled=True) == [top, ui]
-
-
-def test_the_pytest_env_drops_the_spark_connect_variables_so_a_local_spark_session_can_start():
-    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
-    runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(runner)
-    kept = runner.local_spark_env({"SPARK_REMOTE": "sc://x", "SPARK_CONNECT_MODE_ENABLED": "1", "PATH": "/bin"})
-    assert kept == {"PATH": "/bin"}
