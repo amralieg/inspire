@@ -26,7 +26,7 @@ export const tabKeys = (tabs, current, onPick) => (e) => {
 export default function Tabs({ label, idBase, tabs, current, onPick, tabAttrs, className = '', ...rest }) {
   const keys = tabKeys(tabs, current, onPick);
   return (
-    <div role="tablist" aria-label={label} onKeyDown={keys} {...rest} className={`flex flex-wrap gap-x-5 gap-y-1 border-b border-border ${className}`.trim()}>
+    <div role="tablist" aria-label={label} onKeyDown={keys} {...rest} className={`flex flex-wrap gap-x-3 sm:gap-x-5 gap-y-1 border-b border-border ${className}`.trim()}>
       {tabs.map((t) => {
         const Icon = t.icon;
         const on = current === t.id;
@@ -45,7 +45,7 @@ export default function Tabs({ label, idBase, tabs, current, onPick, tabAttrs, c
             {...(tabAttrs ? tabAttrs(t, on) : {})}
             className={`-mb-px inline-flex items-center gap-1.5 border-b-2 bg-transparent px-0.5 pb-1.5 text-xs font-semibold transition-colors glow-focus ${on ? 'border-primary text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'}`}
           >
-            {Icon && <Icon size={14} aria-hidden="true" className="shrink-0" />}
+            {Icon && <Icon size={14} aria-hidden="true" className="hidden shrink-0 sm:block" />}
             <span className="truncate">{t.label}</span>
             {t.count !== undefined && <span className="font-mono text-caption tabular-nums text-text-secondary">{t.count}</span>}
             {t.mark}
