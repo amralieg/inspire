@@ -1,1 +1,7 @@
 S0	SETUP-PASS	run 300733412761792	03d029b57ee0	built 4 files v1.6.2-rc.9 (local stamp, rc.10 refused); installed on my-aws App inspire-e2e-c154aws; /api/defaults 200 envSkipsSetupWizard true agentVersion v1.6.2-rc.9; D-C154-1 no CREATE CATALOG so schema amr_ali_cat_02.inspire_walk_c154aws used; asset-hash vs zip not yet compared
+S3	BLOCKED	run 818531236476318 (S1 SETUP journey start, job SUCCESS, rows unread)	03d029b57ee0	TIME BUDGET exceeded (9900s of 7200s; ~2700s lost to a blocked pypi/files.pythonhosted egress, installer setup gaps, 3 install tries); S3 value stage NOT run, no S3 PASS claimed; walklist rows REQ-1225/1442/1571/109/594i NOT-SEEN; App inspire-e2e-c154aws left installed on my-aws (schema amr_ali_cat_02.inspire_walk_c154aws, data schema inspire_walk_c154aws_data, walk results /Workspace/Users/amr.ali@databricks.com/walks_c154aws); needs: read journey_start results, run review phase + value walk
+REQ-1225	NOT-SEEN	S3	not walked: budget exceeded
+REQ-1442	NOT-SEEN	S3	not walked: budget exceeded
+REQ-1571	NOT-SEEN	S3	not walked: budget exceeded
+REQ-109	NOT-SEEN	S3	not walked: budget exceeded
+REQ-594i	NOT-SEEN	S3	not walked: budget exceeded
