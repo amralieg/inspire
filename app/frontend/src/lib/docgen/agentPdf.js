@@ -965,7 +965,7 @@ function valuePages(out, m, b) {
       const cells = { rank: esc(valued ? i + 1 : u.rank), id: `<a>${esc(u.id)}</a>`, title: `<a>${b.html(u.title)}</a>`, domain: b.html(u.domain),
         amount: valued ? b.html(u.value.text) : '', status: valued ? esc(status) : esc(u.value.text) };
       return { html: `<tr>${cols.map(([k]) => `<td class="ix-${k}">${cells[k]}</td>`).join('')}</tr>`,
-        h: 11 + Math.max(textH(u.id, F.small, CW * 0.155 - 12), textH(u.title, F.small, CW * 0.315 - 12), textH(u.domain, F.small, CW * 0.16 - 12), textH(valued ? status : u.value.text, F.small, CW * 0.16 - 12)) };
+        h: 11 + Math.max(textH(u.id, F.small, (CW * 0.155 - 12) * 0.88), textH(u.title, F.small, (CW * 0.315 - 12) * 0.88), textH(u.domain, F.small, (CW * 0.16 - 12) * 0.88), textH(valued ? status : u.value.text, F.small, (CW * 0.16 - 12) * 0.88)) };
     }),
   });
   const c = v.consultant;
