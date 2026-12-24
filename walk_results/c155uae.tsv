@@ -1,6 +1,6 @@
-S0	BLOCKED	769677359643378	4b6dd136ccf8	build OK v1.6.2-rc.9 (4 files; zip 3657c1c0db46, assets 142027df75db); first install run 129196856562175 failed (catalog missing), created inspire_walk_c155uae; reinstall run 769677359643378 on inspire-e2e-c155uae still running at wrap-up; /api/defaults and asset-hash check not done
-S1	BLOCKED	-	4b6dd136ccf8	not started: S0 install unfinished, time budget
-S2	BLOCKED	-	4b6dd136ccf8	not started: S0 install unfinished, time budget
+S0	PASS	769677359643378	4b6dd136ccf8	build v1.6.2-rc.9 (not rc.10) installed local mode on inspire-e2e-c155uae (my-uae), watched SP runs 0 before install; /api/defaults 200 envSkipsSetupWizard true agentVersion v1.6.2-rc.9; landing assets match build (index-D6qLl4tO.css, index-DE92pOYP.js), deployed server sha256 equals build; 209/209 asset files; app RUNNING; URL https://inspire-e2e-c155uae-3642885996758754.14.azure.databricksapps.com. First attempt run 129196856562175 failed (catalog missing, then created)
+S1	BLOCKED	-	4b6dd136ccf8	not walked: ~1h lost to install failure+waiter, time budget ended; App is installed and ready for a walker
+S2	BLOCKED	-	4b6dd136ccf8	not walked: time budget; depends on S1 setup
 REQ-1197	NOT-SEEN	S1	wizard stopwatch not run, no installed App
 REQ-289	NOT-SEEN	S5	not walked
 REQ-1441	NOT-SEEN	S5	not walked
