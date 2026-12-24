@@ -97,3 +97,10 @@ test('the early Build button names the steps it keeps as defaults (REQ-344)', ()
 test('the data check names what it reads and the seconds so far (REQ-345)', () => {
   assert.equal(dataCheckingText(3), 'Counting the rows the use case reads and checking its columns and filters, 3 s so far');
 });
+
+test('the wizard shows the data check progress line only while the count runs and clears it after (REQ-345)', () => {
+  const src = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.match(src, /setDataCheckAt\(Date\.now\(\)\);\s*try \{ setReadiness\(await countScope\(scope\)\); \} finally \{ setDataCheckAt\(0\); \}/);
+  assert.match(src, /\{dataCheckAt > 0 && \(\s*<p data-data-progress=""[^>]*>\{dataCheckingText\(dataCheckSeconds\)\}<\/p>/);
+  assert.equal(dataCheckingText(), 'Counting the rows the use case reads and checking its columns and filters, 0 s so far');
+});
