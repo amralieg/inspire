@@ -407,6 +407,20 @@ def init_git(root):
     return True
 
 
+WHEEL_BUNDLE = "wheels.tgz"
+
+
+def install_deps(snapshot, work, root, runner=None):
+    runner = runner or run
+    bundle = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE)
+    if not os.path.exists(bundle):
+        return runner([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+    out = os.path.join(work, "wheels")
+    with tarfile.open(bundle) as tf:
+        tf.extractall(out, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+    return runner([sys.executable, "-m", "pip", "install", "-q", "--no-index", "--find-links", out] + PIP_DEPS, root)
+
+
 def main(sha, suite, shard, files_globs, snapshot, deps=""):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
@@ -437,7 +451,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
     if use in ("py", "installer"):
-        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+        code, out = install_deps(snapshot, work, root)
         print(out[-2000:] if code else "deps ok")
         pcode, pout, psig = import_probe(root, "psycopg")
         print("PROBE import psycopg: rc=%d signal=%s python=%s libc=%s\n%s" % (pcode, psig or "none", sys.version.split()[0], platform.libc_ver(), pout[-1500:]))

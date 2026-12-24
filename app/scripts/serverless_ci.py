@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, plan_shards, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, plan_shards, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -59,6 +59,7 @@ def parse_args(argv=None):
     ap.add_argument("--repo", default=".", help="git checkout that holds the SHA")
     ap.add_argument("--timeout", type=int, default=None, help="run timeout in seconds (default: suite_timeout(suite), D-GATES)")
     ap.add_argument("--no-wait", action="store_true", help="print the run id and exit")
+    ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: py and installer suites; ship every pip dependency as a wheel beside the snapshot (the run needs no package repository)")
     ap.add_argument("--node-deps", action="store_true", help="REQ-1568: build node, the suite's packages and browsers here, upload them in parts under the import cap")
     ap.add_argument("--classic-node-type", help="REQ-761-c27: run on an ephemeral job cluster (autoscale 1..%d, ends with the run) instead of serverless" % CLASSIC_MAX_WORKERS)
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
@@ -74,7 +75,7 @@ def parse_args(argv=None):
     return args
 
 
-def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None, deps=""):
+def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None, deps="", wheels=False):
     """The runs/submit body: serverless (environment spec, no cluster) unless `classic` (node_type_id, spark_version) asks for an
     ephemeral job cluster capped at CLASSIC_MAX_WORKERS (REQ-761-c27); SHA pinned in name and parameters."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
@@ -95,10 +96,10 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
     if classic:
         task["new_cluster"] = {"spark_version": classic["spark_version"], "node_type_id": classic["node_type_id"],
                                "autoscale": {"min_workers": 1, "max_workers": CLASSIC_MAX_WORKERS}}
-        task["libraries"] = [{"pypi": {"package": d}} for d in PIP_DEPS]
+        task["libraries"] = [] if wheels else [{"pypi": {"package": d}} for d in PIP_DEPS]
     else:
         task["environment_key"] = "ci"
-        payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": list(PIP_DEPS)}}]
+        payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": [] if wheels else list(PIP_DEPS)}}]
     return payload
 
 
@@ -297,6 +298,13 @@ def build_deps(repo, sha, suite, dest, machine):
                 tf.add(os.path.join(td, name), arcname=name)
 
 
+def build_wheel_bundle(dest, run=subprocess.run):
+    with tempfile.TemporaryDirectory() as td:
+        run([sys.executable, "-m", "pip", "download", "-q", "-d", td, "--only-binary=:all:", "--implementation", "cp", "--python-version", "3.12",
+             "--platform", "manylinux2014_aarch64", "--platform", "manylinux_2_28_aarch64"] + list(PIP_DEPS), check=True)
+        run(["tar", "-czf", dest, "-C", td, "."], check=True)
+
+
 def upload_deps(api, base, repo, sha, suite, machine, builder=build_deps):
     remote = "%s/deps/%s" % (base, deps_key(repo, sha, suite, machine))
     manifest_path = remote + "/manifest.json"
@@ -325,7 +333,7 @@ def cancel_run(api):
     return cancel_when_live(lambda run_id: poll_state(api, run_id)[0], lambda run_id: api.post("/api/2.2/jobs/runs/cancel", {"run_id": run_id}))
 
 
-def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=build_deps):
+def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=build_deps, wheeler=build_wheel_bundle):
     node_deps = getattr(args, "node_deps", False) and args.suite in DEPS_DIRS
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, node_deps)
     me = api.me()
@@ -341,9 +349,16 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
     deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
+    wheels = bool(getattr(args, "wheel_bundle", False)) and args.suite in ("py", "installer")
+    wheel_file = snap_dir + "/" + WHEEL_BUNDLE
+    if wheels and not api.exists(wheel_file):
+        with tempfile.TemporaryDirectory() as td:
+            local = os.path.join(td, WHEEL_BUNDLE)
+            wheeler(local)
+            api.upload(wheel_file, local)
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
-    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps), bool(classic))
+    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps, wheels), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
         created.track("run", run_id, cancel_run(api))
@@ -421,18 +436,18 @@ def r_verdict(apis, r):
         return "output unreadable: %s" % e
 
 
-def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False):
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False, wheel_bundle=False):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
     with Created(lambda m: print(m, file=sys.stderr)) as created:
-        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps)
+        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps, wheel_bundle)
 
 
-def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False):
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False, wheel_bundle=False):
     jobs, runs = gate_jobs(suites, py_shard_count(repo, sha) if "py" in suites else GATE_PY_SHARDS), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
-        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []))
+        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []) + (["--wheel-bundle"] if wheel_bundle else []))
         try:
             runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof], created=created), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
@@ -469,6 +484,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--suites", default=",".join(GATE_SUITES))
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
     ap.add_argument("--node-deps", action="store_true", help="REQ-1568: ship node, packages and browsers to backend, shell and frontend in parts")
+    ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: ship every pip dependency as a wheel for the py suite (no package repository at run time)")
     a = ap.parse_args(argv)
     sha = a.sha or subprocess.run(["git", "-C", a.repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
@@ -479,7 +495,7 @@ def main_gate(argv, apis=None):
     except ValueError as e:
         ap.error(str(e))
     apis = apis or {p: Cli(p) for p in profiles}
-    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps)
+    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle)
 
 
 def main(argv=None, api=None):
