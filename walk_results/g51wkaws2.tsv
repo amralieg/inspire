@@ -1,0 +1,2 @@
+S0	BLOCKED	/tmp/g51wkaws2_deploy.log	bee478510b9f	release build failed: assets checksum mismatch (wkaws_work/assets cli/databricks-cli-aarch64.zip vs manifest); no App installed; catalog create denied
+STOPPED 0/42
