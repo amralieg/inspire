@@ -662,16 +662,20 @@ def number_scopes(answer: str, question: str, key_numbers: list, genie: list) ->
     return [], notes + ([counted] if counted else [])
 
 
+def scope_clause(scope: str) -> str:
+    return scope if scope.startswith("from ") else f"for {scope}"
+
+
 def counted_text(item: dict, value: float, sql) -> str:
     scope = sql_scope(sql)
-    return f"{kpi_shown(item, value)} across all rows" if scope == ALL_ROWS else f"{kpi_shown(item, value)} for {scope}"
+    return f"{kpi_shown(item, value)} across all rows" if scope == ALL_ROWS else f"{kpi_shown(item, value)} {scope_clause(scope)}"
 
 
 def genie_note(answer: str, result: dict) -> str:
     value = genie_value(result)
     if value is None or not states(answer, value, "") or sql_scope(result.get("sql")) == ALL_ROWS:
         return ""
-    return f"Genie counted {kpi_shown({}, value)} for {sql_scope(result.get('sql'))}."
+    return f"Genie counted {kpi_shown({}, value)} {scope_clause(sql_scope(result.get('sql')))}."
 
 
 WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|forty|sixty|ninety"
