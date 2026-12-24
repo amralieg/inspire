@@ -41,8 +41,8 @@ CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_cl
 
 
 # D-GATES: the full Python suite measured 72 min on serverless; a 40-50 min budget killed it at 41% (exit 143). One budget per suite.
-DEFAULT_TIMEOUT_S = 3000
-SUITE_TIMEOUT_S = {"py": 5400}  # 72 min measured + 25% headroom
+DEFAULT_TIMEOUT_S = 1200
+SUITE_TIMEOUT_S = {"py": 5400, "shell": 3934, "frontend": 1296}  # D-G50-3 (4): 2x the p95 of successful runs; py stays at the unsharded 72 min; backend and installer sit on the 1200 s floor above TEST_TIMEOUT
 
 
 def suite_timeout(suite):
