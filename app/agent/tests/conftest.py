@@ -17,7 +17,7 @@ SERVER = os.path.join(os.path.dirname(HERE), "agent", "app_shell", "server")
 if SERVER not in sys.path:
     sys.path.insert(0, SERVER)
 
-for _name in [name for name in os.environ if name.startswith(("DATABRICKS_", "ARM_", "AZURE_", "GOOGLE_CREDENTIALS", "SPARK_REMOTE"))]:
+for _name in [name for name in os.environ if name.startswith(("DATABRICKS_", "ARM_", "AZURE_", "GOOGLE_CREDENTIALS"))]:
     del os.environ[_name]
 ISOLATED_DATABRICKS_CONFIG = os.path.join(tempfile.mkdtemp(prefix="inspire-tests-"), "databrickscfg")
 open(ISOLATED_DATABRICKS_CONFIG, "w").close()
