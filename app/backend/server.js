@@ -2664,7 +2664,7 @@ async function lostTablesRefusal(req, lost, { why, message }) {
   const shown = await listableNames(req, all, owners);
   const hiddenCount = all.length - shown.length;
   const permission = shown.length ? permissionRequired({ statements: readStatementsFor(shown, email || 'you'), principal: email || 'you', why: why(shown) }) : null;
-  return { status: 403, request: 'person', permissions: undefined, message: message(shown, hiddenCount, owners), unreadable: shown, lost: all,
+  return { status: 403, request: 'person', permissions: permission ? [permission] : [], message: message(shown, hiddenCount, owners), unreadable: shown, lost: all,
     ...(hiddenCount ? { unreadable_hidden: hiddenCount } : {}) };
 }
 
@@ -2780,7 +2780,7 @@ async function appScopeRefusal(req, scope) {
   if (!probed.lost.length) return null;
   const permission = permissionRequired({ statements: readStatementsFor(probed.lost, SP_CLIENT_ID), principal: SP_CLIENT_ID,
     why: `Discover reads ${tablesText(probed.lost)} as the go/inspire App, which cannot read ${probed.lost.length === 1 ? 'it' : 'them'} yet.` });
-  return { status: 403, request: 'inspire', permissions: undefined, unreadable: probed.lost,
+  return { status: 403, request: 'inspire', permissions: permission ? [permission] : [], unreadable: probed.lost,
     message: `go/inspire cannot read ${probed.lost.length} of the tables you picked, so the run did not start. Request access for go/inspire, then start again.` };
 }
 
