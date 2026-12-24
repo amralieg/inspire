@@ -339,7 +339,7 @@ def init_git(root):
     return True
 
 
-def main(sha, suite, shard, files_globs, snapshot, deps=""):
+def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
     local = os.path.join(work, "snap.tgz")
@@ -371,8 +371,13 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     if use in ("py", "installer"):
         code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
+        sys.path.insert(0, os.path.join(root, "app", "agent", "tests"))
+        import _pgimpl
+        if _pgimpl.needs_python_impl(os.environ):
+            os.environ["PSYCOPG_IMPL"] = "python"
         pcode, pout, psig = import_probe(root, "psycopg")
-        print("PROBE import psycopg: rc=%d signal=%s python=%s libc=%s\n%s" % (pcode, psig or "none", sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
+        print("PROBE import psycopg: rc=%d signal=%s impl=%s python=%s libc=%s\n%s" % (pcode, psig or "none", os.environ.get("PSYCOPG_IMPL", "default"),
+              sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
         mine, dropped = (list(mine), []) if pcode == 0 else drop_mentioning(root, mine, "psycopg")
         detail = "rc=%d signal=%s %s" % (pcode, psig or "none", pout)
         err = dropped_error(dropped, "psycopg", detail, bool(files_globs))
@@ -385,11 +390,15 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         junit = os.path.join(work, "junit.xml")
         env = test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1"))
         for attempt in (1, 2):
-            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
-                             "--junitxml=" + junit] + mine, root, env)
+            mode = ["--collect-only", "-q"] if collect_only else ["-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit]
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider"] + mode + mine, root, env)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
             if code >= 0 or attempt == 2 or dropped:
                 break
+            if _pgimpl.needs_python_impl(env, probe=lambda _env: code):
+                env["PSYCOPG_IMPL"] = "python"
+                print("RETRY with PSYCOPG_IMPL=python: pytest died on a signal (rc=%d)" % code)
+                continue
             mine, dropped = drop_mentioning(root, mine, "psycopg")
             if not dropped or not mine:
                 break
@@ -403,7 +412,10 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         if code:
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
         code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env)
-    text = summarize(code, out, junit if use in ("py", "installer") else None)
+    text = summarize(code, out, junit if use in ("py", "installer") and not collect_only else None)
+    if collect_only:
+        ids = sorted(line for line in out.splitlines() if "::" in line)
+        text = "COLLECTED %d sha256=%s dropped=%s\n%s" % (len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), ",".join(dropped) or "none", text)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
     err = dropped_error(dropped, "psycopg", detail, False) if use in ("py", "installer") else None
@@ -419,8 +431,8 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
 if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
-    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", "")  # noqa: F821,E702
+    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", ""); dbutils.widgets.text("collect", "")  # noqa: F821,E702
     try:
-        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"))[-4000:])  # noqa: F821
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"), _get("collect"))[-4000:])  # noqa: F821
     except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
         raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821

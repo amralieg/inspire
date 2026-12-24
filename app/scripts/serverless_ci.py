@@ -59,6 +59,7 @@ def parse_args(argv=None):
     ap.add_argument("--repo", default=".", help="git checkout that holds the SHA")
     ap.add_argument("--timeout", type=int, default=None, help="run timeout in seconds (default: suite_timeout(suite), D-GATES)")
     ap.add_argument("--no-wait", action="store_true", help="print the run id and exit")
+    ap.add_argument("--collect-only", action="store_true", help="REQ-C65-003: py suite: pytest --collect-only, report the node-id count and hash")
     ap.add_argument("--node-deps", action="store_true", help="REQ-1568: build node, the suite's packages and browsers here, upload them in parts under the import cap")
     ap.add_argument("--classic-node-type", help="REQ-761-c27: run on an ephemeral job cluster (autoscale 1..%d, ends with the run) instead of serverless" % CLASSIC_MAX_WORKERS)
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
@@ -74,7 +75,7 @@ def parse_args(argv=None):
     return args
 
 
-def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None, deps=""):
+def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeout=DEFAULT_TIMEOUT_S, classic=None, deps="", collect=False):
     """The runs/submit body: serverless (environment spec, no cluster) unless `classic` (node_type_id, spark_version) asks for an
     ephemeral job cluster capped at CLASSIC_MAX_WORKERS (REQ-761-c27); SHA pinned in name and parameters."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
@@ -91,6 +92,8 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
             "base_parameters": {"sha": sha, "suite": suite, "shard": shard, "files": files, "snapshot": snapshot_path, "deps": deps},
         },
     }
+    if collect:
+        task["notebook_task"]["base_parameters"]["collect"] = "1"
     payload = {"run_name": "inspire-ci %s %d/%d %s" % (suite, i, n, sha[:8]), "timeout_seconds": timeout, "tasks": [task]}
     if classic:
         task["new_cluster"] = {"spark_version": classic["spark_version"], "node_type_id": classic["node_type_id"],
@@ -343,7 +346,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
-    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps), bool(classic))
+    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps, getattr(args, "collect_only", False)), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
         created.track("run", run_id, cancel_run(api))

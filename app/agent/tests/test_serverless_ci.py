@@ -896,3 +896,12 @@ def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
 def test_req1587_backend_deps_bundle_includes_frontend_modules():
     import serverless_ci_runner as r
     assert "app/frontend" in r.DEPS_DIRS["backend"]
+
+
+def test_req_c65_003_collect_only_reaches_the_runner():
+    assert "collect" not in ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap")["tasks"][0]["notebook_task"]["base_parameters"]
+    p = ci.check_payload(ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", collect=True))
+    assert p["tasks"][0]["notebook_task"]["base_parameters"]["collect"] == "1"
+    import serverless_ci_runner as r
+    src = open(r.__file__).read()
+    assert '_get("collect")' in src and "_pgimpl.needs_python_impl(os.environ)" in src
