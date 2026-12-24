@@ -1,17 +1,14 @@
 import OUTPUT_LABELS from '../../../backend/lib/implementOutputLabels.json' with { type: 'json' };
 import { busySwapRows, unusableSwapRows } from './tableUsability.js';
-import { isInspireOwnName } from './inspireOwnObjects.js';
 import { compareMeetsQualityBarFirst, nameOfUseCase, subtitleOfUseCase } from './useCaseFields.js';
 import { placeholderWords } from './placeholderWords.js';
 import { briefList, plural } from './plural.js';
-import { wholeText } from './targetKpi.js';
 import { PERSONAL_KEY_REASON, personalColumn } from './personalColumns.js';
 import { specVibeAsks, vibeConflicts, vibeRefusalText, vibeRefusals } from './vibeLimits.js';
 import { kpiTargetOf, kpiTargetProblems, stakeWords, withKpiTarget } from './targetKpi.js';
-import { FIRST_RUN_LABEL, RUN_SCOPE, SCOPE_GROUPS, firstRunSaved, firstRunSent, latestRunScope, scopeProblems, scopeValues } from './runScope.js';
+import { FIRST_RUN_LABEL, firstRunSent, latestRunScope, scopeProblems, scopeValues } from './runScope.js';
 import { normalizeTableScope, tableScopeOf } from './tableScope.js';
 import { PLACE_NAME_RE } from './tableName.js';
-import { displayId } from '../../../shared/useCaseId.mjs';
 import {
   allowedRule, allowedText, isSettingWidget, numberText, settingsModelOf, settingsProblems, widgetProblems, widgetSetProblems, widgetValueProblem,
   wizardSettings, withSettingsNote,
@@ -22,23 +19,21 @@ export { allowedRule, allowedText, widgetProblems, widgetSetProblems, widgetValu
 export const START_MVP_LABEL = 'Start Use Case MVP with Genie';
 // REQ-273: an MVP whose publish failed (or is not published) opens the wizard again with its last choices, without uninstalling.
 export const CHANGE_CHOICES_LABEL = 'Change choices and build again';
-export const VIBE_FEATURES_LABEL = 'Add or change features';
+export const VIBE_FEATURES_LABEL = 'Vibe/Add/Remove Features';
 export const OPEN_ALL_SETTINGS = 'Open all settings';
 
-export const MVP_MODE_LABEL = 'go/inspire builds the MVP';
+export const MVP_MODE_LABEL = 'Inspire builds the MVP';
 export const NOTEBOOK_MODE_LABEL = 'I will build it myself';
 
 export const DELIVERY_LABEL = 'What to deliver';
 export const WHERE_LABEL = 'Where it lives';
 export const DATA_RESULTS_LABEL = 'Data & results';
+export const MEASURE_LABEL = 'Measure';
 export const DELIVERY_QUESTION = 'How will people use this use case?';
 export const BUILD_IT_LABEL = 'All Good, Build it Now';
 export const BACK_TO_SUMMARY = 'Back to Summary';
 export const WIZARD_LINE = 'From your data to people using it';
-// REQ-514: an MVP is the App with its Genie Agent, always built; Dashboard and Alert are the only options.
-export const APP_CARD = { id: 'app', label: 'App with Genie', blurb: 'A Databricks App with the decision list, row detail and Ask, and the Genie Agent that answers Ask. Always built.' };
-export const OPTIONAL_OUTPUTS = ['dashboard', 'alert'];
-export const withFixedApp = (spec, blocked = {}) => (!spec?.outputs || blocked.app ? spec : { ...spec, outputs: { ...spec.outputs, app: true, genie_space: true } });
+export const NOTEBOOK_CARD = { id: 'notebook', label: 'Notebook', blurb: 'The notebook that reads your data and fills the result table. Always built.' };
 export const RUN_IT_TITLE = 'How often should it run?';
 export const APP_ACCESS_QUESTION = 'Who sees which rows?';
 export const USE_CASE_DETAILS_LABEL = 'Details';
@@ -48,19 +43,12 @@ export const CHANGE_LABEL = 'Change';
 const DELIVERY_STEP = { id: 'delivery', label: DELIVERY_LABEL, sections: ['use_it', 'app_owners', 'alert'], advanced: ['app_owners', 'alert'], panels: ['delivery'] };
 // Where it lives holds every App panel (REQ-002): where, pages, who uses it, what people can do, storage and look.
 export const APP_PANELS = ['app_place', 'app_pages', 'app_access', 'app_features', 'app_experience', 'app_storage', 'app_look'];
-// implement#2 A1: "What people can do" is its own step in Advanced (Standard keeps it inside Look).
-export const FEATURES_QUESTION = 'What can people do in the App?';
-const FEATURES_STEP = { id: 'features', label: 'What people can do', sections: ['app_features'], advanced: [], panels: ['app_features'] };
 const WHERE_STEP = { id: 'where', label: WHERE_LABEL, sections: APP_PANELS, advanced: [], panels: APP_PANELS };
 const DATA_STEP = { id: 'data', label: DATA_RESULTS_LABEL, sections: ['use_case', 'data', 'configure', 'results'], advanced: ['data', 'configure', 'results'], panels: ['data', 'results'] };
 export const GROUPING_STEP = { id: 'grouping', label: 'Data groups', sections: ['grouping'], advanced: [], panels: ['grouping'] };
-// REQ-457 REQ-457a: the first step chooses how the App is built. Standard is What, Look, Build; Advanced keeps every step. Measure is no longer a step:
-// its settings are asked in the value dialog and checked on the last step.
-export const BUILD_STANDARD = 'standard';
-export const BUILD_ADVANCED = 'advanced';
-export const HOW_STEP = { id: 'how', label: 'How to build', sections: [], advanced: [], panels: ['how'] };
-export const BUILD_QUESTION = 'How should I build the App?';
-export const ADVANCED_ONLY_STEPS = ['data', 'grouping', 'first_run'];
+// REQ-265: Gains only needs a sign, which is its own Measure screen; a Gains rule with no sign stops the build with this line.
+export const GAINS_SIGN_NEEDED = 'Gains only needs a sign: name the column whose positive values are gains, or the status value that marks a gain.';
+export const MEASURE_STEP = { id: 'stake', label: MEASURE_LABEL, sections: ['money', 'kpi', 'holdout'], advanced: [], panels: ['stake'] };
 // Measure impact is two decisions, one per screen: the target KPI, then the hold-back (on or off, and its share).
 export const MEASURE_IMPACT_PARTS = ['kpi', 'holdout'];
 // The link key for the whole impact screen (old links and the Measure impact rows open its first decision).
@@ -68,27 +56,20 @@ export const MEASURE_IMPACT_PART = 'impact';
 const IMPACT_FOCUS = ['kpi', 'holdout', MEASURE_IMPACT_PART];
 // The decision a focus opens on the impact screen, or null when it does not open the impact screen.
 // The one-line summary of an impact decision, shown on its fold line and on the Review & build rows.
-export const impactPartSummary = (spec, part) => (part === 'kpi' ? (kpiTargetOf(spec) || 'go/inspire picks')
-  : holdoutOf(spec).enabled ? `Yes, ${holdoutPercentText(spec) || '?'}% kept aside` : 'No');
+export const impactPartSummary = (spec, part) => (part === 'kpi' ? (kpiTargetOf(spec) || 'Inspire picks')
+  : holdoutOf(spec).enabled ? `On, ${holdoutPercentText(spec) || '?'}% kept aside` : 'Off');
 export const impactPartOf = (focus) => (IMPACT_FOCUS.includes(focus?.step) ? (focus.step === 'holdout' ? 'holdout' : 'kpi') : null);
 
-// REQ-473: no screen asks the Gains only sign any more, so a saved Gains only rule with no sign takes the default movement (losses) and builds.
-const signedRule = (money) => {
-  if (!money || money.rule !== 'gains' || money.sign) return money;
-  const { rule: _gains, ...rest } = money;
-  return rest;
-};
 export function withMoneyRule(spec, money) {
   const { money: _previous, ...rest } = spec || {};
-  return money ? { ...rest, money: signedRule(money) } : rest;
+  return money ? { ...rest, money } : rest;
 }
 export const IMPLEMENT_STEPS = [DELIVERY_STEP, DATA_STEP];
 
-// RC6-C-01: the wizard asks only for the SQL warehouse; storage is Inspire's pick and shows read only on Review as "App storage".
-export const APP_STORAGE_LABEL = 'SQL warehouse for the App';
+export const APP_STORAGE_LABEL = 'Page storage';
 export const WIZARD_STEPS_MAX = 10;
 
-export const SUMMARY_STEP = { id: 'summary', label: 'Review & build', sections: ['vibes', 'money', 'kpi', 'holdout'], advanced: [], panels: ['summary', 'vibes'] };
+export const SUMMARY_STEP = { id: 'summary', label: 'Review & build', sections: ['vibes'], advanced: [], panels: ['summary', 'vibes'] };
 
 // The first run starts the build, so its schedule sits here too (default: run once now).
 export const FIRST_RUN_STEP = { id: 'first_run', label: 'First run', sections: ['first_run', 'fresh', 'schedule'], advanced: ['fresh', 'schedule'], panels: ['first_run', 'fresh', 'schedule'] };
@@ -104,12 +85,12 @@ export const NOTEBOOK_STEPS = [
 ];
 
 const STEP_ALIASES = {
-  use_case: DATA_STEP.id, choose: DATA_STEP.id, review: SUMMARY_STEP.id, measure: SUMMARY_STEP.id, impact: SUMMARY_STEP.id, stake: SUMMARY_STEP.id, kpi: SUMMARY_STEP.id, holdout: SUMMARY_STEP.id, money: SUMMARY_STEP.id, vibes: SUMMARY_STEP.id,
-  settings: SUMMARY_STEP.id, app_place: WHERE_STEP.id, app_access: WHERE_STEP.id, app_features: FEATURES_STEP.id, app_experience: WHERE_STEP.id, app_storage: WHERE_STEP.id, app_look: WHERE_STEP.id, app: WHERE_STEP.id,
-  results: DATA_STEP.id, app_pages: WHERE_STEP.id, fresh: FIRST_RUN_STEP.id, schedule: FIRST_RUN_STEP.id, run: FIRST_RUN_STEP.id,
+  use_case: DATA_STEP.id, choose: DATA_STEP.id, review: SUMMARY_STEP.id, measure: MEASURE_STEP.id, vibes: SUMMARY_STEP.id,
+  settings: SUMMARY_STEP.id, app_place: WHERE_STEP.id, app_access: WHERE_STEP.id, app_features: WHERE_STEP.id, app_experience: WHERE_STEP.id, app_storage: WHERE_STEP.id, app_look: WHERE_STEP.id, app: WHERE_STEP.id,
+  results: DATA_STEP.id, app_pages: WHERE_STEP.id, [MEASURE_IMPACT_PART]: MEASURE_STEP.id, fresh: FIRST_RUN_STEP.id, schedule: FIRST_RUN_STEP.id, run: FIRST_RUN_STEP.id,
 };
 export const opensOnImpact = (focus) => IMPACT_FOCUS.includes(focus?.step);
-const STEP_FALLBACKS = { [GROUPING_STEP.id]: DATA_STEP.id, [FEATURES_STEP.id]: WHERE_STEP.id, [WHERE_STEP.id]: DELIVERY_STEP.id };
+const STEP_FALLBACKS = { [GROUPING_STEP.id]: DATA_STEP.id, [WHERE_STEP.id]: DELIVERY_STEP.id };
 
 function heldStepOf(steps, id) {
   let want = id;
@@ -126,44 +107,16 @@ export function contextSettings(context, spec) {
     family: context?.family || '', editing: Boolean(context?.latest) });
 }
 
-// The Where panels a scope shows: the identity choice (app_access) only when appAccessShown says so, and under Advanced settings after v1.
-function whereStepFor(scope) {
-  const access = appAccessShown(scope);
-  const panels = APP_PANELS.filter((p) => p !== 'app_access' || access);
-  return { ...WHERE_STEP, sections: panels, panels, advanced: access && scope?.editing ? ['app_access'] : WHERE_STEP.advanced };
-}
-
-// The sections Advanced checks that Standard's What and Look do not show: Standard's Build step checks them, so a hidden error still blocks the build.
-function standardSteps(spec, scope, where) {
-  const delivery = { ...DELIVERY_STEP, label: 'What', sections: ['use_it', 'alert'], advanced: [] };
-  const look = where.map((w) => ({ ...w, label: 'Look', advanced: [] }));
-  const shown = new Set([...delivery.sections, ...look.flatMap((w) => w.sections)]);
-  const advanced = [DELIVERY_STEP, DATA_STEP, ...(scope?.grouping ? [GROUPING_STEP] : []), firstRunStepOf(scope), ...where, SUMMARY_STEP];
-  const sections = [...new Set([...SUMMARY_STEP.sections, ...advanced.flatMap((s) => s.sections)])].filter((sec) => sec === 'vibes' || !shown.has(sec));
-  return [HOW_STEP, delivery, ...look, { ...SUMMARY_STEP, label: 'Build', sections }];
-}
-
 export function wizardSteps(mode, spec = null, scope = NO_SCOPE_STEPS) {
   if (mode === 'mvp') {
     const app = Boolean(spec?.outputs?.app);
     const joined = joinsApp(spec);
-    const step = whereStepFor(scope);
-    const where = app ? [{ ...step, sections: joined ? ['app_place'] : step.sections, panels: joined ? ['app_place'] : step.panels }] : [];
-    if (scope?.build === BUILD_STANDARD) return standardSteps(spec, scope, where);
-    const panelsOf = (w) => w.panels.filter((p) => p !== 'app_features');
-    const advancedWhere = where.map((w) => ({ ...w, sections: w.sections.filter((x) => x !== 'app_features'), panels: panelsOf(w) }));
-    const features = where.some((w) => w.panels.includes('app_features')) ? [FEATURES_STEP] : [];
-    return [HOW_STEP, DELIVERY_STEP, DATA_STEP, ...(scope?.grouping ? [GROUPING_STEP] : []), firstRunStepOf(scope),
-      ...features, ...advancedWhere, SUMMARY_STEP];
+    const where = app ? [{ ...WHERE_STEP, sections: joined ? ['app_place'] : WHERE_STEP.sections, panels: joined ? ['app_place'] : WHERE_STEP.panels }] : [];
+    return [DELIVERY_STEP, DATA_STEP, ...(scope?.grouping ? [GROUPING_STEP] : []), firstRunStepOf(scope), MEASURE_STEP,
+      ...where, SUMMARY_STEP];
   }
   if (mode === 'notebook') return NOTEBOOK_STEPS;
   throw new Error(`unknown implement mode '${mode}'`);
-}
-
-// A focus that opens an Advanced-only step needs the Advanced choice; null for any other focus.
-export function buildOfFocus(focus) {
-  const asked = STEP_ALIASES[focus?.step] || focus?.step;
-  return ADVANCED_ONLY_STEPS.includes(asked) ? BUILD_ADVANCED : null;
 }
 
 export const BUILD_STEP_IDS = [DELIVERY_STEP.id, WHERE_STEP.id, SUMMARY_STEP.id];
@@ -172,20 +125,21 @@ export const APP_PLACEMENTS = [
   { id: 'domain', label: 'One App per business domain', blurb: 'Use cases of the same domain share one App, so the people of that domain find them in one place.' },
   { id: 'use_case', label: 'One App per use case', blurb: 'Each use case gets an App of its own.' },
   { id: 'business', label: 'One App for all use cases', blurb: 'Every use case of this business goes into one App, whatever its domain.' },
-  { id: 'inspire', label: 'Inside go/inspire', note: 'For trying a page only.',
-    blurb: 'go/inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, then give it its own App.' },
+  { id: 'inspire', label: 'Inside Inspire', note: 'For trying a page only.',
+    blurb: 'Inspire runs the page in its Run tab, with no App of its own. Each viewer sees only the data they may read. Use it to try a page, then give it its own App.' },
 ];
 export const APP_PLACEMENT_IDS = APP_PLACEMENTS.map((p) => p.id);
 export const APP_PLACEMENT_DEFAULT = 'domain';
 export const APP_INSIDE = 'inspire';
 export const APP_INSIDE_PLACEMENT = APP_PLACEMENTS.find((p) => p.id === APP_INSIDE);
 export const APP_OWN_PLACEMENTS = APP_PLACEMENTS.filter((p) => p.id !== APP_INSIDE);
+export const INSIDE_ACCESS_REASON = 'Inside Inspire, each viewer signs in as themselves and sees only the data they may read';
 export const INSIDE_BACKEND_REASON = 'Fast pages need an App of its own';
 export const INSIDE_WAREHOUSE_TOGGLE = 'SQL warehouse settings';
-export const INSIDE_WAREHOUSE_LABEL = 'SQL warehouse the App reads with (the App needs CAN MANAGE on it)';
-export const INSIDE_WAREHOUSE_PROBLEM = 'pick the SQL warehouse the App reads with; the App needs CAN MANAGE on it';
+export const INSIDE_WAREHOUSE_LABEL = 'SQL warehouse each viewer reads with (each viewer needs CAN USE on it)';
+export const INSIDE_WAREHOUSE_PROBLEM = 'pick the SQL warehouse each viewer reads with; each viewer needs CAN USE on it';
 export const RUN_LINK_LABEL = 'Open in Run';
-export const APP_PLACE_WAITING = 'wait until go/inspire has listed the Apps it built, then choose where the App goes';
+export const APP_PLACE_WAITING = 'wait until Inspire has listed the Apps it built, then choose where the App goes';
 
 export function insideInspire(spec) {
   return Boolean(spec?.outputs?.app) && spec.outputs.app_placement === APP_INSIDE;
@@ -201,33 +155,36 @@ export function withHeldApp(spec, saved = {}) {
       app_name: String(saved.app_name || spec.outputs.app_name || ''),
       merge: { ...spec.outputs.merge, app: String(saved.merge?.app || '') },
       app_access: APP_ACCESS_CHOICES.some((c) => c.id === saved.app_access) ? saved.app_access : spec.outputs.app_access,
-      app_backend: '', // REQ-528: a storage a person picked earlier is ignored; appStorageOf decides
+      app_backend: APP_BACKENDS.includes(saved.app_backend) ? saved.app_backend : '',
       app_warehouse_id: String(saved.app_warehouse_id || ''),
     },
   };
 }
 
-// REQ-418: who the App's viewers are is asked only where the data needs it. A build's source has a row filter or column mask (the App's own
-// ABAC read says so), or the App is being changed after v1 (Add/Remove/Vibe), where the choice sits under Advanced settings. Otherwise the App
-// reads with its service principal and the step does not show.
-export const appAccessShown = (scope) => Boolean(scope?.policied || scope?.editing);
-// The one plain line that says why the choice is asked: the source has a row filter or column mask (REQ-418).
-export const APP_ACCESS_POLICY_WHY = 'A source table has a row filter or column mask, so the App must say whose access decides which rows each person sees.';
-
-// The default (per-user, REQ-599) comes first; the App's service principal is the opt-in.
 export const APP_ACCESS_CHOICES = [
   { id: 'user', label: 'Sensitive data: each person signs in as themselves (per-user)',
     blurb: 'Each person sees only the rows their own access allows.' },
   { id: 'sp', label: 'Internal data: everyone sees the same rows',
-    blurb: 'The App reads with its own access, and go/inspire lets it read the result table.' },
+    blurb: 'The App reads with its own access, and Inspire lets it read the result table.' },
 ];
 export const APP_ACCESS_DEFAULT = 'user';
 export const REMOVED_OUTPUT_DEFAULT = 'keep';
-// REQ-599: the App opens as each viewer, so each person sees only what they can read and can request access.
-export const APP_ACCESS_NOTE = 'The App opens as each viewer, who sees what they can read or requests access.';
+export const APP_ACCESS_NOTE = 'Each person signs in as themselves and sees only the rows their access allows.';
 
-// REQ-528: the person never picks the App's storage. Inspire uses Lakebase when the workspace has it and Inspire can use it, and Delta otherwise.
-export const LAKEBASE_CHECKING = 'go/inspire is still checking whether fast pages are possible here';
+export const APP_BACKENDS = ['lakebase', 'delta'];
+export const APP_BACKEND_CHOICES = [
+  { id: 'lakebase', label: 'Fast pages (Lakebase)',
+    blurb: 'Inspire keeps a fast copy of the result after every run, so pages open at once. Edits still save to the result table.' },
+  { id: 'delta', label: 'Delta' },
+];
+export const APP_BACKEND_GUIDE = [
+  'Fast pages (Lakebase) is the default and the recommended choice for Apps: pages read a Postgres copy that is synced from your tables, so most pages open at once without waiting for a SQL warehouse. Pages are as fresh as the last sync.',
+  'Pick Delta when Lakebase is not available here, the tables are very large, or instant pages do not matter.',
+];
+export const LAKEBASE_PER_USER_REASON = 'Each person signs in as themselves. Inspire checks which tables Fast pages can keep to each person\'s rows, '
+  + 'and this App uses Standard pages until it has checked them.';
+export const PER_USER_GUIDE = 'Each person signs in as themselves, so pages read your tables directly. Pick Delta here.';
+export const LAKEBASE_CHECKING = 'Inspire is still checking whether fast pages are possible here';
 
 export function enforceOf(offer) {
   const enforce = offer?.enforce;
@@ -239,53 +196,44 @@ export function perUserFastPages(offer) {
   return offer?.state === 'available' && tables.length > 0 && tables.every((t) => t.enforced);
 }
 
-export const NOT_SET_UP_WHY = 'Lakebase is not set up in this workspace';
-export const LAKEBASE_ABSENT = 'Lakebase is not available here';
-export const PER_USER_STORAGE_WHY = 'each person signs in as themselves, so pages read their tables directly';
-export const JOINED_STORAGE_WHY = 'the App it joins keeps its own storage';
+export function perUserFallback(offer) {
+  const tables = Object.entries(enforceOf(offer));
+  if (!tables.length) return LAKEBASE_PER_USER_REASON;
+  const refused = tables.filter(([, t]) => !t.enforced).map(([name, t]) => `${name} uses Standard pages because ${t.reason}`);
+  if (refused.length) return `Fast pages cannot keep each person to their own rows here: ${refused.join('; ')}.`;
+  return LAKEBASE_PER_USER_REASON;
+}
 
-// REQ-528: the one rule that decides the App's storage. Any app_backend a person saved or picked earlier is ignored (it was a choice they could make
-// before; it is not any more), so every spec, new or saved, gets the same answer: Lakebase when the check says it is available, Delta with the reason otherwise.
-// Per-user sign-in stays on Delta unless every filtered table keeps each person to their rows (REQ-518).
-export function appStorageOf(spec, offer) {
+export function appBackendDefault(spec, offer) {
   const outputs = spec?.outputs || {};
-  if (!outputs.app) return { backend: '', why: '' };
-  const delta = (why, checking = false) => ({ backend: 'delta', why, checking });
-  if (insideInspire(spec)) return delta(INSIDE_BACKEND_REASON);
-  if (outputs.merge?.app) return delta(JOINED_STORAGE_WHY);
-  if (!offer) return delta('', true);
-  const detail = offer.detail ? `: ${offer.detail}` : '';
-  if (offer.state === 'absent') return delta(LAKEBASE_ABSENT + detail);
-  // RC7-C-01: one short plain line; the admin detail (principal, catalog, installer advice) stays in offer.detail for the logs, never in user text.
-  if (['denied', 'no_catalog'].includes(offer.state) || offer.state !== 'available') return { ...delta(NOT_SET_UP_WHY), plain: true };
-  if (outputs.app_access === 'user' && !perUserFastPages(offer)) {
-    const refused = Object.entries(enforceOf(offer)).filter(([, t]) => !t.enforced).map(([name, t]) => `${name} uses Standard pages because ${t.reason}`);
-    return delta(refused.length ? `${PER_USER_STORAGE_WHY}; ${refused.join('; ')}` : PER_USER_STORAGE_WHY);
-  }
-  return { backend: 'lakebase', why: '', checking: false };
+  if (!outputs.app) return '';
+  const ready = outputs.app_access === 'user' ? perUserFastPages(offer) : offer?.state === 'available';
+  return insideInspire(spec) || outputs.merge?.app || !ready ? 'delta' : 'lakebase';
 }
 
 export function appBackendOf(spec, offer) {
-  return appStorageOf(spec, offer).backend;
+  const outputs = spec?.outputs || {};
+  if (!outputs.app) return '';
+  const picked = APP_BACKENDS.includes(outputs.app_backend) ? outputs.app_backend : '';
+  if (insideInspire(spec) || offer?.state === 'absent') return 'delta';
+  if (outputs.app_access === 'user' && picked === 'lakebase' && !perUserFastPages(offer)) return 'delta';
+  return picked || appBackendDefault(spec, offer);
 }
 
-export function appStorageText(spec, offer) {
-  const { backend, why, checking, plain } = appStorageOf(spec, offer);
-  if (!backend) return '';
-  if (plain) return `Delta tables (${why})`;
-  if (checking) return 'go/inspire is still checking whether Lakebase is available here';
-  return backend === 'lakebase' ? 'Fast pages (Lakebase)' : `Delta, because ${why}`;
-}
+export const LAKEBASE_ABSENT = 'Fast pages are not possible in this workspace, so the App\'s pages take a few seconds to open.';
+export const LAKEBASE_UNCHECKED = 'Inspire could not check whether fast pages are possible. If the build cannot use them, the App\'s pages take a few seconds and the build says why.';
 
-// REQ-528b: true while the Lakebase check has not answered and the App could still use it. Build waits; no spec carries a backend decided by a pending check.
-export function storageChecking(spec, offer) {
-  return appStorageOf(spec, offer).checking === true;
+export function appBackendBlocks(spec, offer) {
+  if (insideInspire(spec)) return { lakebase: blockOf(INSIDE_BACKEND_REASON) };
+  if (spec?.outputs?.app_access === 'user' && !['denied', 'absent'].includes(offer?.state)) {
+    return perUserFastPages(offer) ? {} : { lakebase: blockOf(perUserFallback(offer)) };
+  }
+  if (offer?.state === 'denied') return { lakebase: blockOf(needsAccess(offer.detail), offer.detail) };
+  if (offer?.state === 'absent') return { lakebase: blockOf(LAKEBASE_ABSENT, offer.detail) };
+  return {};
 }
-
-export const LAKEBASE_BUILD_WAIT = 'Checking whether Lakebase is available';
 
 export function specWithBackend(spec, offer) {
-  if (storageChecking(spec, offer)) return !spec.outputs.app_backend ? spec : { ...spec, outputs: { ...spec.outputs, app_backend: '' } };
   const backend = appBackendOf(spec, offer);
   return !spec?.outputs?.app || backend === spec.outputs.app_backend ? spec : { ...spec, outputs: { ...spec.outputs, app_backend: backend } };
 }
@@ -323,15 +271,14 @@ export function skippedAsksText(spec) {
   const { refused, conflicts } = skippedVibeAsks(spec);
   const parts = [...(refused.length ? [vibeRefusalText(refused)] : []), ...conflicts.map((c) => `“${c.asks[0]}” and “${c.asks[1]}” ask for opposite things`)];
   const count = refused.length + new Set(conflicts.flatMap((c) => c.asks.map(askKey))).size;
-  return parts.length ? `go/inspire builds without ${count === 1 ? 'this ask' : `these ${count} asks`}: ${parts.join('; ')}.` : '';
+  return parts.length ? `Inspire builds without ${count === 1 ? 'this ask' : `these ${count} asks`}: ${parts.join('; ')}.` : '';
 }
 
-export function withFirstRunSaved(spec, edited = null, wholeGroups = '') {
+export function withFirstRunSaved(spec, edited = null) {
   const widgets = spec?.config?.widgets;
   if (!widgets || typeof widgets !== 'object' || Array.isArray(widgets)) return spec;
-  const sent = firstRunSent(widgets, edited);
-  const saved = wholeGroups && sent[RUN_SCOPE] === 'records' ? firstRunSaved({ ...sent, [RUN_SCOPE]: 'groups', [SCOPE_GROUPS]: wholeGroups }) : sent;
-  return JSON.stringify(saved) === JSON.stringify(widgets) ? spec : { ...spec, config: { ...spec.config, widgets: saved } };
+  const saved = firstRunSent(widgets, edited);
+  return Object.keys(saved).length === Object.keys(widgets).length ? spec : { ...spec, config: { ...spec.config, widgets: saved } };
 }
 
 export function editedWidgets(latest) {
@@ -340,8 +287,8 @@ export function editedWidgets(latest) {
   return widgets && typeof widgets === 'object' && !Array.isArray(widgets) ? widgets : {};
 }
 
-export function sentSpec(spec, offer, built = null, targets = null, scope = {}, edited = null, wholeGroups = '') {
-  const chosen = withVibeChoice(specWithBackend(withFirstRunSaved(spec, edited, wholeGroups), offer), built);
+export function sentSpec(spec, offer, built = null, targets = null, scope = {}, edited = null) {
+  const chosen = withVibeChoice(specWithBackend(withFirstRunSaved(spec, edited), offer), built);
   const out = withKpiTarget(chosen, kpiTargetOf(chosen));
   if (!joinsApp(out)) return out;
   const joined = withJoinedApp(out, targets);
@@ -351,22 +298,27 @@ export function sentSpec(spec, offer, built = null, targets = null, scope = {}, 
   return { ...joined, outputs: { ...outputs, app_owners: [], app_placement: placement } };
 }
 
+export function withAppBackend(spec, backend) {
+  if (insideInspire(spec) && backend !== 'delta') return spec;
+  return { ...spec, outputs: { ...spec.outputs, app_backend: backend } };
+}
+
 export const APP_OPTION_DEFAULTS = { modify: false, replace_edits: false, decisions: true, alerts: false };
 export const APP_OPTION_KEYS = Object.keys(APP_OPTION_DEFAULTS);
-// The experience is a choice, not a switch. An App built before it existed is classic (ui) in the shell; a new build starts classic too (REQ-391).
-export const APP_EXPERIENCE_DEFAULT = 'ui';
+// The experience is a choice, not a switch. An App built before it existed is classic (ui) in the shell; a new build starts agentic.
+export const APP_EXPERIENCE_DEFAULT = 'agentic';
 export const APP_EXPERIENCE_QUESTION = 'How people start in the App';
 export const APP_EXPERIENCE_CHOICES = [
-  { id: 'agentic', label: 'Agentic', blurb: 'The App opens on the Agent page: a briefing of the records that matter most, and a box to ask or act. Every task the classic pages allow can be done there.' },
-  { id: 'ui', label: 'Classic UI (default)', blurb: 'The App opens on the dashboard and the decision list, as before. The Agent page is not shown.' },
-  { id: 'both', label: 'Both', blurb: 'The App keeps its classic pages and does not open on the Agent page.' },
+  { id: 'agentic', label: 'Agentic (default)', blurb: 'The App opens on the Agent page: a briefing of the records that matter most, and a box to ask or act. Every task the classic pages allow can be done there.' },
+  { id: 'ui', label: 'Classic UI', blurb: 'The App opens on the dashboard and the decision list, as before. The Agent page is not shown.' },
+  { id: 'both', label: 'Both', blurb: 'The App keeps its classic pages and adds the Agent page in the side menu. It does not open on it.' },
 ];
 export const experienceOf = (value) => (APP_EXPERIENCE_CHOICES.some((c) => c.id === value) ? value : APP_EXPERIENCE_DEFAULT);
-// A rebuild of an App that never chose an experience keeps it classic; a new build starts classic too (same rule as the backend).
+// A rebuild of an App that never chose an experience keeps it classic; a new build starts agentic (same rule as the backend).
 export const experienceDefault = (spec) => (spec?.based_on_version != null && spec.based_on_version !== '' ? 'ui' : APP_EXPERIENCE_DEFAULT);
 export const PER_USER_OFF = ['alerts'];
 export const APP_OPTIONS = [
-  { id: 'modify', label: 'Let people edit data', blurb: 'People can change records in the App, and go/inspire keeps who changed what.' },
+  { id: 'modify', label: 'Let people edit data', blurb: 'People can change records in the App, and Inspire keeps who changed what.' },
   { id: 'decisions', label: 'Record decisions',
     blurb: 'People can record what they decided on each record, with who decided and when. They own, track and dismiss each flagged record (the action tracker).' },
   { id: 'alerts', label: 'Send alerts',
@@ -393,7 +345,7 @@ export const HOLDOUT_SHARE_DEFAULT = 0.1;
 export const HOLDOUT_MIN_PERCENT = 1;
 export const HOLDOUT_MAX_PERCENT = 50;
 export const HOLDOUT_LABEL = 'Hold back a share of records to measure impact';
-export const HOLDOUT_BLURB = 'go/inspire leaves the held-back records alone, so it can compare their results with the records people acted on.';
+export const HOLDOUT_BLURB = 'Inspire leaves the held-back records alone, so it can compare their results with the records people acted on.';
 export const HOLDOUT_PERCENT_PROBLEM = `the share of records to hold back must be ${HOLDOUT_MIN_PERCENT}% to ${HOLDOUT_MAX_PERCENT}%`;
 
 export const APP_LOOK_DEFAULT = { style: 'a', layout: 'sidebar', palette: 'default', theme: 'light' };
@@ -443,7 +395,7 @@ export const APP_CHART_KINDS = [
 export const APP_CHARTS_NOTE = `Pick the kinds of chart the App draws, at least ${APP_CHARTS_MIN}. Genie draws one of each, and tells you why `
   + 'when your results cannot draw one. Each chart has an Explain button that asks Genie what it shows.';
 export const APP_CHARTS_MIN_NOTE = `Keep at least ${APP_CHARTS_MIN} kinds.`;
-export const APP_CHARTS_RESET = "Use go/inspire's pick";
+export const APP_CHARTS_RESET = "Use Inspire's pick";
 export const APP_SCREENS = ['runs', 'impact'];
 export const APP_PAGES_NOTE = 'Turn off a page the App does not need. Things to fix and Ask Genie are always on.';
 export const APP_ALWAYS_ON = 'Always on';
@@ -473,7 +425,7 @@ export function appChartsPicked(spec) {
 export function appChartPickText(look, dates = null) {
   const names = appChartPick(look).filter((id) => id !== 'trend' || dates !== false)
     .map((id) => APP_CHART_KINDS.find((k) => k.id === id)?.label.toLowerCase() || id);
-  return `go/inspire's pick: ${joinWords(names)}.`;
+  return `Inspire's pick: ${joinWords(names)}.`;
 }
 
 export function withAppChart(spec, id, on, look, dates = null) {
@@ -504,8 +456,8 @@ export function appPagesOf(spec) {
   const options = outputs.app_options || {};
   const shared = outputs.app_access !== 'user';
   const screens = appScreensOf(spec);
-  const fix = ['What needs action: the totals, the charts you pick, and every flagged record with the reason go/inspire flagged it.'];
-  if (options.modify) fix.push('People can edit a record, and go/inspire keeps who changed what.');
+  const fix = ['What needs action: the totals, the charts you pick, and every flagged record with the reason Inspire flagged it.'];
+  if (options.modify) fix.push('People can edit a record, and Inspire keeps who changed what.');
   if (options.decisions) fix.push('People own, track and dismiss each flagged record.');
   return [
     { id: 'fix', label: 'Things to fix', blurb: fix.join(' '), on: true, fixed: true },
@@ -521,7 +473,7 @@ export function withAppPage(spec, id, on) {
   if (id === 'alerts') return withAppOption(spec, 'alerts', on);
   return APP_SCREENS.includes(id) ? withAppScreen(spec, id, on) : spec;
 }
-// REQ-322 (D-GENIE322): one plain line on the App card, so the Genie Agent ticked with it has a reason.
+// REQ-322 (D-GENIE322): one plain line on the Agentic App card, so the Genie Agent ticked with it has a reason.
 export const APP_GENIE_NOTE = 'Ask answers questions on your data through a Genie Agent, built with it.';
 export const GENIE_FOR_APP_NOTE = "The App's own agent answers Ask. A Genie Agent is optional, and the App's agent can also use it for data.";
 export const APP_NEXT_NOTE = 'You pick where it goes on the next step.';
@@ -546,9 +498,9 @@ export const IMPLEMENT_OUTPUTS = [
 ];
 
 export const VIBES_MAX = 2000;
-export const VIBES_HELP = "Tell Genie what you want in your own words. Your asks win over go/inspire's defaults.";
+export const VIBES_HELP = "Tell Genie what you want in your own words. Your asks win over Inspire's defaults.";
 export const VIBES_STEP_TITLE = 'Anything else Genie should build in?';
-export const VIBE_ROUTING = 'go/inspire sends each ask to the part it changes, and an ask that changes the analysis rebuilds the notebook and every part after it';
+export const VIBE_ROUTING = 'Inspire sends each ask to the part it changes, and an ask that changes the analysis rebuilds the notebook and every part after it';
 export const VIBES_STEP_NOTE = `${VIBES_HELP} One optional box for the whole MVP; the gray text is only an example.`;
 
 export const IMPLEMENT_DONE_STATUSES = ['ready', 'ready_with_warnings'];
@@ -562,7 +514,7 @@ export function builtVersion(history) {
   return row && row.status !== IMPLEMENT_UNINSTALLED ? row.spec_version : null;
 }
 
-export const APP_UPDATED_TEXT = 'App updated to the current go/inspire App code';
+export const APP_UPDATED_TEXT = 'App updated to the current Inspire App code';
 
 // REQ-241: under keep-previous the previous App keeps its name and serves people; the newest build's App is a side App at a new name.
 // That previous App is listed in kept.assets with output 'app'. Its version is the live App version.
@@ -622,10 +574,10 @@ export function appVersionLines(history) {
 export function vibePreviousChoices(live, next, inPlace = false) {
   return [
     { id: 'keep', label: `Keep v${live} live`,
-      text: `v${live} stays as it is. go/inspire builds each changed part again next to it, named v${next}, so you can compare them. Remove v${live} later on the Build page.${
+      text: `v${live} stays as it is. Inspire builds each changed part again next to it, named v${next}, so you can compare them. Remove v${live} later on the Build page.${
         inPlace ? ' The alert is changed in place.' : ''}` },
     { id: 'remove', label: `Remove v${live} once v${next} is ready`,
-      text: `go/inspire changes each part in place. v${live} stays live until v${next} is built, and you can still roll a part back to it.` },
+      text: `Inspire changes each part in place. v${live} stays live until v${next} is built, and you can still roll a part back to it.` },
   ];
 }
 
@@ -755,8 +707,8 @@ export function collectedVibesText({ added = 0, removed = 0, gone = [] } = {}) {
   if (added === 1) said.push('The ask you collected is in the box below. Check it, then build.');
   else if (added) said.push(`The ${added} asks you collected are in the box below. Check them, then build.`);
   const also = added ? 'also ' : '';
-  if (removed === 1) said.push(`go/inspire ${also}takes out the earlier ask you removed.`);
-  else if (removed) said.push(`go/inspire ${also}takes out the ${removed} earlier asks you removed.`);
+  if (removed === 1) said.push(`Inspire ${also}takes out the earlier ask you removed.`);
+  else if (removed) said.push(`Inspire ${also}takes out the ${removed} earlier asks you removed.`);
   if (gone.length) said.push(`Not taken out: ${joinWords(gone.map((t) => `“${t}”`))}, because no part holds ${gone.length === 1 ? 'it' : 'them'} any more.`);
   return said.join(' ');
 }
@@ -844,7 +796,7 @@ export function nextAppName(name) {
 }
 
 export function appRenamedText(taken, free) {
-  return `'${taken}' is used by another App in this workspace, so go/inspire named this App '${free}'.`;
+  return `'${taken}' is used by another App in this workspace, so Inspire named this App '${free}'.`;
 }
 
 export function caseIdOf(uc) {
@@ -972,7 +924,7 @@ export function revertLostSwaps(spec, uc, missing) {
 export function revertedSwapsText(reverted) {
   return (reverted || []).map((r) => {
     const cleared = clearedText(r.cleared);
-    return `${r.chosen} is missing or not readable (${r.reason}), so this version goes back to ${r.original}, the table go/inspire picked`
+    return `${r.chosen} is missing or not readable (${r.reason}), so this version goes back to ${r.original}, the table Inspire picked`
       + `${cleared ? `, and clears ${cleared}` : ''}.`;
   }).concat(reverted?.length ? ['Use Change to pick another table.'] : []).join(' ');
 }
@@ -1004,13 +956,6 @@ export function groupPartColumns(profile) {
   const cols = (Array.isArray(profile?.suggested_groups) ? profile.suggested_groups : [])
     .flatMap((g) => (Array.isArray(g?.parts) ? g.parts : []).map((p) => String(p?.column || '')));
   return [...new Set(cols.filter(Boolean))];
-}
-
-// The Data step's choice of table scope (REQ-389). A null scopes takes the choice off, so the Discover run's scope is read again.
-export function withChosenScope(spec, scopes) {
-  const data = { ...(spec.data || {}) };
-  delete data.table_scope;
-  return { ...spec, data: scopes ? { ...data, table_scope: scopes } : data };
 }
 
 export function withoutTableFilters(spec, table) {
@@ -1058,17 +1003,17 @@ export function checkCallRefused(err) {
 }
 
 export function uncountedReadiness(scope) {
-  return { skipped: true, unchecked: `go/inspire could not count the rows in ${scope.table}. You can go on; the preview run checks the data.` };
+  return { skipped: true, unchecked: `Inspire could not count the rows in ${scope.table}. You can go on; the preview run checks the data.` };
 }
 
 export function outputUncheckedText(table, err) {
-  return `go/inspire could not check that you can write ${table} (${err?.message || 'no answer'}). You can go on; the build checks it again.`;
+  return `Inspire could not check that you can write ${table} (${err?.message || 'no answer'}). You can go on; the build checks it again.`;
 }
 
 export function readinessText(readiness, scope) {
   if (readiness?.unchecked) return readiness.unchecked;
   if (!readiness || readiness.skipped || Number(readiness.row_count) === 0) return '';
-  const found = `go/inspire found ${(Number(readiness.row_count) || 0).toLocaleString('en-US')} rows to work with in ${scope.table}.`;
+  const found = `Inspire found ${(Number(readiness.row_count) || 0).toLocaleString('en-US')} rows to work with in ${scope.table}.`;
   const left = scope.uncounted || [];
   if (!left.length) return found;
   return `${found} This count leaves out ${left.join(' and ')}; the preview run applies ${left.length === 1 ? 'it' : 'them'}.`;
@@ -1088,28 +1033,28 @@ export function dataMinimumShortfall(readiness) {
   return { have, minimum, forecast };
 }
 
-// The one refusal on every step (REQ-255): both counts, Build is blocked, and the way forward.
-export function tooFewRowsText(readiness) {
-  if (readiness?.history_reason && !readiness.skipped) return readiness.history_reason;
+// The build-step refusal (REQ-255): the same words whether or not the scope is on screen. Shown beside the refused build.
+export function dataMinimumRefusalText(readiness) {
   const short = dataMinimumShortfall(readiness);
   if (!short || !(short.have > 0)) return '';
   const { have, minimum, forecast } = short;
   const what = forecast ? `${have.toLocaleString('en-US')} distinct dates` : `${have.toLocaleString('en-US')} rows`;
   const way = forecast ? 'pick a coarser period (weekly or monthly) or use a table with more history' : 'use a source with more rows';
-  const owner = readiness.technique ? `the ${readiness.technique} technique of this use case` : 'this use case';
-  return `The data cannot meet the minimum ${owner} needs: it has ${what}, and at least ${minimum.toLocaleString('en-US')} are needed. Build is blocked. To go on, ${way}.`;
+  return `The data cannot meet the minimum this use case needs: it has ${what}, and at least ${minimum.toLocaleString('en-US')} are needed. Build is blocked. To go on, ${way}.`;
 }
 
-// Build is refused while the data has some rows but fewer than the minimum. An empty source and an unchecked count never block.
+// The scope note on the steps before the build: one plain sentence that never blocks (the build's refusal is dataMinimumRefusalText, shown on the last step).
+export function tooFewRowsText(readiness) {
+  const short = dataMinimumShortfall(readiness);
+  if (!short || !(short.have > 0)) return '';
+  const what = short.forecast ? `${short.have.toLocaleString('en-US')} distinct dates` : `${short.have.toLocaleString('en-US')} rows`;
+  return `Only ${what} are in this scope, fewer than the ${short.minimum.toLocaleString('en-US')} this use case needs; you can still go on.`;
+}
+
+// The build is refused while the data has some rows but fewer than the minimum (the same count the build's check makes). Zero rows is
+// not refused here: the build treats an empty source as no data yet and lets Genie build the full method, as it always has.
 export function dataMinimumBlocks(readiness) {
-  return Boolean(dataMinimumShortfall(readiness)?.have > 0) || Boolean(readiness?.history_reason && !readiness.skipped);
-}
-
-// D-AMR-04: the history the use case needs (its minimum periods and their grain), sent so the count can compare it with the data's time span.
-export function historyNeedOf(spec) {
-  const widgets = spec?.config?.widgets || {};
-  const periods = Number(widgets.min_periods);
-  return periods > 0 && widgets.period_grain ? { periods, grain: String(widgets.period_grain) } : undefined;
+  return Boolean(dataMinimumShortfall(readiness)?.have > 0);
 }
 
 export function scopeNarrowing(scope) {
@@ -1166,7 +1111,7 @@ export function sharedSource(planShared, live) {
   return live?.shared && typeof live.shared === 'object' ? live.shared : null;
 }
 
-export const holderNames = (list) => (Array.isArray(list) ? list : []).map((u) => String(u?.name || displayId(u?.use_case_id) || '').trim()).filter(Boolean);
+export const holderNames = (list) => (Array.isArray(list) ? list : []).map((u) => String(u?.name || u?.use_case_id || '').trim()).filter(Boolean);
 
 export function sharedHolding(id, shared, live = null) {
   const entry = shared?.[id];
@@ -1187,14 +1132,14 @@ export function planLines(summary, { shared = null, live = null } = {}) {
   if (resultTableMoveNote(summary)) lines.push(resultTableMoveNote(summary));
   if (summary.classes?.length) lines.push(`Changes: ${summary.classes.join(', ')}`);
   const vibed = Boolean(summary.classes?.includes('vibe'));
-  lines.push(summary.refill ? 'Genie rewrites the notebook and go/inspire re-runs the preview'
-    : vibed ? 'go/inspire reads your vibe first and rebuilds only the parts it changes; an ask that changes the analysis rebuilds the notebook and every part after it'
+  lines.push(summary.refill ? 'Genie rewrites the notebook and Inspire re-runs the preview'
+    : vibed ? 'Inspire reads your vibe first and rebuilds only the parts it changes; an ask that changes the analysis rebuilds the notebook and every part after it'
       : 'The built notebook is kept as it is');
   if (summary.build?.length) lines.push(`Builds: ${label(summary.build)}`);
   if (summary.refresh?.length) lines.push(`Refreshes: ${label(summary.refresh)}`);
   const rolled = (summary.rollback || []).filter((n) => !(summary.update || []).includes(n));
   if (rolled.length) lines.push(`Rolls back: ${label(rolled)}`);
-  if (summary.update?.length) lines.push('Updates the App to the current go/inspire App code');
+  if (summary.update?.length) lines.push('Updates the App to the current Inspire App code');
   const removed = (summary.delete || []).map((n) => [n, sharedHolding(n, shared, live)]);
   const deleted = removed.filter(([, holding]) => !holding).map(([n]) => n);
   if (deleted.length) lines.push(`Deletes: ${label(deleted)}`);
@@ -1254,7 +1199,7 @@ export function nameOrEmpty(make) {
 
 export const RESULT_PLACES = [
   { id: 'own', label: 'Its own schema' },
-  { id: 'inspire', label: 'The go/inspire database schema' },
+  { id: 'inspire', label: 'The Inspire database schema' },
   { id: 'pick', label: 'Pick a catalog and schema' },
 ];
 
@@ -1283,10 +1228,10 @@ export function ownSchemaPickPermission(place, ownSchema) {
   return place === 'own' && ownSchema?.permission?.statements?.length ? ownSchema.permission : null;
 }
 
-export function ownSchemaFallbackNote(catalog) {
-  // REQ-131, REQ-137: the person's own sign-in creates the schema, so the person is the one who needs the grant: "you", never the App.
-  return `You cannot create schemas in ${catalog}, so this use case's tables go to the go/inspire database schema. For a schema of its own, `
-    + `ask your data owner to give you CREATE SCHEMA on ${catalog}, then pick Its own schema again. The exact command is in Permission Required.`;
+export function ownSchemaFallbackNote(catalog, me = '') {
+  const who = String(me || '').trim() ? `\`${String(me).trim()}\`` : 'you';
+  return `You cannot create schemas in ${catalog}, so this use case's tables go to the Inspire database schema. For a schema of its own, `
+    + `ask your data owner to give ${who} CREATE SCHEMA on ${catalog}, then pick Its own schema again. The exact command is in Permission Required.`;
 }
 
 // REQ-131, REQ-260: the GRANT that lets the person create the use case schema goes to the Permission Required dialog, never into prose.
@@ -1296,7 +1241,7 @@ export function ownSchemaGrantPermission(catalog, me = '') {
     statements: [`GRANT CREATE SCHEMA ON CATALOG \`${catalog}\` TO ${who ? `\`${who}\`` : '<you>'}`], // PERMISSION_DIALOG
     instructions: [],
     principal: who || 'you',
-    why: `go/inspire cannot create the use case schema in ${catalog} with your sign-in.`,
+    why: `Inspire cannot create the use case schema in ${catalog} with your sign-in.`,
   };
 }
 
@@ -1305,9 +1250,9 @@ export function ownSchemaHolderText(holder = {}, { useCaseId = '', inspireDataba
   const db = String(holder.database || '').trim();
   const sid = String(holder.session || '').trim();
   if (uc && uc.toLowerCase() !== String(useCaseId).trim().toLowerCase()) return `it holds use case ${uc}`;
-  if (db && db !== inspireDatabaseKey(inspireDatabase)) return `it belongs to the go/inspire database ${db}`;
+  if (db && db !== inspireDatabaseKey(inspireDatabase)) return `it belongs to the Inspire database ${db}`;
   if (sid && !db) return `it holds session ${sid}`;
-  return 'go/inspire did not create it for this use case';
+  return 'Inspire did not create it for this use case';
 }
 
 export function ownSchemaClashNote(schema, holder, chosen = '', who = {}) {
@@ -1316,12 +1261,12 @@ export function ownSchemaClashNote(schema, holder, chosen = '', who = {}) {
 }
 
 export function ownSchemaReuseNote(schema, otherSession, table) {
-  return `${schema} is this use case's schema from session ${otherSession} of this go/inspire database, so go/inspire uses it again; `
+  return `${schema} is this use case's schema from session ${otherSession} of this Inspire database, so Inspire uses it again; `
     + `this session's results go to ${table} so session ${otherSession} keeps its rows.`;
 }
 
 export function ownSchemaAllTakenNote(first, last) {
-  return `${first} through ${last} already exist and none is this use case's schema, so this use case's tables go to the go/inspire database schema.`;
+  return `${first} through ${last} already exist and none is this use case's schema, so this use case's tables go to the Inspire database schema.`;
 }
 
 export function defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessionId, owner, businessName } = {}) {
@@ -1365,8 +1310,8 @@ export function defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessi
     schedule: {
       enabled: true,
       cron: FRESHNESS_OPTIONS.find((o) => o.id === FRESH_DEFAULT).cron,
-      timezone: 'UTC',
-      failure_emails: [],
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      failure_emails: ownerEmails(decisionOwner),
     },
     outputs: {
       dashboard: false,
@@ -1446,7 +1391,7 @@ export function specFromLatest(latest, fallback, assets = {}) {
   if (!Object.prototype.hasOwnProperty.call(savedOptions, 'experience')) outputs.app_options = { ...outputs.app_options, experience: 'ui' };
   if (!Array.isArray(outputs.app_owners)) outputs.app_owners = fallback.outputs.app_owners;
   if (!APP_ACCESS_CHOICES.some((c) => c.id === saved.app_access)) outputs.app_access = saved.app && assets?.app ? 'sp' : APP_ACCESS_DEFAULT;
-  outputs.app_backend = ''; // REQ-528: a saved app_backend (a person's old pick, or Delta for an App built before Lakebase) is ignored; appStorageOf decides
+  if (saved.app && assets?.app && !Object.prototype.hasOwnProperty.call(saved, 'app_backend')) outputs.app_backend = 'delta';
   const idDefault = !assets?.app && outputs.app_name === idAppNameOf(fallback.use_case_id);
   if ((!outputs.app || !outputs.app_name || idDefault) && !(outputs.app && outputs.app_placement === APP_INSIDE)) outputs.app_name = fallback.outputs.app_name;
   const edited = {
@@ -1466,8 +1411,7 @@ export function specFromLatest(latest, fallback, assets = {}) {
   const held = specFromHeld(latest);
   const spec = held ? withStoredLeaves(edited, held) : edited;
   if (isSpecMap(spec.config?.widgets)) spec.config = { ...spec.config, widgets: latestRunScope({ ...latest, spec_json: spec }).values };
-  const noted = withSettingsNote(spec, '');
-  return noted.money ? withMoneyRule(noted, noted.money) : noted;
+  return withSettingsNote(spec, '');
 }
 
 const PER_USE_CASE_OUTPUTS = {
@@ -1573,7 +1517,7 @@ export function columnRoleProblem(role, column, type, { trainsModel = true, tags
   return '';
 }
 
-export const RESET_ROLES_LABEL = "Reset roles to go/inspire's choice";
+export const RESET_ROLES_LABEL = "Reset roles to Inspire's choice";
 
 function roleColumn(ref, columnsByTable) {
   const table = tableOfRef(ref);
@@ -1870,10 +1814,10 @@ export function genieCodeOff(features) {
   return verdict && verdict.available === false ? { reason: String(verdict.reason || ''), fix: String(verdict.fix || '') } : null;
 }
 
-export const GENIE_CODE_OFF_TITLE = 'go/inspire cannot build the MVP in this workspace yet';
+export const GENIE_CODE_OFF_TITLE = 'Inspire cannot build the MVP in this workspace yet';
 
 export const PREFLIGHT_LABELS = {
-  genie_code: 'Databricks AI',
+  genie_code: 'Genie Code',
   warehouse: 'SQL warehouse',
   output: 'Output table',
   model: 'Model registration',
@@ -1892,7 +1836,7 @@ export function costHint(spec, { scheduleSaid = false } = {}) {
   if (!spec.schedule?.enabled) return `${preview}; no scheduled runs until you turn the schedule on${alert}.`;
   const runs = cronRunsPerMonth(spec.schedule.cron);
   if (runs == null) return `${preview}; the schedule's run count is unknown until its cron is valid.`;
-  const count = runs < 1 ? String(Math.round(runs * 10) / 10) : wholeText(runs);
+  const count = runs >= 10 ? Math.round(runs).toLocaleString('en-US') : String(Math.round(runs * 10) / 10);
   const years = String(spec.schedule.cron).trim().split(/\s+/)[6];
   return `${preview}, then about ${count} full serverless runs a month${scheduleSaid ? '' : ` (${cronInWords(spec.schedule.cron, spec.schedule.timezone)})`}`
     + `${years && years !== '*' ? `, only in ${years}` : ''}${alert}.`;
@@ -1914,10 +1858,12 @@ function sameEmails(list, emails) {
 export function withDecisionOwner(spec, owner) {
   const before = ownerEmails(spec.use_case.decision_owner);
   const principals = spec.sharing?.principals || [];
+  const emailsUntouched = sameEmails(spec.schedule.failure_emails || [], before);
   const sharingUntouched = principals.every((p) => p.type === 'user') && sameEmails(principals.map((p) => p.name), before);
   return {
     ...spec,
     use_case: { ...spec.use_case, decision_owner: owner },
+    schedule: emailsUntouched ? { ...spec.schedule, failure_emails: ownerEmails(owner) } : spec.schedule,
     sharing: sharingUntouched ? { ...spec.sharing, principals: ownerPrincipals(owner) } : spec.sharing,
   };
 }
@@ -1974,7 +1920,7 @@ export function rebuildableOutputs(latest) {
   return IMPLEMENT_OUTPUTS.filter((o) => chosen[o.id] && BUILT_ASSET_STATES.includes(assets[o.id]?.state));
 }
 
-export const REBUILD_AS_IS_NOTE = 'Rebuild as is: build the current choices again, for example to pick up a new go/inspire version.';
+export const REBUILD_AS_IS_NOTE = 'Rebuild as is: build the current choices again, for example to pick up a new Inspire version.';
 
 export function rebuildNeedsChoice(plan, rebuildAsIs) {
   return Boolean(plan?.unchanged) && !rebuildAsIs;
@@ -1991,6 +1937,7 @@ export function dataFilterProblems(spec) {
 
 export function sectionErrors(section, spec, extras = {}) {
   const errors = [];
+  if (section === 'money' && spec.money && spec.money.off !== true && spec.money.rule === 'gains' && !spec.money.sign) errors.push(GAINS_SIGN_NEEDED);
   if (section === 'use_case') {
     if (!spec.use_case.goal) errors.push('write the goal sentence');
     if (!spec.use_case.decision_owner) errors.push('name the decision owner');
@@ -2000,10 +1947,10 @@ export function sectionErrors(section, spec, extras = {}) {
     if (!APP_ACCESS_CHOICES.some((c) => c.id === spec.outputs.app_access)) {
       errors.push('choose who sees which rows: everyone the same rows, or each person only their own');
     }
+    if (insideInspire(spec) && spec.outputs.app_access !== 'user') errors.push(`${INSIDE_ACCESS_REASON}, so pick per-user`);
   }
   if (section === 'app_storage' && spec.outputs.app) {
-    // Inside Inspire always reads Delta (no Lakebase copy to check), so it never waits on the Lakebase check (REQ-418 ruling 1).
-    if (extras.lakebase === null && spec.outputs.app_access === 'sp' && !spec.outputs.merge?.app && !insideInspire(spec)) errors.push(LAKEBASE_CHECKING);
+    if (extras.lakebase === null && spec.outputs.app_access === 'sp' && !spec.outputs.merge?.app) errors.push(LAKEBASE_CHECKING);
     errors.push(...appWarehouseProblems(spec, extras.warehouses));
   }
   if (section === 'app_look' && spec.outputs.app) {
@@ -2038,12 +1985,12 @@ export function sectionErrors(section, spec, extras = {}) {
     if (extras.trainsModel !== false) errors.push(...profileProblems(spec.config.profiles, ['retrain']));
   }
   if (section === 'use_it') {
-    errors.push(...blockedOutputProblems(spec, extras.outputBlocks || {}, extras.capabilities));
+    errors.push(...blockedOutputProblems(spec, extras.outputBlocks || {}));
     errors.push(...mergePickProblems(spec, extras, MERGE_OUTPUTS.filter((name) => name !== 'app')));
   }
   if (section === 'app_place' && spec.outputs.app) {
     if (extras.placeSettled === false) errors.push(APP_PLACE_WAITING);
-    if (!APP_PLACEMENT_IDS.includes(spec.outputs.app_placement)) errors.push('choose how go/inspire organizes Apps');
+    if (!APP_PLACEMENT_IDS.includes(spec.outputs.app_placement)) errors.push('choose how Inspire organizes Apps');
     if (insideInspire(spec)) errors.push(...insideProblems(spec));
     else if (!APP_NAME_RE.test(spec.outputs.app_name || '')) errors.push('app name must be 3-30 lowercase letters, digits and dashes');
     else if (hubNameKept(spec, extras.held)) errors.push(HUB_NAME_KEPT);
@@ -2079,7 +2026,7 @@ export function sectionErrors(section, spec, extras = {}) {
 
 function insideProblems(spec) {
   const problems = [];
-  if (spec.outputs.merge?.app) problems.push('an App Inside go/inspire has no App of its own to join: create it Inside go/inspire or pick the App to add it to');
+  if (spec.outputs.merge?.app) problems.push('an App Inside Inspire has no App of its own to join: create it Inside Inspire or pick the App to add it to');
   if (!String(spec.outputs.app_warehouse_id || '').trim()) problems.push(INSIDE_WAREHOUSE_PROBLEM);
   return problems;
 }
@@ -2088,7 +2035,7 @@ function mergePickProblems(spec, extras, names) {
   return names.filter((name) => {
     const id = spec.outputs.merge?.[name];
     return spec.outputs[name] && id && extras.mergeTargets && extras.held?.[name] !== id && !mergeTargetOf(extras.mergeTargets, name, id);
-  }).map((name) => `pick a ${IMPLEMENT_OUTPUTS.find((o) => o.id === name).label} go/inspire built to add to, or choose Create new`);
+  }).map((name) => `pick a ${IMPLEMENT_OUTPUTS.find((o) => o.id === name).label} Inspire built to add to, or choose Create new`);
 }
 
 function stepOf(id, mode, spec, scope) {
@@ -2135,10 +2082,10 @@ const ACCESS_PLACES = [['the catalog', /\bon (?:the )?catalog\b/i], ['the schema
 
 export function needsAccess(detail = '') {
   const places = ACCESS_PLACES.filter(([, re]) => re.test(String(detail || ''))).map(([place]) => place);
-  return `Needs access go/inspire does not have ${places.length ? `on ${joinWords(places)}` : 'yet'}.`;
+  return `Needs access Inspire does not have ${places.length ? `on ${joinWords(places)}` : 'yet'}.`;
 }
 
-export const CANNOT_HERE = 'go/inspire cannot create this here.';
+export const CANNOT_HERE = 'Inspire cannot create this here.';
 
 export const NONE_WORKS = 'None of these can work here';
 
@@ -2152,7 +2099,7 @@ export function affordable(order, blocks = {}, reasonOf = () => '', labelOf = (i
 
 export function notFoundPlace(detail = '') {
   const found = /\b(catalog|schema) (\S+) does not exist\b/i.exec(String(detail || ''));
-  return found ? `The ${found[1].toLowerCase()} ${found[2]} does not exist, or go/inspire cannot see it.` : '';
+  return found ? `The ${found[1].toLowerCase()} ${found[2]} does not exist, or Inspire cannot see it.` : '';
 }
 
 export function blockWhy(detail) {
@@ -2166,8 +2113,7 @@ export function blockOf(why, details = '') {
 
 function checkBlock(check) {
   if (!check || check.ok !== false) return null;
-  // the backend's permission object (statements) is the stable signal that access is missing, whatever the wording of detail
-  const grants = ([check.offer?.grants, check.grants, check.permission?.statements].find((list) => list?.length) || []).map((g) => (typeof g === 'string' ? g : g?.sql || '')).filter(Boolean);
+  const grants = (check.offer?.grants || check.grants || []).map((g) => (typeof g === 'string' ? g : g?.sql || '')).filter(Boolean);
   return blockOf(blockWhy(`${check.detail || ''} ${grants.join(' ')}`), [check.detail, ...grants].filter(Boolean).join('\n'));
 }
 
@@ -2176,22 +2122,14 @@ export function appAccessRefusalOf(outputCheck, preflight = null) {
   return [outputCheck?.app, preflight?.checks?.app_access, preflight?.new_app].find((c) => c?.ok === false) || null;
 }
 
-// The App inputs (and grant round) a refusal belongs to. A refusal seen for them is kept until they change or a grant lands (REQ-514: the no-App re-run must not clear it, a grant must).
-export function appInputsKey(spec, grantRound = 0) {
-  return `${spec?.outputs?.app_name || ''}|${spec?.outputs?.merge?.app || ''}|${grantRound}`;
-}
-
-// REQ-596: a chosen kind the capability check proved ok:false is blocked with the backend's one sentence; ok:null never blocks.
-export function outputBlocks(features, outputCheck, assets = {}, preflight = null, remembered = null, capabilities = []) {
+export function outputBlocks(features, outputCheck, assets = {}, preflight = null) {
   const on = features || {};
   const app = !on.apps ? blockOf(OFF_IN_WORKSPACE.app, OFF_DETAILS)
-    : !assets?.app && checkBlock(appAccessRefusalOf(outputCheck, preflight) || remembered);
-  const cannot = (id) => { const c = (capabilities || []).find((x) => x.kind === id && x.ok === false); return c && blockOf(c.text, c.step); };
+    : !assets?.app && checkBlock(appAccessRefusalOf(outputCheck, preflight));
   return Object.fromEntries([
-    ['app', app || cannot('app')],
-    ['genie_space', (!on.genie_spaces && blockOf(OFF_IN_WORKSPACE.genie_space, OFF_DETAILS)) || cannot('genie_space')],
-    ['alert', (!on.alerts && blockOf(OFF_IN_WORKSPACE.alert, OFF_DETAILS)) || cannot('alert')],
-    ['dashboard', cannot('dashboard')],
+    ['app', app],
+    ['genie_space', !on.genie_spaces && blockOf(OFF_IN_WORKSPACE.genie_space, OFF_DETAILS)],
+    ['alert', !on.alerts && blockOf(OFF_IN_WORKSPACE.alert, OFF_DETAILS)],
   ].filter(([, block]) => block));
 }
 
@@ -2211,10 +2149,9 @@ export function droppedOutputs(before, after, blocks = {}) {
     .map((o) => ({ id: o.id, label: o.label, why: blocks[o.id].why }));
 }
 
-// REQ-596: the App may not set run_as to the builder (implement_job ok:false) blocks every build with its one sentence; ok:null never blocks.
-export function blockedOutputProblems(spec, blocks = {}, capabilities = []) {
+export function blockedOutputProblems(spec, blocks = {}) {
   const { none } = affordable(IMPLEMENT_OUTPUTS.map((o) => o.id), blocks, () => '', (id) => IMPLEMENT_OUTPUTS.find((o) => o.id === id).label);
-  return [...(none ? [none] : []), ...(capabilities || []).filter((c) => c.kind === 'implement_job' && c.ok === false).map((c) => c.text), ...IMPLEMENT_OUTPUTS.filter((o) => spec?.outputs?.[o.id] && blocks[o.id])
+  return [...(none ? [none] : []), ...IMPLEMENT_OUTPUTS.filter((o) => spec?.outputs?.[o.id] && blocks[o.id])
     .map((o) => `${o.label} cannot be built: ${blocks[o.id].why} Turn it off on ${DELIVERY_LABEL}, or ${blocks[o.id].details === OFF_DETAILS ? 'ask a workspace admin to turn it on' : 'ask an admin to run the grant under Details'}`)];
 }
 
@@ -2235,6 +2172,7 @@ export function withOutput(spec, id, checked, assets = {}) {
 }
 
 export function withAppAccess(spec, access) {
+  if (insideInspire(spec) && access !== 'user') return spec;
   const options = { ...spec.outputs.app_options };
   if (access === 'user') for (const key of PER_USER_OFF) options[key] = false;
   return { ...spec, outputs: { ...spec.outputs, app_access: access, app_options: options } };
@@ -2307,14 +2245,6 @@ export function warehouseText(warehouses, id) {
   return found.state ? `${found.name || id} (${found.state})` : found.name || id;
 }
 
-// RC7-C-04: a person sees the warehouse's name; the bare id is shown only as "SQL warehouse <id>" when the list does not know the name.
-export function warehouseLabel(warehouses, id) {
-  const picked = String(id || '').trim();
-  if (!picked) return '';
-  const name = String((warehouses || []).find((w) => w.id === picked)?.name || '').trim();
-  return name || `SQL warehouse ${picked}`;
-}
-
 export function warehouseOptions(warehouses, ids) {
   const listed = warehouses || [];
   const missing = [...new Set((ids || []).map((id) => String(id || '').trim()))]
@@ -2336,12 +2266,12 @@ export function warehouseStateNote(warehouses, id) {
 }
 
 export function warehouseListNote(warehouses) {
-  if (Array.isArray(warehouses) && !warehouses.length) return 'go/inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.';
+  if (Array.isArray(warehouses) && !warehouses.length) return 'Inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.';
   return '';
 }
 
 export function buildWarehouseNote(warehouses, id) {
-  return `Dashboards and alerts go/inspire builds keep using the build's SQL warehouse, ${warehouseText(warehouses, id)}.`;
+  return `Dashboards and alerts Inspire builds keep using the build's SQL warehouse, ${warehouseText(warehouses, id)}.`;
 }
 
 export function joinedWarehouseText(target) {
@@ -2362,7 +2292,7 @@ export function heldAssets(assets, gone) {
 }
 
 export function goneAssetText(label, id) {
-  return `The ${label} this use case had, ${id}, no longer exists, so Genie can add the use case to one go/inspire built or create a new one.`;
+  return `The ${label} this use case had, ${id}, no longer exists, so Genie can add the use case to one Inspire built or create a new one.`;
 }
 
 const scopeKey = (value) => String(value ?? '').trim().toLowerCase();
@@ -2375,7 +2305,7 @@ export function appPlacementFit(target, { business, domain, placement }) {
   const uses = target?.use_cases || [];
   if (!uses.length || uses.some((u) => u.business == null || (placement !== 'business' && u.domain == null))) {
     return { fit: 'not_recommended',
-      reason: 'go/inspire cannot tell which business and domain its use cases belong to, so it cannot tell who should use it.' };
+      reason: 'Inspire cannot tell which business and domain its use cases belong to, so it cannot tell who should use it.' };
   }
   const others = distinctScopes(uses.map((u) => u.business).filter((b) => scopeKey(b) !== scopeKey(business)));
   if (others.length) {
@@ -2485,7 +2415,7 @@ export function withNewApp(spec, chosen, targets, scope = {}) {
   const placement = placementThatFits(spec, targets, scope, chosen);
   const next = { ...spec, outputs: { ...spec.outputs, app_placement: placement } };
   if (placement === APP_INSIDE) {
-    const user = withAppAccess(next, APP_ACCESS_DEFAULT);
+    const user = withAppAccess(next, 'user');
     return { ...user, outputs: { ...user.outputs, app_name: '', merge: { ...user.outputs.merge, app: '' }, app_backend: 'delta',
       app_warehouse_id: appWarehouseOf(spec) } };
   }
@@ -2512,7 +2442,7 @@ export function withPlacementDefault(spec, targets, { held = {}, saved = '', sav
 }
 
 export function mergeTargetText(target) {
-  return briefList((target?.use_cases || []).map((u) => u.name || displayId(u.use_case_id)));
+  return briefList((target?.use_cases || []).map((u) => u.name || u.use_case_id));
 }
 
 export function splitList(text, separator) {
@@ -2697,7 +2627,7 @@ export function grainCheck(spec, uc, columnsByTable, tables) {
 export function grainText(check) {
   if (!check || check.state === 'unknown') return '';
   if (check.state === 'personal' && !check.row.chosen) {
-    return `go/inspire's own key ${check.row.ref} holds personal details, so the build keys the result on another key of its table, or on a `
+    return `Inspire's own key ${check.row.ref} holds personal details, so the build keys the result on another key of its table, or on a `
       + `hashed copy when there is none. Pick the entity key below to choose it yourself.`;
   }
   if (check.state === 'personal') return `${check.row.ref} cannot be the key of the result: ${PERSONAL_KEY_REASON}.`;
@@ -2749,7 +2679,7 @@ export function pickedSummary(spec, sourceTables = [], more = {}) {
   const joined = joinsApp(spec);
   const placement = APP_PLACEMENTS.find((p) => p.id === outputs.app_placement);
   const row = (id, step, label, value) => ({ id, step, label, value: String(value ?? '') });
-  const impactRow = (id, part, label, value) => ({ ...row(id, SUMMARY_STEP.id, label, value), part });
+  const impactRow = (id, part, label, value) => ({ ...row(id, MEASURE_STEP.id, label, value), part });
   return [
     row('outputs', 'delivery', 'What it builds', buildsText(built)),
     ...((more.dropped || []).length ? [row('dropped', 'delivery', 'Not built', more.dropped.map((d) => `${d.label}: ${d.why}`).join('; '))] : []),
@@ -2767,10 +2697,9 @@ export function pickedSummary(spec, sourceTables = [], more = {}) {
     ...(principals.length ? [row('sharing', 'delivery', 'Shared with', principals.join(', '))] : []),
     ...(app ? [row('app', 'where', OUTPUT_LABELS.app, joined ? `Joins ${outputs.merge.app}`
       : [placement?.label, outputs.app_name].filter(Boolean).join(': ') || 'not placed yet')] : []),
-    ...(app && more.storage ? [row('app_storage', SUMMARY_STEP.id, 'App storage', more.storage)] : []),
     ...(app && !joined ? [
       row('app_access', 'where', 'App access', APP_ACCESS_CHOICES.find((c) => c.id === outputs.app_access)?.label || 'not picked yet'),
-      row('app_features', 'features', 'App features', APP_OPTIONS.filter((o) => outputs.app_options?.[o.id] && appOptionShown(spec, o.id)).map((o) => o.label).join(', ') || 'none'),
+      row('app_features', 'where', 'App features', APP_OPTIONS.filter((o) => outputs.app_options?.[o.id] && appOptionShown(spec, o.id)).map((o) => o.label).join(', ') || 'none'),
       row('app_look', 'where', 'App look', lookText({ ...APP_LOOK_DEFAULT, ...(outputs.app_look || {}) })),
     ] : []),
   ];
@@ -2804,7 +2733,7 @@ export function buildAgainChanges(latest) {
 
 export function buildAgainHint(latest) {
   const version = versionOf(latest);
-  return `Try again asks for v${version} again as v${version + 1}, with the same choices, and go/inspire repairs what it can on the way.`;
+  return `Try again asks for v${version} again as v${version + 1}, with the same choices, and Inspire repairs what it can on the way.`;
 }
 
 const BARE_RUN_MESSAGE = /^(?:https?:\/\/\S+|run \d+)$/i;
@@ -2814,10 +2743,10 @@ export function shownStatusMessage(latest) {
   return BARE_RUN_MESSAGE.test(message) ? '' : message;
 }
 
-export const TERMINAL_STOP_HINT = 'Trying again as it is would fail the same way, so go/inspire does not offer it. Pick one of these instead:';
-export const TERMINAL_NEEDS_CHANGE = 'This version failed the same way twice, so go/inspire will not send it again unchanged. Add an ask here, or pick a choice on the failure panel, then rebuild.';
+export const TERMINAL_STOP_HINT = 'Trying again as it is would fail the same way, so Inspire does not offer it. Pick one of these instead:';
+export const TERMINAL_NEEDS_CHANGE = 'This version failed the same way twice, so Inspire will not send it again unchanged. Add an ask here, or pick a choice on the failure panel, then rebuild.';
 export const FAILURE_CHOICES_HEADING = 'What you can do now';
-export const FAILURE_ROUNDS_HEADING = 'What go/inspire tried';
+export const FAILURE_ROUNDS_HEADING = 'What Inspire tried';
 const SMALLER_RUN_SHARE = 5;
 
 export function genieNotebookRequest({ inspireDatabase, warehouseId, sessionId, useCaseId, notebookPath }) {
@@ -2844,11 +2773,10 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
   choices.push({ id: 'technique', label: 'Switch technique',
     detail: using ? `Ask Genie for a simpler method than ${using}.` : 'Ask Genie for a simpler analytical method.',
     seed: { text: `Use a simpler analytical technique than ${using || 'the current one'}, and keep the same result table and outputs.` } });
-  choices.push({ id: 'notebook', label: 'Build it without the App',
-    detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
-      : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.', url: notebookUrl });
+  choices.push({ id: 'notebook', label: 'Take the notebook and build it yourself',
+    detail: notebookUrl ? 'Open the Genie Code notebook Inspire wrote for this use case and run it yourself.'
+      : 'Inspire writes the Genie Code notebook for this use case, and you run it yourself.', url: notebookUrl });
   choices.push({ id: 'ask', label: 'Ask Genie to fix it my way', detail: 'Tell Genie in your own words what to change, then rebuild.', seed: { text: '' } });
-  choices.push({ id: 'report', label: 'Report this failure', detail: 'See the build report and send it to the go/inspire team as a GitHub issue.' });
   return choices;
 }
 
@@ -2857,24 +2785,29 @@ const NEVER_PICKED_UP_RE = /^the run building (v\d+) ended \([\s\S]+\) while \1 
 export function stoppedWords(stalled) {
   const reason = String(stalled?.reason || '').trim();
   const queued = NEVER_PICKED_UP_RE.exec(reason);
-  if (queued) return `The build job ended before go/inspire started building ${queued[1]}`;
+  if (queued) return `The build job ended before Inspire started building ${queued[1]}`;
   return reason || 'its run stopped before it finished';
 }
 
-export function stoppedChoices({ notebookUrl = '' } = {}) {
+export function stoppedChoices(latest, { notebookUrl = '', issueUrl = null } = {}) {
+  const version = versionOf(latest);
+  const useCase = String(latest?.use_case_id || '').trim();
   return [
+    { id: 'scope', label: 'Change the source or scope', detail: 'Change the tables, the columns or the first-run size in all settings, then build again.' },
     { id: 'notebook', label: 'Build it without the App', url: notebookUrl,
-      detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
-        : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.' },
+      detail: notebookUrl ? 'Open the Genie Code notebook Inspire wrote for this use case and run it yourself.'
+        : 'Inspire writes the Genie Code notebook for this use case, and you run it yourself.' },
+    { id: 'report', label: 'Report the issue', detail: 'Open a report with this version and the reason. It holds no workspace details.',
+      url: issueUrl ? issueUrl({ title: `Build of ${useCase} v${version} stopped`, body: `Use case ${useCase}, version v${version}: the build stopped. Add what you tried.` }) : '' },
   ];
 }
 
-export const DATA_STOP_HINT = 'Trying again stops on the same data. Change the ask in Add or change features, or the tables and columns in all settings, then rebuild.';
+export const DATA_STOP_HINT = 'Trying again stops on the same data. Change the ask in Vibe/Add/Remove Features, or the tables and columns in all settings, then rebuild.';
 
 export function dataStopped(latest) {
   const message = String(latest?.status_message || '').trim();
   if (String(latest?.status || '') !== 'failed' || !/^Genie stopped the build\b/.test(message)) return false;
-  return /\bGenie found no method that is valid\b/.test(message) || !/\b(?:go\/inspire|Inspire) sent it back to Genie\b/.test(message);
+  return /\bGenie found no method that is valid\b/.test(message) || !/\bInspire sent it back to Genie\b/.test(message);
 }
 
 export const IMPLEMENT_UNINSTALLED = 'uninstalled';
@@ -2883,7 +2816,7 @@ export const VIBE_NOT_MET_WORDS = 'Vibes not met, not published';
 export const VIBE_NOT_MET_FIRST = `${VIBE_NOT_MET_WORDS}: nothing is live yet`;
 
 export function heldNoReasonText(version) {
-  return `go/inspire held v${version} but wrote no reason, so this page cannot say what was not met or what stays live: press Try again to build it again`;
+  return `Inspire held v${version} but wrote no reason, so this page cannot say what was not met or what stays live: press Try again to build it again`;
 }
 
 export function runStopped(status, stalled = null) {
@@ -2932,7 +2865,7 @@ export function statusReason(latest, stalled = null) {
   }
   const missing = ['ready', 'ready_with_warnings'].includes(s) ? undeliveredOutputs(latest) : [];
   if (missing.length) {
-    return `The MVP is incomplete: go/inspire could not build ${joinWords(missing.map((m) => `the ${m.label}`))}. `
+    return `The MVP is incomplete: Inspire could not build ${joinWords(missing.map((m) => `the ${m.label}`))}. `
       + `Rebuild in ${VIBE_FEATURES_LABEL} to try again.`;
   }
   if (!['ready_with_warnings', 'failed'].includes(s)) return '';
@@ -2977,7 +2910,6 @@ export function lostTables(latest, rerunError) {
 export const APP_READS_LABEL = 'MVP built, the App needs read access';
 export const APP_READS_HEADING = 'The App cannot read part of its data';
 export const APP_READS_CLEARED = 'The App can read all its data now';
-export const APP_READS_UNKNOWN = 'The App access could not be checked';
 export const APP_READS_GRANT = 'Grant access with my permissions';
 export const APP_READS_CHECK = 'Check again';
 
@@ -3004,23 +2936,22 @@ export function viewerRows(reads) {
       const need = /^GRANT (USE CATALOG|USE SCHEMA|SELECT|READ METADATA) /.exec(g)?.[1] || '';
       if (who && need) byViewer.set(who, [...new Set([...(byViewer.get(who) || []), need])]);
     }
-    for (const [viewer, needs] of byViewer) rows.push({ viewer, table: t.table, needs, owner: t.owner || '' });
+    for (const [viewer, needs] of byViewer) rows.push({ viewer, table: t.table, needs });
   }
-  // RC6-BLD-05: views shown under one name ("working copy of its data") are one line per viewer.
-  return rows.filter((r, i) => rows.findIndex((o) => o.viewer === r.viewer && appReadsName(o.table) === appReadsName(r.table)) === i);
+  return rows;
 }
 
-// D-NAMES: a source table keeps its name in person copy. Inspire's own working views (…__implement_scope, …__signal, __inspire_*) are named by
-// what they are, never by their generated name (REQ-260). The rule is inspireOwnObjects.js (REQ-387).
+// D-NAMES: a source table keeps its name in person copy. Inspire's own working views (…__implement_scope, …__signal, …__inspire) are named by
+// what they are, never by their generated name (REQ-260).
+const INSPIRE_WORKING_VIEW = /__(?:implement|inspire|signal)\w*$/i;
 export function appReadsName(table) {
   const name = String(table || '');
-  return isInspireOwnName(name) ? "this use case's working copy of its data" : name;
+  return INSPIRE_WORKING_VIEW.test(name.split('.').pop() || '') ? "this use case's working copy of its data" : name;
 }
 
 // One row per table of a service-principal App: the read grants it still needs on that table.
 export function tableRows(reads) {
-  const rows = (reads?.tables || []).map((t) => ({ table: t.table, needs: [...new Set((t.grants || []).map((g) => /^GRANT (USE CATALOG|USE SCHEMA|SELECT|READ METADATA) /.exec(g)?.[1]).filter(Boolean))] }));
-  return rows.filter((r, i) => rows.findIndex((o) => appReadsName(o.table) === appReadsName(r.table)) === i);
+  return (reads?.tables || []).map((t) => ({ table: t.table, needs: [...new Set((t.grants || []).map((g) => /^GRANT (USE CATALOG|USE SCHEMA|SELECT|READ METADATA) /.exec(g)?.[1]).filter(Boolean))] }));
 }
 
 export function appReadsOwners(reads) {
@@ -3031,7 +2962,7 @@ export function appReadsText(reads, appName = '') {
   const count = (reads?.tables || []).length;
   const tables = count === 1 ? 'this table' : `${count} tables`;
   return `The build finished, but the App${appName ? ` ${appName}` : ''} cannot read ${tables}, so its pages show no data from ${count === 1 ? 'it' : 'them'} yet; `
-    + 'go/inspire could not grant the access itself, because it does not own that data.';
+    + 'Inspire could not grant the access itself, because it does not own that data.';
 }
 
 // REQ-131, REQ-260: the grant commands an owner runs are the Permission Required dialog's payload, the one copy path for GRANT SQL.
@@ -3044,9 +2975,9 @@ export function appReadsChoices(reads) {
   const owners = appReadsOwners(reads);
   const permission = appReadsPermission(reads);
   return [
-    { id: 'grant', label: APP_READS_GRANT, detail: 'go/inspire runs exactly the grants listed here as you, then checks the App again. It works when you own the data or hold MANAGE on it.' },
+    { id: 'grant', label: APP_READS_GRANT, detail: 'Inspire runs exactly the grants listed here as you, then checks the App again. It works when you own the data or hold MANAGE on it.' },
     { id: 'copy', label: 'See the grant', detail: `Permission Required lists the commands. ${owners} runs them, then you press ${APP_READS_CHECK}.`, permissions: permission ? [permission] : [] },
-    { id: 'check', label: APP_READS_CHECK, detail: 'go/inspire checks again whether the App can read its data, for example after your data owner grants it.' },
+    { id: 'check', label: APP_READS_CHECK, detail: 'Inspire checks again whether the App can read its data, for example after your data owner grants it.' },
   ];
 }
 
@@ -3091,19 +3022,14 @@ export function protectionChoices(stop) {
     ...(stop.tables?.length && stop.canGrant !== false ? [{ id: 'grant', label: APP_READ_ACTION, detail: 'Grants the App read metadata on its source tables with your sign-in, then checks again.' }] : []),
     ...(stop.sql.length ? [{ id: 'copy', label: PROTECTION_SQL_LABEL, sql: stop.sql.join('\n'),
       detail: 'Your data owner runs it in the SQL editor, then you press Check again.' }] : []),
-    { id: 'check', label: APP_READS_CHECK, detail: 'go/inspire reads the row filters, column masks and access policies again, and publishes once the results keep them.' },
+    { id: 'check', label: APP_READS_CHECK, detail: 'Inspire reads the row filters, column masks and access policies again, and publishes once the results keep them.' },
   ];
 }
 
-export const APP_READ_ACTION = 'Let go/inspire read these tables';
-
-// REQ-669: samples.* cannot be granted on, and the person can read it, so the build copies the tables itself; the wizard only says so.
-export const samplesCopyNotice = (copies) => (copies?.tables?.length && copies.schema ? `go/inspire copies the sample tables into ${copies.schema} for this build` : '');
+export const APP_READ_ACTION = 'Let Inspire read these tables';
 
 export const SOURCE_REFUSED_REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
-
-// REQ-593 C2: the tables the App cannot read go to Request Access (the data owner), never to a dead-end line. Built-in samples cannot be requested.
-export const sourceRequestObjects = (unread) => (unread?.tables || []).filter((t) => !(unread.builtin || []).includes(t)).map((full_name) => ({ type: 'TABLE', full_name }));
+export const SOURCE_BUILT_IN_REFUSED_REASON = 'The App cannot read its sources yet, so the build cannot start. Copy the samples tables above into a schema you own, then build.';
 
 export const ACCESS_CHECKING = 'Checking access';
 export const ACCESS_UNKNOWN = 'Could not check access';
@@ -3125,14 +3051,12 @@ export function buildNowDefaultsText(labels) {
 }
 
 export function accessVerdictOf({ preflight = null, error = '', busy = false, unread = null } = {}) {
-  // REQ-042: an App that cannot read a source is refused first; a preflight that checked only the person's read never overrides it.
-  // REQ-256: a built-in samples.* table cannot be granted on, the build copies it, so only a real unreadable table refuses.
-  if (unread && !(unread.tables?.length && unread.tables.every((t) => (unread.builtin || []).includes(t)))) return 'refused';
   if (preflight && !busy) {
     const sources = preflight.checks?.sources;
     if (sources && typeof sources.ok === 'boolean') return sources.ok ? 'ok' : 'refused';
-    return 'unknown';
+    return unread ? 'refused' : 'unknown';
   }
+  if (unread) return 'refused';
   if (error) return 'error';
   return 'pending';
 }
@@ -3143,7 +3067,7 @@ export function grantGapPermissions(got) {
     statements: g.grants,
     instructions: [],
     principal: g.owner || 'the table owner',
-    why: `go/inspire cannot grant READ METADATA on ${g.table} with your sign-in, because you cannot manage it.`,
+    why: `Inspire cannot grant READ METADATA on ${g.table} with your sign-in, because you cannot manage it.`,
   }));
 }
 
@@ -3160,7 +3084,7 @@ export function grantFailurePermissions(got) {
     statements,
     instructions: [],
     principal,
-    why: 'go/inspire could not run these grants with your sign-in.',
+    why: 'Inspire could not run these grants with your sign-in.',
   }));
 }
 
@@ -3169,7 +3093,7 @@ export function abacGrantText(got) {
   const failed = got?.failed || [];
   if (failed.length) return `${plural(failed.length, 'grant')} failed, so the App still cannot read every table`;
   const ran = got?.ran || [];
-  return ran.length ? `go/inspire granted ${plural(ran.length, 'grant')} with your sign-in, and the checks run again` : 'go/inspire ran no grant: the App can already read these tables';
+  return ran.length ? `Inspire granted ${plural(ran.length, 'grant')} with your sign-in, and the checks run again` : 'Inspire ran no grant: the App can already read these tables';
 }
 
 export const NEW_APPS_ACCESS_ACTION = 'Let new Apps use this catalog';
@@ -3177,8 +3101,8 @@ export const NEW_APPS_ACCESS_ACTION = 'Let new Apps use this catalog';
 export function appGrantText(got) {
   const ran = got?.ran || [];
   const failed = got?.failed || [];
-  if (!ran.length && !failed.length) return 'go/inspire ran no grant: the App can already read these tables';
-  const head = `go/inspire ran ${plural(ran.length, 'grant')} with your sign-in`;
+  if (!ran.length && !failed.length) return 'Inspire ran no grant: the App can already read these tables';
+  const head = `Inspire ran ${plural(ran.length, 'grant')} with your sign-in`;
   if (failed.length) return `${head}, and ${plural(failed.length, 'grant')} failed, so the App still cannot read every table`;
   return got?.app_unreadable ? `${head}, and the App still cannot read every table` : `${head}, and the App can now read these tables`;
 }
@@ -3303,7 +3227,7 @@ export function unreliableHold(latest) {
   return reason && String(held.spec_version ?? '') === String(latest?.spec_version ?? '') ? reason : '';
 }
 
-const NEWER_VERSION_WORD = { held: 'held', failed: 'failed' };
+const NEWER_VERSION_WORD = { held: 'held', unmet: 'held', failed: 'failed' };
 const SHORT_REASON = 80;
 
 export function shortReason(text) {
@@ -3319,19 +3243,10 @@ export function implementState(latest, notebook = null) {
   const live = Number(latest?.live_version);
   if (s && live > 0 && live !== Number(latest.spec_version)) {
     const newest = implementState({ ...latest, live_version: null }, notebook);
-    // RC6-D-01: a newer version built with unmet vibe asks is published, not held; the note says what the Build progress says.
-    if (newest.group === 'unmet') {
-      const asks = openVibeAsks(latest).length;
-      return { ...newest, live, note: `v${latest.spec_version} is published${latest.app_name ? ` as the side App ${latest.app_name}` : ''} with ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}; v${live} stays live` };
-    }
     if (!NEWER_VERSION_WORD[newest.group]) return { ...newest, live };
     const word = newest.label === 'MVP stopped' ? 'stopped' : NEWER_VERSION_WORD[newest.group];
-    // RC11K-K17-02: a hold on App read access or undelivered outputs names itself, not the vibe text in status_message.
-    const asks = openVibeAsks(latest).length;
-    const reason = newest.hold === 'other' ? `${newest.label}${asks ? `, ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}` : ''}` : shortReason(statusReason(latest, latest.stalled));
-    // RC11K3-K17-02: a version held only for App read access was built and published as a side App, so it is not "held".
-    const built = newest.hold === 'other' && newest.label === APP_READS_LABEL;
-    return { group: newest.group, label: `MVP v${live} live`, tone: 'success', kind: 'mvp', live, note: built ? `v${latest.spec_version} is built; its App needs read access${asks ? `, ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}` : ''}` : `Newer version ${word}${reason ? `: ${reason}` : ''}` };
+    const reason = shortReason(statusReason(latest, latest.stalled));
+    return { group: newest.group, label: `MVP v${live} live`, tone: 'success', kind: 'mvp', live, note: `Newer version ${word}${reason ? `: ${reason}` : ''}` };
   }
   if (s) {
     if (['ready', 'ready_with_warnings'].includes(s) && unreliableHold(latest)) {
@@ -3345,8 +3260,6 @@ export function implementState(latest, notebook = null) {
     if (s === IMPLEMENT_VIBE_NOT_MET) return { group: 'held', label: 'MVP vibes not met', tone: 'warning', kind: 'mvp', hold: 'vibe' };
     if (runStopped(s, latest.stalled)) return { group: 'failed', label: 'MVP stopped', tone: 'error', kind: 'mvp' };
     if (s === 'failed') return { group: 'failed', label: 'MVP failed', tone: 'error', kind: 'mvp' };
-    // REQ-355: a queued build is in the active class (Building) with the same label. The card text (ImplementStatusBadge) says queued when this flag is set.
-    if (s === 'queued') return { group: 'in_progress', label: 'MVP running', tone: 'busy', kind: 'mvp', queued: true };
     if (IMPLEMENT_ACTIVE_STATUSES.includes(s)) return { group: 'in_progress', label: 'MVP running', tone: 'busy', kind: 'mvp' };
     return { group: 'in_progress', label: `MVP ${s.replace(/_/g, ' ')}`, tone: 'idle', kind: 'mvp' };
   }
@@ -3360,7 +3273,7 @@ export function implementGroups(useCases, latestRows, notebookRun, query = '') {
   const listedIds = new Set(listed.map(caseIdOf));
   const orphans = [...latestById.entries()]
     .filter(([id]) => id && !listedIds.has(id))
-    .map(([id, row]) => ({ id, Name: String(row.use_case_name || displayId(id)) }));
+    .map(([id, row]) => ({ id, Name: String(row.use_case_name || id) }));
   const terms = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
   const items = [...listed, ...orphans].map((uc) => {
     const id = caseIdOf(uc);
@@ -3368,7 +3281,7 @@ export function implementGroups(useCases, latestRows, notebookRun, query = '') {
     const notebook = notebookStatus(uc, notebookRun);
     return { id, name: nameOfUseCase(uc) || id, domain: domainOf(uc), uc, latest, notebook, state: implementState(latest, notebook) };
   }).filter((item) => {
-    const text = `${item.id} ${displayId(item.id)} ${item.name} ${subtitleOfUseCase(item.uc, item.name)} ${item.domain}`.toLowerCase();
+    const text = `${item.id} ${item.name} ${subtitleOfUseCase(item.uc, item.name)} ${item.domain}`.toLowerCase();
     return terms.every((t) => text.includes(t));
   }).sort((a, b) => compareMeetsQualityBarFirst(a.uc, b.uc));
   return IMPLEMENT_GROUPS.map(({ states, ...group }) => ({ ...group, items: items.filter((item) => states.includes(item.state.group)) }));
@@ -3408,11 +3321,6 @@ export function mvpCounts(states) {
   return counts;
 }
 
-// The one MVPs-live count (header and Overview): use cases whose latest MVP state is live; null while the MVP history loads.
-export function mvpsLiveCount(states, loaded = true) {
-  return loaded ? mvpCounts(states).live : null;
-}
-
 const questionKey = (text) => String(text ?? '').split(/\s+/).filter(Boolean).join(' ').toLowerCase();
 
 export function genieQuestions(latest) {
@@ -3434,9 +3342,6 @@ const APP_HEALTH_TEXT = {
   running: 'running: it answers behind workspace sign-in',
 };
 
-const APP_FAILED_RE = /CRASH|FAIL|ERROR/i;
-export const APP_FAILED_OPTIONS = 'Try again (rebuilds and redeploys the App), build it without the App from the notebook, or use Report issue to send these errors.';
-
 export function appStatusRows(appStatus, asset) {
   const rows = [];
   if (appStatus?.ok === false) rows.push(['Live status', appStatus.error]);
@@ -3447,10 +3352,8 @@ export function appStatusRows(appStatus, asset) {
     const deployment = joined(appStatus.deployment_state, appStatus.deployment_message);
     rows.push(['Last deployment', deployment ? `${deployment}${appStatus.deployed_at ? ` (${appStatus.deployed_at})` : ''}` : 'none']);
   }
-  if (appStatus?.ok && APP_FAILED_RE.test(`${appStatus.app_state} ${appStatus.deployment_state}`)) rows.push(['What you can do', APP_FAILED_OPTIONS]); // REQ-801
   if (asset?.health) rows.push(['Health check', APP_HEALTH_TEXT[asset.health] || asset.health]);
-  const builtOn = appStatus?.spec_version ?? asset?.spec_version;
-  if (builtOn) rows.push(['Built on', `v${builtOn}`]);
+  if (asset?.spec_version) rows.push(['Built on', `v${asset.spec_version}`]);
   return rows;
 }
 
@@ -3474,11 +3377,4 @@ export function mergeSwaps(prior = [], arriving = []) {
   const seen = new Set();
   return [...arriving, ...prior].filter((s) => (seen.has(s.table) ? false : seen.add(s.table)))
     .sort((a, b) => Number(Boolean(b.copy)) - Number(Boolean(a.copy)));
-}
-
-// REQ-131: the Share with picker searches one kind at a time, so a group search never reads the Users directory (and a user search never reads Groups).
-export const PRINCIPAL_KINDS = [{ id: 'group', label: 'Groups' }, { id: 'user', label: 'Users' }];
-export function principalSearchUrl(query, text, kind) {
-  const type = PRINCIPAL_KINDS.some((k) => k.id === kind) ? kind : 'group';
-  return `/api/inspire/implement/principals?${query}&q=${encodeURIComponent(text)}&type=${type}`;
 }
