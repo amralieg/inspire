@@ -389,7 +389,7 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
   .mark-t small,.auth{display:none}
 }
 @container app (max-width: 560px){
-  .top{padding:8px 12px;gap:6px}
+  .top{padding:8px 12px;gap:4px}
   .top .fresh{display:none}
   .top .switch{min-width:64px}
   .fresh-d .fresh-pt{display:flex}
@@ -399,9 +399,13 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
   :is(.top,.ph-tools) :is(.top-ic,.top-ic2)>span{display:none}
   :is(.top,.ph-tools) .btn:is(.top-ic,.top-ic2){min-width:40px;padding:0 9px;justify-content:center}
   .top .av-n{display:none}
+  .top .mvp-badge{padding:3px;gap:0}
+  .top .mvp-badge>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .top .switch-ic{display:none}
   .top .mode-b{padding-inline:8px}
-  .top .value-chip{padding-inline:8px}
+  .top .top-value{flex:0 1 auto;min-width:76px}
+  .top .value-chip-wrap{display:block;min-width:0}
+  .top .value-chip{display:block;max-width:100%;padding-inline:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .top .av-b{min-width:40px;min-height:40px;justify-content:center;padding:0}
   .page{padding:16px 14px 32px}
   .ph h1,.pg-h h1{font-size:22px}
