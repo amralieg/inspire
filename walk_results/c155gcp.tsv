@@ -1,1 +1,38 @@
 S0	PASS	439265967731691	4b6dd136ccf8	built v1.6.2-rc.9 from head (4 files, leak-scan hits only 2^48/2^52/2^53 JS constants), installed local mode on my-gcp App inspire-e2e-c155gcp (https://inspire-e2e-c155gcp-8259555029405006.gcp.databricksapps.com); installer job SUCCESS 602s; /api/defaults envSkipsSetupWizard=true agentVersion=v1.6.2-rc.9; landing assets match build; deployed server.js equals build; no watched-SP runs before install
+
+printf "S5${T}BLOCKED${T}-${T}${SHA}${T}$R\nS6${T}BLOCKED${T}-${T}${SHA}${T}depends on S5 MVP; not started; $R\n"
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+
+for r in REQ-1197 REQ-1170 REQ-232 REQ-419 REQ-1228 REQ-1441 REQ-186 REQ-241 REQ-346 REQ-1260 REQ-1431
+S5	BLOCKED	-	4b6dd136ccf8	out of time: S0 build+install used 3900s of 7200s (PyPI egress block needed the proxy, a duplicate-chain npm race, and a 50 min install wait), leaving ~50 min; S5 needs setup S1-S4 (discover, generation, docs) then MVP build plus App/Dashboard/Genie/Alert add-ons, which was not started; no screenshots taken
+S6	BLOCKED	-	4b6dd136ccf8	depends on S5 MVP; not started; out of time: S0 build+install used 3900s of 7200s (PyPI egress block needed the proxy, a duplicate-chain npm race, and a 50 min install wait), leaving ~50 min; S5 needs setup S1-S4 (discover, generation, docs) then MVP build plus App/Dashboard/Genie/Alert add-ons, which was not started; no screenshots taken
+REQ-1197	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-1170	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-232	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-419	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-1228	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-1441	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-186	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-241	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-346	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-1260	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
+REQ-1431	NOT-SEEN	S5-S6	no MVP built on the installed App; not walked (BLOCKED, time)
