@@ -9,7 +9,7 @@ export function MvpAgreementParts({ agreed, onAgree, onCancel, onConfirm }) {
   return {
     body: (
       <>
-        <p className="flex items-start gap-2 text-sm text-text-primary"><TriangleAlert size={16} className="mt-0.5 shrink-0 text-warning" aria-hidden /><span data-mvp-text="">{notice.body}</span></p>
+        <p className="flex items-start gap-2 text-sm text-text-primary"><TriangleAlert size={16} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden /><span data-mvp-text="">{notice.body}</span></p>
         <label className="flex items-start gap-2 text-sm text-text-primary">
           <input type="checkbox" data-mvp-ack="" checked={agreed} onChange={(e) => onAgree(e.target.checked)} className="mt-0.5" />
           <span>{notice.checkbox}</span>

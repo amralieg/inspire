@@ -156,18 +156,41 @@ def pick_deps(deps, machine=None):
     return bundles[machine]
 
 
-def install_bundle(manifest_path, root, work):
+ZIP_SHIM = """#!%s
+import os, sys, zipfile
+args = [a for a in sys.argv[1:] if not a.startswith("-")]
+out, paths = os.path.abspath(args[0]), args[1:] or ["."]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for top in paths:
+        for d, _, names in os.walk(top):
+            for n in sorted(names):
+                full = os.path.join(d, n)
+                z.write(full, os.path.normpath(full))
+"""
+
+
+def install_bundle(manifest_path, root, work, tools=None):
+    tools = tools or root
     with open(manifest_path) as f:
         manifest = json.load(f)
     local = join_parts(manifest, os.path.dirname(manifest_path), os.path.join(work, "deps.tgz"))
     with tarfile.open(local) as tf:
-        tf.extractall(root)
+        members = tf.getmembers()
+        is_tool = lambda m: m.name.split("/")[0] in (NODE_DIR, BROWSERS_DIR)
+        tf.extractall(tools, members=[m for m in members if is_tool(m)])
+        tf.extractall(root, members=[m for m in members if not is_tool(m)])
     os.remove(local)
-    env = dict(os.environ, PATH=os.path.join(root, NODE_DIR, "bin") + os.pathsep + os.environ.get("PATH", ""))
-    if os.path.isdir(os.path.join(root, BROWSERS_DIR)):
-        env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(root, BROWSERS_DIR)
-        if os.path.isdir(os.path.join(root, BROWSERS_DIR, "lib")):
-            env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(root, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
+    bin_dir = os.path.join(tools, NODE_DIR, "bin")
+    if not shutil.which("zip"):
+        shim = os.path.join(bin_dir, "zip")
+        with open(shim, "w") as f:
+            f.write(ZIP_SHIM % sys.executable)
+        os.chmod(shim, 0o755)
+    env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
+    if os.path.isdir(os.path.join(tools, BROWSERS_DIR)):
+        env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(tools, BROWSERS_DIR)
+        if os.path.isdir(os.path.join(tools, BROWSERS_DIR, "lib")):
+            env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(tools, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
     return env
 
 
@@ -326,7 +349,7 @@ def run(cmd, cwd, env=None):
 
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
-    for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
+    for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "commit", "-q", "--no-verify", "-m", "snapshot"]):
         code, out = run(cmd, root)
         if code:
             print("git setup failed: " + out[-500:])
@@ -346,7 +369,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
     deps = pick_deps(deps) if deps else ""
-    node_env = install_bundle(deps, root, work) if deps else None
+    node_env = install_bundle(deps, root, work, os.path.join(work, "tools")) if deps else None
     if node_env:
         print("deps bundle %s installed" % deps)
         print(require_node(node_env))
