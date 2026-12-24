@@ -106,7 +106,7 @@ const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 function frame(type, { w, h, P, uc, title, tag, note, accent }, body) {
   title = LB(title); tag = LB(tag); // a fixed text is translated before it is clipped
   const ink = P.ink; const a = accent || P.cats[0];
-  const head = `${box(0, 0, w, h, P.bg, { rx: 10, stroke: P.grid })}${box(0, 0, w, 5, a, { rx: 2 })}${txt(14, 24, clip(title, Math.floor((w - (tag ? 146 : 28)) / 6.6)), { size: 12.5, fill: ink, weight: 700 })}`
+  const head = `${box(0, 0, w, h, P.bg, { rx: 10, stroke: P.grid })}${box(0, 0, w, 5, a, { rx: 2 })}${txt(14, 24, clip(title, Math.floor((w - (tag ? 158 : 28)) / 8)), { size: 12.5, fill: ink, weight: 700 })}`
     + (tag ? `${box(w - 132, 11, 118, 19, P.soft, { rx: 9.5 })}${txt(w - 73, 25, tag, { size: 12, fill: P.muted, anchor: 'middle' })}` : '')
     + (note ? txt(14, h - 10, clipWords(note, Math.floor((w - 28) / 6.4)), { size: 12, fill: P.muted }) : '');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FONT}" data-chart="${type}"${uc ? ` data-uc="${esc(uc)}"` : ''} role="img" aria-label="${esc(title)}">${head}${body}</svg>`;
@@ -271,7 +271,7 @@ const SCORE = {
     const axes = scoreAxes(f).slice(0, 4); const n = Math.max(1, axes.length); const cw = p.w / n; const r = Math.min(cw / 2 - 8, (p.h - 26) / 2);
     return axes.map(([l, v, max], i) => { const cx = p.x + cw * i + cw / 2; const cy = p.y + r + 2; const t = Math.max(0.001, Math.min(0.999, v / max)); const c = P.cats[i % P.cats.length];
       return `${dot(cx, cy, r, 'none', { stroke: P.track, sw: r * 0.32 })}<path d="${arcPath(cx, cy, r * 0.84, r * 1.16, -Math.PI / 2, -Math.PI / 2 + t * Math.PI * 2)}" fill="${c}"/>`
-        + `${txt(cx, cy + 5, fmt(v), { size: Math.max(11, r * 0.5), fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + r + 18, `${l} / ${max}`, { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
+        + `${txt(cx, cy + 5, fmt(v), { size: Math.max(11, r * 0.5), fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + r + 18, `${clip(l, Math.max(4, Math.floor((cw - 4) / 7.4) - ` / ${max}`.length))} / ${max}`, { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
   } },
   'value-years': { title: 'Value by year', draw(p, P, f) {
     const ys = f.yearly; const top = Math.max(1, ...ys.map((y) => y.high ?? y.likely)); const gw = p.w / ys.length; const H = p.h - 40;
