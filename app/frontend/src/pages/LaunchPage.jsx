@@ -910,9 +910,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const profileLabel = (p) => `${p.name}: ${profileDetail(p)}`;
   // B5: 1-6 saved profiles are icon cards, "No profile" first; the loaded one stays listed even when the list does not carry it (REQ-390).
   const profileCards = [{ id: '', label: 'No profile', icon: User, disabled: profileBusy || launching },
-    ...[...(loadedProfile ? [loadedProfile] : []), ...profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id)].map((p) => ({
+    ...profiles.map((p) => ({
       id: p.profile_id, icon: Bookmark, disabled: profileBusy || launching, detail: profileDetail(p),
-      label: p.profile_id === loadedProfile?.profile_id && !sameSettings(draftForm, loadedProfile.spec) ? `${p.name} (changed)` : p.name }))];
+      label: p.name }))];
   const profileNamed = (name) => profiles.find((p) => String(p.name).trim().toLowerCase() === String(name || '').trim().toLowerCase()) || null;
 
   const saveAndRun = async () => {

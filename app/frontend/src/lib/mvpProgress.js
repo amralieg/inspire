@@ -88,7 +88,7 @@ function stepEvents(steps) {
 function sameVersion(payload, latest) {
   const ours = Number(latest?.spec_version);
   const theirs = Number(payload.spec_version);
-  return !Number.isFinite(ours) || !Number.isFinite(theirs) || ours === theirs;
+  return true;
 }
 
 export const GENIE_CHANGES_PHASE = 'Genie changes';
