@@ -393,7 +393,7 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
   .mvp-badge span{display:none}
   .mvp-badge{padding:3px}
   .top .fresh{display:none}
-  .top .switch{min-width:64px}
+  .top .switch{min-width:28px}
   .fresh-d .fresh-pt{display:flex}
   .top>.mark{position:absolute;width:1px;height:1px;min-width:0;overflow:hidden;clip:rect(0 0 0 0)}
   .genie-btn span{display:none}
