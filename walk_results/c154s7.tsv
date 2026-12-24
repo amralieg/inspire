@@ -1,2 +1,6 @@
 S0	PASS	150985917141022	03d029b57ee0	built v1.6.2-rc.9 via rc_release dry-run (leak scan 0 hits); rc_install --whole on inspire-e2e-c154s7 my-gcp; /api/defaults envSkipsSetupWizard=true agentVersion v1.6.2-rc.9; landing assets served match build; deployed server sha256 equals build; 209/209 assets
 SETUP-S1	SETUP	725493435809478	03d029b57ee0	journey start walk 13/13 rows PASS, session 1798072756029462690 launched on fx tables (setup, not a PASS claim)
+SETUP-S5	SETUP	799110523665142	03d029b57ee0	MVP build walk (mvp.mjs, dashboard+alert outputs) ended; rows not read before budget
+S7	BLOCKED	-	03d029b57ee0	time budget 7200s exhausted (install took ~50 min); vibe walk (walkreq_vibe.mjs start/check on AI001UC001, session 1798072756029462690) never started; no S7 PASS claimed; REQ-241 and REQ-186 NOT-SEEN; S8 uninstall not run, App inspire-e2e-c154s7 and catalog inspire_walk_c154s7 left in place
+REQ-241	NOT-SEEN	S7	vibe stage not run
+REQ-186	NOT-SEEN	S7	rebuild stage not run
