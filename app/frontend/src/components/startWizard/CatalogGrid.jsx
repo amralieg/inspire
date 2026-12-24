@@ -193,7 +193,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           ) : (
             <span data-grid-status="" title={row.state === 'app' ? 'Runs read your data as go/inspire, so go/inspire needs read access too.' : `Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
               {row.state === 'app' ? 'go/inspire cannot read this yet' : 'No access'} ·{' '}
-              {row.type === 'TABLE' && row.state === 'person' && <span data-grid-ask="" className="block whitespace-normal break-words">Ask {row.owner || 'your data owner'} for {GRANT.TABLE}.</span>}
+              {row.type === 'TABLE' && row.state === 'person' && <span data-grid-ask="" className="block whitespace-nowrap break-words">Ask {row.owner || 'your data owner'} for {GRANT.TABLE}.</span>}
               <button data-variant="secondary" type="button" aria-label={row.state === 'app' ? 'Let go/inspire read' : 'Request Access'} disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
                 <KeyRound size={14} aria-hidden className="me-1 inline" />{row.state === 'app' ? 'Let go/inspire read' : 'Request'}
               </button>
