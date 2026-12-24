@@ -327,3 +327,22 @@ test('a catalog literal planted in a walk script is found, and a value read from
 test('no REQ-616 walk script hard-codes a catalog, schema or workspace name', () => {
   assert.deepEqual(walkOffenders(), []);
 });
+
+test('REQ-1126: a report file under reports/ at the root or inside app is listed by the scan and a planted name in it is found', () => {
+  const os = require('node:os');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-names-reports-'));
+  try {
+    assert.equal(spawnSync('git', ['init', '-q'], { cwd: repo }).status, 0);
+    for (const dir of ['reports', path.join('app', 'reports')]) {
+      fs.mkdirSync(path.join(repo, dir), { recursive: true });
+      fs.writeFileSync(path.join(repo, dir, 'walk.md'), `result for ${PLANTED}\n`);
+    }
+    fs.writeFileSync(path.join(repo, 'reports', 'clean.md'), 'a neutral result\n');
+    const files = trackedFiles(repo);
+    assert.deepEqual(files.sort(), ['app/reports/walk.md', 'reports/clean.md', 'reports/walk.md']);
+    const hit = files.filter((rel) => denylistHits(fs.readFileSync(path.join(repo, rel), 'utf8'), PLANTED_NAMES).length > 0);
+    assert.deepEqual(hit, ['app/reports/walk.md', 'reports/walk.md']);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
