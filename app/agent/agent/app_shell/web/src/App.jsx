@@ -273,10 +273,12 @@ function Shell({ app, onRefreshSiblings }) {
       <div className="app" data-ready="" data-layout={app.layout} data-density={prefs.density} data-app-style={styleOfPage(page)?.id}>
         <header className="top">
           <div className="mark" title={app.title}>
-            <span className="mark-tile logo"><img src={logo} alt="" width="22" height="22" /></span>
-            <span className="mark-t"><b>{app.title}</b></span>
+            <div className="mark-in">
+              <span className="mark-tile logo"><img src={logo} alt="" width="22" height="22" /></span>
+              <span className="mark-t"><b>{app.title}</b></span>
+            </div>
+            <MvpBadge onOpen={() => setMvp('read')} />
           </div>
-          <MvpBadge onOpen={() => setMvp('read')} />
           <Switcher pages={shown} page={page} hub={hub} summaries={summaries} onPick={go} onOpen={() => { loadHub(); onRefreshSiblings?.(); }} siblings={app.siblings || []} />
           <span className="sp" />
           {page && !admin && (
