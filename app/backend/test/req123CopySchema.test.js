@@ -32,3 +32,11 @@ test('REQ-123: a refused schema create is a plain sentence without the raw SQL e
   const h = harness({ failSchema: true });
   await assert.rejects(h.run(), (err) => /main\.out/.test(err.message) && !/PERMISSION_DENIED|CREATE SCHEMA/.test(err.message));
 });
+
+test('REQ-123 guard: copying into a schema that already holds an earlier copy never issues a create that fails on existing objects', async () => {
+  const h = harness();
+  await h.run();
+  const creates = h.ran.filter((r) => r.token === 'person' && /^CREATE (SCHEMA|TABLE)/.test(r.sql)).map((r) => r.sql);
+  assert.ok(creates.length >= 2, creates.join(' | '));
+  for (const s of creates) assert.match(s, /^CREATE (SCHEMA|TABLE) IF NOT EXISTS /, s);
+});
