@@ -61,7 +61,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
       </div>
       {projection && (gross ? (
         <p data-gross-3y="" className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary">
-          Value over 3 years: <span className="font-semibold">{moneyText(currency, projection.gross_3y)}</span>. Add a cost to see your profit.
+          Gross value over 3 years: <span className="font-semibold">{moneyText(currency, projection.gross_3y)}</span>. Add a cost to see your profit.
         </p>
       ) : (
         <>

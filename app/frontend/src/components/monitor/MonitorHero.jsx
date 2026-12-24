@@ -9,7 +9,7 @@ export default function MonitorHero({ state, title = 'Monitor', subtitle, primar
     <section data-monitor-hero="" data-state={state} aria-label="This run" className="mb-6">
       {/* PageHeader renders a <header>, which the REQ-510 probes treat as chrome, so the primary and More sit beside it, not inside it. REQ-1543: the title is the run name. */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
-        <PageHeader title={title} icon={Activity} subtitle={subtitle} className="min-w-0 flex-1" />
+        <PageHeader title={title} icon={Activity} subtitle={subtitle} className="min-w-[calc(100%-22rem)] flex-1" />
         <div className="flex shrink-0 items-center gap-2">
           {jobRunUrl && (
             <a data-variant="secondary" href={jobRunUrl} target="_blank" rel="noopener noreferrer"
