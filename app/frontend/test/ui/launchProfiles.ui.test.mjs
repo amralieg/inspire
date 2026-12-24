@@ -314,3 +314,24 @@ test('a restored profile keeps its name in the picker even when the profile list
     await ui.close();
   }
 });
+
+test('with 7+ saved profiles the dropdown shows the restored profile name, never "No profile" (REQ-390)', async () => {
+  const many = Array.from({ length: 7 }, (_, i) => ({ ...SAVED_PROFILE, profile_id: `profile-${i + 1}`, name: `Acme ${i + 1}` }));
+  const ui = await openUi('launch', { ...STATE, profiles: many });
+  const { page, made } = ui;
+  const shown = () => page.locator('select[data-launch-profile]').evaluate((s) => s.options[s.selectedIndex].text);
+  try {
+    const sel = page.locator('select[data-launch-profile]');
+    await sel.waitFor({ timeout: 20000 });
+    await sel.selectOption('profile-3');
+    await until(async () => (await page.getByPlaceholder(BUSINESS).inputValue()) === 'Acme', 'the business name is restored');
+    assert.equal(await shown(), 'Acme 3', 'the restored profile is named, not "No profile"');
+    made.state.profiles = [];
+    await page.reload();
+    await page.getByPlaceholder(BUSINESS).waitFor({ timeout: 20000 });
+    await idle(page);
+    assert.doesNotMatch(await page.locator('[data-launch-profile]').first().innerText(), /^No profile$/);
+  } finally {
+    await ui.close();
+  }
+});
