@@ -135,3 +135,9 @@ test('C38-01: the run progress follows its own phases and the run is over once t
   assert.equal(runReadoutDone(mid), false);
   assert.equal(runReadoutDone(runPhasesOf(FULL.map((s) => row(s, 'ended_success')))), true);
 });
+
+test('REQ-1556 guard: the monitor shows one label for the use case generation stage', async () => {
+  const { stageLabel } = await load();
+  assert.equal(stageLabel('Use Cases Generation'), 'Use Case Generation');
+  assert.equal(stageLabel('Use Case Generation'), 'Use Case Generation');
+});
