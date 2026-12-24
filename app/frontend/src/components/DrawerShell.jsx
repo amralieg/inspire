@@ -104,12 +104,19 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
       </div>
 
       {/* REQ-1542 option A: with railRef the panel keeps a side column for the step list (a portal target), above the body on a narrow screen. */}
-      <div className={railRef ? 'flex min-h-0 flex-1 flex-col md:flex-row' : 'contents'}>
-        {railRef && <aside ref={railRef} data-wizard-rail="" className="shrink-0 overflow-y-auto border-b border-border px-6 py-3 md:w-56 md:border-b-0 md:border-e md:px-4 md:py-5" />}
-        <div ref={bodyRef} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5${railRef ? ' min-w-0' : ''}`} {...bodyProps}>
-          {children}
-        </div>
-      </div>
+      {(() => {
+        const body = (
+          <div ref={bodyRef} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5${railRef ? ' min-w-0' : ''}`} {...bodyProps}>
+            {children}
+          </div>
+        );
+        return railRef ? (
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <aside ref={railRef} data-wizard-rail="" className="shrink-0 overflow-y-auto border-b border-border px-6 py-3 md:w-56 md:border-b-0 md:border-e md:px-4 md:py-5" />
+            {body}
+          </div>
+        ) : body;
+      })()}
 
       {footer && (
         <div className={`shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-panel px-4 ${fixed ? 'py-1.5' : 'py-3'}`}>
