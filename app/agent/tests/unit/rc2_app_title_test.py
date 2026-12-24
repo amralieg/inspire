@@ -32,7 +32,7 @@ class _Runner:
         return {"exit": 0}
 
 
-def _deployed_title(agent_ns, tmp_path, use_case, genie_title=GENIE_TITLE):
+def _deployed_title(agent_ns, tmp_path, use_case, genie_title=GENIE_TITLE, vibes=""):
     page = _churn_page(agent_ns, id="n02_u01", use_case_id="N02-U01", title=genie_title)
     inst = _inspire(agent_ns, FakeSpark(), local_log_output_dir=str(tmp_path))
     inst.updates = []
@@ -42,7 +42,7 @@ def _deployed_title(agent_ns, tmp_path, use_case, genie_title=GENIE_TITLE):
     inst._implement_page_file = lambda context, name, work, shell_sql, event_date, fresh=False: (
         json.load(open(os.path.join(work, "page.json"), encoding="utf-8")), [])
     context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": use_case,
-               "spec": {"outputs": {"app": True, "app_access": "sp"}, "retry_asks": {}}, "asset_status": {}, "vibes_split": {}, "vibes_asks": {}}
+               "spec": {"outputs": dict({"app": True, "app_access": "sp"}, **({"app_vibes": vibes} if vibes else {})), "retry_asks": {}}, "asset_status": {}, "vibes_split": {}, "vibes_asks": {}}
     deployed = []
 
     def deploy(work, page, gate=lambda: None):
@@ -133,3 +133,23 @@ def test_req_291_a_stale_rename_suffix_genie_wrote_never_reaches_the_page_title(
     built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=GENIE_TITLE + " (rc0 rename)")
     assert built["title"] == NAME
     assert "(rc0 rename)" not in built["title"]
+
+
+def test_a_vibe_on_the_app_keeps_a_title_that_extends_the_use_case_name(agent_ns, tmp_path):
+    """REQ-189: a vibe such as "add a word to the title of the App" was lost for ever, because the title was reset to the name."""
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=f"{NAME} ZEBRAQ",
+                            vibes="Add the word ZEBRAQ to the title of the App")
+    assert built["title"] == f"{NAME} ZEBRAQ"
+
+
+def test_a_vibe_does_not_keep_a_title_that_drops_the_use_case_name(agent_ns, tmp_path):
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, vibes="Make the App easier to read")
+    assert built["title"] == NAME, "a vibe that does not name the title cannot replace the use case name with Genie's own title"
+
+
+def test_the_title_helper_and_the_restyle_keep_the_extended_title_only_with_a_vibe(agent_ns):
+    title, renamed = agent_ns["implement_app_title"], agent_ns["implement_app_renamed"]
+    assert title(f"{NAME} ZEBRAQ", NAME, True) == f"{NAME} ZEBRAQ" and title(f"{NAME} ZEBRAQ", NAME, False) == NAME
+    pages = [{"id": "p1", "title": f"{NAME} ZEBRAQ"}]
+    assert renamed({}, pages, "p1", NAME, True)[0]["title"] == f"{NAME} ZEBRAQ"
+    assert renamed({}, pages, "p1", NAME)[1][0]["title"] == NAME

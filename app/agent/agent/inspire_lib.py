@@ -29812,12 +29812,22 @@ def implement_layout_contract(ident):
 def implement_app_planned_tables(files) -> set:
     return implement_app_page_tables(files, lambda page: implement_layout_contract(page.get("layout")) in INSPIRE_PLAN_CONTRACTS)
 
-def implement_app_renamed(settings: dict, pages: list, own_page_id: str, use_case_name) -> tuple:
+
+def implement_app_title(written, forced, vibed: bool = False) -> str:
+    """REQ-189: the App title is the use case name (REQ-063), except when the App carries a vibe and the title held or written
+    extends that name (a vibe such as "add a word to the title"): then the extended title stays, so the vibe can be met."""
+    kept = " ".join(str(written or "").split())[:80]
+    return kept if vibed and forced and kept != forced and str(forced).strip().casefold() in kept.casefold() else forced
+
+
+def implement_app_renamed(settings: dict, pages: list, own_page_id: str, use_case_name, vibed: bool = False) -> tuple:
     name = " ".join(str(use_case_name or "").split())[:80]
     if not name:
         return dict(settings), list(pages)
-    renamed = [dict(page, title=name) if str(page.get("id")) == str(own_page_id) else page for page in pages]
-    return dict(settings, title=name), renamed
+    own = next((page for page in pages if str(page.get("id")) == str(own_page_id)), {})
+    title = implement_app_title(own.get("title"), name, vibed)
+    renamed = [dict(page, title=title) if str(page.get("id")) == str(own_page_id) else page for page in pages]
+    return dict(settings, title=title), renamed
 
 # REQ-063: the App title and the page title are the use case name the Build card shows (the typed name when there is one),
 # never a title Genie wrote, so the header, the browser tab and the App title read one value and a rename moves them together.
@@ -69146,6 +69156,7 @@ class JobLauncher:
 
     def _implement_app_settings(self, context: dict, modules: dict, page: dict, genie, note: str, outputs: dict) -> dict:
         title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages"))
+        title = implement_app_title(page.get("title"), title, bool(implement_vibed_assets(outputs, "app")))
         scope_sources = implement_app_scope_sources(self._genie_involved_tables(context["use_case"]), self._implement_scope_columns,
                                                     getattr(self, "logger", None))
         value_basis = self._implement_value_basis(context)
@@ -69662,6 +69673,7 @@ class JobLauncher:
                                                   (context.get("untargeted_prior") or {}).pop(name, None))
                 context["page_spec_vibes"] = vibes
                 title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages")) if name == "app" else ""
+                title = implement_app_title(page.get("title"), title, bool(vibes)) if title else title
                 page = dict(page, title=title) if title else page
                 return kept(work, page, not_done)
 
@@ -70075,7 +70087,8 @@ class JobLauncher:
         removed = implement_app_removals(vibes, implement_app_layout(context["use_case"], vibes)[0])[0]
         settings = dict(self._implement_app_kept_settings(context, host, core), **spec["outputs"]["app_look"],
                         screens=dict(spec["outputs"].get("app_pages") or IMPLEMENT_APP_PAGES, **{key: False for key in removed}))
-        settings, pages = implement_app_renamed(settings, host["pages"], self._implement_app_own_page(context, host), spec.get("use_case_name"))
+        settings, pages = implement_app_renamed(settings, host["pages"], self._implement_app_own_page(context, host), spec.get("use_case_name"),
+                                                    bool(implement_vibed_assets(spec["outputs"], "app")))
         try:
             fields, problems, lakebase = self._implement_app_redeploy(context, host, settings, pages, payload, modules,
                                                                       "app_restyle", (settings.get("genie") or {}).get("space_id", ""))
