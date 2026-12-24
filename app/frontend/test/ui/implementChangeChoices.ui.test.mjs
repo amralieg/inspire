@@ -49,3 +49,16 @@ test('RC11K5-K24b-03: a failed MVP shows one Try again and one Change choices pa
     await ui.close();
   }
 });
+
+test('REQ-273: a stopped MVP also offers Change choices and build again, and it opens the wizard', async () => {
+  const stopped = built({ spec_version: 2, status: 'stopped', status_message: 'The build was stopped' });
+  const ui = await openUi('implement', { ...STUDIO_STATE, history: [stopped, built()] });
+  const { page } = ui;
+  try {
+    await page.getByRole('button', { name: CHANGE, exact: true }).click();
+    await page.getByRole('dialog', { name: /^Start Use Case MVP with Genie/ }).waitFor({ timeout: 15000 });
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
