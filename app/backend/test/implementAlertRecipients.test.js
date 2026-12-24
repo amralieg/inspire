@@ -58,3 +58,14 @@ test('workspace users as alert recipients pass (must-exclude), and the wording m
   assert.equal(I.alertRecipientsRefusal([OUTSIDER]), `${OUTSIDER} is not a user of this workspace, and an alert emails only workspace users; change the alert recipients`);
   assert.equal(I.alertRecipientsRefusal(['a@example.com', 'b@example.com']), 'a@example.com, b@example.com are not users of this workspace, and an alert emails only workspace users; change the alert recipients');
 });
+
+test('REQ-1457: recipient lookup ignores case, and an outsider in capitals is still refused on both routes', async () => {
+  const shout = (s) => s.toUpperCase();
+  for (const route of ['/api/inspire/implement/plan', '/api/inspire/implement/submit']) {
+    const ok = await ask([shout(MEMBER)], route);
+    assert.notEqual(ok.status, 400, `${route}: ${JSON.stringify(ok.data)}`);
+    const no = await ask([shout(OUTSIDER)], route);
+    assert.equal(no.status, 400, `${route}: an outsider is refused`);
+    assert.equal(no.jobs, 0, `${route} starts nothing`);
+  }
+});
