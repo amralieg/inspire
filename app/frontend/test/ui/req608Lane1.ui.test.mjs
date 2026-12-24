@@ -23,7 +23,7 @@ async function open(width = 1280, height = 800) {
   return page;
 }
 
-test('F1 DrawerShell fixed: constant size and footer across short and long bodies; only the body scrolls', async () => {
+test('F1 DrawerShell fixed (REQ-328 98vh): constant size and footer across short and long bodies; only the body scrolls', async () => {
   const page = await open();
   const measure = () => page.evaluate(() => {
     const el = document.querySelector('[role="dialog"]'); const d = { width: el.offsetWidth, height: el.offsetHeight, top: el.offsetTop };
@@ -33,7 +33,7 @@ test('F1 DrawerShell fixed: constant size and footer across short and long bodie
   });
   await page.evaluate(() => window.show(1)); const a = await measure();
   await page.evaluate(() => window.show(40)); const b = await measure();
-  assert.equal(a.h, Math.round(800 * 0.96)); assert.equal(a.w, Math.round(1280 * 0.94));
+  assert.equal(a.h, Math.round(800 * 0.98)); assert.equal(a.w, Math.round(1280 * 0.94));
   assert.deepEqual([a.w, a.h, a.top, a.footer], [b.w, b.h, b.top, b.footer]);
   assert.equal(a.scrolls, false); assert.equal(b.scrolls, true);
   await page.close();
