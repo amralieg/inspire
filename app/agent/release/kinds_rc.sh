@@ -41,7 +41,7 @@ case "${4:-}" in
   *) fail "unknown flag $4" ;;
 esac
 [ -z "$LINKS" ] || [ "$MODE" = full ] || fail "--tag-links only applies to a full run"
-[[ "$TAG" =~ ^v[0-9]\.[0-9]\.[0-9]-rc\.[0-9]+$ ]] || fail "$TAG is not vN.N.N-rc.N with single digits; this script only makes pre-releases"
+[[ "$TAG" =~ ^v[0-9]\.[0-9]\.[0-9]-rc\.[0-9]$ ]] || fail "$TAG is not vN.N.N-rc.N with single digits; this script only makes pre-releases"
 for p in $PROTECTED; do [ "$APP" != "$p" ] || fail "$APP is protected"; done
 
 SUFFIX=$([ "$MODE" = --dry-run ] && echo "-dry" || echo "")
