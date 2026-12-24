@@ -960,3 +960,10 @@ def test_req1561_a_failed_gate_run_names_its_failing_tests_not_just_internal_err
     assert rc == 1 and "INTERNAL_ERROR FAILED | 2 failed: app/x_test.py::t1, app/y_test.py::t2" in lines[0]
     assert ci.verdict("") == "no test verdict in the run output"
     assert "rc=-6" in ci.verdict("RuntimeError: suite py shard 3/4 failed (rc=-6):   File x")
+
+
+def test_req1227_shell_suite_per_test_timeout_outlasts_a_loaded_shard():
+    import serverless_ci_runner as runner
+    flags = [a for a in runner.NODE_CMD["shell"][2] if a.startswith("--test-timeout=")]
+    assert flags, "the shell suite must carry a per-test timeout"
+    assert int(flags[0].split("=")[1]) >= 300000, flags
