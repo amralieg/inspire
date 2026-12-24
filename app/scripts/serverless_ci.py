@@ -375,16 +375,6 @@ def run_report(api, run_id):
     return "\n".join(out)
 
 
-def verdict(report, cap=3):
-    """The pytest verdict inside a failed run's output: the failed test ids, else the runner's own failure line."""
-    text = re.sub(r"\x1b\[[0-9;]*m|<[^>]+>", "", report or "")
-    failed = re.findall(r"^FAILED (\S+)", text, re.M)
-    if failed:
-        return "%d failed: %s%s" % (len(failed), ", ".join(failed[:cap]), " +%d more" % (len(failed) - cap) if len(failed) > cap else "")
-    m = re.search(r"suite \S+ shard \S+ (?:failed|exited)[^\n]{0,200}", text)
-    return m.group(0) if m else "no test verdict in the run output"
-
-
 def gate_profiles(text):
     """REQ-1474: the profile list of the gate; my-adp (or an empty list) is refused."""
     profiles = [p.strip() for p in (text or "").split(",") if p.strip()]
@@ -410,15 +400,6 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
     if unknown or not suites:
         raise ValueError("gate suites must be from %s, got %s" % (",".join(GATE_SUITES), ",".join(suites) or "(none)"))
     return [(s, "%d/%d" % (i, py_shards if s == "py" else 1)) for s in suites for i in range(1, (py_shards if s == "py" else 1) + 1)]
-
-
-def r_verdict(apis, r):
-    if not r["run_id"]:
-        return "not submitted"
-    try:
-        return verdict(run_report(apis[r["profile"]], r["run_id"]))
-    except Exception as e:
-        return "output unreadable: %s" % e
 
 
 def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False):
@@ -457,7 +438,7 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
         rc |= bool(bad)
         out("%s %s sha=%s shards=%d/%d runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8], len(mine) - len(bad), len(mine),
                                        " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
-                                       "".join(" [%s@%s: %s | %s]" % (r["run_id"], r["profile"], r["res"], r_verdict(apis, r)) for r in bad)))
+                                       "".join(" [%s@%s: %s]" % (r["run_id"], r["profile"], r["res"]) for r in bad)))
     return 1 if rc else 0
 
 

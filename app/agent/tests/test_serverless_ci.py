@@ -945,26 +945,3 @@ def test_req1611_frontend_suite_collects_tests_outside_ui():
     top, ui = "app/frontend/test/permissionBus.test.mjs", "app/frontend/test/ui/a.test.mjs"
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "permissionBus", bundled=True) == [top]
     assert r.preflight("frontend", "1/1", TREE + [top, ui], "", bundled=True) == [top, ui]
-
-
-def test_req1561_a_failed_gate_run_names_its_failing_tests_not_just_internal_error():
-    class Failing(GateApi):
-        def get(self, path):
-            if "runs/get-output" in path:
-                return {"error": "RuntimeError: suite py shard 1/4 failed (rc=1): FAILING a::b\n\x1b[31mFAILED\x1b[0m app/x_test.py::t1 - boom\nFAILED app/y_test.py::t2 - bad"}
-            if "runs/get?" in path:
-                return {"state": {"life_cycle_state": "INTERNAL_ERROR", "result_state": "FAILED"}, "tasks": [{"run_id": 7, "state": {"result_state": "FAILED"}}]}
-            return super().get(path)
-
-    rc, lines = _gate({"my-aws": Failing()}, profiles=("my-aws",), suites=("py",))
-    assert rc == 1 and "INTERNAL_ERROR FAILED | 2 failed: app/x_test.py::t1, app/y_test.py::t2" in lines[0]
-    assert ci.verdict("") == "no test verdict in the run output"
-    assert "rc=-6" in ci.verdict("RuntimeError: suite py shard 3/4 failed (rc=-6):   File x")
-
-
-def test_req1561_the_py_test_env_drops_the_spark_connect_variables_so_a_local_session_can_start():
-    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
-    runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(runner)
-    env = runner.local_spark_env({"SPARK_REMOTE": "unix:///x", "SPARK_CONNECT_MODE_ENABLED": "1", "PATH": "/bin"})
-    assert env == {"PATH": "/bin"}
