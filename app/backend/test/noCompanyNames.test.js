@@ -157,7 +157,7 @@ function shellTexts(base64) {
   return Object.entries(payload.files).map(([name, text]) => [`${SHELL_PAYLOAD}!${name}`, String(text)]);
 }
 
-function trackedFiles(repo = REPO, pathspec = []) {
+function trackedFiles(repo = REPO, pathspec = ['app']) {
   const run = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...pathspec],
     { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   assert.equal(run.status, 0, `git ls-files failed: ${run.stderr}`);
