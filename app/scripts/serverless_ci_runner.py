@@ -219,6 +219,44 @@ def shard_files(files, i, n):
     return sorted(files)[i - 1::n]
 
 
+SHARD_CAP_S = 1200
+FILE_DEFAULT_S = 4.0
+DURATIONS_PATH = "app/scripts/ci_durations.json"
+
+
+def load_durations(root):
+    try:
+        with open(os.path.join(root, DURATIONS_PATH), encoding="utf-8") as f:
+            return {k: float(v) for k, v in json.load(f).items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def balanced_shards(files, n, durations=None):
+    """REQ-1610: longest file first into the lightest of n shards; a file without a recorded duration weighs FILE_DEFAULT_S, so no record means a balance by file count."""
+    durations = durations or {}
+    bins = [[0.0, []] for _ in range(n)]
+    for f in sorted(files, key=lambda p: (-durations.get(p, FILE_DEFAULT_S), p)):
+        lightest = min(bins, key=lambda b: b[0])
+        lightest[0] += durations.get(f, FILE_DEFAULT_S)
+        lightest[1].append(f)
+    return [(b[0], sorted(b[1])) for b in bins]
+
+
+def plan_shards(files, durations=None, cap_s=SHARD_CAP_S):
+    """REQ-1610: the fewest shards in which none is estimated over cap_s (a single file longer than the cap gets a shard of its own)."""
+    files = list(files)
+    for n in range(1, len(files) + 1):
+        plan = balanced_shards(files, n, durations)
+        if all(w <= cap_s or len(fs) <= 1 for w, fs in plan):
+            return [fs for _, fs in plan if fs]
+    return [files] if files else []
+
+
+def balanced_shard(files, i, n, durations=None):
+    return balanced_shards(files, n, durations)[i - 1][1]
+
+
 def glob_matches(path, base, glob_text):
     """REQ-1471: callers pass `backend/test/req593*` (relative to app/), a suite-relative path, a basename, or a bare name like
     `rowGroups` (no extension). Match the repo path, the path under app/, the path under the suite folder, the basename, or the
@@ -382,7 +420,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
-    mine = shard_files(collect(root, use, files_globs), i, n)
+    mine = balanced_shard(collect(root, use, files_globs), i, n, load_durations(root))
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))

@@ -885,3 +885,45 @@ def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
 def test_req1587_backend_deps_bundle_includes_frontend_modules():
     import serverless_ci_runner as r
     assert "app/frontend" in r.DEPS_DIRS["backend"]
+
+
+def test_plan_shards_keeps_every_sub_shard_within_the_cap_and_every_file_once():
+    """REQ-1610 must-fail on base: the planner splits files of known durations into sub-shards of at most 20 minutes."""
+    files = ["t/f%03d.py" % i for i in range(120)]
+    durations = {f: 30.0 + (i % 9) * 40 for i, f in enumerate(files)}
+    plan = ci.plan_shards(files, durations, 1200)
+    assert len(plan) > 1 and sorted(f for shard in plan for f in shard) == sorted(files)
+    assert all(sum(durations[f] for f in shard) <= 1200 for shard in plan)
+    assert len(plan) <= -(-sum(durations.values()) // 1200) + 1
+
+
+def test_plan_shards_without_durations_balances_by_file_count():
+    files = ["t/f%04d.py" % i for i in range(1000)]
+    plan = ci.plan_shards(files, None, 1200)
+    sizes = [len(s) for s in plan]
+    assert len(plan) == 4 and max(sizes) - min(sizes) <= 1
+
+
+def test_a_file_longer_than_the_cap_gets_its_own_shard():
+    plan = ci.plan_shards(["a.py", "b.py", "c.py"], {"a.py": 5000.0, "b.py": 10.0, "c.py": 10.0}, 1200)
+    assert ["a.py"] in plan and sorted(f for s in plan for f in s) == ["a.py", "b.py", "c.py"]
+
+
+def test_the_runner_and_the_submitter_deal_the_same_files_to_shard_i_of_n():
+    files = ["t/f%02d.py" % i for i in range(30)]
+    dealt = [ci.balanced_shard(files, i, 4) for i in range(1, 5)]
+    assert sorted(f for d in dealt for f in d) == sorted(files) and max(map(len, dealt)) - min(map(len, dealt)) <= 1
+
+
+def test_gate_py_shard_count_comes_from_the_recorded_durations_and_falls_back_to_four():
+    paths = ["app/agent/tests/t%d_test.py" % i for i in range(10)]
+    durations = '{%s}' % ",".join('"%s": 500' % p for p in paths)
+    count = ci.py_shard_count(".", SHA, lister=lambda r, s: paths, shower=lambda r, s, p: durations.encode())
+    assert count == 5
+    assert ci.py_shard_count("/nonexistent", SHA) == ci.GATE_PY_SHARDS
+
+
+def test_gate_prints_one_aggregate_line_with_passing_over_total_shards():
+    apis = {"my-uae": GateApi(), "my-aws": GateApi("FAILED")}
+    rc, lines = _gate(apis, profiles=("my-uae", "my-aws"), suites=("py",))
+    assert rc == 1 and len(lines) == 1 and lines[0].startswith("FAIL py") and "shards=2/4" in lines[0]
