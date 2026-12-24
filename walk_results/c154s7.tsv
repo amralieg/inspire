@@ -1,1 +1,2 @@
 S0	PASS	150985917141022	03d029b57ee0	built v1.6.2-rc.9 via rc_release dry-run (leak scan 0 hits); rc_install --whole on inspire-e2e-c154s7 my-gcp; /api/defaults envSkipsSetupWizard=true agentVersion v1.6.2-rc.9; landing assets served match build; deployed server sha256 equals build; 209/209 assets
+SETUP-S1	SETUP	725493435809478	03d029b57ee0	journey start walk 13/13 rows PASS, session 1798072756029462690 launched on fx tables (setup, not a PASS claim)
