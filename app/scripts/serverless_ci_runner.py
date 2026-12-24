@@ -43,16 +43,27 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
 
 def drop_mentioning(root, files, module):
     """Split files into (kept, dropped): dropped are the test files that import the module (REQ-1475: a string that only names it, such as a
-    requirements line, does not make a file unimportable)."""
-    dropped = []
+    requirements line, does not make a file unimportable) and, transitively, the files that import a dropped file by its module name (D-G50-3:
+    req528_auto_storage_test imports v146_lakebase_build_test imports v145_lakebase_test imports psycopg)."""
     uses = re.compile(r"^\s*(?:import|from)\s+" + re.escape(module) + r"\b|importorskip\(\s*[\"']" + re.escape(module), re.M)
+    texts = {}
     for f in files:
         try:
             with open(os.path.join(root, f), errors="replace") as fh:
-                if uses.search(fh.read()):
-                    dropped.append(f)
+                texts[f] = fh.read()
         except OSError:
             pass
+    dropped = [f for f in files if f in texts and uses.search(texts[f])]
+    grew = bool(dropped)
+    while grew:
+        grew = False
+        stems = "|".join(re.escape(os.path.splitext(os.path.basename(d))[0]) for d in dropped)
+        via = re.compile(r"^\s*(?:import|from)\s+(?:" + stems + r")\b", re.M)
+        for f in files:
+            if f in texts and f not in dropped and via.search(texts[f]):
+                dropped.append(f)
+                grew = True
+    dropped = [f for f in files if f in dropped]
     return [f for f in files if f not in dropped], dropped
 
 
