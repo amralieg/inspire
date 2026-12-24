@@ -269,14 +269,8 @@ const AGGREGATE_WORDS = { sum: 'Total', avg: 'Average', count: 'Count', min: 'Lo
 export function answerLabel(name) {
   const call = /^(\w+)\((.*)\)$/.exec(String(name ?? '').trim());
   const word = call && AGGREGATE_WORDS[call[1].toLowerCase()];
-  if (word) {
-    const inner = String(plainWords(call[2].replace(/^\s*(?:distinct\s+)?\*\s*$|^\s*\d+\s*$/i, '')) ?? '').toLowerCase();
-    return inner ? `${word} ${inner}` : word;
-  }
-  const spaced = /^([A-Z]+) ([A-Z0-9 ]+)$/.exec(String(name ?? '').trim());
-  const aliasWord = spaced && AGGREGATE_WORDS[spaced[1].toLowerCase()];
-  if (!aliasWord) return plainWords(name);
-  return `${aliasWord} ${String(plainWords(spaced[2]) ?? '').toLowerCase()}`;
+  if (!word) return plainWords(name);
+  return `${word} ${String(plainWords(call[2]) ?? '').toLowerCase()}`;
 }
 
 export function plainChart(chart) {

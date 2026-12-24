@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { agentFeedback, genieFeedback } from './api.js';
 import { AgentSteps, RATINGS } from './AgentParts.jsx';
 import { AskGenie } from './AskGenie.jsx';
-import { Answer, plainOffNote } from './Genie.jsx';
+import { Answer } from './Genie.jsx';
 import { genieOf, genieOn } from './genieAsk.js';
 import { ChoiceList } from './KindParts.jsx';
 import { KIND_LAZY } from './kindCharts.js';
@@ -44,7 +44,7 @@ function useChat(page, app, genie) {
   const mine = on && genie.key === page.id;
   const thread = mine ? genie.thread : [];
   const pairs = thread.filter((m) => m.who === 'genie').map((m) => ({ answer: m, question: thread.find((q) => q.n === m.n - 1) }));
-  return { on: mine, info: genieOf(app, page.id), thread, pairs, busy: !!genie?.busy, agent: mine && genie.mode?.mode === 'agent', note: mine ? plainOffNote(genie.mode?.note) : '' };
+  return { on: mine, info: genieOf(app, page.id), thread, pairs, busy: !!genie?.busy, agent: mine && genie.mode?.mode === 'agent', note: mine ? genie.mode?.note || '' : '' };
 }
 
 function Conversation({ page, app, genie }) {
@@ -64,7 +64,7 @@ function Conversation({ page, app, genie }) {
       <header className="card-h"><div><h2>Ask the data</h2>
         <p>{chat.agent ? `Genie answers about this use case ${who}, asks the Genie Agent${chat.info.title ? ` "${chat.info.title}"` : ''} when it needs the data, and asks you before it changes a record.`
           : chat.on ? `Answers from the Genie Agent${chat.info.title ? ` "${chat.info.title}"` : ''}, ${who}. Genie answers only: nothing on this page changes a record.`
-          : plainOffNote(chat.info.note) || 'Ask Genie is off for this use case.'}</p>{chat.note && <p className="g-err" role="note" data-agent-note>{chat.note}</p>}</div>
+          : chat.info.note || 'Ask Genie is off for this use case.'}</p>{chat.note && <p className="g-err" role="note" data-agent-note>{chat.note}</p>}</div>
         {chat.on && chat.thread.length > 0 && <button type="button" className="link" onClick={genie.reset}>New chat</button>}
         <SectionHelp title={'Ask the data'} steps={[{ title: 'Ask the data', text: "Ask a question about this data in your own words. Genie answers from this use case's tables." }]} /><AskGenie kind="text" title="Ask the data" context={{ hint: chat.pairs.map((p) => p.question?.text).filter(Boolean).join('; ') || page.question || '' }} />
       </header>
