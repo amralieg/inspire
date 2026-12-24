@@ -178,6 +178,8 @@ _SPARK_RUNNER = r"""
 import datetime as dt, json, sys
 from pyspark.sql import SparkSession
 stmt, warehouse_dir = sys.argv[1], sys.argv[2]
+import os
+print("ENVDIAG", {k: (v[:12] if "REMOTE" in k else "set") for k, v in os.environ.items() if "SPARK" in k or "DATABRICKS" in k}, file=sys.stderr)
 spark = SparkSession.getActiveSession() or SparkSession.builder.getOrCreate()
 tag = "dbx_inspire_ai_usecase_name"
 now, old, today = dt.datetime.now(), dt.datetime(2020, 1, 1), dt.date.today()
