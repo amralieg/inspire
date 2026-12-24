@@ -497,3 +497,18 @@ def test_REQ_413_R6_a_batch_with_no_signal_gap_gets_no_signal_instruction(agent_
     named = " ".join(c for cols in obj.signal_column_gaps.values() for c in cols)
     obj2, prompts2 = _signal_retry_prompts(agent_ns, "Rank the franchises by totalPrice and dateTime using " + named + ".")
     assert not obj2.signal_column_gaps or all("SIGNAL COLUMNS" not in p for p in prompts2), prompts2
+
+
+# --- D-CAP-4B: no per-table share cap; a table named by every use case is used, never trimmed or flagged ---
+
+def test_d_cap_4b_a_table_named_by_every_use_case_is_not_capped(agent_ns, caplog):
+    details = _bakehouse()
+    obj = _obj(agent_ns)
+    hot = _fqtn("bakehouse", "sales_transactions")
+    others = [_fqtn("bakehouse", t) for t in sorted((BAKE_TX | BAKE_MASTERS) - {"sales_transactions"})]
+    ucs = [_uc([hot, others[i % len(others)]], name=f"uc{i}") for i in range(60)]
+    with caplog.at_level(logging.INFO, logger="req413_table_coverage"):
+        assert obj._record_table_coverage(details, ucs) == {}
+    assert obj.processing_honesty["table_coverage"]["used"] == 6
+    assert all(hot in uc["Tables Involved"] for uc in ucs), "no use case lost the hot table"
+    assert "[TABLE-COVERAGE FIRED]" not in caplog.text
