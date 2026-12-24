@@ -227,11 +227,6 @@ function registerImplementRoutes(app, deps) {
   // App manager. What a non-manager named in the query or body is replaced, so every route below (tracking reads, answers, docs, runs) shares one
   // target. A deps without isManager, or a check that throws, pins everyone (fail closed).
   async function pinTarget(req) {
-    const named = runDefaults() || {};
-    const pin = { inspire_database: String(named.inspireDatabase || ''), warehouse_id: String(named.warehouseId || '') };
-    const holds = (o) => Object.entries(pin).every(([k, v]) => String(o[k] ?? '') === v);
-    const bodyObject = req.body && typeof req.body === 'object' && !Array.isArray(req.body);
-    if (pin.inspire_database && pin.warehouse_id && holds(req.query || {}) && (!bodyObject || holds(req.body))) return;
     let manager = false;
     try {
       manager = Boolean(await isManager(req));
@@ -239,9 +234,11 @@ function registerImplementRoutes(app, deps) {
       manager = false;
     }
     if (manager) return;
+    const defaults = runDefaults() || {};
+    const pinned = { inspire_database: String(defaults.inspireDatabase || ''), warehouse_id: String(defaults.warehouseId || '') };
     // Express 5 builds req.query on every read, so the pinned copy is set as an own property.
-    Object.defineProperty(req, 'query', { value: { ...(req.query || {}), ...pin }, writable: true, configurable: true, enumerable: true });
-    if (bodyObject) Object.assign(req.body, pin);
+    Object.defineProperty(req, 'query', { value: { ...(req.query || {}), ...pinned }, writable: true, configurable: true, enumerable: true });
+    if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) Object.assign(req.body, pinned);
   }
   const requireToken = (req, res, next) => requireIdentity(req, res, async (err) => {
     if (err) return next(err);
@@ -451,7 +448,10 @@ function registerImplementRoutes(app, deps) {
     if (asked && !sameUseCaseId(asked.use_case_id, useCaseId)) throw I.badRequest(`the spec is for use case ${asked.use_case_id || '(none)'}, not ${useCaseId}`, 400);
     // The saved involved tables and the build record are the App's own tracking tables: read as the App (REQ-268 sweep, as REQ-267).
     const appToken = await appTokenOf(req);
-    const involved = await useCasesTables(req, warehouseId, catalog, schema, sid, [useCaseId], appToken);
+    const involved = await useCasesTables(req, warehouseId, catalog, schema, sid, [useCaseId], appToken).catch((err) => {
+      if (!I.isReadDenied(err && err.message)) throw err;
+      throw I.badRequest(`go/inspire cannot read its saved use cases of this session, so it cannot name the source tables to grant. Ask your workspace admin to give the go/inspire App SELECT on \`${catalog}\`.\`${schema}\`.\`__inspire_usecases\`, then click Try again.`, 403);
+    });
     if (!involved.length) throw I.badRequest(`go/inspire has no source tables saved for use case ${useCaseId}, so it grants none.`, 409);
     let spec = asked;
     if (!spec) {
