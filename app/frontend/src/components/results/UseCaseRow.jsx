@@ -130,7 +130,7 @@ function UseCaseRow({
         </>
       </div>
       <div className="col-span-2 flex flex-col items-center gap-1.5 max-md:col-span-12 max-md:flex-row max-md:items-start">
-        <button data-variant={(build.primary || build.red) && index === 0 ? "primary" : "secondary"} type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); runBuild?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
+        <button data-variant={(build.primary || build.red) && index === 0 ? "primary" : "secondary"} type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); runBuild?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} md:w-full max-w-[144px] max-md:max-w-none max-md:flex-1`}>
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
         {mvpGate.dialog && <span onClick={(e) => e.stopPropagation()}>{mvpGate.dialog}</span>}
