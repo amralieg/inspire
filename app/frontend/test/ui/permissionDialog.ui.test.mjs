@@ -172,3 +172,36 @@ test('a 403 run check that carries grants opens Permission Required with Request
     await ui.close();
   }
 });
+
+test('Close is visible, enabled and clickable within 10 seconds while the access check is still out (REQ-217)', async () => {
+  let release;
+  const held = new Promise((done) => { release = done; });
+  const ui = await openUi('launch', { ...STATE, checkPermissions: [PERMISSION] }, '', {
+    init: async (p) => {
+      await p.route('**/api/access-request/check', async (route) => {
+        await held;
+        await route.continue();
+      });
+    },
+  });
+  const { page } = ui;
+  try {
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="orders"]').click();
+    await idle(page);
+    await until(async () => !(await page.getByRole('button', { name: 'Start run' }).isDisabled()), 'Get Started opens');
+    await page.getByRole('button', { name: 'Start run' }).click();
+    await page.locator('[data-launch-run-unsaved]').click();
+    const dialog = page.locator('[data-permission-dialog=""]');
+    await dialog.waitFor({ timeout: 15000 });
+    const started = Date.now();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click({ timeout: 10000 });
+    assert.ok(Date.now() - started < 10000, 'Close answered within 10 seconds');
+    assert.equal(await page.locator('[data-permission-dialog=""]').count(), 0, 'the dialog closes');
+  } finally {
+    release();
+    await ui.close();
+  }
+});
