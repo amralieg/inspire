@@ -467,3 +467,18 @@ def test_a_scope_with_one_prefixed_table_keeps_its_full_name_form(agent_ns):
     shared = dict(alone, sales_customers=["customerid", "name"])
     _graph, links = _inferred_graph(agent_ns, "scope", shared)
     assert links == ["samples.scope.media_reviews.franchiseid -> samples.scope.sales_franchises.franchiseid"]
+
+
+# --- D-CAP-4B: no per-table share cap; a table named by every use case is used, never trimmed or flagged ---
+
+def test_d_cap_4b_a_table_named_by_every_use_case_is_not_capped(agent_ns, caplog):
+    details = _bakehouse()
+    obj = _obj(agent_ns)
+    hot = _fqtn("bakehouse", "sales_transactions")
+    others = [_fqtn("bakehouse", t) for t in sorted((BAKE_TX | BAKE_MASTERS) - {"sales_transactions"})]
+    ucs = [_uc([hot, others[i % len(others)]], name=f"uc{i}") for i in range(60)]
+    with caplog.at_level(logging.INFO, logger="req413_table_coverage"):
+        assert obj._record_table_coverage(details, ucs) == {}
+    assert obj.processing_honesty["table_coverage"]["used"] == 6
+    assert all(hot in uc["Tables Involved"] for uc in ucs), "no use case lost the hot table"
+    assert "[TABLE-COVERAGE FIRED]" not in caplog.text
