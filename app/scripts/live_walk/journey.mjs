@@ -292,7 +292,7 @@ async function reviewScreens(ctx, uc, writes = true) {
   await row(ctx, 'R03_value', writes ? 'Value: Calculate value on the use case, accept and save' : 'Value: dialog first page (read only)', async () => {
     await openReview(ctx);
     const r = rowOf(page, uc);
-    const calc = r.getByRole('button', { name: meta.rowsOfferingCalculate ? /^Calculate value/ : /Edit value/ }).first();
+    const calc = r.getByRole('button', { name: meta.rowsOfferingCalculate ? /^\+?\s*Calculate value/ : /Edit value/ }).first();
     await calc.click(); await visible(dlg(page));
     if (!writes) return;
     // the Discover run already values every row, so the row offers Edit value; Recalculate there opens the Calculate value wizard
