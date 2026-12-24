@@ -256,7 +256,8 @@ test('T-602-01: the Classify bar shows the server count, done of total, and it m
     const first = Number(await bar.getAttribute('aria-valuenow'));
     await until(async () => Number(await bar.getAttribute('aria-valuenow')) > first, 'the bar moves as the server counts', 15000);
     assert.match(await step.innerText(), /\d of 4/, 'the count is written beside the bar');
-    assert.match(await step.locator('[data-busy-hint]').innerText(), /about a minute/, 'V5: the wait says it takes about a minute');
+    assert.equal(await step.locator('[data-busy-hint]').count(), 0, 'REQ-602: the wait shows no time hint');
+    assert.doesNotMatch(await step.innerText(), /about a minute|takes a minute/i, 'REQ-602: no "takes a minute" text');
     assert.ok(bodies[0] && String(bodies[0].progress_id || '').length > 0, 'the classify request carries a progress id');
     assert.ok(polled.includes(String(bodies[0].progress_id)), 'the step polls the progress of that id');
   } finally { await ui.close(); }
@@ -276,5 +277,38 @@ test('RC11-B2-01: on the choose path Classify shows only the picked tables and c
     assert.equal(await item(step, 'in', 'main.sales.orders').count(), 1);
     assert.equal(await step.locator('[data-tree-item="main.sales.order_copy"]').count(), 0, 'a table that was not picked is not listed');
     assert.match((await step.locator('[data-tree-totals]').innerText()).trim(), /^1 in, 0 out/);
+  } finally { await ui.close(); }
+});
+
+// c29 RC11K5-K00-01: a partial first answer is finished by follow-up calls on the nodes it left; the person ends with the full split.
+test('RC11K5-K00-01: Classify calls again for the pending nodes (picks) until none is left, then drops the partial note', async () => {
+  const seen = [];
+  const pend = { ...t('main.sales', 'mystery', true, 'Not classified yet (time budget), kept'), pending: true };
+  const first = { partial: true, partial_note: 'Stopped at the time budget (45 s). 0 schemas and 1 tables are not classified yet and are kept.', catalogs: [
+    { level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [
+      { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 2, children: [t('main.sales', 'orders', true), pend] }] }] };
+  const done = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', in: true, reason: 'x', tables: 1, children: [
+    { level: 'schema', name: 'sales', fqn: 'main.sales', in: true, reason: 'x', tables: 1, children: [t('main.sales', 'mystery', false, 'Technical table')] }] }] };
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', (req, res) => { seen.push(req.body); res.json(seen.length === 1 ? first : done); }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="tree"]');
+    await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    await until(async () => seen.length === 2, 'the step asks again for the rest', 15000);
+    assert.deepEqual(seen[1].picks, ['main.sales.mystery'], 'the follow-up asks for the pending node only');
+    await until(async () => (await step.locator('[data-tree-totals]').innerText()).startsWith('1 in, 1 out'), 'the rest is merged into the totals', 15000);
+    assert.equal(await step.locator('[data-tree-partial]').count(), 0, 'nothing is left, so the partial note is gone');
+  } finally { await ui.close(); }
+});
+test('REQ-649: with more than 100 tables the scope starts Excluded; ticking a catalog and Include selected includes every table under it', async () => {
+  const left = (level, name, fqn, tables, children = []) => ({ level, name, fqn, in: false, reason: 'not sorted, left out', tables, children });
+  const big = { partial: false, catalogs: [{ ...left('catalog', 'main', 'main', 101, [
+    left('schema', 'sales', 'main.sales', 100, Array.from({ length: 100 }, (_, i) => left('table', `t${i}`, `main.sales.t${i}`, 1))),
+    left('schema', 'hr', 'main.hr', 1, [left('table', 'p', 'main.hr.p', 1)]),
+  ]), env: 'prod', kind: 'business' }] };
+  const { ui, step } = await open(big);
+  try {
+    assert.ok((await totalsOf(step)).startsWith('0 in, 101 out'), 'the big scope starts Excluded');
+    await move(step, 'out', ['main']);
+    await until(async () => (await totalsOf(step)).startsWith('101 in, 0 out'), 'every table under the ticked catalog is Included', 15000);
   } finally { await ui.close(); }
 });
