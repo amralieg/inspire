@@ -566,7 +566,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                   className={`rounded-xl bg-surface/50 border transition-colors duration-200 ${isQuickOpen ? 'border-border-strong' : 'border-border hover:border-border-strong'}`}
                 >
                   {/* Main clickable row */}
-                  <div data-build-next="" data-run={sidStr} className="group relative flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
+                  <div data-run={sidStr} className="group relative flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
                   <div className="flex w-full min-w-0 items-center gap-4 max-md:flex-wrap">
                   <button data-variant="secondary"
                     type="button"
