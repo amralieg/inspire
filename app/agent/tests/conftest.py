@@ -10,6 +10,9 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+AGENT_ROOT = os.path.dirname(HERE)
+if AGENT_ROOT not in sys.path:
+    sys.path.insert(0, AGENT_ROOT)
 SERVER = os.path.join(os.path.dirname(HERE), "agent", "app_shell", "server")
 if SERVER not in sys.path:
     sys.path.insert(0, SERVER)
