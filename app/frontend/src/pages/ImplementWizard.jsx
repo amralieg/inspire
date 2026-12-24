@@ -3634,6 +3634,9 @@ function SourceTableBlocks({ tables, spec, setSpec }) {
             <p data-table-columns="" className="text-xs text-text-secondary">
               Columns go/inspire reads: {reads.length ? reads.join(', ') : 'go/inspire\'s choice, from the use case\'s Databricks AI instruction'}
             </p>
+            <p data-table-row-filters="" className="text-xs text-text-secondary">
+              Row filters: {(spec.data.filters || []).filter((f) => f.table === table).map(rowFilterText).join('; ') || 'none, every row is read'}
+            </p>
           </div>
         );
       })}
