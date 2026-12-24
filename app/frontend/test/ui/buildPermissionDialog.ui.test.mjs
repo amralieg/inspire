@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STUDIO_STATE, built } from './implementFixtures.js';
-import { closeBrowser, expandBuild, openUi, sqlStatementsOf } from './uiSupport.mjs';
+import { closeBrowser, expandBuild, openUi, sqlStatementsOf, until } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -92,3 +92,35 @@ test('Check again on an unreadable build opens See the grant, with the full read
     await ui.close();
   }
 });
+
+for (const [width, height] of [[1440, 900], [1280, 800]]) {
+  test(`REQ-206: on Build the Permission Required dialog shows Close inside the ${width}x${height} viewport and closes with Close and with Escape`, async () => {
+    const w = grantsWorkspace(false);
+    const ui = await openUi('implement', w.state);
+    const { page } = ui;
+    try {
+      await page.setViewportSize({ width, height });
+      await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+      await expandBuild(page);
+      const card = page.getByRole('region', { name: 'The App cannot read part of its data' });
+      await card.waitFor();
+      const dialog = page.locator('[data-permission-dialog=""]');
+      const open = async () => {
+        const see = card.locator('[data-app-reads-primary="copy"]');
+        await see.waitFor({ timeout: 15000 });
+        await see.click();
+        await dialog.waitFor({ timeout: 15000 });
+      };
+      await open();
+      const box = await dialog.getByRole('button', { name: 'Close' }).first().boundingBox();
+      assert.ok(box && box.y >= 0 && box.y + box.height <= height && box.x + box.width <= width, `Close is inside the viewport: ${JSON.stringify(box)}`);
+      await dialog.getByRole('button', { name: 'Close' }).first().click();
+      assert.equal(await dialog.count(), 0, 'Close dismisses');
+      await open();
+      await page.keyboard.press('Escape');
+      await until(async () => (await dialog.count()) === 0, 'Escape dismisses');
+    } finally {
+      await ui.close();
+    }
+  });
+}
