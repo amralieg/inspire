@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayId, ucPartOf } from '../../../../shared/useCaseId.mjs';
 import { TIERS, TIER_PW, TIER_RADII, tierPlot } from '../../../../shared/useCaseTier.mjs';
 import { factsOfUseCases } from '../../lib/docgen/designs/ucCharts.js';
-import { axisTicks, bubbleRadius, estimateWidth, hitRadius, placeTags } from '../../lib/valueMapTags';
+import { TAG_HEIGHT, axisTicks, bubbleRadius, estimateWidth, hitRadius, placeTags } from '../../lib/valueMapTags';
 import { runValueTotal } from '../../lib/runValueTotal';
 import { docValuesOf } from '../../lib/docgen/docValues';
 import { stakeShort } from '../../lib/targetKpi';
@@ -61,7 +61,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   // REQ-809/810/812/813: every circle carries its UC part (AI001UC025 -> UC025), 12px bold, beside the bubble: above, below, right, then left, the first spot clear of earlier labels, bubbles and the plot edge.
   // REQ-1123: the tag width is measured in the real 12px bold font of the page, so a wide font or a long id never overlaps its neighbour.
   const measure = useMemo(() => { try { const g = document.createElement('canvas').getContext('2d'); g.font = `700 12px ${getComputedStyle(document.body).fontFamily}`; return (t) => g.measureText(t).width || estimateWidth(t); } catch { return estimateWidth; } }, []);
-  const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true, measure });
+  const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true, measure, height: TAG_HEIGHT });
   const tipP = tip && visible.find((p) => p.no === tip);
 
   return (
