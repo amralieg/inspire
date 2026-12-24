@@ -263,3 +263,13 @@ def test_req249_python_repr_fails_and_a_plain_sentence_passes():
     assert "python_repr" in internal_hits("the score <function fraud_score at 0x7f3a> was printed"), "must-fail: a function repr"
     assert internal_hits("Average transaction value rose 12% to 340 USD over the last 30 days.") == [], "must-keep: a plain sentence"
     assert internal_hits("Name: Acme Corp, the largest account in the region") == [], "must-keep: a name label"
+
+
+def test_req258_three_same_name_use_cases_with_no_subdomain_count_up_and_never_show_an_id(story, agent_ns):
+    name = "Merge Duplicate Customer Records"
+    own = agent_ns["implement_app_page_id"]
+    ids = ("N06-U01", "N06-U02", "N06-U03")
+    pages = [{"id": own(uc), "use_case_id": uc, "title": name, "subdomain": ""} for uc in ids]
+    shown = [story._implement_app_genie(_twin_context(pages, uc, ""))[0]["title"] for uc in ids]
+    assert shown == [name, f"{name} (2)", f"{name} (3)"]
+    assert not [t for t in shown if re.search(r"N\d+-U\d+", t, re.I)]
