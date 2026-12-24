@@ -391,6 +391,9 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
               <FeedbackSettings pageId={page.id} context={{ ...report, section: cameFrom.current || 'settings' }} sections={sections} reports={page.reports} owner={page.is_owner === true} />
             </Suspense>
           ) : null}>
+          <SettingGroup id="mvp" title="About this App" why="This App is an MVP, not for production.">
+            <div className="set-row"><button type="button" className="btn" data-mvp-open onClick={chrome?.onMvp}>Read the MVP notice</button></div>
+          </SettingGroup>
           <SettingGroup id="look" title="Look" why="Only you see these, in this browser.">
             <div className="set-row" role="radiogroup" aria-label="Colors" onKeyDown={radioKeys}>
               {colors.map((item, i) => (

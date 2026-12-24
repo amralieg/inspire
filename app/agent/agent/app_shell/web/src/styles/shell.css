@@ -30,6 +30,7 @@ select{background:var(--card);color:var(--ink)}
 .nothing-fix p{margin:0 0 6px;font-size:14px}
 .nothing-fix .nothing-run{color:var(--muted)}
 .mark{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:start;min-width:0}
+.mark-in{display:flex;align-items:center;gap:10px;min-width:0}
 .mark-tile{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--btn-bg);color:var(--btn-fg)}
 .mark-t{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .mark-t b{font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -443,7 +444,7 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
 .value-info-text{position:absolute;inset-inline-start:0;top:100%;z-index:50;width:280px;margin-top:4px;padding:8px;border:1px solid var(--line,#d1d5db);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111827);text-align:start;text-transform:none;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .value-info-text[hidden]{display:none}
 .value-info-text ol{margin:0;padding-inline-start:16px}
-.mvp-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 11px/1.6 inherit;cursor:pointer}
+.mvp-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 11px/1.6 inherit}
 .mvp-scrim{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:16px}
 .mvp-box{max-width:480px;width:100%;padding:22px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .mvp-box h2{margin:0 0 8px;font-size:18px}

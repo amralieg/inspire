@@ -40,11 +40,11 @@ export function MvpDialog({ firstOpen, onDone }) {
   );
 }
 
-export function MvpBadge({ onOpen }) {
+export function MvpBadge() {
   return (
-    <button type="button" className="mvp-badge" data-mvp-badge="" onClick={onOpen} aria-label={`${notice.badge}: ${notice.title}`} title={notice.title}>
+    <span className="mvp-badge" data-mvp-badge="" title={notice.title}>
       <span>{notice.badge}</span>
       <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" data-mvp-icon=""><path d="M12 3 2 21h20L12 3zm0 6 1 6h-2l1-6zm0 9a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" fill="currentColor" /></svg>
-    </button>
+    </span>
   );
 }
