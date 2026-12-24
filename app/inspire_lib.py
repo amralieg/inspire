@@ -35068,6 +35068,10 @@ class PipelineStepRun:
     def finish(self, status: str, message: str = "", result_json=None):
         self.outcome = (status, message, result_json or {})
 
+    def progress(self, message: str):
+        return self.owner._emit_pipeline_status(stage_name=self.stage_name, step_name=self.step_name, sub_step_name="Progress",
+                                                status="started", message=message, step_id=self.step_id)
+
     def __enter__(self):
         self._ledger = step_ledger_enter(self.stage_name, self.step_name)
         try:
@@ -49747,9 +49751,7 @@ Only include entries for subdomains that need renaming. Start your response with
                     return inspire_deep_value(uc, call)
 
                 def progress(finished, count):  # REQ-1558: a step at least every INSPIRE_PROGRESS_STEP_SECONDS
-                    self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
-                                               message=f"go/inspire has valued {finished} of {inspire_plural(count, 'shortlisted use case')}",
-                                               step_id=run.step_id)
+                    run.progress(f"go/inspire has valued {finished} of {inspire_plural(count, 'shortlisted use case')}")
                 results = inspire_run_bounded(use_cases, value, "Deep value", logger=self.logger, progress=progress)
                 for uc, deep in zip(use_cases, results):
                     if isinstance(deep, dict) and deep:
