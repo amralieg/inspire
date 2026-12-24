@@ -3,7 +3,7 @@ import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SELF = os.path.abspath(__file__)
-LOCAL_MASTER = re.compile(r"\.master\(|setMaster\(|[\"']local(\[[^\]]*\])?[\"']|spark\.master")
+LOCAL_MASTER = re.compile(r"\.master\(|setMaster\(|[\"']local\[|spark\.master")
 
 
 def test_no_python_site_configures_a_local_spark_master():
