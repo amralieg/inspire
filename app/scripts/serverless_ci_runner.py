@@ -313,6 +313,12 @@ def test_host_env(env, own_ip=None):
     return dict(env, INSPIRE_TEST_HOST=own_ip) if own_ip and not own_ip.startswith("127.") else env
 
 
+def pre_314_env(env, version=None, python=None):
+    if env.get("INSPIRE_PRE_314_PYTHON") or (version or sys.version_info) >= (3, 14):
+        return env
+    return dict(env, INSPIRE_PRE_314_PYTHON=python or sys.executable)
+
+
 def run(cmd, cwd, env=None):
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     return p.returncode, p.stdout
@@ -372,7 +378,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1"))
+        env = pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
         for attempt in (1, 2):
             code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
                              "--junitxml=" + junit] + mine, root, env)
