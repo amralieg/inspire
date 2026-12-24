@@ -46,3 +46,14 @@ def test_a_raw_request_id_error_class_and_rpc_name_never_reach_the_status_line(a
     text = agent_ns["implement_status_error"](
         "Failed to create the table: RequestId=9f1c2b3a-0d4e-4a5b-8c6d-7e8f9a0b1c2d ErrorClass=INVALID_PARAMETER_VALUE.LOCATION_OVERLAP RPC CreateTable")
     assert text and "RequestId" not in text and "ErrorClass" not in text and "INVALID_PARAMETER_VALUE" not in text and "RPC" not in text and "CreateTable" not in text, text
+
+
+def test_the_unreadable_source_sentence_names_no_table_and_shows_no_grant_command(agent_ns):
+    for tables in (["main.s.orders"], ["main.s.orders", "main.s.returns"]):
+        text = agent_ns["inspire_unreadable_text"](tables, "app-x1y2z3 sample-app")
+        assert "main.s" not in text and "orders" not in text and "GRANT" not in text and "TABLE_OR_VIEW_NOT_FOUND" not in text and "[" not in text, text
+
+
+def test_the_lakebase_schema_denied_sentence_shows_no_grant_command_or_raw_error(agent_ns):
+    text = agent_ns["implement_lakebase_schema_denied"]("main.s.orders_synced", "sample-builder")
+    assert "GRANT" not in text and "TABLE_OR_VIEW_NOT_FOUND" not in text and "orders_synced" not in text and "[" not in text, text
