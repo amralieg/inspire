@@ -1,4 +1,5 @@
 import json
+import re
 
 from v120_artifacts_support import FakeSpark
 from v140_implement_test import _app_shell, _churn_page, _dashboard, _inspire, _space, sdk_stub  # noqa: F401
@@ -297,3 +298,15 @@ def test_the_run_log_is_a_companion_of_the_result_table_wherever_people_or_the_a
     spec = dict(_spec(agent_ns)[0], sharing={"principals": [{"type": "user", "name": "amr@x"}]})
     assert shared._implement_share("N01-U01", ACCESS_TABLE, spec, {}, None) == []
     assert GRANT_LOG.format("amr@x") in shared.spark.statements, "the people it is shared with read the runs the App lists"
+
+
+def test_d_cap_4b_no_cap_on_how_many_use_cases_share_one_result_table(agent_ns):
+    rows = [{"session_id": str(100 + n), "use_case_id": f"N{n:02d}-U01"} for n in range(40)]
+    inst = _inspire(agent_ns, FakeSpark(responder=lambda statement: rows if "FROM implement_table_x" in statement else []))
+    inst._implement_table_sql = lambda: "implement_table_x"
+    sharers = inst._implement_result_table_sharers(KEY, TABLE)
+    assert len(sharers) == 40, "every use case writing the same result table is a sharer, however many there are"
+    assert not re.search(r"\bLIMIT\b", inst.spark.statements[-1], re.I), "the sharer lookup has no per-table cap"
+    shared = _agent(agent_ns)
+    shared._implement_result_table_sharers = lambda key, table: sharers
+    assert shared._implement_run_log_prepare("N01-U01", KEY, TABLE, True, []) == "", "forty sharers refuse the run log exactly as one does"
