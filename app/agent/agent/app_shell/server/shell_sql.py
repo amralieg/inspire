@@ -4848,10 +4848,14 @@ def _window_extra(context: dict) -> list:
         if context.get("checked") else [])
 
 
+def _staked(context: dict) -> bool:
+    return bool(context.get("money")) or MONEY_COLUMN in (context.get("types") or {})
+
+
 def _stake(context: dict, prefix: str = "") -> str:
     if context.get("money"):
         return f"{prefix}{quote(MONEY_SORT)}"
-    return f"{prefix}{quote(MONEY_COLUMN)}" if MONEY_COLUMN in (context.get("types") or {}) else "CAST(NULL AS DOUBLE)"
+    return f"{prefix}{quote(MONEY_COLUMN)}" if _staked(context) else "CAST(NULL AS DOUBLE)"
 
 
 def _ai_value(name: str) -> str:
