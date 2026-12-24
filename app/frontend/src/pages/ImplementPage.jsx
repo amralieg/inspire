@@ -1010,7 +1010,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     let live = true;
     apiFetch(`/api/inspire/implement/money?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`)
       .then((data) => { if (live) { setMoney(data); setMoneyError(''); } })
-      .catch((e) => { if (live) setMoneyError(e.message); });
+      .catch((e) => { if (live && !e.dialog) setMoneyError(e.message); });
     return () => { live = false; };
   }, [hasMvp, apiFetch, qBase, useCaseId, moneyKey, refreshKey]);
   useEffect(() => {
@@ -1018,7 +1018,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     let live = true;
     apiFetch(`${SETTINGS_ROUTES.read}?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`)
       .then((data) => { if (live) { setSettingsView(data); setSettingsError(''); } })
-      .catch((e) => { if (live) setSettingsError(e.message); });
+      .catch((e) => { if (live && !e.dialog) setSettingsError(e.message); });
     return () => { live = false; };
   }, [hasMvp, apiFetch, qBase, useCaseId, moneyKey, refreshKey]);
   const [runsView, setRunsView] = useState(null);
