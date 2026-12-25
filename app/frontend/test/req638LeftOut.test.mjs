@@ -25,3 +25,15 @@ test('REQ-638: bringing the clicked schema back leaves the list as the classifie
   const o = setNode(RESULT, setNode(RESULT, {}, 'main.sales', false), 'main.sales', true);
   assert.deepEqual(exportExclusions(RESULT, o).map((e) => e.node), ['main.audit']);
 });
+
+test('REQ-638: clicking one schema in an excluded catalog moves only that schema, the others stay in Excluded', () => {
+  const R = { partial: false, catalogs: [
+    { level: 'catalog', name: 'main', fqn: 'main', in: false, reason: 'Technical catalog', tables: 6, children: [
+      ...['sales', 'ops', 'audit'].map((n) => ({ ...schema(n, false, 'Parent left out'), inherited: true })),
+    ] },
+  ] };
+  const o = setNode(R, {}, 'main.sales', true);
+  const left = exportExclusions(R, o).map((e) => e.node).sort();
+  assert.deepEqual(left, ['main.audit', 'main.ops'], 'ops and audit did not follow the clicked schema In');
+  assert.equal(evaluateTree(R, o).totals.in, 2);
+});
