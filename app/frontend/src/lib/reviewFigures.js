@@ -253,6 +253,7 @@ export const compareNullsLast = (x, y, sign) => (x == null ? (y == null ? 0 : 1)
 
 // RC7W-W3-07: the second click on a column header reverses the rows, ties included (a tied column otherwise looks unchanged).
 export const sortedNullsLast = (rows, keyOf, sign) => [...rows].sort((a, b) => compareNullsLast(keyOf(a), keyOf(b), sign));
+export const domainOfUc = (uc) => String(uc?._domain || uc?.['Business Domain'] || uc?.domain || '').trim();
 export const sortedColumn = (rows, compare, dir) => { const up = [...rows].sort(compare); return dir === 'asc' ? up : up.reverse(); };
 
 export function runFigureParts(figures) {

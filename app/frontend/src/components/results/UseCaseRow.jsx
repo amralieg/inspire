@@ -10,6 +10,7 @@ import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
 import { bestOfBestLabel, valueEstimateOf } from '../../lib/v130UseCase';
 import { KIND_INFORMATIONAL_LABEL, kindChipStyle } from '../../lib/useCaseKind';
 import PendingChips from './PendingChips';
+import { domainOfUc } from '../../lib/reviewFigures';
 import { useMvpGate } from '../MvpAgreementDialog';
 import DomainIcon from '../DomainIcon';
 import { SharedFindingNote } from '../../pages/RunsPage';
@@ -52,7 +53,7 @@ function UseCaseRow({
   const rename = useUseCaseRename(title, onRename ? async (name) => { await onRename(name); setSaved(name); } : undefined, onReadOnly);
   const v130 = uc._v130 || null;
   const str = (v) => (v == null ? '' : String(v).trim());
-  const domainParts = [str(uc._domain || uc['Business Domain'] || uc.domain), str(uc.Subdomain)].filter(Boolean);
+  const domainParts = [domainOfUc(uc), str(uc.Subdomain)].filter(Boolean);
   const technique = str(fieldOf(uc, 'Analytics Technique', 'analytics_technique'));
   const kind = v130?.kind || null;
   // REQ-562: once documents exist the same button offers to make them again.

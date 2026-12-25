@@ -61,7 +61,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedNullsLast, sortedColumn, domainOfUc, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import { pollEvery } from '../lib/visiblePoll';
 import {
   NOT_ALIGNED_FILTER,
@@ -833,6 +833,7 @@ export default function ResultsPage({
   const COLUMN_COMPARE = {
     no: (a, b) => trackingIdOf(a).localeCompare(trackingIdOf(b), undefined, { numeric: true }),
     name: (a, b) => nameOfUseCase(a).localeCompare(nameOfUseCase(b)),
+    domain: (a, b) => domainOfUc(a).localeCompare(domainOfUc(b)),
     mvp: (a, b) => cmp(MVP_RANK[mvpStateOf(a)?.group] ?? 5, MVP_RANK[mvpStateOf(b)?.group] ?? 5),
     docs: (a, b) => compareNullsLast(a.docs_generated_at || null, b.docs_generated_at || null, 1), // C38-C03ar1-05: the first click lists the rows with docs first; the second reverses them
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
@@ -2385,6 +2386,17 @@ export default function ResultsPage({
                               <Fragment key={k}>
                                 {n > 0 && <span aria-hidden="true">/</span>}
                                 <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span></button>
+                              </Fragment>
+                            ))}
+                          </div>
+                        ) : key === 'name' ? (
+                          <div key={key} className="flex items-center gap-1.5">
+                            {[['name', 'Use case'], ['domain', 'Domain']].map(([k, l], n) => (
+                              <Fragment key={k}>
+                                {n > 0 && <span aria-hidden="true">/</span>}
+                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>
+                                  {l}<span data-sort-marker="" aria-hidden="true">{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span>
+                                </button>
                               </Fragment>
                             ))}
                           </div>
