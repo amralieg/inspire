@@ -1041,3 +1041,8 @@ def test_node_junit_failures_give_file_line_name_first_error(tmp_path):
     x.write_text('<testsuites><testsuite><testcase name="ok" file="/tmp/r/app/frontend/test/ui/a.test.mjs" line="3"/>'
                  '<testcase name="bad one" file="/tmp/r/app/frontend/test/ui/a.test.mjs" line="9"><failure message="boom\nsecond"/></testcase></testsuite></testsuites>')
     assert ci.junit_failures(str(x)) == (2, ["test/ui/a.test.mjs:9\tbad one\tboom second"])
+
+
+def test_spec_failures_lists_every_failing_test_from_full_output():
+    out = "\x1b[31m✖ failing tests:\x1b[39m\n\ntest at test/ui/a.test.mjs:63:1\n✖ F25: tabs (8471.4ms)\n  AssertionError [ERR_ASSERTION]: centred\n\ntest at test/ui/b.test.mjs:5:1\n✖ second (12ms)\n  Error: boom\n"
+    assert ci.spec_failures(out) == ["test/ui/a.test.mjs:63\tF25: tabs\tAssertionError [ERR_ASSERTION]: centred", "test/ui/b.test.mjs:5\tsecond\tError: boom"]

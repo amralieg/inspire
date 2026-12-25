@@ -374,6 +374,22 @@ def junit_failures(path):
     return len(cases), bad
 
 
+def spec_failures(out):
+    """Node spec output: the end-of-run 'failing tests:' block as file:line<TAB>name<TAB>first error line."""
+    lines = re.sub(r"\x1b\[[0-9;]*m", "", out).split("failing tests:")[-1].splitlines() if "failing tests:" in out else []
+    bad, i = [], 0
+    while i < len(lines):
+        m = re.match(r"test at (\S+?:\d+):\d+", lines[i])
+        i += 1
+        if m:
+            while i < len(lines) and not lines[i].startswith("\u2716"):
+                i += 1
+            if i < len(lines):
+                err = lines[i + 1].strip()[:200] if i + 1 < len(lines) else ""
+                bad.append("%s\t%s\t%s" % (m.group(1), re.sub(r" \([\d.]+ms\)$", "", lines[i][2:]), err))
+    return bad
+
+
 def summarize(code, out, junit_path=None):
     """The text a failed (or finished) run must surface: exit status, counts, failing tests, last TAIL_LINES lines."""
     why = "rc=%d" % code
@@ -525,7 +541,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         raise RuntimeError(err + "\n" + text[-4000:])
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        bad = junit_failures(junit)[1]
+        bad = junit_failures(junit)[1] or (spec_failures(out) if use == "frontend" else [])
         listing = "\n".join("FAILTEST\t" + b if "\t" in b else "FAILING " + b for b in bad)[:7000]
         raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %d failing\n%s\n%s" % (use, i, n, code, len(bad), listing, text[-1500:]) if use == "frontend" else "suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
