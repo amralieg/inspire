@@ -286,8 +286,8 @@ export async function serveDist({ prefix = '/', headers = () => ({}) } = {}) {
       res.end('missing');
     }
   });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  origin = `http://127.0.0.1:${server.address().port}`;
+  await new Promise((r) => server.listen(0, process.env.INSPIRE_TEST_HOST || '127.0.0.1', r));
+  origin = `http://${process.env.INSPIRE_TEST_HOST || "127.0.0.1"}:${server.address().port}`;
   return { base: `${origin}${prefix}`, origin, close: () => server.close() };
 }
 
