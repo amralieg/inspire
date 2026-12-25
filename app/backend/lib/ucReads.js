@@ -305,7 +305,7 @@ function readPermissions(req, names) {
   return { request: person ? 'person' : 'inspire', permissions: permission ? [permission] : [] };
 }
 
-const unreadableRefusal = (req, message, names) => ({ status: 403, message, unreadable: names, ...readPermissions(req, names) });
+const unreadableRefusal = (req, message, names) => ({ status: 403, message, unreadable: names });
 // A workspace file is not a Unity Catalog object: its refusal names the file and carries no grants (a GRANT on a path is not a statement anyone can run).
 const unreadableFileRefusal = (message, names) => ({ status: 403, message, unreadable: names });
 
