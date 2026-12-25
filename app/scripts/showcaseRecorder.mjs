@@ -18,6 +18,14 @@ const REAL_KEYS = ['inspire_database', 'warehouse_id'];
 const GENIE_WAIT_MS = 180000;
 export const SHOWN_WAIT_MS = 20000;
 
+export async function agreeToMvpApp(frame) {
+  const notice = frame.locator('[data-mvp-notice]');
+  if (!(await notice.count())) return;
+  await notice.locator('[data-mvp-ack]').check();
+  await notice.locator('[data-mvp-continue]').click();
+  await notice.waitFor({ state: 'detached', timeout: SHOWN_WAIT_MS });
+}
+
 export async function agreeToMvp(page) {
   const box = page.locator('[data-mvp-agreement]');
   await box.waitFor({ timeout: SHOWN_WAIT_MS });
