@@ -101,6 +101,7 @@ export async function walkGenie(page, base, info, { answerMs = ANSWER_MS, pageMs
   const pages = info.pages || [];
   if (!pages.length) results.push({ page: '', question: '', ok: false, problem: 'the App lists no use case page' });
   for (const p of pages) {
+    await page.evaluate(() => { try { sessionStorage.setItem('inspire-genie-closed', '1'); } catch { } });
     await page.goto(`${base.replace(/\/?$/, '/')}#/${encodeURIComponent(p.id)}`);
     await page.locator('.pg-h h1').filter({ hasText: p.title }).first().waitFor({ timeout: pageMs });
     const panel = await openPanel(page);
