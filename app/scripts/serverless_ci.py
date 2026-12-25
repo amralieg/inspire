@@ -191,8 +191,16 @@ def _git_show(repo, sha, path):
     return p.stdout if p.returncode == 0 else None
 
 
+def node_version():
+    try:
+        p = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    except OSError:
+        return ""
+    return p.stdout.strip() if p.returncode == 0 else ""
+
+
 def deps_key(repo, sha, suite, machine):
-    h = hashlib.sha256(("%s|%s|%s|%s|%s" % (DEPS_FORMAT, suite, subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True).stdout.strip() if shutil.which("node") else "",
+    h = hashlib.sha256(("%s|%s|%s|%s|%s" % (DEPS_FORMAT, suite, node_version(),
                                          platform.system(), machine)).encode())
     for d in DEPS_DIRS[suite]:
         for f in ("package.json", "package-lock.json"):
