@@ -50,13 +50,7 @@ import { SkeletonCard, SkeletonStats } from '../components/SkeletonLoader';
 import { DataAccessBadge, InsightsGrid, SidebarFilterPanel } from '../components/ResultsInsights';
 import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
-import HelpMeChoose from '../components/HelpMeChoose';
-import Button from '../components/ui/Button';
-import UseCaseRow, { LightRows, ROW_GRID, ROW_CHUNK, ROW_STEP, rowPropsSame } from '../components/results/UseCaseRow';
-import ReviewReader from '../components/results/ReviewReader';
-import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
-import { consultantCounts } from '../lib/consultantSaved';
-import { appBaseUrl } from '../lib/brand';
+import { RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
@@ -371,10 +365,6 @@ export default function ResultsPage({
   const [valueTick, setValueTick] = useState(0);
   const totalsUrl = runValueUrl ? runValueUrl.replace('/api/inspire/value?', '/api/inspire/value/totals?') : '';
   const valueTotals = useValueRead(apiFetch, totalsUrl, implementRefresh * 1000 + valueTick);
-  // FX-104 (REQ-487, REQ-488): the Change run list reads the same all-runs totals the Start page reads: a value box per run and the all-runs number.
-  const allRunsUrl = inspireDb && warehouseId && !embedded ? `/api/inspire/value/totals?${valueQuery(inspireDb, warehouseId)}` : '';
-  const allTotals = useValueRead(apiFetch, allRunsUrl, valueTick);
-  const runValueOf = (sid) => runValueIn(allTotals, sid);
 
   const resultsDiscoveryType = results?.discovery_type || '';
   const feedbackBusiness = useMemo(() => {
@@ -1572,8 +1562,6 @@ export default function ResultsPage({
 
             {/* Session list (button-style) */}
             {sessions.length > 0 && (
-              <>
-              {allTotals?.all && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}
               <div className="space-y-2" role="group" aria-label="Runs">
                 <h2 className="text-xs font-semibold text-text-secondary uppercase tracking-[0.18em]">
                   Runs ({sessions.length})
@@ -1615,8 +1603,6 @@ export default function ResultsPage({
                           </span>
                           {figures.length > 0 && <span data-run-figures="">{figures.join(' · ')}</span>}
                         </div>
-                        </button>
-                        {allTotals && <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} useCases={runFiguresOf(s, portfolio)?.use_cases} className="mt-2" plain /></div>}
                       </div>
                       <span
                         className={`text-caption px-2.5 py-1 rounded-full font-semibold border tabular-nums ${
@@ -1637,7 +1623,6 @@ export default function ResultsPage({
                   );
                 })}
               </div>
-              </>
             )}
         </div>
       )}
