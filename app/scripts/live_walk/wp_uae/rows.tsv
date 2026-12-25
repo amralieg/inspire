@@ -1,0 +1,10 @@
+REQ-1151	hz13_hash.mjs|--viewport desktop;hz13_hash.mjs|--viewport laptop;walk1253r04.mjs|--session $SESSION --viewport desktop;walk1124.mjs@$MVP_APP|
+REQ-1260	walk1260.mjs|--session $SESSION --uc $UC --uc2 $UC2 --db $DB --warehouse $WAREHOUSE --result-table $RESULT_TABLE --bar-ms 3000;walk070r04.mjs|--session $SESSION --uc $UC_TITLE --viewport desktop;walk070r04.mjs|--session $SESSION --uc $UC_TITLE --viewport laptop
+REQ-445	lifecycle.mjs|-- --tables $TABLES --database $DB --warehouse $WAREHOUSE --build $SHA;walk634.mjs|--genapp $GENAPP --dash $DASH --warehouse $WAREHOUSE
+REQ-800	lifecycle.mjs|-- --tables $TABLES --database $DB --warehouse $WAREHOUSE --build $SHA
+REQ-0967	lifecycle.mjs|-- --tables $TABLES --database $DB --warehouse $WAREHOUSE --build $SHA;walkupg01.mjs|--session $SESSION --uc $UC_TITLE
+REQ-1160	walk634.mjs|--genapp $GENAPP --dash $DASH --warehouse $WAREHOUSE --alert $ALERT_ID
+REQ-1207	matrix.mjs|--session $SESSION --cells desktop_light,desktop_dark,laptop_light,laptop_dark
+REQ-1363	walk634.mjs|--genapp $GENAPP
+REQ-1402	walk1234.mjs|--tables $TABLES;hz13_hash.mjs|--viewport desktop;hz13_hash.mjs|--viewport laptop
+REQ-328	walk616_wizard.mjs|--viewport desktop --tables $TABLES;walk616_wizard.mjs|--viewport laptop --tables $TABLES;walk1234.mjs|--tables $TABLES
