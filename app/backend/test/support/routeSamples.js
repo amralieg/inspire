@@ -25,6 +25,8 @@ const SAMPLES = [
     path: `/api/inspire/session?${qs({ inspire_database: DB, warehouse_id: WH, session_id: '1001' })}`, launcher: { session: '1001' } },
   { key: 'GET /api/inspire/log', rule: 'launcher', method: 'GET',
     path: `/api/inspire/log?${qs({ inspire_database: DB, warehouse_id: WH, session_id: '1001' })}`, launcher: { session: '1001' } },
+  { key: 'GET /api/inspire/stage-durations', rule: 'launcher', method: 'GET',
+    path: `/api/inspire/stage-durations?${qs({ inspire_database: DB, warehouse_id: WH, session_id: '1001' })}`, launcher: { session: '1001' } },
   { key: 'POST /api/inspire/generate-genie', rule: 'owners', method: 'POST', path: '/api/inspire/generate-genie',
     body: { inspire_database: DB, warehouse_id: WH, session_id: '1001', use_case_ids: ['N01-U01'] } },
   { key: 'POST /api/inspire/generate_genie', rule: 'owners', method: 'POST', path: '/api/inspire/generate_genie',
