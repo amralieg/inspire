@@ -1066,10 +1066,11 @@ export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
 export const PDF_RASTER_BUDGET = 3300000; // RC7C-C-01: the raster PDF's page pictures share this many bytes; a page over its share is re-encoded at a lower JPEG quality
 export async function budgetedPage(rasterize, svg, scale, perPage) {
   let img = await rasterPage(rasterize, svg, scale, PDF_RASTER); let q = PDF_RASTER.quality;
-  for (let size = img.dataUrl.length * 0.75; size > perPage && q > 0.15; size = img.dataUrl.length * 0.75) {
+  for (let size = img.dataUrl.length * 0.75; img.type === 'image/jpeg' && size > perPage && q > 0.15; size = img.dataUrl.length * 0.75) {
     q = Math.max(0.15, q * Math.max(0.4, perPage / size) * 0.9);
     img = await rasterize(svg, scale, { type: 'image/jpeg', quality: q });
   }
+  console.log(`DIAGPAGE ${img.type} ${Math.round(img.dataUrl.length * 0.75)} q=${q.toFixed(2)} share=${Math.round(perPage)}`);
   return img;
 }
 // C33 (REQ-560): /api/inspire/docs/save takes at most 8 MiB (backend/lib/docFiles.js DOC_MAX_BYTES). A 200 DPI page is about 85 KB, so the PDF of
