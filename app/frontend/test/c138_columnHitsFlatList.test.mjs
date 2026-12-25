@@ -55,3 +55,9 @@ test('REQ-384: columns that do not contain the search text are not listed', () =
   const hits = H384.hitRowsOf([{ table: 'c.s.t', column: 'segment' }, { table: 'c.s.t', column: 'order_id' }, { table: 'c.s.t', column: 'amount' }], 'segment');
   assert.deepEqual(hits.map((h) => h.column), ['segment']);
 });
+
+import * as H380 from '../src/lib/columnHits.js';
+test('REQ-380: loaded groups keep their value and count, a blank value is dropped and a missing count is 0', () => {
+  assert.deepEqual(H380.groupRows([{ value: 'a', records: '12' }, { value: '', records: 3 }, { value: null }, { value: 'b' }]), [{ value: 'a', records: 12 }, { value: 'b', records: 0 }]);
+  assert.deepEqual(H380.groupRows(undefined), []);
+});
