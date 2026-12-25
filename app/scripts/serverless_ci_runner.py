@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 
 SUITES = ("py", "installer", "backend", "shell", "frontend")
@@ -29,6 +30,7 @@ SUITE_ROOT = {
 }
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend")}
 BROWSER_FILE_CONCURRENCY = 3
+NODE_MARGIN_S = 90
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
 NODE_CMD = {
     "backend": ("app", (), ("node", "--test")),
@@ -401,9 +403,19 @@ def pre_314_env(env, version=None, python=None):
     return dict(env, INSPIRE_PRE_314_PYTHON=python or sys.executable)
 
 
-def run(cmd, cwd, env=None):
-    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    return p.returncode, p.stdout
+def run(cmd, cwd, env=None, timeout=None):
+    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    try:
+        out, _ = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        out, _ = p.communicate()
+        return 124, (out or "") + "\nTIME BUDGET %ds reached: the process group was killed; the output above is every test that finished" % timeout
+    return p.returncode, out
+
+
+def node_budget(budget, started, now=None, margin=NODE_MARGIN_S):
+    return max(60, int(budget - ((now or time.time()) - started) - margin)) if budget else None
 
 
 def init_git(root):
@@ -430,7 +442,9 @@ def install_deps(snapshot, work, root, runner=None):
     return runner([sys.executable, "-m", "pip", "install", "-q", "--no-index", "--find-links", out] + PIP_DEPS, root)
 
 
-def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
+def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only="", budget=""):
+    started = time.time()
+    budget = int(budget) if str(budget).isdigit() else 0
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
     local = os.path.join(work, "snap.tgz")
@@ -439,12 +453,12 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
     os.makedirs(root)
     with tarfile.open(local) as tf:
         tf.extractall(root)
-    print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
+    print("snapshot %s -> %s (sha %s) t+%ds" % (snapshot, root, sha, time.time() - started))
     init_git(root)
     deps = pick_deps(deps) if deps else ""
     node_env = install_bundle(deps, root, work, os.path.join(work, "tools")) if deps else None
     if node_env:
-        print("deps bundle %s installed" % deps)
+        print("deps bundle %s installed t+%ds" % (deps, time.time() - started))
         print(require_node(node_env))
     refusal = node_refusal(suite, (lambda name: shutil.which(name, path=node_env["PATH"])) if node_env else shutil.which, bool(node_env))
     if refusal:
@@ -499,10 +513,12 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         sub, pre, cmd = NODE_CMD[use]
         cwd = os.path.join(root, sub)
         env = test_host_env(node_env or dict(os.environ))
-        code, out = run(list(pre), cwd, env) if pre else (0, "")
+        code, out = run(list(pre), cwd, env, node_budget(budget, started)) if pre else (0, "")
         if code:
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
-        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env)
+        t_tests = time.time()
+        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env, node_budget(budget, started))
+        print("TIMING suite=%s files=%d setup=%ds tests=%ds" % (use, len(mine), t_tests - started, time.time() - t_tests))
     text = summarize(code, out, junit if use in ("py", "installer") and not collect_only else None)
     if collect_only:
         ids = sorted(line for line in out.splitlines() if "::" in line)
@@ -522,8 +538,8 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
 if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
-    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", ""); dbutils.widgets.text("collect", "")  # noqa: F821,E702
+    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", ""); dbutils.widgets.text("collect", ""); dbutils.widgets.text("budget", "")  # noqa: F821,E702
     try:
-        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"), _get("collect"))[-4000:])  # noqa: F821
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"), _get("collect"), _get("budget"))[-4000:])  # noqa: F821
     except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
         raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821
