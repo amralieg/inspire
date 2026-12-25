@@ -102,10 +102,10 @@ def node_refusal(suite, which=shutil.which, bundled=False):
     if bundled:
         return None
     if suite in ("shell", "frontend"):
-        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
-                "use the GitHub CI job of this commit as its proof" % suite)
+        return ("suite %s needs npm ci and playwright, and serverless installs no packages at run time; "
+                "rerun the same command with --node-deps of serverless_ci.py, which ships node, the packages and the browsers" % suite)
     if suite == "backend" and not which("node"):
-        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
+        return "suite backend needs node, which this serverless image does not provide; rerun the same command with --node-deps of serverless_ci.py"
     return None
 
 
@@ -116,8 +116,8 @@ def deps_refusal(suite, paths, bundled=False):
         return None
     pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
     if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
-        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
-                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
+        return ("suite backend needs app/backend packages and serverless installs none at run time (MODULE_NOT_FOUND); "
+                "rerun the same command with --node-deps of serverless_ci.py")
     return None
 
 
