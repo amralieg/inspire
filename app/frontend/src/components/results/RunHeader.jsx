@@ -72,13 +72,10 @@ export default function RunHeader({ tabs, title, business, dateText, badge, onCh
   const [why, setWhy] = useState(false);
   return (
     <section aria-label="This run" data-run-box="" className="mb-3 mt-4 rounded-2xl border border-border bg-surface px-6 py-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+      <div className={`flex flex-wrap items-start justify-between gap-x-8 gap-y-3 ${tabs ? 'md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]' : ''}`}>
         <div data-run-heading="" className="min-w-0">
           <p className={CAP}>This run</p>
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
-            <h2 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl" title={title || undefined}>{title}</h2>
-            {tabs && <div data-run-tabs="" className="min-w-0">{tabs}</div>}
-          </div>
+          <h2 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl" title={title || undefined}>{title}</h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-text-secondary">
             <span data-run-business="">{business}</span>
             {dateText && <span>· {dateText}</span>}
@@ -88,7 +85,8 @@ export default function RunHeader({ tabs, title, business, dateText, badge, onCh
           </p>
           {settings && sessionId && <div className="mt-2"><RunDownloadMenu sessionId={sessionId} session={session} settings={settings} label={`Download run ${title}`} /></div>}
         </div>
-        <dl className="flex gap-4 sm:gap-8">
+        {tabs && <div data-run-tabs="" className="min-w-0 md:mt-4">{tabs}</div>}
+        <dl className="flex gap-4 sm:gap-8 md:justify-self-end">
           {stats.map(([label, n, metric]) => metric ? <StatBox key={label} metric={metric} label={label} value={n} hooks={{ 'data-run-stat': '' }} /> : (
             <div key={label} data-run-stat="">
               <dt className={CAP}>{label}</dt>
