@@ -31,3 +31,13 @@ test('a restored list drops entries that are not links and keeps a valid list as
   assert.deepEqual(restoredRelationshipList([{ from: { table: 'main.s.orders' }, to: ORDERS_CUSTOMER.to, source: 'person' }]), []);
   assert.deepEqual(restoredRelationshipList([ORDERS_CUSTOMER]), [{ from: ORDERS_CUSTOMER.from, to: ORDERS_CUSTOMER.to, source: 'person' }]);
 });
+
+import * as T382 from '../src/lib/tableRelationships.js';
+test('REQ-382: tables with the same name show their schema, others stay short', () => {
+  const links = [{ from: { table: 'c.s1.orders', column: 'id' }, to: { table: 'c.s2.orders', column: 'id' } }, { from: { table: 'c.s1.items', column: 'o' }, to: { table: 'c.s1.orders', column: 'id' } }];
+  const clashes = T382.linkClashes(links);
+  assert.equal(T382.linkLabel(links[0].from, clashes), 's1.orders.id');
+  assert.equal(T382.linkLabel(links[0].to, clashes), 's2.orders.id');
+  assert.equal(T382.linkLabel(links[1].from, clashes), 'items.o');
+  assert.equal(T382.linkLabel(links[1].from), 'items.o');
+});
