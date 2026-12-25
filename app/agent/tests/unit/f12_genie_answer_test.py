@@ -177,3 +177,19 @@ def test_a_genie_refusal_is_raised_without_chaining_the_error_to_itself(tmp_path
     with pytest.raises(shell_db.QueryError) as caught:
         s.genie_send(EDITOR, s.page("n01_u05"), "How many?", None)
     assert caught.value.__cause__ is None
+
+
+TAB_DUMP = "Product\tFranchise\tPeer median\tGap\nProduct A\t3.00\t18.38\t-15.38\nProduct B\t12.43\t17.45\t-5.03"
+
+
+def test_a_raw_tab_separated_dump_of_the_genie_rows_is_never_shown_after_the_table():
+    """REQ-330 (2): the Genie rows are already the one table, so a tab-separated copy of them in the text is dropped."""
+    genie = [{"sql": "SELECT 1", "rows": GENIE_ROWS_2, "columns": GENIE_COLUMNS}]
+    out = shell_agent.finish_text(f"Gaps by product.\n\n{TAB_DUMP}\n\nProduct A is furthest below.", "Gap?", genie=genie)
+    assert "\t" not in out, out
+    assert "Gaps by product." in out
+
+
+def test_a_tab_separated_block_stays_when_there_are_no_genie_rows_to_show():
+    text = f"Copy this.\n\n{TAB_DUMP}"
+    assert shell_agent.drop_tables(text, []) == text and shell_agent.drop_tables(text) == text
