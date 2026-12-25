@@ -2512,7 +2512,7 @@ class Shell:
             return None
         try:
             return page, self.decision_writer(self.workspace(headers)[0])
-        except Exception:
+        except (HttpError, QueryError):
             return None
 
     def mvp_load(self):
@@ -2529,7 +2529,7 @@ class Shell:
                                 raise
                             rows = []
                         self.mvp_known = {str((row.get("person") if isinstance(row, dict) else row[0]) or "").lower() for row in rows}
-                    except Exception:
+                    except HttpError:
                         pass
             return self.mvp_known
 
@@ -2560,7 +2560,7 @@ class Shell:
                     if self.mvp_known is not None:
                         self.mvp_known.add(person)
                 return True
-            except Exception:
+            except (QueryError, HttpError):
                 pass
         return self.mvp_acks.add(person, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock())))
 
