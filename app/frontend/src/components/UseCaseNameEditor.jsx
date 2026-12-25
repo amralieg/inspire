@@ -48,7 +48,7 @@ export function UseCaseRenameButton({ text, rename, overlap = false }) {
   return (
     <button data-variant="secondary" type="button" aria-label={`Rename ${text}`} title="Rename this use case" onClick={(e) => { e.stopPropagation(); rename.start(e); }} onKeyDown={(e) => e.stopPropagation()}
       className={`${overlap ? '-ms-14' : 'ms-1'} ${EDIT_BTN}`}>
-      <Pencil size={14} aria-hidden className={EDIT_ICON} />Edit
+      <span className={EDIT_ICON}>Edit</span>
     </button>
   );
 }
