@@ -26,3 +26,16 @@ test('at 390 px the header fits, the avatar is tappable and its menu is inside t
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
+
+test('REQ-1581 REQ-426: at 375 px the MVP badge stays visible as an icon and the header and page do not scroll sideways', async () => {
+  const info = { ...appInfo(), user: { name: 'A Very Long Display Name For The Header Overflow Check', email: 'someone@example.com' } };
+  const { page, seen, context } = await openApp(browser, served.base, info, { width: 375, height: 812, hash: `#/${info.pages[0].id}/dashboard` });
+  await page.locator('.top .av-b').waitFor({ state: 'visible', timeout: 20000 });
+  const badge = await page.locator('[data-mvp-badge]').boundingBox();
+  assert.ok(badge && badge.width > 0 && badge.x >= 0 && badge.x + badge.width <= 375, 'the badge is visible inside the viewport');
+  const head = await page.evaluate(() => { const t = document.querySelector('header.top'); return { scroll: t.scrollWidth, client: t.clientWidth, page: document.documentElement.scrollWidth }; });
+  assert.ok(head.scroll <= head.client, `header.top scrollWidth ${head.scroll} > clientWidth ${head.client}`);
+  assert.ok(head.page <= 375, `page scrollWidth ${head.page} > 375`);
+  assert.deepEqual(seen.errors, []);
+  await context.close();
+});
