@@ -43,3 +43,9 @@ test('REQ-363: the same column in two tables marks one first row and lists both 
   assert.deepEqual([...hits[0].sameTables].sort(), ['c.s.items', 'c.s.orders']);
   assert.equal(hitRowsOf(rows, 'segment').find((h) => h.column === 'segment_code').sameTables.length, 1);
 });
+
+import * as H383 from '../src/lib/columnHits.js';
+test('REQ-383: only columns are searched, a table-only or schema-only row is never a hit', () => {
+  const hits = H383.hitRowsOf([{ table: 'c.s.orders', column: 'segment' }, { table: 'c.s.segments' }, { schema: 'segment' }, { table: 'c.s.t', column: '' }], 'segment');
+  assert.deepEqual(hits.map((h) => h.column), ['segment']);
+});
