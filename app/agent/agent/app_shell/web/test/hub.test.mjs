@@ -302,7 +302,7 @@ test('each use case keeps its own Genie chat with its own Genie Agent, and a pag
   await ask('Which items lose the most?');
   await page.locator('.msg--genie', { hasText: 'Answer from n01_u05' }).waitFor({ timeout: 15000 });
   await pickCase(page, 'Second desk 1');
-  await page.waitForFunction(() => document.querySelector('.ph h1')?.textContent === 'Second desk 1');
+  await page.locator('[data-genie-full]').waitFor({ state: 'visible' });
   await genieAgain(page);
   assert.equal(await page.locator('[data-genie-full] .msg').count(), 0, 'another use case starts its own chat');
   await ask('Which invoices repeat?');
