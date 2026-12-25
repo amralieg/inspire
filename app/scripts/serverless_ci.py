@@ -436,7 +436,6 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS, counts=None):
 
 
 def node_shard_counts(repo, sha, suites, lister=tree_paths, shower=_git_show):
-    """Shards per browser suite so none is estimated over SHARD_CAP_S, from the recorded durations at the commit (the suite's per-file cost when none); an unreadable commit leaves each suite one shard, as before."""
     try:
         raw = shower(repo, sha, DURATIONS_PATH)
         durations = {k: float(v) for k, v in json.loads(raw).items()} if raw else {}

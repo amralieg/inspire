@@ -282,21 +282,18 @@ def balanced_shard(files, i, n, durations=None):
     return balanced_shards(files, n, durations)[i - 1][1]
 
 
-NODE_FILE_S = {"frontend": 45.0}  # measured: shard 1/17 (38 files) took 1335 s on my-gcp and 1698 s on my-aws
+NODE_FILE_S = {"frontend": 45.0}
 
 
 def file_costs(suite, paths, durations=None):
-    """The estimated seconds of every file: its recorded duration, else the suite's per-file cost (browser suites cost far more than FILE_DEFAULT_S)."""
     return {p: (durations or {}).get(p, NODE_FILE_S.get(suite, FILE_DEFAULT_S)) for p in paths}
 
 
 def suite_shard_count(suite, paths, durations=None):
-    """The fewest shards in which no shard of the suite is estimated over SHARD_CAP_S."""
     return max(1, len(plan_shards(paths, file_costs(suite, paths, durations))))
 
 
 def shard_timeout(estimate_s):
-    """timeout_seconds for one shard: twice its estimate, never under the per-test timeout plus install headroom."""
     return max(TEST_TIMEOUT + 600, int(2 * estimate_s))
 
 
@@ -441,7 +438,6 @@ def pre_314_env(env, version=None, python=None):
 
 
 def run(cmd, cwd, env=None):
-    """The job ends when the test process ends: output goes to a file (a descendant that keeps a pipe open cannot block the read) and the whole process group is killed once the command exits."""
     with tempfile.TemporaryFile() as sink:
         p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
         code = p.wait()
