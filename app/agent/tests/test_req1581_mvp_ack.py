@@ -113,3 +113,17 @@ def test_req1588_unset_host_and_warehouse_never_make_mvp_has_or_mvp_store_raise(
     assert shell.mvp_has(ana) is False
     assert call(shell, "POST", "mvp/ack", headers=ana, body={"acknowledged": True}) == (200, {"acknowledged": True})
     assert shell.mvp_has(ana) is True
+
+
+def test_req1602_outside_the_app_identity_the_ack_never_touches_the_workspace_store(tmp_path):
+    StoreWorkspace.rows, StoreWorkspace.ddl = {}, []
+    (tmp_path / "dev").mkdir()
+    env = {"DATABRICKS_WAREHOUSE_ID": "wh1", "DATABRICKS_HOST": "dbc-1.example.com", "INSPIRE_MVP_ACK_FILE": str(tmp_path / "ack.json")}
+    shell = shell_core.Shell(app_dir(tmp_path / "dev", dict(copy.deepcopy(SETTINGS), sources=["main.pricing.loss_desk_out"]),
+                                     pages=[dict(PAGE, result_table="main.pricing.loss_desk_out")]), env=env,
+                             sp_factory=lambda: StoreWorkspace(), user_factory=lambda host, token: StoreWorkspace())
+    ana = {"x-forwarded-email": "ana@example.com", TOKEN: "t"}
+    assert shell.mvp_store(ana) is None
+    assert call(shell, "POST", "mvp/ack", headers=ana, body={"acknowledged": True}) == (200, {"acknowledged": True})
+    assert call(shell, "GET", "mvp/ack", headers=ana)[1] == {"acknowledged": True}
+    assert StoreWorkspace.ddl == [] and StoreWorkspace.rows == {}
