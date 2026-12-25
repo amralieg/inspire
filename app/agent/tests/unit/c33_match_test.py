@@ -35,6 +35,11 @@ def restore_root_logger():
     root.filters[:] = saved[2]
 
 
+@pytest.fixture(autouse=True)
+def one_call_at_a_time(agent_ns, monkeypatch):
+    monkeypatch.setitem(agent_ns["TECHNICAL_CONTEXT"]["runtime"], "llm_stage_concurrency", 1)
+
+
 def _piece(no, status="matched", confidence=90, evidence=None, gap="", known=None, requirement=None):
     return {"piece_no": no, "requirement": requirement or f"requirement {no}", "status": status, "confidence": confidence,
             "evidence": evidence if evidence is not None else [{"table": "main.sales.orders", "columns": ["amount"],
