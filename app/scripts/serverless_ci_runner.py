@@ -16,6 +16,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
+import time
 import xml.etree.ElementTree as ET
 
 SUITES = ("py", "installer", "backend", "shell", "frontend")
@@ -401,9 +403,47 @@ def pre_314_env(env, version=None, python=None):
     return dict(env, INSPIRE_PRE_314_PYTHON=python or sys.executable)
 
 
-def run(cmd, cwd, env=None):
-    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    return p.returncode, p.stdout
+PROGRESS_EVERY_S, PROGRESS_LINES = 20, 400
+
+
+def live_test_files(proc="/proc"):
+    found = []
+    for pid in os.listdir(proc):
+        try:
+            with open(os.path.join(proc, pid, "cmdline"), "rb") as f:
+                args = f.read().decode(errors="replace").split("\0")
+        except OSError:
+            continue
+        files = [a for a in args if a.endswith((".test.mjs", ".test.js"))]
+        if len(files) == 1:
+            found.append(files[0])
+    return sorted(found)
+
+
+def write_progress(path, lines, live=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    live = live_test_files() if live is None else live
+    with open(path, "w") as f:
+        f.write("%s LIVE %s\n%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), " ".join(live) or "none", "".join(lines[-PROGRESS_LINES:])))
+
+
+def run(cmd, cwd, env=None, progress=None):
+    if not progress:
+        p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        return p.returncode, p.stdout
+    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    lines, done = [], threading.Event()
+
+    def tick():
+        while not done.wait(PROGRESS_EVERY_S):
+            write_progress(progress, list(lines))
+    threading.Thread(target=tick, daemon=True).start()
+    for line in p.stdout:
+        lines.append(line)
+    p.wait()
+    done.set()
+    write_progress(progress, lines)
+    return p.returncode, "".join(lines)
 
 
 def init_git(root):
@@ -502,7 +542,9 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         code, out = run(list(pre), cwd, env) if pre else (0, "")
         if code:
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
-        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env)
+        progress = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], use, i, n)) if snapshot.startswith("/Workspace/") else None
+        print("PROGRESS %s" % (progress or "none"))
+        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env, progress)
     text = summarize(code, out, junit if use in ("py", "installer") and not collect_only else None)
     if collect_only:
         ids = sorted(line for line in out.splitlines() if "::" in line)
