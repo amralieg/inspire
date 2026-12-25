@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a repo test suite as a Databricks serverless job (no cluster), pinned to one commit.
 
-  serverless_ci.py --profile P --sha S --suite py|installer|backend|shell|frontend [--shard i/n] [--files globs] [--no-wait]
+  serverless_ci.py --profile P --sha S --suite py|installer|backend|shell|frontend|appzip [--shard i/n] [--files globs] [--no-wait]
   serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,backend,shell,frontend] [--no-wait]
     REQ-1474: the per-merge gate. Submits the four CLAUDE.md section 3 suites (py in 4 shards) spread over the profiles, waits,
     prints one PASS|FAIL line per suite with its run ids and profiles, exits 0 only when every suite is TERMINATED SUCCESS.
@@ -486,7 +486,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--profiles", default=",".join(GATE_PROFILES))
     ap.add_argument("--suites", default=",".join(GATE_SUITES))
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
-    ap.add_argument("--node-deps", action="store_true", help="REQ-1568: ship node, packages and browsers to backend, shell and frontend in parts")
+    ap.add_argument("--node-deps", action="store_true", help="REQ-1568: ship node, packages and browsers to backend, shell, frontend and appzip in parts")
     ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: ship every pip dependency as a wheel for the py suite (no package repository at run time)")
     a = ap.parse_args(argv)
     sha = a.sha or subprocess.run(["git", "-C", a.repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
