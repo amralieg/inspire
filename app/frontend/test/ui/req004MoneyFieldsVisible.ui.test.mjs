@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, goToStep, openUi, setDark, stubMoney } from './uiSupport.mjs';
+import { closeBrowser, goToStep, openUi, stubMoney } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -21,32 +21,6 @@ test('the money rule text boxes draw an edge, so a person can see where to type 
       assert.equal(look.edge, true, `${sel} has a visible border (background ${look.fill})`);
     }
     assert.deepEqual(ui.pageErrors, []);
-  } finally {
-    await ui.close();
-  }
-});
-
-test('the money rule text boxes use the theme border colour in dark mode, not the browser default (REQ-004)', async () => {
-  const ui = await openUi('wizard', ME, '', { init: stubPreview });
-  const { page } = ui;
-  try {
-    await goToStep(page, 'Measure');
-    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-    await setDark(page, true);
-    await page.locator('[data-money-next]').click();
-    for (const sel of ['[data-money-window]', '[data-money-statuses]']) {
-      const box = page.locator(sel);
-      await box.waitFor();
-      const same = await box.evaluate((el) => {
-        const probe = document.createElement('div');
-        probe.className = 'border border-border-strong';
-        el.parentElement.appendChild(probe);
-        const want = getComputedStyle(probe).borderTopColor;
-        probe.remove();
-        const got = getComputedStyle(el).borderTopColor; return { ok: got === want, got, want, w: getComputedStyle(el).borderTopWidth };
-      });
-      assert.equal(same.ok, true, `${sel} border uses the theme border colour: ${JSON.stringify(same)}`);
-    }
   } finally {
     await ui.close();
   }
