@@ -361,7 +361,6 @@ function buildDemoInspireDiscoveryParams({ inspireDatabase, sessionId, generateT
     '12_documents_languages': 'English',
     '13_generate_genie_code_for': GENIE_CODE_DEFAULT_COUNT,
     '14_session_id': sessionId,
-    ...currencyParams,
   };
   raw[READABLE_TABLES_PARAM] = `{{tasks.${tk}.values.readable_tables}}`;
   raw[METADATA_SNAPSHOT_PARAM] = GENERATED_SNAPSHOT;
