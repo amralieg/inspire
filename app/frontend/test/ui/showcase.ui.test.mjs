@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { MVP_JOB, RESULTS, STUDIO_STATE, built, builtSpec } from './implementFixtures.js';
 import { REVIEW_PORTFOLIO, REVIEW_SESSIONS, REVIEW_STATE } from './reviewFixtures.js';
 import { closeAsset, closeBrowser, expandBuild, openAsset, openUi, toView, until } from './uiSupport.mjs';
-import { READ_QUIET_MS, apiWatch, keepToOrigins, openShowcase, readOnlyInspire, recordMvpApp, routeInspireDemo, tabButton, walkInspireDemo, walkMvpViews, watchOffline } from '../../../scripts/showcaseRecorder.mjs';
+import { READ_QUIET_MS, acceptMvpAgreement, apiWatch, keepToOrigins, openShowcase, readOnlyInspire, recordMvpApp, routeInspireDemo, tabButton, walkInspireDemo, walkMvpViews, watchOffline } from '../../../scripts/showcaseRecorder.mjs';
 import { DEMO_READS, DEMO_READS_WHEN, routeOf, unrecorded } from '../../../scripts/showcaseRoutes.mjs';
 import { SHOWCASE_ALERT_NOTE, SHOWCASE_BUTTON, SHOWCASE_DASHBOARD_NOTE, SHOWCASE_GENIE_NOTE, SHOWCASE_NOTE, SHOWCASE_OPEN_APP, SHOWCASE_PAGES } from '../../src/lib/showcase.js';
 import { closeReader, openReader } from './reviewRows.mjs';
@@ -298,6 +298,7 @@ test('the demo replays every view from the bundle with no workspace call, refuse
     assert.equal(await reader.locator('[data-demo-note]').innerText(), SHOWCASE_NOTE, 'and says why in a calm note');
     assert.equal(await reader.locator('[data-demo-note]').getAttribute('role'), 'note');
     await reader.getByRole('button', { name: 'Open MVP' }).click();
+    await acceptMvpAgreement(page);
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await page.locator('nav[aria-label="Use cases"] section button').first().waitFor();
     await page.locator('[data-asset-tiles]').waitFor();
@@ -554,6 +555,7 @@ async function openDemoBuild(history) {
     const reader = await openReader(ui.page, list(ui.page).locator('[data-use-case-row]').filter({ hasText: 'Predict churn' }));
     await settle();
     await reader.getByRole('button', { name: 'Open MVP' }).click();
+    await acceptMvpAgreement(ui.page);
     await ui.page.locator('[data-asset-tiles]').waitFor();
     await settle();
   } catch (e) {
