@@ -56,3 +56,10 @@ test('REQ-C47-002: a readiness that carries a history reason blocks Build and sh
   assert.deepEqual(W.historyNeedOf({ config: { widgets: { min_periods: '6', period_grain: 'month' } } }), { periods: 6, grain: 'month' });
   assert.equal(W.historyNeedOf({ config: { widgets: {} } }), undefined);
 });
+
+test('REQ-255 guard: a forecast below its data minimum is blocked, and the status never blames a stop outside Inspire', () => {
+  const shortfall = { row_count: 3333, period_count: 17, minimum_rows: 60, skipped: false };
+  assert.equal(W.dataMinimumBlocks(shortfall), true);
+  assert.match(W.tooFewRowsText(shortfall), /17 distinct dates.*at least 60/s);
+  assert.doesNotMatch(W.tooFewRowsText(shortfall), /stopped outside Inspire/i);
+});
