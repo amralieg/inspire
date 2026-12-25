@@ -15,7 +15,7 @@ export function hitRowsOf(allRows, q) {
     tablesOf.get(key).push(row.table);
   }
   const rankOf = (key) => (key === term ? 0 : key.startsWith(term) ? 1 : 2);
-  const hits = rows.map((row) => {
+  const hits = rows.filter((row) => row.column.toLowerCase().includes(term)).map((row) => {
     const key = row.column.toLowerCase();
     return { column: row.column, table: row.table, type: row.data_type || '', key, rank: rankOf(key), sameTables: tablesOf.get(key) };
   }).sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (a.table < b.table ? -1 : a.table > b.table ? 1 : 0));
