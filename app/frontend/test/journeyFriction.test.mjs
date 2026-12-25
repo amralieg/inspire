@@ -32,6 +32,12 @@ test('the access wait names the checks running together and the seconds so far (
   assert.equal(accessCheckingText(7), "Checking the source tables, where results go and the App's access, 7 s so far");
 });
 
+test('the Review footer renders the access progress line from a ticking seconds counter while the checks run (REQ-324)', () => {
+  const page = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.match(page, /data-access-progress[^>]*>\{accessCheckingText\(checksBusy \? checkSeconds : 0\)\}/);
+  assert.match(page, /setCheckSeconds\(/);
+});
+
 // REQ-323: a queued build survives a reload of the tab (a full page load empties module memory, so the store is in sessionStorage too).
 test('a queued build survives a reload of the tab (REQ-323)', async () => {
   const store = new Map();

@@ -54,3 +54,14 @@ test('the Review header MVPs live count reads the run figures the Overview reads
   const page = readFileSync(join(SRC, 'pages', 'ResultsPage.jsx'), 'utf8');
   assert.match(page, /const runMvpsLive = mvpsLiveCount\(/); // 541f69668 (RC11KF-K11-01): the Overview tiles count the same states
 });
+
+test('REQ-165: Review chip title and Monitor line are the same sentence for the same figures, and a stored old-wording count is stripped', async () => {
+  const { runCounts } = await import('../src/lib/reviewFigures.js');
+  const { withoutStoredCount } = await import('../src/lib/runOutcome.js');
+  for (const mode of ['Good', 'High']) {
+    const chip = runCounts({ total: 4, meets: 4, deduped: true }, null, { bar_mode: mode }).items.find((i) => i.key === 'quality_bar');
+    assert.equal(chip.title, qualityBarCountText(4, 4, mode));
+    assert.equal(chip.title, `4 of 4 use cases meet your ${mode} bar`);
+  }
+  assert.equal(withoutStoredCount('11 of 20 use cases found meet your Good bar. Two tables were empty.'), 'Two tables were empty.');
+});
