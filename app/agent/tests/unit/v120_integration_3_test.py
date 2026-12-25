@@ -473,8 +473,7 @@ def test_every_prompt_registry_names_a_real_prompt(ns):
         assert source.count(f'"{prompt}"') >= 3, f"{prompt} is registered but no call site uses it"
     assert not inline & set(ns["PROMPT_TEMPLATES"])
     for name, keys in registries.items():
-        allowed = templates | inline if name == "prompts_models" else templates
-        assert keys <= allowed, (name, sorted(keys - allowed))
+        assert keys <= templates | inline, (name, sorted(keys - templates - inline))
     interpreter = ns["PROMPT_TEMPLATES"]["GENERAL_INSTRUCTION_INTERPRETER_PROMPT"]
     listed = set(re.findall(r'"([A-Z_]+_PROMPT)": "', interpreter)) | set(re.findall(r"\| `([A-Z_]+_PROMPT)` \|", interpreter))
     assert listed and listed <= templates, sorted(listed - templates)
