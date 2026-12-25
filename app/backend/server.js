@@ -3132,7 +3132,7 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
   })(), preview ? previewCheckMs(process.env, RCJ.WORK_MS) : launchCheckMs());
 }
 
-const PROFILE_LINK_WAIT_MS = 3000;
+const PROFILE_LINK_WAIT_MS = 1500;
 // The value of `work` if it settles within `ms`, else `late` (the work goes on; `work` must handle its own failures).
 function answeredWithin(work, ms, late) {
   let timer;
