@@ -30246,7 +30246,7 @@ def implement_dashboard_filter_condition(index: int, f: dict, column: str, shell
         return (f"(:{keyword} IS NULL OR ((:{keyword}.min IS NULL OR TRY_CAST({shown} AS DATE) >= :{keyword}.min) "
                 f"AND (:{keyword}.max IS NULL OR TRY_CAST({shown} AS DATE) <= :{keyword}.max)))",
                 {"displayName": f["label"], "keyword": keyword, "dataType": "DATE", "complexType": "RANGE"})
-    return (f"(:{keyword} IS NULL OR size(:{keyword}) = 0 OR array_contains(:{keyword}, CAST({shown} AS STRING)))",
+    return (f"(:{keyword} IS NULL OR array_contains(:{keyword}, CAST({shown} AS STRING)))",
             {"displayName": f["label"], "keyword": keyword, "dataType": "STRING", "complexType": "MULTI",
              "defaultSelection": {"values": {"dataType": "STRING", "values": []}}})
 
