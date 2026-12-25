@@ -1063,6 +1063,7 @@ export const pageTextLines = (svg) => dropStyles(svg).replace(/<\/(p|h\d|li|div|
   .replace(/&(#x?[0-9a-f]+|\w+);/gi, (a, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? a))
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
+export const PDF_RASTER_MIN_SCALE = 1.2;
 export const PDF_RASTER_BUDGET = 3300000; // RC7C-C-01: the raster PDF's page pictures share this many bytes; a page over its share is re-encoded at a lower JPEG quality
 export async function budgetedPage(rasterize, svg, scale, perPage) {
   let img = await rasterPage(rasterize, svg, scale, PDF_RASTER); let q = PDF_RASTER.quality;
@@ -1070,7 +1071,6 @@ export async function budgetedPage(rasterize, svg, scale, perPage) {
     q = Math.max(0.15, q * Math.max(0.4, perPage / size) * 0.9);
     img = await rasterize(svg, scale, { type: 'image/jpeg', quality: q });
   }
-  console.log(`DIAGPAGE ${img.type} ${Math.round(img.dataUrl.length * 0.75)} q=${q.toFixed(2)} share=${Math.round(perPage)}`);
   return img;
 }
 // C33 (REQ-560): /api/inspire/docs/save takes at most 8 MiB (backend/lib/docFiles.js DOC_MAX_BYTES). A 200 DPI page is about 85 KB, so the PDF of
@@ -1133,7 +1133,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
   const chars = new Set();
   for (const ls of lines) for (const l of ls) for (const c of l) chars.add(c);
   const drawable = ![...chars].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost);
-  let vector = null; let raster = null;
+  let vector = null; let raster = null; let rasterScale = PDF_RASTER.scale;
   if (layout && !m.rtl && drawable) {
     const pages = [];
     const imageScale = Math.max(1, Math.min(VECTOR_IMAGE_SCALE, (VECTOR_IMAGE_SCALE * 300) / svgs.length)); // c25_export: a catalog of 600 use cases is 724 pages of charts, 9.4 MiB at scale 2; past 300 pages the charts shrink
@@ -1153,12 +1153,18 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     pdf?.close();
     // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
     const images = [];
-    let used = 0;
-    for (const [i, svg] of svgs.entries()) { const img = await budgetedPage(rasterize, svg, PDF_RASTER.scale, Math.max(0, PDF_RASTER_BUDGET - used) / (svgs.length - i)); used += img.dataUrl.length * 0.75; images.push(img); }
+    let scale = PDF_RASTER.scale;
+    for (let tries = 0; ; tries += 1) {
+      images.length = 0; let used = 0;
+      for (const [i, svg] of svgs.entries()) { const img = await budgetedPage(rasterize, svg, scale, Math.max(0, PDF_RASTER_BUDGET - used) / (svgs.length - i)); used += img.dataUrl.length * 0.75; images.push(img); }
+      if (used <= PDF_RASTER_BUDGET || scale <= PDF_RASTER_MIN_SCALE || tries >= 3) break;
+      scale = Math.max(PDF_RASTER_MIN_SCALE, scale * Math.sqrt(PDF_RASTER_BUDGET / used) * 0.95); // indexed PNG pages do not shrink with JPEG quality: fewer pixels do
+    }
+    rasterScale = scale;
     const links = svgs.map(() => []);
     const linked = layout ? svgs.flatMap((svg, i) => (svg.includes('<a href=') ? [i] : [])) : [];
     try { let k = 0; if (linked.length) for await (const page of layoutPasses(layout, linked.map((i) => svgs[i]))) { links[linked[k]] = page.links; k += 1; } } finally { layout?.done?.(); }
-    raster = await pdfFromImages(images, PDF_RASTER.scale, lines, links, m.rtl);
+    raster = await pdfFromImages(images, rasterScale, lines, links, m.rtl);
     if (raster.length <= maxBytes) return raster;
   }
   const n = (args.useCases || []).length;
