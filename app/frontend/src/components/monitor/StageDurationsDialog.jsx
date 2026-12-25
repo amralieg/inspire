@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import ModalDialog from '../ModalDialog';
+import BusyNote from '../BusyNote';
 import { formatDuration } from '../../lib/formatWhen';
 import { aiWording } from '../../lib/aiWording';
 import { stageLabel } from '../../lib/runPhases';
@@ -25,7 +26,7 @@ export default function StageDurationsDialog({ query, apiFetch, elapsed, onClose
   return (
     <ModalDialog titleId="stage-durations-title" title="Stage durations" onClose={onClose} widthClass="max-w-md">
       {elapsed && <p className="text-sm text-text-secondary">The whole run: <span className="font-medium text-text-primary tabular-nums">{elapsed}</span></p>}
-      {stages === null ? <p className="text-sm text-text-secondary">Reading the stage times…</p> : rows.length === 0 ? <p className="text-sm text-text-secondary">No stage has recorded its work time yet.</p> : (
+      {stages === null ? <BusyNote text="Reading the stage times" /> : rows.length === 0 ? <p className="text-sm text-text-secondary">No stage has recorded its work time yet.</p> : (
         <ul role="list" className="divide-y divide-border text-sm">
           {rows.map((r) => (
             <li key={r.name} className="flex items-center justify-between gap-3 py-2">
