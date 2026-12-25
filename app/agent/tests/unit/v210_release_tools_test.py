@@ -750,3 +750,21 @@ def test_the_reviewed_third_party_lines_pass_the_scan_and_a_planted_private_name
     planted = _release(release_tool.root / "work" / "r2" / "release", "write to someone@secret-host.io today")
     hits = release.leak_scan(planted, "notes")
     assert len(hits) == 1 and "someone@secret-host.io" in hits[0]
+
+
+@pytest.mark.parametrize("tag, accepted", [("v1.6.2-rc.9", True), ("v1.6.2-rc.1", True), ("v1.6.2-rc.10", False), ("v1.6.2-rc.12", False),
+                                           ("v1.6.2-rc.", False), ("v1.6.2-rc.x", False), ("v1.6.2", False)])
+def test_req1574_kinds_rc_takes_single_digit_rc_tags_only(release_tool, tag, accepted):
+    line = next(l for l in open(os.path.join(release_tool.release, "kinds_rc.sh"), encoding="utf-8") if l.startswith('[[ "$TAG" =~'))
+    run = subprocess.run(["bash", "-c", f'TAG={tag}; fail() {{ exit 7; }}; {line}'], capture_output=True, text=True)
+    assert (run.returncode == 0) == accepted, (tag, run.returncode)
+
+
+@pytest.mark.parametrize("tag, accepted", [("v1.6.2-rc.9", True), ("v1.6.2-rc.10", False), ("v1.6.2-rc.12", False), ("v1.6.2", False)])
+def test_req1574_rc_install_names_a_default_app_for_single_digit_rc_tags_only(release_tool, tag, accepted):
+    install = release_tool.load("rc_install")
+    if accepted:
+        assert install.default_app(tag) == install.SCRATCH_APP
+    else:
+        with pytest.raises(SystemExit, match="not a release candidate tag"):
+            install.default_app(tag)
