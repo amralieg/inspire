@@ -42,9 +42,9 @@ test('the money rule text boxes use the theme border colour in dark mode, not th
         document.body.appendChild(probe);
         const want = getComputedStyle(probe).borderTopColor;
         probe.remove();
-        return getComputedStyle(el).borderTopColor === want;
+        const got = getComputedStyle(el).borderTopColor; return { ok: got === want, got, want, w: getComputedStyle(el).borderTopWidth, cls: el.className };
       });
-      assert.equal(same, true, `${sel} border uses the theme border colour`);
+      assert.equal(same.ok, true, `${sel} border uses the theme border colour: ${JSON.stringify(same)}`);
     }
   } finally {
     await ui.close();
