@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, plan_shards, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, plan_shards, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -189,14 +189,6 @@ def node_target(machine):
 def _git_show(repo, sha, path):
     p = subprocess.run(["git", "-C", repo, "show", "%s:%s" % (sha, path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     return p.stdout if p.returncode == 0 else None
-
-
-def node_version():
-    try:
-        p = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    except OSError:
-        return ""
-    return p.stdout.strip() if p.returncode == 0 else ""
 
 
 def deps_key(repo, sha, suite, machine):

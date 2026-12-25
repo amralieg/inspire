@@ -207,6 +207,14 @@ def install_bundle(manifest_path, root, work, tools=None):
     return env
 
 
+def node_version():
+    try:
+        p = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    except OSError:
+        return ""
+    return p.stdout.strip() if p.returncode == 0 else ""
+
+
 MIN_NODE_MAJOR = 24
 
 
