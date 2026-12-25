@@ -46,3 +46,21 @@ test('no value yet: the MVP value panel has no disclaimer', async () => {
     assert.ok(!(await panel.innerText()).includes(FULL));
   } finally { await ui.close(); }
 });
+
+test('REQ-481: the Build wizard Review & build step, an overlay over the page, shows the full disclaimer once above the use case amount; none without a value', async () => {
+  const shown = await openPanel({ status: 'calculated', verb: 'REDUCE COST', amount: 2390000, currency: 'USD' }, { [ID]: answer });
+  try {
+    const amount = shown.panel.locator('[data-value-amount]').first();
+    await amount.waitFor({ timeout: 15000 });
+    const notes = shown.ui.page.locator('[data-value-disclaimer]');
+    assert.equal(await notes.count(), 1, 'one disclaimer in the wizard');
+    assert.equal((await notes.innerText()).trim(), FULL);
+    assert.ok(await notes.isVisible(), 'the disclaimer is visible over the page');
+    assert.ok((await notes.boundingBox()).y < (await amount.boundingBox()).y, 'the disclaimer sits above the amount');
+  } finally { await shown.ui.close(); }
+  const empty = await openPanel({ status: 'none', verb: null, amount: null, currency: null }, {});
+  try {
+    await empty.panel.locator('[data-value-none]').waitFor({ timeout: 15000 });
+    assert.equal(await empty.ui.page.locator('[data-value-disclaimer]').count(), 0, 'no disclaimer without a value');
+  } finally { await empty.ui.close(); }
+});

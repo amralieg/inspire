@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { appInfo, chartsDrawn, openApp, pageData, pickCase, said, serveDist, until } from './harness.mjs';
+import { appInfo, chartsDrawn, GENIE_OFF, openApp, pageData, pickCase, said, serveDist, until } from './harness.mjs';
 
 let served;
 let base;
@@ -147,7 +147,8 @@ test('Ask Genie shows the step, then streams the answer with its SQL', async () 
 test('Ask Genie off shows the reason and blocks the input', async () => {
   const { page, context } = await open(appInfo({ genie: null, genie_note: 'The Genie Agent did not build: the warehouse was stopped.' }));
   await askGenie(page);
-  assert.match(await page.locator('.g-off').innerText(), /warehouse was stopped/);
+  await page.locator(GENIE_OFF).waitFor();
+  assert.match(await page.locator(GENIE_OFF).innerText(), /warehouse was stopped/);
   assert.equal(await page.locator('.g-in input').isDisabled(), true);
   await context.close();
 });

@@ -4,6 +4,8 @@ const { readableListing, listingsOf } = require('./ucReads');
 const { parseExactJson } = require('./exactJson');
 const { redactSecrets } = require('./redact');
 const { permissionRequired } = require('./permissions');
+const { majorityGrants, schemasOfGrants } = require('./grantScope');
+const { tablesInSchema } = require('./accessRequest');
 
 // REQ-418: the ABAC policy read (the same read REQ-417 checks READ METADATA with) says whether a table has a row filter or a column mask.
 // Documented shape (Unity Catalog, "List policies"): { policies: [{ policy_type, row_filter, column_mask, ... }], next_page_token }, with
@@ -220,7 +222,18 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       refused: policyLost.includes(t) ? I.IMPLEMENT_ABAC_READ_NEEDS.map(([privilege]) => privilege) : [] })), who);
     const message = I.appUnreadableMessage(offer, job);
     // REQ-131, REQ-260: the exact GRANT statements travel as the Permission Required entry the App raises; the prose names the dialog
-    const permissions = offer.grants.length ? [permissionRequired({ statements: offer.grants, principal: who.id, wholeCatalogs: ((typeof scope === 'function' ? await scope() : scope) || {}).wholeCatalogs || [],
+    const lister = P.forwardedTokenOf(req) || app;
+    const call = async (path) => {
+      try {
+        const resp = await dbFetch(req.dbHost, lister, path);
+        return { ok: resp.ok, data: resp.ok ? parseExactJson((await resp.text()) || '{}') : null };
+      } catch {
+        return { ok: false, data: null };
+      }
+    };
+    const schemas = offer.grants.length ? schemasOfGrants(offer.grants) : [];
+    const totals = Object.fromEntries(await Promise.all(schemas.map(async (s) => [s.toLowerCase(), await tablesInSchema(call, s)])));
+    const permissions = offer.grants.length ? [permissionRequired({ statements: majorityGrants(offer.grants, totals), principal: who.id, wholeCatalogs: ((typeof scope === 'function' ? await scope() : scope) || {}).wholeCatalogs || [],
       why: 'go/inspire reads these source tables as the go/inspire App, the same for every person.' })] : [];
     const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
     const text = opener + (builtIn.length ? `. ${I.builtInSampleMessage(builtIn)}` : '');

@@ -370,7 +370,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {page === 'outside' && (
           <>
-            <StepQuestion question="Should we compare with outside data?" explainer="You can skip this if you have no outside data." example="a public growth rate" />
+            <StepQuestion question="Should we compare with outside data?" explainer="Skip this if you have none." example="a public growth rate" />
             <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />
           </>
         )}

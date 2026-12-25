@@ -35,4 +35,17 @@ function firstUseCaseAt(steps) {
   return null;
 }
 
-module.exports = { parseResultsJson, executiveSummaryOf, runResultsStatement, firstUseCaseAt };
+const runStartStatement = (ledgerTable, sessionId) => ({
+  sql: `SELECT CAST(min(started_at) AS STRING) AS run_started_at FROM ${ledgerTable} WHERE session_id = ${sessionId}`,
+  parameters: null,
+});
+
+function ttfucSeconds(steps, runStartedAt) {
+  const { utcMs } = require('./sqlInputs');
+  const start = utcMs(runStartedAt);
+  const first = Date.parse(firstUseCaseAt(steps) || '');
+  if (!Number.isFinite(first) || !Number.isFinite(start)) return null;
+  return Math.max(0, Math.round((first - start) / 1000));
+}
+
+module.exports = { parseResultsJson, executiveSummaryOf, runResultsStatement, firstUseCaseAt, ttfucSeconds, runStartStatement };

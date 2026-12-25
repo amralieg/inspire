@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { appInfo, bundleEntry, chartsDrawn, idle, NO_JOB, openApp, openBundle, pageData, sent, serveDist, TABLE, until } from './harness.mjs';
+import { appInfo, bundleEntry, GENIE_OFF, chartsDrawn, idle, NO_JOB, openApp, openBundle, pageData, sent, serveDist, TABLE, until } from './harness.mjs';
 import { ratio } from './contrast.test.mjs';
 import { SERIES_TOKENS, themeTokens } from '../src/tokens.js';
 import { EXPLAIN_CONTEXT_CHARS, EXPLAIN_ROWS, chartContext, chartRow, cutText, explainBody, filterWords } from '../src/explain.js';
@@ -515,7 +515,7 @@ test('the record chip clears when the person opens another page, and with Genie 
   const off = await openBundle(browser, askHost, { app: recordInfo({ genie: null, genie_note: 'The Genie Agent did not build.' }), rows: ASK_ROWS,
     asks: [{ pageId: 'n01_u05', recordKey: 'R001', label: 'Item number 1', question: 'Why?' }] }, routes);
   await off.page.getByRole('button', { name: 'Panel ask 1' }).click();
-  await off.page.locator('aside.genie .g-off').waitFor();
+  await off.page.locator(`aside.genie ${GENIE_OFF}`).waitFor();
   assert.equal(await off.page.locator('.g-chip').count(), 0);
   assert.equal(calls.asks.length, 0);
   assert.deepEqual(off.errors, []);

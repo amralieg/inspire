@@ -55,3 +55,15 @@ test('no generated document text (PDF, PPTX, Word, Excel, infographic) carries a
   const docgen = path.join(SHELL, '..', '..', '..', 'frontend', 'src', 'lib', 'docgen');
   assert.deepEqual(hits(files(docgen, /\.js$/), false).map((h) => h.replace(/^.*?(docgen)/, '$1')), []);
 });
+
+const AUTHOR_FACING = new Set(['companion', 'internal_object', 'log_tag', 'error_code']);
+
+test('no App shell server copy carries an internal term that is never author-facing', () => {
+  const kept = TERMS.filter((term) => !AUTHOR_FACING.has(term.id));
+  const found = files(path.join(SHELL, 'server'), /\.py$/).flatMap((file) => copyTexts(readFileSync(file, 'utf8'), false)
+    .flatMap(({ line, text, dialog }) => kept.filter((term) => term.re.test(text) && !(term.dialog_exempt && dialog))
+      .map((term) => `${path.relative(SHELL, file)}:${line} [${term.id}] ${text.trim().slice(0, 140)}`)));
+  assert.deepEqual(found, []);
+  const planted = copyTexts("note = 'AI Enhanced Discovery reads it'", false);
+  assert.equal(planted.some(({ text }) => kept.some((term) => term.re.test(text))), true, 'a planted mode name is caught');
+});

@@ -42,3 +42,10 @@ def test_the_embed_check_also_fails_when_a_generated_notebook_is_stale(monkeypat
 def test_the_committed_tree_passes_the_embed_check_so_no_notebook_pin_has_drifted(monkeypatch, capsys):
     code, err = _check(monkeypatch, capsys)
     assert code == 0, err
+
+
+def test_the_committed_shell_carries_every_server_module_exactly_as_its_source_so_a_built_app_is_never_older_than_dev():
+    """REQ-1151: needs no web build, so the python shards run it; the web-built check above compares the shell with itself there."""
+    embedded = embed.embedded()["files"]
+    stale = [n for n in embed.SERVER_FILES if embedded.get(n) != open(os.path.join(embed.SERVER, n), encoding="utf-8").read()]
+    assert stale == [], f"the committed app_shell.b64 is older than app_shell/server for {stale}: run embed.py write"

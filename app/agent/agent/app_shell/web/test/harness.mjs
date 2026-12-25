@@ -12,6 +12,7 @@ const INBOX_ROWS = 50;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(HERE, '..', 'dist');
+export { GENIE_OFF } from './genieWalk.mjs';
 export const SRC = join(HERE, '..', 'src');
 export const APP_JS = join(HERE, '..', 'dist', 'assets', 'app.js');
 export const fileNames = (dir) => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);

@@ -91,7 +91,7 @@ const { createLabelProgress, registerLabelProgressRoute } = require('./lib/label
 const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
-const { executiveSummaryOf, firstUseCaseAt, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
+const { executiveSummaryOf, firstUseCaseAt, ttfucSeconds, runStartStatement, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { tablesText, appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
@@ -3939,6 +3939,8 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
       executeSql(req.dbHost, req.dbToken, warehouse_id, runResults.sql, runResults.parameters).then(sqlResultToObjects),
     ]);
     const steps = sqlResultToObjects(result);
+    const runStart = runStartStatement(`\`${catalog}\`.\`${schema}\`.\`__inspire_step_ledger\``, session_id);
+    const runStartedAt = await executeSql(req.dbHost, req.dbToken, warehouse_id, runStart.sql, runStart.parameters).then((r) => sqlResultToObjects(r)[0]?.run_started_at ?? null).catch(() => null);
     const executiveSummary = executiveSummaryOf(parseResultsJson(sessionRows[0]?.results_json));
 
     // Parse result_json for each step
@@ -3962,6 +3964,7 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
       _progressive: true,
       _use_case_count: allUcs.length,
       _step_count: steps.length,
+      ttfuc_s: ttfucSeconds(steps, runStartedAt),
       first_use_case_at: firstUseCaseAt(steps), // REQ-590: when the first use case landed on the board (null until one has)
     };
 

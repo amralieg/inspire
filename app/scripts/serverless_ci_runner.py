@@ -18,7 +18,7 @@ import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
 
-SUITES = ("py", "installer", "backend", "shell", "frontend", "appzip")
+SUITES = ("py", "installer", "backend", "shell", "frontend", "appzip", "livewalk")
 # pytest collects test_*.py and *_test.py; the node suites collect *.test.js / *.test.mjs
 SUITE_ROOT = {
     "py": ("app/agent/tests", ("test_*.py", "*_test.py")),
@@ -27,6 +27,7 @@ SUITE_ROOT = {
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test", ("*.test.mjs",)),
     "appzip": ("app/scripts/test", ("*.test.mjs",)),
+    "livewalk": ("app/scripts/live_walk/test", ("*.test.mjs",)),
 }
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend")}
 BROWSER_FILE_CONCURRENCY = 3
@@ -34,6 +35,7 @@ NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and r
 NODE_CMD = {
     "backend": ("app", (), ("node", "--test")),
     "appzip": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
+    "livewalk": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
     "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
     "frontend": ("app/frontend", (), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-global-setup=test/ui/prebundle.mjs")),
 }
@@ -107,7 +109,7 @@ def node_refusal(suite, which=shutil.which, bundled=False):
     if suite in ("shell", "frontend"):
         return ("suite %s needs npm ci and playwright, and serverless installs no packages at run time; "
                 "rerun the same command with --node-deps of serverless_ci.py, which ships node, the packages and the browsers" % suite)
-    if suite in ("backend", "appzip") and not which("node"):
+    if suite in ("backend", "appzip", "livewalk") and not which("node"):
         return "suite %s needs node, which this serverless image does not provide; rerun the same command with --node-deps of serverless_ci.py" % suite
     return None
 
@@ -280,6 +282,21 @@ def balanced_shard(files, i, n, durations=None):
     return balanced_shards(files, n, durations)[i - 1][1]
 
 
+NODE_FILE_S = {"frontend": 45.0}
+
+
+def file_costs(suite, paths, durations=None):
+    return {p: (durations or {}).get(p, NODE_FILE_S.get(suite, FILE_DEFAULT_S)) for p in paths}
+
+
+def suite_shard_count(suite, paths, durations=None):
+    return max(1, len(plan_shards(paths, file_costs(suite, paths, durations))))
+
+
+def shard_timeout(estimate_s):
+    return max(TEST_TIMEOUT + 600, int(2 * estimate_s))
+
+
 def glob_matches(path, base, glob_text):
     """REQ-1471: callers pass `backend/test/req593*` (relative to app/), a suite-relative path, a basename, or a bare name like
     `rowGroups` (no extension). Match the repo path, the path under app/, the path under the suite folder, the basename, or the
@@ -349,11 +366,28 @@ TEST_TIMEOUT = 600  # pytest --timeout per test; the job timeout must leave room
 def first_failing_line(out, junit_bad=()):
     """REQ-1471: the one line that says why a run failed: the first failing test id, else the first error-looking output line."""
     if junit_bad:
-        return "FAILING " + junit_bad[0]
+        return "%d failing: %s%s" % (len(junit_bad), " | ".join(junit_bad[:5]), " +%d more" % (len(junit_bad) - 5) if len(junit_bad) > 5 else "")
     for line in out.splitlines():
         if re.search(r"\b(FAILED|ERROR|Error|Traceback|not ok|MODULE_NOT_FOUND)\b", line):
             return line.strip()[:300]
     return (out.strip().splitlines() or ["no output"])[-1][:300]
+
+
+def node_failures(out):
+    """REQ-1616: failing test names from node --test output: the spec reporter's 'failing tests' section, else TAP 'not ok' lines."""
+    lines = re.sub(r"\x1b\[[0-9;]*m", "", out).splitlines()
+    if "\u2716 failing tests:" in lines:
+        bad, where = [], ""
+        for line in lines[lines.index("\u2716 failing tests:") + 1:]:
+            m = re.match(r"test at (\S+?)(?::\d+)?$", line)
+            if m:
+                where = m.group(1)
+            m = re.match(r"\u2716 (.+?)(?: \([\d.]+m?s\))?$", line)
+            if m:
+                bad.append(("%s %s" % (where, m.group(1))).strip())
+                where = ""
+        return bad
+    return [m.group(1) for m in (re.match(r"\s*not ok \d+ - (.+?)(?: # .*)?$", l) for l in lines) if m]
 
 
 def junit_failures(path):
@@ -375,7 +409,7 @@ def summarize(code, out, junit_path=None):
             why += " (%s)" % signal.Signals(-code).name
         except ValueError:
             pass
-    ran, bad = junit_failures(junit_path) if junit_path else (0, [])
+    ran, bad = junit_failures(junit_path) if junit_path else (0, node_failures(out))
     lines = ["SUMMARY %s counts=%s junit_tests=%d junit_failing=%d" % (why, counts_from(out), ran, len(bad))]
     lines += ["FAILING " + b for b in bad[:100]]
     lines += ["--- last %d lines of pytest output ---" % TAIL_LINES] + out.splitlines()[-TAIL_LINES:]
@@ -404,8 +438,15 @@ def pre_314_env(env, version=None, python=None):
 
 
 def run(cmd, cwd, env=None):
-    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    return p.returncode, p.stdout
+    with tempfile.TemporaryFile() as sink:
+        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
+        code = p.wait()
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        sink.seek(0)
+        return code, sink.read().decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def init_git(root):
@@ -516,7 +557,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         raise RuntimeError(err + "\n" + text[-4000:])
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        bad = junit_failures(junit)[1] if use in ("py", "installer") else []
+        bad = junit_failures(junit)[1] if use in ("py", "installer") else node_failures(out)
         raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
 
