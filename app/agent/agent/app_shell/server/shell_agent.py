@@ -984,8 +984,11 @@ def plain_words(text) -> str:
     return re.sub(r"[ \t]{2,}", " ", re.sub(r"\s+([.,;:!?])", r"\1", SQL_PREDICATE.sub("", text))).strip()
 
 
+STEP_RELAY = re.compile(r"^[ \t>*_]*(?:Asked Genie\b[*_]*\s*:|Looked at \S+ records? of \S+)[^\n]*(?:\n|$)", re.I | re.M)
+
+
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
-    text = drop_tables(plain_words(text), genie)
+    text = drop_tables(plain_words(STEP_RELAY.sub("", str(text or "")).strip()), genie)
     if asks_one(question):
         lines, found = markdown_tables(text)
         text = "\n".join(line for n, line in enumerate(lines) if not any(a <= n < b for a, b, _, _ in found)) or text
