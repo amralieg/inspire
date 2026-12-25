@@ -1034,3 +1034,10 @@ def test_req179_node_guarded_tests_skip_when_the_node_on_path_cannot_execute(tmp
     assert _agentload.node_runs() is False
     monkeypatch.undo()
     assert _agentload.node_runs() is real
+
+
+def test_node_junit_failures_give_file_line_name_first_error(tmp_path):
+    x = tmp_path / "j.xml"
+    x.write_text('<testsuites><testsuite><testcase name="ok" file="/tmp/r/app/frontend/test/ui/a.test.mjs" line="3"/>'
+                 '<testcase name="bad one" file="/tmp/r/app/frontend/test/ui/a.test.mjs" line="9"><failure message="boom\nsecond"/></testcase></testsuite></testsuites>')
+    assert ci.junit_failures(str(x)) == (2, ["test/ui/a.test.mjs:9\tbad one\tboom second"])

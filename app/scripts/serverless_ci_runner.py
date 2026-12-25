@@ -361,7 +361,16 @@ def junit_failures(path):
     except (OSError, ET.ParseError):
         return 0, []
     cases = list(root.iter("testcase"))
-    bad = ["%s::%s" % (c.get("classname", ""), c.get("name", "")) for c in cases if c.find("failure") is not None or c.find("error") is not None]
+    bad = []
+    for c in cases:
+        f = c.find("failure") if c.find("failure") is not None else c.find("error")
+        if f is None:
+            continue
+        if c.get("file"):
+            msg = ((f.get("message") or f.text or "").strip().splitlines() or [""])[0][:200]
+            bad.append("%s:%s\t%s\t%s" % (re.sub(r"^.*?/app/frontend/", "", c.get("file")), c.get("line", "0"), c.get("name", ""), msg))
+        else:
+            bad.append("%s::%s" % (c.get("classname", ""), c.get("name", "")))
     return len(cases), bad
 
 
@@ -502,8 +511,10 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         code, out = run(list(pre), cwd, env) if pre else (0, "")
         if code:
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
-        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env)
-    text = summarize(code, out, junit if use in ("py", "installer") and not collect_only else None)
+        junit = os.path.join(work, "junit.xml")
+        reporters = ["--test-reporter=spec", "--test-reporter-destination=stdout", "--test-reporter=junit", "--test-reporter-destination=" + junit]
+        code, out = run(list(cmd) + reporters + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env)
+    text = summarize(code, out, junit if not collect_only else None)
     if collect_only:
         ids = sorted(line for line in out.splitlines() if "::" in line)
         text = "COLLECTED %d sha256=%s dropped=%s\n%s" % (len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), ",".join(dropped) or "none", text)
@@ -514,8 +525,9 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         raise RuntimeError(err + "\n" + text[-4000:])
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        bad = junit_failures(junit)[1] if use in ("py", "installer") else []
-        raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
+        bad = junit_failures(junit)[1]
+        listing = "\n".join("FAILTEST\t" + b if "\t" in b else "FAILING " + b for b in bad)[:7000]
+        raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %d failing\n%s\n%s" % (use, i, n, code, len(bad), listing, text[-1500:]) if use == "frontend" else "suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
 
 
