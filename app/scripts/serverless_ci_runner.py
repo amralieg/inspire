@@ -18,7 +18,7 @@ import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
 
-SUITES = ("py", "installer", "backend", "shell", "frontend", "appzip")
+SUITES = ("py", "installer", "backend", "shell", "frontend", "appzip", "livewalk")
 # pytest collects test_*.py and *_test.py; the node suites collect *.test.js / *.test.mjs
 SUITE_ROOT = {
     "py": ("app/agent/tests", ("test_*.py", "*_test.py")),
@@ -27,6 +27,7 @@ SUITE_ROOT = {
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test", ("*.test.mjs",)),
     "appzip": ("app/scripts/test", ("*.test.mjs",)),
+    "livewalk": ("app/scripts/live_walk/test", ("*.test.mjs",)),
 }
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend")}
 BROWSER_FILE_CONCURRENCY = 3
@@ -34,6 +35,7 @@ NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and r
 NODE_CMD = {
     "backend": ("app", (), ("node", "--test")),
     "appzip": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
+    "livewalk": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
     "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
     "frontend": ("app/frontend", (), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-global-setup=test/ui/prebundle.mjs")),
 }
@@ -107,7 +109,7 @@ def node_refusal(suite, which=shutil.which, bundled=False):
     if suite in ("shell", "frontend"):
         return ("suite %s needs npm ci and playwright, and serverless installs no packages at run time; "
                 "rerun the same command with --node-deps of serverless_ci.py, which ships node, the packages and the browsers" % suite)
-    if suite in ("backend", "appzip") and not which("node"):
+    if suite in ("backend", "appzip", "livewalk") and not which("node"):
         return "suite %s needs node, which this serverless image does not provide; rerun the same command with --node-deps of serverless_ci.py" % suite
     return None
 

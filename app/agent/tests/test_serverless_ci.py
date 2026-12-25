@@ -1074,3 +1074,18 @@ def test_req1430_appzip_suite_is_selectable_and_needs_node_deps():
     assert "needs node" in r.node_refusal("appzip", lambda name: None) and r.node_refusal("appzip", lambda name: None, bundled=True) is None
     assert "appzip" in r.deps_refusal("appzip", ["app/backend/package.json"])
     assert r.deps_refusal("appzip", ["app/backend/package.json", "app/backend/node_modules/x"]) is None
+
+
+def test_req1426_every_node_test_folder_under_app_scripts_is_collected_by_a_serverless_suite():
+    import serverless_ci_runner as r
+    repo = os.path.dirname(os.path.dirname(SCRIPTS))
+    roots = {root for root, pats in r.SUITE_ROOT.values() if "*.test.mjs" in pats}
+    uncovered = set()
+    for dirpath, dirs, files in os.walk(SCRIPTS):
+        dirs[:] = [d for d in dirs if d != "node_modules"]
+        if any(f.endswith(".test.mjs") for f in files):
+            rel = os.path.relpath(dirpath, repo)
+            if rel not in roots:
+                uncovered.add(rel)
+    assert not uncovered, "no serverless suite collects %s" % sorted(uncovered)
+    assert r.select_paths(["app/scripts/live_walk/test/tablesGuard.test.mjs"], "livewalk") == ["app/scripts/live_walk/test/tablesGuard.test.mjs"]
