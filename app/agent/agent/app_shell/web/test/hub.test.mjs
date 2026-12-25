@@ -239,6 +239,7 @@ function pageGenie() {
     return json(200, { conversation_id: `c-${body.page}`, message_id: `m${seen.asks.length}` });
   };
   routes['genie/message'] = ({ json, url }) => json(200, { state: 'done', text: `Answer from ${url.searchParams.get('page')}`, sql: 'SELECT 1', columns: [], rows: [], truncated: false });
+  routes['agent/status'] = async ({ json, url }) => { await new Promise((r) => setTimeout(r, 1500)); return json(200, { mode: 'genie', note: '', page: url.searchParams.get('page'), genie: true, model: '' }); };
   return routes;
 }
 
