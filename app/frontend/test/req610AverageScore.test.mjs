@@ -18,3 +18,11 @@ test('REQ-610 B: the server average of the whole run wins over the use cases in 
   assert.equal(runAverageScore({ avg_inspire_score: 7.25 }, [{ 'Inspire Score': 1 }]), 7.25);
   assert.equal(runAverageScore({ avg_inspire_score: null }, []), null);
 });
+
+test('REQ-610 D: the Domain a use case is sorted by is the one its card shows, whichever key carries it', async () => {
+  const { domainOfUc } = await import('../src/lib/reviewFigures.js');
+  assert.equal(domainOfUc({ _domain: ' Sales ' }), 'Sales');
+  assert.equal(domainOfUc({ 'Business Domain': 'Ops' }), 'Ops');
+  assert.equal(domainOfUc({ domain: 'Risk' }), 'Risk');
+  assert.equal(domainOfUc({}), '');
+});
