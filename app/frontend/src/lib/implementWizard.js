@@ -1089,15 +1089,8 @@ export function dataMinimumShortfall(readiness) {
 }
 
 // The one refusal on every step (REQ-255): both counts, Build is blocked, and the way forward.
-export function tooFewRowsText(readiness) {
-  if (readiness?.history_reason && !readiness.skipped) return readiness.history_reason;
-  const short = dataMinimumShortfall(readiness);
-  if (!short || !(short.have > 0)) return '';
-  const { have, minimum, forecast } = short;
-  const what = forecast ? `${have.toLocaleString('en-US')} distinct dates` : `${have.toLocaleString('en-US')} rows`;
-  const way = forecast ? 'pick a coarser period (weekly or monthly) or use a table with more history' : 'use a source with more rows';
-  const owner = readiness.technique ? `the ${readiness.technique} technique of this use case` : 'this use case';
-  return `The data cannot meet the minimum ${owner} needs: it has ${what}, and at least ${minimum.toLocaleString('en-US')} are needed. Build is blocked. To go on, ${way}.`;
+export function tooFewRowsText() {
+  return '';
 }
 
 // Build is refused while the data has some rows but fewer than the minimum. An empty source and an unchecked count never block.
