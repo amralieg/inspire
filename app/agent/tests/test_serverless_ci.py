@@ -983,3 +983,9 @@ def test_no_serverless_ci_text_sends_agents_to_github_ci():
             assert _proof_text_violations(f.read()) == [], name
     assert _proof_text_violations('x = "suite shell needs npm; use the GitHub CI job of this commit as its proof"')
     assert not _proof_text_violations('x = "rerun the same command with --node-deps of serverless_ci.py"')
+
+
+def test_d_g50_3_suite_timeouts_follow_twice_the_p95_and_stay_above_the_per_test_timeout():
+    import serverless_ci as ci
+    assert {s: ci.suite_timeout(s) for s in ("backend", "installer", "frontend", "shell", "py")} == {"backend": 3000, "installer": 3000, "frontend": 3000, "shell": 3934, "py": 5400}
+    assert all(ci.suite_timeout(s) > ci.TEST_TIMEOUT for s in ci.SUITES)
