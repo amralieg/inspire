@@ -89,4 +89,4 @@ function stageBusyOf(rows) {
   }).sort((a, b) => a.first - b.first).map(({ name, ms }) => ({ name, ms }));
 }
 
-module.exports = { stageBusyStatement, stageBusyOf, INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, splitInspireDatabase, isTimestampText, stepsStatement, queryStepRows };
+module.exports = { utcMs, stageBusyStatement, stageBusyOf, INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, splitInspireDatabase, isTimestampText, stepsStatement, queryStepRows };
