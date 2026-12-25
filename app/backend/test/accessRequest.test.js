@@ -79,7 +79,7 @@ test('denied: the workspace refuses the request, and the refusal is the reason',
     'POST /api/3.0/rfa/requests': { ok: false, status: 403, data: { message: 'PERMISSION_DENIED: you cannot request this securable' } },
   });
   const got = await AR.sendAccessRequest({ call, who: WHO, statements: GRANTS });
-  assert.deepEqual(strip(got), { sent: false, destinations: [], reason: 'PERMISSION_DENIED: you cannot request this securable' });
+  assert.deepEqual(strip(got), { sent: false, destinations: [], reason: 'you cannot request this securable' });
 });
 
 test('the API is unreachable for this App (missing scope): the check is not offered and the reason is plain, with no OAuth or ReqId text', async () => {
