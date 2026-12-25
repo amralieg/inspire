@@ -40,7 +40,8 @@ test('Load groups refused for the signed-in person opens Permission Required wit
     assert.doesNotMatch(text, /GRANT (SELECT|READ METADATA) ON (SCHEMA|CATALOG)/);
     assert.ok(await dialog.getByRole('button', { name: 'Try again' }).count() === 1, 'Try again is offered');
     assert.ok(await dialog.getByRole('button', { name: 'Copy' }).count() === 1, 'Copy is offered');
-    assert.equal(await row.getByRole('alert').count(), 0, 'REQ-137: the refusal that opened the dialog leaves no second inline message under Load groups');
+    await idle(page);
+    assert.equal(await page.locator('[role="alert"]:not([data-permission-dialog] *)').count(), 0, 'REQ-137: the refusal that opened the dialog leaves no second inline message in Data Filters');
     assert.ok(PERSON.length > 0);
   } finally {
     await ui.close();
