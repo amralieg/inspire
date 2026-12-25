@@ -1060,3 +1060,10 @@ def test_req328_node_suite_progress_is_written_while_the_suite_still_runs_and_na
     assert "ok 1 - first" in mid and "stuck.test.mjs" in mid.splitlines()[0]
     th.join()
     assert box["res"][0] == 0 and "ok 1 - first" in box["res"][1]
+
+
+def test_req328_gate_runs_the_frontend_suite_in_shards_that_fit_the_run_timeout():
+    jobs = [sh for s, sh in ci.gate_jobs(["frontend", "backend"]) if s == "frontend"]
+    assert len(jobs) == ci.GATE_FRONTEND_SHARDS >= 6
+    assert jobs == ["%d/%d" % (i, ci.GATE_FRONTEND_SHARDS) for i in range(1, ci.GATE_FRONTEND_SHARDS + 1)]
+    assert [sh for s, sh in ci.gate_jobs(["frontend", "backend"]) if s == "backend"] == ["1/1"]

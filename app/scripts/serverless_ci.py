@@ -36,6 +36,7 @@ ENV_VERSION = "3"
 GATE_SUITES = ("py", "backend", "shell", "frontend")
 GATE_PROFILES = ("my-uae", "my-aws")
 GATE_PY_SHARDS = 4
+GATE_FRONTEND_SHARDS = 8
 BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
 
@@ -423,11 +424,12 @@ def py_shard_count(repo, sha, lister=tree_paths, shower=_git_show):
 
 
 def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
-    """[(suite, shard)]: py in py_shards shards, every other suite as one run."""
+    """[(suite, shard)]: py in py_shards shards, frontend in GATE_FRONTEND_SHARDS, every other suite as one run."""
     unknown = [s for s in suites if s not in GATE_SUITES]
     if unknown or not suites:
         raise ValueError("gate suites must be from %s, got %s" % (",".join(GATE_SUITES), ",".join(suites) or "(none)"))
-    return [(s, "%d/%d" % (i, py_shards if s == "py" else 1)) for s in suites for i in range(1, (py_shards if s == "py" else 1) + 1)]
+    count = {"py": py_shards, "frontend": GATE_FRONTEND_SHARDS}
+    return [(s, "%d/%d" % (i, count.get(s, 1))) for s in suites for i in range(1, count.get(s, 1) + 1)]
 
 
 def r_verdict(apis, r):
