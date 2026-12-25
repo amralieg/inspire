@@ -60,6 +60,7 @@ const PM = require('./lib/permissions');
 const UA = require('./lib/useCaseAssets');
 const L = require('./lib/launchLedger');
 const PM_ERROR = require('./lib/permissionError');
+const { SCOPE_REFUSED } = require('./lib/apiRefusal');
 const GC = require('./lib/genieCodeCheck');
 const SA = require('./lib/sourceAccess');
 const D = require('./lib/buildDiagnostics');
@@ -319,15 +320,17 @@ function registerImplementRoutes(app, deps) {
 
   // The type of one table from information_schema: { type } when it reads (null when the table names no type), and on a failure
   // { type: null, transient } where transient says a retry can change it. A transient failure is retried once (lookupWithRetry).
+  const grantDenial = (error) => (PM_ERROR.accessDenied(error) && !SCOPE_REFUSED.test(String((error && error.message) || error)) ? error : null);
+
   async function tableTypeOf(req, tokenOf, warehouseId, table) {
     const got = await lookupWithRetry(() => sqlRows(req.dbHost, tokenOf(), warehouseId, I.tableTypeStatement(table)));
-    if (got.error) return { type: null, transient: got.transient, denied: PM_ERROR.accessDenied(got.error) ? got.error : null };
+    if (got.error) return { type: null, transient: got.transient, denied: grantDenial(got.error) };
     const rows = got.value;
     if (rows.length) return { type: String(rows[0].table_type || '') || null, transient: false };
     // REQ-314: information_schema lists only what the person can see, so a table they may not read comes back as no row, not as an error.
     // Make the read the person would make: a refusal is their answer (the Permission Required payload), anything else stays "type unknown".
     const probed = await lookupWithRetry(() => sqlRows(req.dbHost, tokenOf(), warehouseId, I.tableProbeStatement(table)));
-    return { type: null, transient: false, denied: probed.error && PM_ERROR.accessDenied(probed.error) ? probed.error : null };
+    return { type: null, transient: false, denied: probed.error ? grantDenial(probed.error) : null };
   }
 
 
