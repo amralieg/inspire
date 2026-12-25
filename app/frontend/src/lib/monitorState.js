@@ -63,6 +63,8 @@ export function runElapsedMs(runInfo, now) {
   return null;
 }
 
+export const runHeading = (runInfo) => String(runInfo?.run_name || '').replace(/\s*-?\s*\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?\s*$/, '').trim();
+
 export function runTitle(runInfo, businessName) {
   const business = String(businessName || '').trim() || 'go/inspire run';
   const started = Number(runInfo?.start_time) > 0 ? formatWhen(Number(runInfo.start_time)) : '';

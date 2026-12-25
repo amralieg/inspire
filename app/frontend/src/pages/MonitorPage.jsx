@@ -19,7 +19,7 @@ import { formatDuration } from '../lib/formatWhen';
 import { counted } from '../lib/plural';
 import { aiSeesAggregates, discoveryTypeOf } from '../lib/discoveryType';
 import {
-  mergeSteps, monitorFailureChoices, runEnded, monitorSendText, pollFailure, quietLine, runElapsedMs, runEndedBadly, runFailureText, runStopped, viewerLine,
+  mergeSteps, monitorFailureChoices, runEnded, monitorSendText, pollFailure, quietLine, runElapsedMs, runEndedBadly, runFailureText, runStopped, viewerLine, runHeading, runTitle,
   sessionFailed, sessionFinished, sessionQuietSince, sessionSucceeded, stepCategory, isUnrecordedRefusal, unrecordedWaitOver,
 } from '../lib/monitorState';
 import ChoiceList from '../components/ChoiceList';
@@ -472,7 +472,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   return (
     <div className="w-full">
-      <MonitorHero state={heroState} title={String(runInfo?.run_name || '').trim() || 'Monitor'} subtitle="Follow go/inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
+      <MonitorHero state={heroState} title={runHeading(runInfo) || 'Monitor'} subtitle="Follow go/inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
       {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What go/inspire changed to start this run" data-testid="launch-notes"
@@ -599,6 +599,9 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         {!showcase && <RunLogPanel inspireDatabase={inspireDatabase} warehouseId={warehouseId} sessionId={session?.session_id || sessionId} planId={planId} apiFetch={apiFetch} open={logOpen} onOpenChange={setLogOpen}
           fallbackText={(steps || []).map((r) => [r.last_updated, aiWording(r.stage_name), aiWording(r.message)].filter(Boolean).join('  ')).join('\n')} />}
 
+        {runInfo?.run_name && !(latestStep && isRunning) && (
+          <p className="text-caption text-text-tertiary mt-3" title={runInfo.run_name}>{runTitle(runInfo, session?.business_name)}</p>
+        )}
         {viewerLine(runInfo) && (
           <p className="text-xs text-warning-fg mt-3" role="status" data-viewer-note>{viewerLine(runInfo)}</p>
         )}
