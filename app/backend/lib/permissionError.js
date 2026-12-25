@@ -1,7 +1,7 @@
 const { readStatements, readStatementsFor, permissionRequired } = require('./permissions');
 const RP = require('./routePolicy');
 
-const DENIED = /\bPERMISSION_DENIED\b|\bINSUFFICIENT_PERMISSIONS\b|\bUser does not have\b|\bInsufficient privileges\b|\bCAN[ _]USE\b[^.\n]{0,60}\bwarehouse\b/i;
+const DENIED = /\bPERMISSION_DENIED\b|\bINSUFFICIENT_PERMISSIONS\b|\bUser does not have\b|\bInsufficient privileges\b|\bUNAUTHORIZED_ACCESS\b|\bpermission denied\b[^\n]{0,80}\b(?:catalog|schema|table)\b|\bCAN[ _]USE\b[^.\n]{0,60}\bwarehouse\b/i;
 const OBJECT_ON = /\bon\s+(catalog|schema|table|volume)\s+[`'"]?([A-Za-z0-9_.\-`]+)[`'"]?/i;
 // The privilege the warehouse named before "on <object>" (User does not have CREATE SCHEMA on Catalog main). Only the write privileges that
 // need their own GRANT are named here; a read privilege keeps the read set (USE CATALOG, USE SCHEMA, SELECT).
