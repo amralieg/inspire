@@ -93,7 +93,7 @@ test('Check again on an unreadable build opens See the grant, with the full read
   }
 });
 
-for (const [width, height] of [[1440, 900], [1280, 800]]) {
+for (const [width, height] of [[1440, 900], [1280, 800], [1280, 420]]) {
   test(`REQ-206: on Build the Permission Required dialog shows Close inside the ${width}x${height} viewport and closes with Close and with Escape`, async () => {
     const w = grantsWorkspace(false);
     const ui = await openUi('implement', w.state);
