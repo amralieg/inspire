@@ -30,3 +30,18 @@ from test_serverless_ci import (  # noqa: F401
     test_req1534_benchmark_discover_ab_submit_cancels_the_runs_already_submitted_on_failure,
     test_req1534_rc_install_runs_are_cancelled_when_the_install_is_killed_mid_wait,
 )
+
+
+def test_req1534_startup_probe_submits_when_the_sdk_has_no_compute_module(monkeypatch):
+    import importlib.util, os
+    monkeypatch.delitem(sys.modules, "databricks.sdk.service.compute")
+    monkeypatch.delattr(sys.modules["databricks.sdk.service"], "compute")
+    path = os.path.join(os.path.dirname(__file__), "scripts", "startup_probe.py")
+    sys.path.insert(0, os.path.dirname(path))
+    spec = importlib.util.spec_from_file_location("startup_probe_nocompute", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    seen = {}
+    ws = types.SimpleNamespace(jobs=types.SimpleNamespace(submit=lambda **kw: seen.update(kw) or types.SimpleNamespace(run_id=7)))
+    assert mod._submit(ws, "/x/nb", "r") == 7
+    assert seen["environments"][0].spec == {"environment_version": mod.ENVIRONMENT_VERSION}
