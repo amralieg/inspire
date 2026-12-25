@@ -82,3 +82,36 @@ def test_every_file_the_notebook_pins_is_in_the_uploaded_source():
     covered = [s for s in _mod().SOURCE_PATHS if not s.startswith(":")]
     missing = [w for w in wanted if not any(w == c or w.startswith(c.rstrip("/") + "/") for c in covered)]
     assert not missing, missing
+
+
+def test_fetch_downloads_every_part_byte_exact_through_a_file_not_stdout(tmp_path, monkeypatch):
+    module = _mod()
+    tar = _tar({"manifest.json": b"{}", "blob.bin": bytes(range(256)) * 40})
+    size = len(tar) // 2 + 1
+    parts = [tar[:size], tar[size:]]
+    want = {"parts": 2, "size": len(tar), "sha256": hashlib.sha256(tar).hexdigest()}
+    calls = []
+
+    def fake_run(command, capture_output=True, input=None, **_):
+        args = command[1:-2]
+        calls.append(args)
+        if args[:2] == ["jobs", "get-run"]:
+            out = b'{"state": {"result_state": "SUCCESS"}, "tasks": [{"run_id": 7}]}'
+        elif args[:2] == ["jobs", "get-run-output"]:
+            out = ('{"notebook_output": {"result": %s}}' % module.json.dumps(module.json.dumps(want))).encode()
+        elif args[:2] == ["workspace", "export"]:
+            body = parts[int(args[2][-3:]) - 1]
+            if "--file" in args:
+                with open(args[args.index("--file") + 1], "wb") as handle:
+                    handle.write(body)
+                out = b""
+            else:
+                out = body.decode("utf-8", "replace").encode()
+        else:
+            out = b""
+        return subprocess.CompletedProcess(command, 0, out, b"")
+
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    module.fetch("p", 1, "/Users/x/f", str(tmp_path / "assets"))
+    assert (tmp_path / "assets" / "blob.bin").read_bytes() == bytes(range(256)) * 40
+    assert any(a[:2] == ["workspace", "export"] and "--file" in a for a in calls)
