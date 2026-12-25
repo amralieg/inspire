@@ -148,3 +148,17 @@ test('D6: Likely value shows on the Kinds page; an old stored Economic trend rea
     } finally { await one.ui.close(); }
   }
 });
+
+test('REQ-265 guard: the Measure step never shows the movement or gains question, and never more than one radio group at a time', async () => {
+  const wiz = await openUi('wizard', { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } }, '', { init: (p) => stubMoney('value-preview', () => ({ rows: [{ stake: 1, currency: 'USD' }] }), [])(p) });
+  try {
+    await goToStep(wiz.page, 'Measure');
+    for (let i = 0; i < 8; i += 1) {
+      const body = await wiz.page.locator('body').innerText();
+      assert.doesNotMatch(body, /Which movement counts\?|Which records are gains\?|needed for Gains only/);
+      assert.ok(await wiz.page.getByRole('radiogroup').count() <= 1);
+      if (!await wiz.page.locator('[data-money-next]').count()) break;
+      await wiz.page.locator('[data-money-next]').click();
+    }
+  } finally { await wiz.close(); }
+});
