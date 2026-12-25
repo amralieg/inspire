@@ -208,6 +208,18 @@ def find_catalog_literals(text):
     return hits
 
 
+REPORT_LEAK_KINDS = (("local path", HOME_PATH), ("email", EMAIL), ("token", TOKEN))
+
+
+def find_report_leaks(text):
+    """REQ-1126: (line number, kind) for every leak a tracked reports/ file may carry: a catalog literal, a local path, an email or a token.
+    The matched text is never returned."""
+    hits = list(find_catalog_literals(text))
+    for number, line in enumerate(text.splitlines(), 1):
+        hits += [(number, kind) for kind, pattern in REPORT_LEAK_KINDS if pattern.search(line)]
+    return sorted(hits)
+
+
 def parse_row(line):
     """Map a ledger row onto (req, asked, ask, state, lane, evidence, acceptance).
 
