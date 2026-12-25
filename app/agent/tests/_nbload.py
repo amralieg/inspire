@@ -204,6 +204,9 @@ def install_stubs():
         cfg.Config = type("Config", (), {"__init__": (lambda self, **kw: None)})
     svc = _ensure_module("databricks.sdk.service")
     ws = _ensure_module("databricks.sdk.service.workspace")
+    for n in ("ImportFormat", "ExportFormat", "Language"):
+        if n not in vars(ws):
+            setattr(ws, n, types.SimpleNamespace(SOURCE="SOURCE", JUPYTER="JUPYTER", AUTO="AUTO", PYTHON="PYTHON"))
     jobs = _ensure_module("databricks.sdk.service.jobs")
     for n in ("JobSettings", "Task", "NotebookTask", "SubmitTask", "QueueSettings",
               "TaskDependency"):
