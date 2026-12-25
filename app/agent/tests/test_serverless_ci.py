@@ -1022,3 +1022,15 @@ def test_req070_deps_key_survives_a_node_that_cannot_execute(tmp_path, monkeypat
     node.chmod(0o755)
     monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ.get("PATH", ""))
     assert ci.deps_key(str(tmp_path), SHA, "frontend", "aarch64")
+
+
+def test_req179_node_guarded_tests_skip_when_the_node_on_path_cannot_execute(tmp_path, monkeypatch):
+    import _agentload
+    real = _agentload.node_runs()
+    node = tmp_path / "node"
+    node.write_bytes(b"\x7fELF not an executable image")
+    node.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert _agentload.node_runs() is False
+    monkeypatch.undo()
+    assert _agentload.node_runs() is real
