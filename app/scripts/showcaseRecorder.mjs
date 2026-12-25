@@ -17,6 +17,14 @@ const TYPES = {
 const REAL_KEYS = ['inspire_database', 'warehouse_id'];
 const GENIE_WAIT_MS = 180000;
 export const SHOWN_WAIT_MS = 20000;
+
+export async function agreeToMvp(page) {
+  const box = page.locator('[data-mvp-agreement]');
+  await box.waitFor({ timeout: SHOWN_WAIT_MS });
+  await box.locator('[data-mvp-ack]').check();
+  await box.locator('[data-mvp-open]').click();
+  await box.waitFor({ state: 'detached', timeout: SHOWN_WAIT_MS });
+}
 export const VIEW_PANELS = { notebook: ['Settings', 'Target KPI'], job: ['Build and job', 'Run and schedule', 'History'], alert: ['Alerts of this use case'] };
 export const BUILD_PANELS = Object.values(VIEW_PANELS).flat();
 
@@ -526,7 +534,7 @@ export async function walkInspireDemo(page, { settle, log = () => {}, mvps = tru
   if (doing.has('build')) {
     await showAllUseCases(page);
     const open = list.getByRole('button', { name: 'Open MVP' });
-    if (mvps ? await shown(open) : await open.count()) await open.first().click();
+    if (mvps ? await shown(open) : await open.count()) { await open.first().click(); await agreeToMvp(page); }
     else if (mvps) throw new Error('the demo session has no MVP on the Review page');
     else await tabButton(page, 'implement').click();
     const rail = page.locator('nav[aria-label="Use cases"] section button');

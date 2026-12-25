@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
-import { WALK_PARTS, apiWatch, openShowcase, tabButton, walkInspireDemo } from '../../../scripts/showcaseRecorder.mjs';
+import { WALK_PARTS, agreeToMvp, apiWatch, openShowcase, tabButton, walkInspireDemo } from '../../../scripts/showcaseRecorder.mjs';
 import { DEMO_LAYOUTS, DEMO_RECORDED, KINDS_DEMO, USE_CASES } from '../../../scripts/kindsShowcase.mjs';
 import { SHOWCASE_NOTE } from '../../src/lib/showcase.js';
 import { RUN_BACK } from '../../src/lib/runPages.js';
@@ -84,6 +84,7 @@ async function openMvpFromBuild(page, settle, u, screen = true) {
   await open.waitFor();
   assert.equal((await open.innerText()).trim(), 'Open MVP');
   await open.click();
+  await agreeToMvp(page);
   await page.locator(`[data-run-full] iframe[data-run-frame="${u.no}"]`).waitFor();
   const frame = page.frameLocator(`[data-run-full] iframe[data-run-frame="${u.no}"]`);
   // REQ-092: the App opens in Genie mode; callers that read the Screen pick it, the first-load test passes screen = false.
