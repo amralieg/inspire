@@ -64,3 +64,11 @@ def test_the_weather_must_exclude_still_refuses_and_never_answers(tmp_path, ques
     turn = ask(s, question, page=forecast_page()["id"])
     assert turn["refused"] is True and turn["answer"].startswith(shell_agent.OFF_TOPIC)
     assert llm.main_calls() == []
+
+
+def test_req212_a_run_scoped_genie_count_reads_as_a_sentence():
+    result = {"sql": "SELECT COUNT(*) AS n FROM t WHERE run_id = (SELECT MAX(run_id) FROM t)", "rows": [{"n": 95}]}
+    note = shell_agent.genie_note("There are 95 in total.", result)
+    assert note == "Genie counted 95 from the latest run.", note
+    assert "for from" not in shell_agent.counted_text({}, 95.0, result["sql"])
+    assert shell_agent.counted_text({}, 95.0, "SELECT COUNT(*) FROM x WHERE is_current") .endswith("current rows only")
