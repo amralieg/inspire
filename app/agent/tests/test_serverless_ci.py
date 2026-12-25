@@ -1009,6 +1009,14 @@ def test_req1227_browser_suites_bound_file_concurrency_and_keep_the_300s_per_tes
     assert "--test-timeout=%d" % r.NODE_TEST_TIMEOUT_MS in r.NODE_CMD["shell"][2] and r.NODE_TEST_TIMEOUT_MS == 300000
 
 
+def test_req328_browser_suites_cap_each_test_and_exit_when_a_timed_out_test_leaves_handles_open():
+    import serverless_ci_runner as r
+    for suite in ("shell", "frontend"):
+        cmd = r.NODE_CMD[suite][2]
+        assert "--test-timeout=%d" % r.NODE_TEST_TIMEOUT_MS in cmd, suite
+        assert "--test-force-exit" in cmd, suite
+
+
 def test_req1561_the_loader_sdk_stub_carries_the_enums_the_startup_probe_imports():
     import _nbload
     _nbload.install_stubs()
