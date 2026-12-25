@@ -326,6 +326,36 @@ def test_a_failing_shard_exit_message_names_the_suite_and_the_first_failing_line
     del io
 
 
+NODE_SPEC_FAIL = """\u2714 a passing test that logs a stack (5ms)
+Traceback (most recent call last):
+\u2139 tests 3
+\u2139 fail 2
+\u2716 failing tests:
+
+test at test/genie-walk.test.mjs:129:1
+\u2716 a hub page with Ask Genie off shows in the walk (23892.612709ms)
+  locator.waitFor: Timeout 20000ms exceeded.
+
+test at test/hub.test.mjs:296:1
+\u2716 each use case keeps its own Genie chat (34237.681184ms)
+  page.waitForFunction: Timeout 30000ms exceeded.
+"""
+
+
+def test_a_failing_node_suite_names_its_failing_tests_not_a_logged_traceback():
+    """REQ-1616: shell run 712495371481241 failed with 'failed (rc=1): Traceback (most recent call last):', a log line of a passing test."""
+    r = _runner()
+    bad = r.node_failures(NODE_SPEC_FAIL)
+    assert bad == ["test/genie-walk.test.mjs:129 a hub page with Ask Genie off shows in the walk", "test/hub.test.mjs:296 each use case keeps its own Genie chat"]
+    head = r.first_failing_line(NODE_SPEC_FAIL, bad)
+    assert head.startswith("2 failing: test/genie-walk.test.mjs:129 ") and "test/hub.test.mjs:296" in head
+    assert "FAILING test/hub.test.mjs:296 each use case keeps its own Genie chat" in r.summarize(1, NODE_SPEC_FAIL)
+    assert r.node_failures("ok 1 - fine\nnot ok 2 - broken thing # TODO\n  ---\n") == ["broken thing"]
+    assert r.node_failures("\u2714 fine (1ms)\n") == []
+    report = "task 9 FAILED\nRuntimeError: suite shell shard 1/1 failed (rc=1): " + head + "\nSUMMARY rc=1"
+    assert "test/hub.test.mjs:296" in ci.verdict(report)
+
+
 def test_job_timeout_must_exceed_the_per_test_timeout():
     with pytest.raises(ValueError, match="per-test timeout"):
         ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", timeout=600)

@@ -399,7 +399,7 @@ def verdict(report, cap=3):
     failed = re.findall(r"^FAILED (\S+)", text, re.M)
     if failed:
         return "%d failed: %s%s" % (len(failed), ", ".join(failed[:cap]), " +%d more" % (len(failed) - cap) if len(failed) > cap else "")
-    m = re.search(r"suite \S+ shard \S+ (?:failed|exited)[^\n]{0,200}", text)
+    m = re.search(r"suite \S+ shard \S+ (?:failed|exited)[^\n]{0,600}", text)
     return m.group(0) if m else "no test verdict in the run output"
 
 
