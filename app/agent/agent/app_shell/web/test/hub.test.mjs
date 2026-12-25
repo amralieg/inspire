@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { appInfo, ASK_GROUPS, askAudit, chartsDrawn, idle, myWorkOf, openApp, pickCase, serveDist, TABLE, until } from './harness.mjs';
+import { appInfo, ASK_GROUPS, GENIE_OFF, askAudit, chartsDrawn, idle, myWorkOf, openApp, pickCase, serveDist, TABLE, until } from './harness.mjs';
 // REQ-506: no side rail; a section opens by its hash.
 const goRail = (page, id) => page.evaluate((s) => { location.hash = `#/${location.hash.split('/')[1]}/${s}`; }, id);
 import { wholeMoney } from '../src/format.js';
@@ -321,8 +321,8 @@ test('each use case keeps its own Genie chat with its own Genie Agent, and a pag
   await pickCase(page, 'Second desk 2');
   await page.waitForFunction(() => location.hash.startsWith('#/n02_u02'));
   await genieAgain(page);
-  await page.locator('[data-genie-full] .g-off').waitFor();
-  assert.equal(await page.locator('[data-genie-full] .g-off span').innerText(), JOINED_NOTE);
+  await page.locator(`[data-genie-full] ${GENIE_OFF}`).waitFor();
+  assert.equal(await page.locator(`[data-genie-full] ${GENIE_OFF} span`).innerText(), JOINED_NOTE);
   assert.equal(await page.getByLabel('Your question').isDisabled(), true);
   await page.locator('[data-mode="screen"]').click();
   await goSection(page, 'dashboard');

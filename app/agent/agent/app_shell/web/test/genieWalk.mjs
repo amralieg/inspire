@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+export const GENIE_OFF = '.g-off:has(b:text-is("Ask Genie is off"))';
+
 export const WALK_PROFILE = 'INSPIRE_WALK_PROFILE';
 export const WALK_INSPIRE = 'INSPIRE_WALK_INSPIRE_APPS';
 export const BUILT_APP = /^Inspire use case (\S+) \(session (\d+)\)/;
@@ -106,7 +108,7 @@ export async function walkGenie(page, base, info, { answerMs = ANSWER_MS, pageMs
     await page.locator('.pg-h h1').filter({ hasText: p.title }).first().waitFor({ timeout: pageMs });
     const panel = await openPanel(page);
     if (!p.genie?.enabled) {
-      const why = ((await panel.locator('.g-off').innerText().catch(() => '')) || p.genie?.note || '').replace(/\s+/g, ' ').trim();
+      const why = ((await panel.locator(GENIE_OFF).innerText().catch(() => '')) || p.genie?.note || '').replace(/\s+/g, ' ').trim();
       results.push({ page: p.id, question: '', ok: false, problem: `Ask Genie is off on this page: ${why || 'no reason given'}` });
       log(results.at(-1));
       continue;
