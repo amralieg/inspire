@@ -48,9 +48,10 @@ test('REQ-1225: with valued and unvalued points mixed, every point is at least 2
     assert.ok(Number(/ r="([\d.]+)"/.exec(c)[1]) >= 12, c);
     assert.doesNotMatch(c, /outline:\s*none/);
   }
-  assert.match(circles[0], /aria-label="[^"]*Orders/);
-  assert.match(circles[1], /aria-label="[^"]*Finance/);
-  const cx0 = Number(/ cx="([\d.]+)"/.exec(circles[0])[1]);
+  const point = (no) => circles.find((c) => c.includes(`data-use-case-no="${no}"`));
+  assert.match(point('1'), /aria-label="[^"]*Orders/);
+  assert.match(point('2'), /aria-label="[^"]*Finance/);
+  const cx0 = Number(/ cx="([\d.]+)"/.exec(point('1'))[1]);
   const label = /<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*>No value</.exec(out);
   assert.ok(label, 'No value axis label present');
   assert.ok(Number(label[1]) <= cx0 - 12);
