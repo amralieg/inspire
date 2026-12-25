@@ -1007,3 +1007,10 @@ def test_req1227_browser_suites_bound_file_concurrency_and_keep_the_300s_per_tes
         flags = [a for a in cmd if a.startswith("--test-concurrency=")]
         assert len(flags) == 1 and 1 <= int(flags[0].split("=")[1]) <= r.BROWSER_FILE_CONCURRENCY
     assert "--test-timeout=%d" % r.NODE_TEST_TIMEOUT_MS in r.NODE_CMD["shell"][2] and r.NODE_TEST_TIMEOUT_MS == 300000
+
+
+def test_req1561_the_loader_sdk_stub_carries_the_enums_the_startup_probe_imports():
+    import _nbload
+    _nbload.install_stubs()
+    from databricks.sdk.service.workspace import ImportFormat, Language
+    assert ImportFormat.SOURCE and Language.PYTHON
