@@ -69,6 +69,8 @@ export function runTitle(runInfo, businessName) {
   return started ? `${business}, started ${started}` : business;
 }
 
+export const runHeading = (runInfo) => String(runInfo?.run_name || '').replace(/\s*-\s*\d{4}-\d{2}-\d{2}T[\d:.]+Z?\s*$/, '').trim() || 'Monitor';
+
 export { stageProgressOf, stepCategory };
 
 const stepEnded = (step) => Object.hasOwn(ENDED_CATEGORY, String(step?.status || ''));
