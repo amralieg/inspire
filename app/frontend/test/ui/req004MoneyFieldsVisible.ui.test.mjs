@@ -39,7 +39,7 @@ test('the money rule text boxes use the theme border colour in dark mode, not th
       const same = await box.evaluate((el) => {
         const probe = document.createElement('div');
         probe.className = 'border border-border-strong';
-        document.body.appendChild(probe);
+        el.parentElement.appendChild(probe);
         const want = getComputedStyle(probe).borderTopColor;
         probe.remove();
         const got = getComputedStyle(el).borderTopColor; return { ok: got === want, got, want, w: getComputedStyle(el).borderTopWidth, cls: el.className };
