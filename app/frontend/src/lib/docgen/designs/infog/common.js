@@ -26,7 +26,7 @@ export function hero(x, y, text, size, paint = 'url(#gHot)', anchor = 'start') {
 }
 // REQ-631: a hero that is the value amount wears value red; any other number keeps the gradient.
 export const heroPaint = (h) => (h && h.metric ? METRIC_HEX[h.metric] : 'url(#gHot)');
-export const heroWidth = (text, size) => (measure(text, size, 800) - String(text).length * 2) * 0.88;
+export const heroWidth = (text, size) => measure(text, size, 800) - String(text).length * 2;
 
 // Split a stake like "$2.4M a year" into the number and the rest.
 export function splitStake(stake) { const m = /^(.*?)(\$?\d[\d,.]*\s?[MKB]?|\d[\d,.]*)(.*)$/.exec(stake || ''); return m ? { lead: m[1].trim(), num: m[2].trim(), rest: m[3].trim() } : { lead: '', num: stake || '', rest: '' }; }

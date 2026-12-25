@@ -6,7 +6,7 @@ import { AGENT_VALUE_EN as EN } from '../../agentModel.js';
 import { P, tint, f1, ribbon, badge, callout, blob, ring, curve, hex, pill, chevron, arrow } from './shapes.js';
 import { iconFor } from '../../../iconWords.js';
 import { icon, iconDisc, distinctIcons } from './icons.js';
-import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, hasText, phrase } from './text.js';
+import { textBlock, label, SQUEEZE, esc, wrap, tidy, measure, keepShown, shows, slot, hasText, phrase } from './text.js';
 import { chevronSteps, cycle, funnel, hubSpokes, decisionSplit } from './process.js';
 import { unitGrid } from './pictogram.js';
 import { dashboardScreen, dataStack, person, mapField, constellation } from './scenes.js';
@@ -83,9 +83,9 @@ const GFX = {
     let cx = x; return `<g data-gfx="flow">${ns.map((n, i) => { const [ic, text, col] = n; const t = textBlock(cx + 2 * r + 6, y + r - 12, w, text, { size: 20, weight: 600, color: o.ink, maxLines: 1 }).svg; const nx = cx + wd(n) + 16;
       const g = slot(iconDisc(ic, cx + r, y + r, r, col), t) + (i < ns.length - 1 ? arrow(nx - 14, y + r, nx - 2, y + r, P.grey, 3, 10) : ''); cx = nx; return g; }).join('')}</g>`; },
   // Up to as many KPI chips as fit, each with a trend icon from its direction.
-  benefit: (c, L, x, y, w, h, o) => { const cols = w >= 480 ? 2 : 1; const cwid = (w - 8 * (cols - 1)) / cols; const n = Math.min(4, cols * Math.floor((h + 4) / 32)); const ks = c.kpis.filter((k) => shows(cwid - 46, k.name, { size: 20, weight: 600, maxLines: 1 })).slice(0, n); if (!ks.length) return '';
+  benefit: (c, L, x, y, w, h, o) => { const cols = w >= 480 ? 2 : 1; const cwid = (w - 8 * (cols - 1)) / cols; const n = Math.min(4, cols * Math.floor((h + 4) / 32)); const ks = c.kpis.filter((k) => measure(k.name, 20, 600) <= (cwid - 46) * SQUEEZE).slice(0, n); if (!ks.length) return '';
     return `<g data-gfx="kpis">${ks.map((k, i) => { const xx = x + (i % cols) * (cwid + 8); const yy = y + Math.floor(i / cols) * 32; const col = kpiIcon(k.dir) === 'trendDown' ? P.blue : P.green;
-      return `<rect x="${f1(xx)}" y="${yy}" width="${f1(cwid)}" height="28" rx="14" fill="${tint(col)}"/>${slot(icon(kpiIcon(k.dir), xx + 8, yy + 3, 22, col, 2.2), textBlock(xx + 38, yy + 3, cwid - 46, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1 }).svg)}`; }).join('')}</g>`; },
+      return `<rect x="${f1(xx)}" y="${yy}" width="${f1(cwid)}" height="28" rx="14" fill="${tint(col)}"/>${slot(icon(kpiIcon(k.dir), xx + 8, yy + 3, 22, col, 2.2), textBlock(xx + 38, yy + 3, (cwid - 46) * SQUEEZE, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1, fit: cwid - 46 }).svg)}`; }).join('')}</g>`; },
   // The value as a big figure over a bar: a share (%) fills that much of the bar, any other value fills it whole.
   value: (c, L, x, y, w, h, o) => { if (!c.hero || h < 26) return '';
     const sz = Math.max(20, Math.min(40, h - 10)); const pct = /%$/.test(c.hero.value) ? clamp(parseFloat(c.hero.value.replace(/[^\d.]/g, '')) || 0, 3, 100) : 100; const bw = w * pct / 100;
@@ -107,7 +107,7 @@ function fourParts(c, L, x, y, w, h, grid, o) {
     let text = kp ? '' : fit(tw, o.cap); const wide = o.side && !text && !kp; if (wide) text = fit(iw, 2 * o.cap) || fit(iw, 2 * o.cap, 1);
     const tb = textBlock(px + pad, py + 33, wide ? iw : tw, text, { size: 20, color: o.muted, maxLines: o.lines });
     const g = kp || (wide ? '' : o.side ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, py + 33 + tb.h + 6, iw, py + ch - 5 - (py + 33 + tb.h + 6), o));
-    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink }))}${tb.svg}${g}</g>`; }).join('');
+    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink, fit: cw - 2 * pad - 34 }))}${tb.svg}${g}</g>`; }).join('');
 }
 function page(c, orient, concept, draw, o = {}) {
   const L = { why: EN.info_why, what: EN.info_what, benefit: EN.info_benefit, value: EN.info_value, notCalc: EN.info_not_calc, tables: 'tables', ...o.labels };
