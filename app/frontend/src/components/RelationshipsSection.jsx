@@ -148,6 +148,7 @@ function LinkDialog({ dialog, links, suggestions, linked, onPick, onLink, onRemo
       )}
       <div className="flex gap-2">
         <button data-variant="secondary" type="button" className={BUTTON} onClick={onClose}>Close</button>
+        <button data-variant="secondary" type="button" className={BUTTON} onClick={onClose}>Done</button>
       </div>
     </div>
   );
