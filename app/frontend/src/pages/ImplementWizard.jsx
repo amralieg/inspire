@@ -888,12 +888,12 @@ export default function ImplementWizard({
     bodyHeight.current = body.clientHeight;
   }, []);
   useLayoutEffect(keepBottomEdge);
-  useEffect(() => {
-    const body = bodyRef.current;
+  const watchBody = useCallback((body) => {
+    bodyRef.current = body;
     if (!body || typeof ResizeObserver === 'undefined') return undefined;
     const watch = new ResizeObserver(keepBottomEdge);
     watch.observe(body);
-    return () => watch.disconnect();
+    return () => { watch.disconnect(); bodyRef.current = null; };
   }, [keepBottomEdge]);
   useEffect(() => {
     bodyRef.current?.scrollTo?.(0, 0);
@@ -1636,7 +1636,7 @@ export default function ImplementWizard({
     <Overlay title={title} uc={uc} steps={steps} stepsReady={!loading && scopeReady} step={stepIndex} part={foldPanels.length > 1 && !(standard && stepId === 'where') ? { at: foldPanels.indexOf(foldActive) + 1, of: foldPanels.length } : null} reach={reach} done={done} onGo={goTo} onDetails={() => setDetails(true)}
       onClose={cancel} onTouch={markTouched}>
       {details && <UseCaseDrawer title={title} ucRow={ucRow} spec={spec} patch={patch} onOwner={(owner) => setSpec((prev) => withDecisionOwner(prev, owner))} onClose={() => setDetails(false)} />}
-      <div ref={bodyRef} data-wizard-body="" className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-5">
+      <div ref={watchBody} data-wizard-body="" className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-5">
         {draftBack && (
           <div role="note" aria-label="Your draft" data-wizard-draft="" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-info-bg px-3 py-2 text-[12px] text-text-primary">
             <span>{DRAFT_BACK_NOTE}</span>
