@@ -7,7 +7,7 @@ import { aiLabel, useAiStatus } from '../lib/aiStatus';
 import NextBuildNudge from './NextBuildNudge';
 
 const START_PAGES = ['launch', 'generate-data'];
-const NAV = APP_TABS.map((tab, i) => ({ ...tab, step: i + 1 }));
+const NAV = APP_TABS.map((tab, i) => ({ ...tab, step: i + 2 }));
 
 export default function Header({
   page,
