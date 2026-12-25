@@ -683,7 +683,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           searchQuery={searchQuery} setSearchQuery={setSearchQuery} autoScroll={autoScroll} setAutoScroll={setAutoScroll}
           collapsedStages={collapsedStages} toggleStage={toggleStage} hasActiveFilters={hasActiveFilters} follow={follow} />
       )}
-      {durationsOpen && <StageDurationsDialog steps={isStaleSession ? [] : steps} elapsed={elapsed} onClose={() => setDurationsOpen(false)} />}
+      {durationsOpen && <StageDurationsDialog query={new URLSearchParams({ inspire_database: inspireDatabase || '', warehouse_id: warehouseId || '', session_id: isStaleSession ? '0' : String(sessionId) }).toString()} apiFetch={apiFetch} elapsed={elapsed} onClose={() => setDurationsOpen(false)} />}
     </div>
   );
 }

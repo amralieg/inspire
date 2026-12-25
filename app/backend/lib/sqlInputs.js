@@ -63,4 +63,30 @@ async function queryStepRows(execute, table, sessionId, since) {
   }
 }
 
-module.exports = { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, splitInspireDatabase, isTimestampText, stepsStatement, queryStepRows };
+const stageBusyStatement = (ledgerTable, sessionId) => ({
+  sql: `SELECT stage, CAST(started_at AS STRING) AS started_at, CAST(ended_at AS STRING) AS ended_at, duration_ms FROM ${ledgerTable} WHERE session_id = ${sessionId} AND stage IS NOT NULL`,
+  parameters: null,
+});
+
+const utcMs = (v) => (v == null ? NaN : Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(String(v)) ? String(v) : `${String(v).replace(' ', 'T')}Z`));
+
+function stageBusyOf(rows) {
+  const spans = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    const from = utcMs(r.started_at);
+    const to = utcMs(r.ended_at);
+    const own = Number(r.duration_ms);
+    const span = Number.isFinite(from) && Number.isFinite(to) && to >= from ? [from, to] : (Number.isFinite(from) && Number.isFinite(own) && own >= 0 ? [from, from + own] : null);
+    if (!span) continue;
+    if (!spans.has(r.stage)) spans.set(r.stage, []);
+    spans.get(r.stage).push(span);
+  }
+  return [...spans.entries()].map(([name, list]) => {
+    list.sort((a, b) => a[0] - b[0]);
+    let ms = 0; let end = -Infinity;
+    for (const [a, b] of list) { ms += Math.max(0, b - Math.max(a, end)); end = Math.max(end, b); }
+    return { name, first: list[0][0], ms };
+  }).sort((a, b) => a.first - b.first).map(({ name, ms }) => ({ name, ms }));
+}
+
+module.exports = { stageBusyStatement, stageBusyOf, INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, splitInspireDatabase, isTimestampText, stepsStatement, queryStepRows };
