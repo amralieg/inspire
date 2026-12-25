@@ -47,3 +47,7 @@ def test_run_returns_when_the_command_ends_even_if_a_child_keeps_the_output_open
     start = time.time()
     code, out = runner.run(["sh", "-c", HOLDS_THE_OUTPUT], ".")
     assert code == 0 and "finished" in out and time.time() - start < 20
+
+
+def test_an_unreadable_commit_leaves_every_suite_one_shard():
+    assert ci.node_shard_counts(".", "a" * 40, ["frontend"], lister=lambda r, s: None, shower=lambda r, s, p: "") == {}
