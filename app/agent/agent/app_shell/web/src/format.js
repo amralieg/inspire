@@ -267,10 +267,14 @@ export function plainWords(text) {
 const AGGREGATE_WORDS = { sum: 'Total', avg: 'Average', count: 'Count', min: 'Lowest', max: 'Highest' };
 
 export function answerLabel(name) {
-  const call = /^(\w+)\((.*)\)$/.exec(String(name ?? '').trim());
-  const word = call && AGGREGATE_WORDS[call[1].toLowerCase()];
+  const text = String(name ?? '').trim();
+  const call = /^(\w+)\((.*)\)$/.exec(text);
+  const spaced = !call && /^[A-Z0-9]+( [A-Z0-9]+)+$/.exec(text) && /^(\w+) (.*)$/.exec(text);
+  const [, fn, arg] = call || spaced || [];
+  const word = fn && AGGREGATE_WORDS[fn.toLowerCase()];
   if (!word) return plainWords(name);
-  return `${word} ${String(plainWords(call[2]) ?? '').toLowerCase()}`;
+  const rest = String(plainWords(arg.replace(/^\*$/, '')) ?? '').toLowerCase();
+  return rest ? `${word} ${rest}` : word;
 }
 
 export function plainChart(chart) {
