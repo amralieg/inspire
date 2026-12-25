@@ -4,9 +4,6 @@
 # No token or secret is read or passed: the snapshot is a workspace file uploaded by the submitter.
 import fnmatch
 import glob
-import hashlib
-import itertools
-import json
 import os
 import platform
 import re
@@ -18,28 +15,15 @@ import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
 
-SUITES = ("py", "installer", "backend", "shell", "frontend", "appzip")
+SUITES = ("py", "installer", "backend", "shell", "frontend")
 # pytest collects test_*.py and *_test.py; the node suites collect *.test.js / *.test.mjs
 SUITE_ROOT = {
     "py": ("app/agent/tests", ("test_*.py", "*_test.py")),
     "installer": ("app/installer/test", ("test_*.py", "*_test.py")),
     "backend": ("app/backend/test", ("*.test.js",)),
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
-    "frontend": ("app/frontend/test", ("*.test.mjs",)),
-    "appzip": ("app/scripts/test", ("*.test.mjs",)),
+    "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
 }
-DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend")}
-BROWSER_FILE_CONCURRENCY = 3
-NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
-NODE_CMD = {
-    "backend": ("app", (), ("node", "--test")),
-    "appzip": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
-    "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
-    "frontend": ("app/frontend", (), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-global-setup=test/ui/prebundle.mjs")),
-}
-IMPORT_CAP = 50 * 1024 * 1024
-PART_BYTES = 32 * 1024 * 1024
-NODE_DIR, BROWSERS_DIR = ".ci-node", ".ci-pw"
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
             "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
@@ -47,27 +31,16 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
 
 def drop_mentioning(root, files, module):
     """Split files into (kept, dropped): dropped are the test files that import the module (REQ-1475: a string that only names it, such as a
-    requirements line, does not make a file unimportable) and, transitively, the files that import a dropped file by its module name (D-G50-3:
-    req528_auto_storage_test imports v146_lakebase_build_test imports v145_lakebase_test imports psycopg)."""
+    requirements line, does not make a file unimportable)."""
+    dropped = []
     uses = re.compile(r"^\s*(?:import|from)\s+" + re.escape(module) + r"\b|importorskip\(\s*[\"']" + re.escape(module), re.M)
-    texts = {}
     for f in files:
         try:
             with open(os.path.join(root, f), errors="replace") as fh:
-                texts[f] = fh.read()
+                if uses.search(fh.read()):
+                    dropped.append(f)
         except OSError:
             pass
-    dropped = [f for f in files if f in texts and uses.search(texts[f])]
-    grew = bool(dropped)
-    while grew:
-        grew = False
-        stems = "|".join(re.escape(os.path.splitext(os.path.basename(d))[0]) for d in dropped)
-        via = re.compile(r"^\s*(?:import|from)\s+(?:" + stems + r")\b", re.M)
-        for f in files:
-            if f in texts and f not in dropped and via.search(texts[f]):
-                dropped.append(f)
-                grew = True
-    dropped = [f for f in files if f in dropped]
     return [f for f in files if f not in dropped], dropped
 
 
@@ -99,134 +72,25 @@ def dropped_error(dropped, module, detail, named):
             % ("REQUIRED files dropped" if named else "run is incomplete", len(dropped), module, ", ".join(dropped), detail or "(none)"))
 
 
-def node_refusal(suite, which=shutil.which, bundled=False):
+def node_refusal(suite, which=shutil.which):
     """REQ-1471: serverless has no npm and nothing installs packages at run time (CLAUDE.md section 5), so the shell and frontend suites
     (npm ci, playwright) cannot run there; backend needs only node. Returns the refusal text, or None when the suite can run."""
-    if bundled:
-        return None
     if suite in ("shell", "frontend"):
-        return ("suite %s needs npm ci and playwright, and serverless installs no packages at run time; "
-                "rerun the same command with --node-deps of serverless_ci.py, which ships node, the packages and the browsers" % suite)
-    if suite in ("backend", "appzip") and not which("node"):
-        return "suite %s needs node, which this serverless image does not provide; rerun the same command with --node-deps of serverless_ci.py" % suite
+        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
+                "use the GitHub CI job of this commit as its proof" % suite)
+    if suite == "backend" and not which("node"):
+        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
     return None
 
 
-def deps_refusal(suite, paths, bundled=False):
+def deps_refusal(suite, paths):
     """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
     died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
-    if bundled:
-        return None
     pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
-    if suite in ("backend", "appzip") and pkg in paths and not any(p.startswith(mods) for p in paths):
-        return ("suite %s needs app/backend packages and serverless installs none at run time (MODULE_NOT_FOUND); "
-                "rerun the same command with --node-deps of serverless_ci.py" % suite)
+    if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
+        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
+                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
     return None
-
-
-def sha256_file(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
-def split_parts(path, out_dir, part_bytes=None):
-    part_bytes = part_bytes or PART_BYTES
-    parts = []
-    with open(path, "rb") as f:
-        for k in itertools.count():
-            block = f.read(part_bytes)
-            if not block:
-                break
-            name = "part-%03d.bin" % k
-            with open(os.path.join(out_dir, name), "wb") as out:
-                out.write(block)
-            parts.append({"name": name, "size": len(block), "sha256": hashlib.sha256(block).hexdigest()})
-    return {"sha256": sha256_file(path), "size": os.path.getsize(path), "parts": parts}
-
-
-def join_parts(manifest, part_dir, dest):
-    whole = hashlib.sha256()
-    with open(dest, "wb") as out:
-        for p in manifest["parts"]:
-            src = os.path.join(part_dir, p["name"])
-            with open(src, "rb") as f:
-                block = f.read()
-            if len(block) != p["size"] or hashlib.sha256(block).hexdigest() != p["sha256"]:
-                raise RuntimeError("deps bundle part %s does not match its manifest" % p["name"])
-            whole.update(block)
-            out.write(block)
-    if whole.hexdigest() != manifest["sha256"]:
-        raise RuntimeError("deps bundle does not match its manifest sha256")
-    return dest
-
-
-def pick_deps(deps, machine=None):
-    machine = machine or platform.machine()
-    bundles = dict(e.split("=", 1) for e in deps.split(","))
-    if machine not in bundles:
-        raise RuntimeError("no deps bundle for this machine %s (bundles: %s)" % (machine, ", ".join(sorted(bundles))))
-    return bundles[machine]
-
-
-ZIP_SHIM = """#!%s
-import os, sys, zipfile
-args = [a for a in sys.argv[1:] if not a.startswith("-")]
-out, paths = os.path.abspath(args[0]), args[1:] or ["."]
-with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-    for top in paths:
-        for d, _, names in os.walk(top):
-            for n in sorted(names):
-                full = os.path.join(d, n)
-                z.write(full, os.path.normpath(full))
-"""
-
-
-def install_bundle(manifest_path, root, work, tools=None):
-    tools = tools or root
-    with open(manifest_path) as f:
-        manifest = json.load(f)
-    local = join_parts(manifest, os.path.dirname(manifest_path), os.path.join(work, "deps.tgz"))
-    with tarfile.open(local) as tf:
-        members = tf.getmembers()
-        is_tool = lambda m: m.name.split("/")[0] in (NODE_DIR, BROWSERS_DIR)
-        tf.extractall(tools, members=[m for m in members if is_tool(m)])
-        tf.extractall(root, members=[m for m in members if not is_tool(m)])
-    os.remove(local)
-    bin_dir = os.path.join(tools, NODE_DIR, "bin")
-    if not shutil.which("zip"):
-        shim = os.path.join(bin_dir, "zip")
-        with open(shim, "w") as f:
-            f.write(ZIP_SHIM % sys.executable)
-        os.chmod(shim, 0o755)
-    env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
-    if os.path.isdir(os.path.join(tools, BROWSERS_DIR)):
-        env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(tools, BROWSERS_DIR)
-        if os.path.isdir(os.path.join(tools, BROWSERS_DIR, "lib")):
-            env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(tools, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
-    return env
-
-
-def node_version():
-    try:
-        p = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    except OSError:
-        return ""
-    return p.stdout.strip() if p.returncode == 0 else ""
-
-
-MIN_NODE_MAJOR = 24
-
-
-def require_node(env):
-    exe = shutil.which("node", path=env["PATH"])
-    ver = subprocess.run([exe, "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env).stdout.strip()
-    m = re.match(r"v(\d+)\.", ver)
-    if not m or int(m.group(1)) < MIN_NODE_MAJOR:
-        raise RuntimeError("REFUSED node %s at %s is older than v%d (--test-global-setup needs it)" % (ver or "unknown", exe, MIN_NODE_MAJOR))
-    return "node %s at %s" % (ver, exe)
 
 
 def parse_shard(text):
@@ -240,44 +104,6 @@ def parse_shard(text):
 def shard_files(files, i, n):
     """Stable split: the sorted list dealt round-robin; every file lands in exactly one shard."""
     return sorted(files)[i - 1::n]
-
-
-SHARD_CAP_S = 1200
-FILE_DEFAULT_S = 4.0
-DURATIONS_PATH = "app/scripts/ci_durations.json"
-
-
-def load_durations(root):
-    try:
-        with open(os.path.join(root, DURATIONS_PATH), encoding="utf-8") as f:
-            return {k: float(v) for k, v in json.load(f).items()}
-    except (OSError, ValueError, AttributeError):
-        return {}
-
-
-def balanced_shards(files, n, durations=None):
-    """REQ-1610: longest file first into the lightest of n shards; a file without a recorded duration weighs FILE_DEFAULT_S, so no record means a balance by file count."""
-    durations = durations or {}
-    bins = [[0.0, []] for _ in range(n)]
-    for f in sorted(files, key=lambda p: (-durations.get(p, FILE_DEFAULT_S), p)):
-        lightest = min(bins, key=lambda b: b[0])
-        lightest[0] += durations.get(f, FILE_DEFAULT_S)
-        lightest[1].append(f)
-    return [(b[0], sorted(b[1])) for b in bins]
-
-
-def plan_shards(files, durations=None, cap_s=SHARD_CAP_S):
-    """REQ-1610: the fewest shards in which none is estimated over cap_s (a single file longer than the cap gets a shard of its own)."""
-    files = list(files)
-    for n in range(1, len(files) + 1):
-        plan = balanced_shards(files, n, durations)
-        if all(w <= cap_s or len(fs) <= 1 for w, fs in plan):
-            return [fs for _, fs in plan if fs]
-    return [files] if files else []
-
-
-def balanced_shard(files, i, n, durations=None):
-    return balanced_shards(files, n, durations)[i - 1][1]
 
 
 def glob_matches(path, base, glob_text):
@@ -307,15 +133,15 @@ def collect(root, suite, files_globs=""):
     return select_paths(found, suite, files_globs)
 
 
-def preflight(suite, shard, paths, files_globs="", bundled=False):  # paths None: static refusals only
+def preflight(suite, shard, paths, files_globs=""):  # paths None: static refusals only
     """REQ-1471: everything that can be known before a run is created. Returns the shard's files; raises ValueError with one clear
     message for a suite serverless cannot run, a --files filter that matches nothing, or an empty shard."""
-    refusal = node_refusal(suite, which=lambda name: name, bundled=bundled)  # the submitter cannot see the image: only the static refusals apply
+    refusal = node_refusal(suite, which=lambda name: name)  # the submitter cannot see the image: only the static refusals apply
     if refusal:
         raise ValueError("REFUSED " + refusal)
     if paths is None:
         return []
-    refusal = deps_refusal(suite, paths, bundled)
+    refusal = deps_refusal(suite, paths)
     if refusal:
         raise ValueError("REFUSED " + refusal)
     i, n = parse_shard(shard)
@@ -397,12 +223,6 @@ def test_host_env(env, own_ip=None):
     return dict(env, INSPIRE_TEST_HOST=own_ip) if own_ip and not own_ip.startswith("127.") else env
 
 
-def pre_314_env(env, version=None, python=None):
-    if env.get("INSPIRE_PRE_314_PYTHON") or (version or sys.version_info) >= (3, 14):
-        return env
-    return dict(env, INSPIRE_PRE_314_PYTHON=python or sys.executable)
-
-
 def run(cmd, cwd, env=None):
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     return p.returncode, p.stdout
@@ -410,7 +230,7 @@ def run(cmd, cwd, env=None):
 
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
-    for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "commit", "-q", "--no-verify", "-m", "snapshot"]):
+    for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
         code, out = run(cmd, root)
         if code:
             print("git setup failed: " + out[-500:])
@@ -418,21 +238,7 @@ def init_git(root):
     return True
 
 
-WHEEL_BUNDLE = "wheels.tgz"
-
-
-def install_deps(snapshot, work, root, runner=None):
-    runner = runner or run
-    bundle = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE)
-    if not os.path.exists(bundle):
-        return runner([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
-    out = os.path.join(work, "wheels")
-    with tarfile.open(bundle) as tf:
-        tf.extractall(out, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
-    return runner([sys.executable, "-m", "pip", "install", "-q", "--no-index", "--find-links", out] + PIP_DEPS, root)
-
-
-def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
+def main(sha, suite, shard, files_globs, snapshot):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
     local = os.path.join(work, "snap.tgz")
@@ -443,34 +249,24 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    deps = pick_deps(deps) if deps else ""
-    node_env = install_bundle(deps, root, work, os.path.join(work, "tools")) if deps else None
-    if node_env:
-        print("deps bundle %s installed" % deps)
-        print(require_node(node_env))
-    refusal = node_refusal(suite, (lambda name: shutil.which(name, path=node_env["PATH"])) if node_env else shutil.which, bool(node_env))
+    refusal = node_refusal(suite)
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     backend = os.path.join(root, "app", "backend")
     seen = [f for f in ("package.json", "node_modules/") if os.path.exists(os.path.join(backend, f))]
-    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen], bool(node_env))
+    refusal = deps_refusal(suite, ["app/backend/" + f for f in seen])
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
-    mine = balanced_shard(collect(root, use, files_globs), i, n, load_durations(root))
+    mine = shard_files(collect(root, use, files_globs), i, n)
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
     if use in ("py", "installer"):
-        code, out = install_deps(snapshot, work, root)
+        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
-        sys.path.insert(0, os.path.join(root, "app", "agent", "tests"))
-        import _pgimpl
-        if _pgimpl.needs_python_impl(os.environ):
-            os.environ["PSYCOPG_IMPL"] = "python"
         pcode, pout, psig = import_probe(root, "psycopg")
-        print("PROBE import psycopg: rc=%d signal=%s impl=%s python=%s libc=%s\n%s" % (pcode, psig or "none", os.environ.get("PSYCOPG_IMPL", "default"),
-              sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
+        print("PROBE import psycopg: rc=%d signal=%s python=%s libc=%s\n%s" % (pcode, psig or "none", sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
         mine, dropped = (list(mine), []) if pcode == 0 else drop_mentioning(root, mine, "psycopg")
         detail = "rc=%d signal=%s %s" % (pcode, psig or "none", pout)
         err = dropped_error(dropped, "psycopg", detail, bool(files_globs))
@@ -481,34 +277,23 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
+        env = test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1"))
         for attempt in (1, 2):
-            mode = ["--collect-only", "-q"] if collect_only else ["-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit]
-            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider"] + mode + mine, root, env)
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
+                             "--junitxml=" + junit] + mine, root, env)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
             if code >= 0 or attempt == 2 or dropped:
                 break
-            if _pgimpl.needs_python_impl(env, probe=lambda _env: code):
-                env["PSYCOPG_IMPL"] = "python"
-                print("RETRY with PSYCOPG_IMPL=python: pytest died on a signal (rc=%d)" % code)
-                continue
             mine, dropped = drop_mentioning(root, mine, "psycopg")
             if not dropped or not mine:
                 break
             print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
             detail = "pytest died on signal rc=%d" % code
     else:
-        sub, pre, cmd = NODE_CMD[use]
-        cwd = os.path.join(root, sub)
-        env = test_host_env(node_env or dict(os.environ))
-        code, out = run(list(pre), cwd, env) if pre else (0, "")
-        if code:
-            raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
-        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env)
-    text = summarize(code, out, junit if use in ("py", "installer") and not collect_only else None)
-    if collect_only:
-        ids = sorted(line for line in out.splitlines() if "::" in line)
-        text = "COLLECTED %d sha256=%s dropped=%s\n%s" % (len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), ",".join(dropped) or "none", text)
+        cwd = os.path.join(root, "app")
+        rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
+        code, out = run(["node", "--test"] + rel, cwd)
+    text = summarize(code, out, junit if use in ("py", "installer") else None)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
     err = dropped_error(dropped, "psycopg", detail, False) if use in ("py", "installer") else None
@@ -524,8 +309,8 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
 if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
-    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", ""); dbutils.widgets.text("collect", "")  # noqa: F821,E702
+    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", "")  # noqa: F821,E702
     try:
-        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"), _get("collect"))[-4000:])  # noqa: F821
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))[-4000:])  # noqa: F821
     except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
         raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821
