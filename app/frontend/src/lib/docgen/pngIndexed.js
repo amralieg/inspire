@@ -90,8 +90,24 @@ const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x80
 export async function rasterPage(rasterize, svg, scale, jpeg = { quality: 0.5 }) {
   const png = await rasterize(svg, scale, { type: 'image/png' });
   try {
-    const out = indexedPng(decodePng(unb64(png.dataUrl.split(',')[1])));
+    const out = indexedPng(decodePng(unb64(png.dataUrl.split(',')[1])), { max: jpeg.max ?? 16 });
     if (out) return { dataUrl: `data:image/png;base64,${b64(out)}`, type: 'image/png', width: png.width, height: png.height };
   } catch { /* a PNG this reader does not know: keep the JPEG below */ }
   return rasterize(svg, scale, { type: 'image/jpeg', quality: jpeg.quality });
+}
+
+export const PAGE_STEPS = [{ max: 12, quality: 0.4 }, { max: 8, quality: 0.3 }];
+const sizeOf = (img) => Math.ceil(img.dataUrl.length * 0.75);
+export async function rasterPages(rasterize, svgs, scale, jpeg = { quality: 0.5 }) {
+  const pages = [];
+  for (const svg of svgs) pages.push(await rasterPage(rasterize, svg, scale, jpeg));
+  let total = pages.reduce((n, p) => n + sizeOf(p), 0);
+  for (const step of PAGE_STEPS) {
+    for (const i of pages.map((_, k) => k).sort((a, b) => sizeOf(pages[b]) - sizeOf(pages[a]))) {
+      if (total <= (jpeg.budget ?? Infinity)) return pages;
+      const img = await rasterPage(rasterize, svgs[i], scale, step);
+      if (sizeOf(img) < sizeOf(pages[i])) { total += sizeOf(img) - sizeOf(pages[i]); pages[i] = img; }
+    }
+  }
+  return pages;
 }
