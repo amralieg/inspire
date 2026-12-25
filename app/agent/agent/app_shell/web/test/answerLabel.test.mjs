@@ -11,8 +11,23 @@ test('a Genie answer column names its aggregate in words, never with the SQL fun
   assert.equal(answerLabel(undefined), undefined);
 });
 
-test('REQ-053: an upper-cased SQL alias header never reaches the page in capitals', () => {
-  for (const alias of ['SUM INCREMENTAL VALUE', 'SUM(INCREMENTAL_VALUE)', 'AVG_ROI']) {
-    assert.doesNotMatch(answerLabel(alias), /[A-Z]{2,}/, alias);
+test('REQ-053: an upper-cased SQL alias reads as plain words and COUNT(*) is just Count', () => {
+  assert.equal(answerLabel('SUM INCREMENTAL VALUE'), 'Total incremental value');
+  assert.equal(answerLabel('AVG ROI'), 'Average roi');
+  assert.equal(answerLabel('COUNT(*)'), 'Count');
+  assert.equal(answerLabel('SUM(INCREMENTAL_VALUE)'), 'Total incremental value');
+});
+
+test('REQ-053 guard: every Genie answer header reads as plain words, with no upper-case SQL alias left', () => {
+  for (const raw of ['SUM INCREMENTAL VALUE', 'AVG ROI', 'MAX LOSS RATE', 'COUNT(*)', 'SUM(INCREMENTAL_VALUE)', 'MIN(COST)', 'total_cost']) {
+    const out = answerLabel(raw);
+    assert.ok(out && out !== out.toUpperCase() && !/[()_]/.test(out), `${raw} -> ${out}`);
+    assert.match(out, /^[A-Z][a-z]/, `${raw} -> ${out} starts as a sentence`);
   }
+});
+
+test('REQ-053 guard: upper-cased aliases map to the same plain words as the function form', () => {
+  assert.equal(answerLabel('SUM INCREMENTAL VALUE'), 'Total incremental value');
+  assert.equal(answerLabel('COUNT(*)'), 'Count');
+  assert.equal(answerLabel('AVG ROI'), answerLabel('avg(roi)'));
 });
