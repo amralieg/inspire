@@ -137,7 +137,7 @@ function UseCaseRow({
         {mvpGate.dialog && <span onClick={(e) => e.stopPropagation()}>{mvpGate.dialog}</span>}
         <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
           {/* results#17: Strategy Docs is a visible outlined button on every row; More holds only the asset links, and only when there are two or more. */}
-          <button data-variant="secondary" type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${BTN_OUTLINE} max-w-[144px]`}>
+          <button data-variant="secondary" type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={assetLinks.length > 0 ? `${BTN_OUTLINE} max-w-[144px]` : BTN_LINK}>
             <FileText size={14} aria-hidden />{docsLabel}
           </button>
           {assetLinks.length === 1 && (
