@@ -97,7 +97,7 @@ export default function RunHeader({ tabs, title, business, dateText, badge, onCh
           ))}
         </dl>
       </div>
-      <div data-run-total-value="" data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
+      <div data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
         <ValueCard value={value} why={why} setWhy={setWhy} live={live} />
         {showConsultant && <ConsultantCard counts={counts} />}
       </div>
