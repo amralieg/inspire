@@ -26,7 +26,8 @@ function Grid() {
   window.picked = picked;
   return <div style={{ width: 640, padding: 16 }}><CatalogGrid apiFetch={apiFetch} warehouseId="w" deep picked={picked} onChange={setPicked} /></div>;
 }
-const TABLES = Array.from({ length: 20 }, (_, i) => `main.s.t${i}`);
+// 16 tables: REQ-602 (52505cee7) chunkSize = min(100, max(8, ceil(n/6))) gives 2 chunks of 8, so the REQ-640 line reads "4 found, merged to 4." (20 tables would give 3 chunks / 6 domains). Reviewed by coordinator 50.
+const TABLES = Array.from({ length: 16 }, (_, i) => `main.s.t${i}`);
 function Domains() {
   const [draft, setD] = useState({ businessName: 'Acme', tables: TABLES.map((name) => ({ name })) });
   window.draft = draft;
@@ -37,7 +38,7 @@ const View = { landing: () => <LandingPage onStart={noop} onOpenSetup={noop} rel
   header: () => <Header page="choose" setPage={noop} canMonitor={false} canResults={false} canImplement={false} canRun={false} />,
   grid: Grid, domains: Domains }[kind];
 if (kind === 'domains') {
-  // Two chunks answer with different domain names: nothing merges (from == to), so no "4 found, merged to 4" line.
+  // Two chunks answer with different domain names: nothing merges (from == to): REQ-640 still shows the "4 found, merged to 4" line.
   const dom = (names) => ({ domains: names.map((n) => ({ name: n, tables: TABLES.slice(0, 3), subdomains: [{ name: `${n} Core`, tables: TABLES.slice(0, 3) }] })) });
   let call = 0;
   window.fetch = async () => new Response(JSON.stringify(dom((call++, [`Sales Growth ${call}`, `Customer Care ${call}`]))), { status: 200, headers: { 'content-type': 'application/json' } });
