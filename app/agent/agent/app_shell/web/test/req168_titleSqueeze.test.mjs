@@ -28,7 +28,7 @@ const measure = () => {
 for (const title of ['Suspicious Card Reuse Monitor', 'Passenger profiles that may belong to the same person']) {
   for (const width of [1280, 1440]) {
     test(`REQ-168: "${title}" at ${width}px with Ask open never wraps one letter per line`, async () => {
-      const { page, context } = await openApp(browser, served.base, appInfo({ title: 'Databricks Inspire Use Case Hub' }, 1, { title }), { width, height: 800, genie: 'open' });
+      const { page, context } = await openApp(browser, served.base, appInfo({ title: 'Databricks Inspire Use Case Hub' }, 1, { title }), { width, height: 800, genie: 'open', hash: '#/n01_u05/dashboard' });
       try {
         await page.locator('.ph h1').waitFor({ timeout: 20000 });
         if (await page.locator('.genie-btn').count()) await page.locator('aside.genie:not(.dock)').waitFor({ timeout: 20000 });
