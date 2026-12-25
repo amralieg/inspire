@@ -114,7 +114,7 @@ export function ValueRunProgress({ sessionId }) {
       </div>
       <div className="min-w-0 flex-1">
         <BackgroundRunBar barAttrs={{ 'data-value-bg': '' }} textAttrs={{ 'data-value-run-label': '', role: 'status' }} running={run.running} text={label}
-          meterLabel="Value progress" done={done} total={total} onOpen={open} onStop={stop} onDismiss={dismiss} />
+          meterLabel="Value progress" done={done} total={total} onOpen={total > 1 ? open : undefined} onStop={stop} onDismiss={dismiss} />
         {run.rows.some((r) => r.gone) && <p data-value-run-notice="" role="alert" className="text-caption text-text-primary">{SOURCE_GONE_NOTICE}</p>}
       </div>
     </div>
