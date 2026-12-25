@@ -7,8 +7,8 @@ const { makeApp, listen } = require('./support/implementApp');
 const PERSON = 'person-tok';
 const PERSON_EMAIL = 'amr@example.com';
 
-async function lakebase(readable) {
-  const made = makeApp({ forwardedToken: PERSON, forwardedEmail: PERSON_EMAIL, readableTables: { tok: readable, [PERSON]: readable }, spacesOk: true });
+async function lakebase(readable, extra = {}) {
+  const made = makeApp({ forwardedToken: PERSON, forwardedEmail: PERSON_EMAIL, readableTables: { tok: readable, [PERSON]: readable }, spacesOk: true, ...extra });
   const srv = await listen(made.app);
   try {
     const resp = await fetch(`${srv.url}/api/inspire/implement/lakebase?tables=${encodeURIComponent('main.s.orders')}`);
@@ -28,4 +28,18 @@ test('Lakebase: a readable table keeps answering the offer with no payload (must
   const got = await lakebase(['main.s.orders']);
   assert.equal(got.status, 200, JSON.stringify(got.body));
   assert.equal(got.body.permissions, undefined);
+});
+
+// ISS-C85-01: a non-admin who holds the grants was shown Permission Required because the Unity Catalog read answered 403 for a missing OAuth
+// scope of the App's sign-in. That refusal says nothing about the person's grants, so it is not a Permission Required (must-fail on the old code).
+test('Lakebase: a 403 for a missing OAuth scope is not a Permission Required (ISS-C85-01)', async () => {
+  const got = await lakebase(['main.s.orders'], { tableScopeRefused: true });
+  assert.equal(got.status, 200, JSON.stringify(got.body));
+  assert.equal(got.body.permissions, undefined);
+});
+
+test('Lakebase: a person without the grant still gets Permission Required when no scope is named (must-keep)', async () => {
+  const got = await lakebase([], { tableScopeRefused: false });
+  assert.equal(got.status, 403, JSON.stringify(got.body));
+  assert.ok(got.body.permissions.length > 0);
 });
