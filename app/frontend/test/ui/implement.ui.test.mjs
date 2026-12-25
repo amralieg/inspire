@@ -840,7 +840,9 @@ test('a build whose job ended before Inspire picked the version up says so in pl
     assert.equal(await failed.getByRole('link', { name: /Report/ }).count(), 0, 'the banner has no second Report action');
     assert.equal(await page.locator('[data-progress-card] [data-diagnostics-report]').count(), 1, 'one Report issue on the card');
     assert.equal(await page.getByText(/Copy diagnostics|Download diagnostics/).count(), 0);
-    assert.equal(await failed.getByRole('link', { name: 'Open the run that stopped' }).getAttribute('href'), run.run_page_url);
+    assert.equal(await failed.getByRole('link').count(), 0, 'the failed panel repeats no run link');
+    assert.equal(await page.locator('[data-build-job-link]').count(), 1, 'one run link on the page');
+    assert.equal(await page.locator('[data-progress-card] [data-build-job-link]').getAttribute('href'), run.run_page_url);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -878,8 +880,8 @@ test('a version whose run stopped reads as Stopped with the reason and the run, 
     await closeAsset(page);
     await showView(page, 'job');
     assert.equal(await page.getByLabel(/^Job: /).getByRole('link', { name: 'Open the run that stopped' }).getAttribute('href'), run.run_page_url);
-    assert.equal(await page.getByRole('region', { name: 'Build failed' }).getByRole('link', { name: 'Open the run that stopped' }).getAttribute('href'), run.run_page_url,
-      'the Stopped panel links the run that stopped');
+    assert.equal(await page.getByRole('region', { name: 'Build failed' }).getByRole('link', { name: /Open the run/ }).count(), 0,
+      'the Stopped panel keeps no second link to the run');
     assert.equal(await page.getByRole('checkbox', { name: 'Schedule on' }).isEnabled(), true);
     await openHistory(page);
     await page.getByText('v2 · stopped before it finished · initial').waitFor();
@@ -889,9 +891,14 @@ test('a version whose run stopped reads as Stopped with the reason and the run, 
     await ui.close();
   }
   const busy = await openUi('implement', { ...STUDIO_STATE, history: [stopped, built()],
-    implementRun: { run_id: 5555555555555555, state: { life_cycle_state: 'RUNNING' } } });
+    implementRun: { run_id: 5555555555555555, run_page_url: 'https://workspace.example.com/#job/77/run/5555555555555555', state: { life_cycle_state: 'RUNNING' } } });
   try {
     await expandBuild(busy.page);
+    const follow = busy.page.locator('[data-progress-card] [data-build-job-link]');
+    await follow.waitFor();
+    assert.equal(await busy.page.locator('[data-build-job-link]').count(), 1, 'a running build shows one link to its job');
+    assert.equal(await follow.getAttribute('href'), 'https://workspace.example.com/#job/77/run/5555555555555555');
+    assert.equal((await follow.innerText()).trim(), 'Follow the job in Databricks');
     await busy.page.locator('[data-mvp-progress] [data-stop-build]').waitFor();
     await busy.page.getByRole('navigation', { name: 'Use cases' }).getByRole('region', { name: 'Building' }).getByText('MVP running', { exact: true }).waitFor();
     const features = await openFeatures(busy.page);
