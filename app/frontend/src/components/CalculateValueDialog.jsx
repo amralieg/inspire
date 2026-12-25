@@ -447,7 +447,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
       </div>
       <aside data-value-side-box="" aria-label="Value so far" className="h-fit shrink-0 rounded-lg border border-border bg-surface px-4 py-3 text-center lg:sticky lg:top-0 lg:w-48">
-        <p className="text-caption uppercase tracking-wide text-text-secondary">Value so far</p>
+        <p className="text-sm uppercase tracking-wide text-text-secondary">Value so far</p>
         {liveTotal ? <p data-live-amount="" className="text-2xl font-bold text-text-primary">{liveTotal}</p> : <p data-live-amount="" className="text-sm text-text-secondary">{money ? 'No value yet' : 'Pick the records first'}</p>}
         {liveTotal && <p className="text-sm text-text-secondary">per year</p>}
         <div role="progressbar" aria-label="Step progress" aria-valuemin={1} aria-valuemax={stepsOn.length} aria-valuenow={step + 1} className="mt-2 h-2 overflow-hidden rounded bg-bg-subtle"><i className="block h-full bg-primary-solid" style={{ width: `${((step + 1) / stepsOn.length) * 100}%` }} /></div>
