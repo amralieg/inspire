@@ -37,3 +37,8 @@ def test_the_embed_check_also_fails_when_a_generated_notebook_is_stale(monkeypat
     monkeypatch.setattr(gen_notebooks, "main", lambda argv: 1)
     code, err = _check(monkeypatch, capsys)
     assert code == 1 and "generated notebook is stale" in err
+
+
+def test_the_committed_tree_passes_the_embed_check_so_no_notebook_pin_has_drifted(monkeypatch, capsys):
+    code, err = _check(monkeypatch, capsys)
+    assert code == 0, err
