@@ -2506,9 +2506,15 @@ class Shell:
             self._sp = self.sp_factory()
         return self._sp
 
-    def mvp_store(self, headers: dict):
+    def mvp_page(self):
         page = next((p for p in self.pages if p.get("result_table")), None)
         if page is None or not self.warehouse or self.settings_blocked() or not (self.env.get("DATABRICKS_CLIENT_ID") or self.inside):
+            return None
+        return page
+
+    def mvp_store(self, headers: dict):
+        page = self.mvp_page()
+        if page is None:
             return None
         try:
             return page, self.decision_writer(self.workspace(headers)[0])
@@ -2518,8 +2524,8 @@ class Shell:
     def mvp_load(self):
         with self.mvp_lock:
             if self.mvp_known is None:
-                page = next((p for p in self.pages if p.get("result_table")), None)
-                if page is not None and self.warehouse and not self.settings_blocked():
+                page = self.mvp_page()
+                if page is not None:
                     try:
                         sql, params = shell_sql.mvp_ack_all(page)
                         try:
