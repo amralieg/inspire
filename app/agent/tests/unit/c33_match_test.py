@@ -431,3 +431,26 @@ def test_phase_2_reads_the_latest_report_of_an_input(agent_ns):
     inst._tracking_replace_session = lambda use_cases, chunk_size=500: written.append(use_cases)
     inst._run_match_mode()
     assert len(written) == 1 and len(written[0]) == 1
+
+
+def test_req1569_match_writes_follow_input_order_even_when_the_model_answers_out_of_order(agent_ns, monkeypatch):
+    import threading
+    monkeypatch.setitem(agent_ns["TECHNICAL_CONTEXT"]["runtime"], "llm_stage_concurrency", 8)
+    second_called = threading.Event()
+    overlapped = []
+
+    class _Late(_Llm):
+        def run_worker(self, step_name, worker_prompt_path, prompt_vars, response_schema, **kwargs):
+            if prompt_vars["use_case_name"] == "Order value by region":
+                second_called.set()
+            elif not second_called.wait(10):
+                raise RuntimeError("the second input was never in flight: the stage did not run in parallel")
+            else:
+                overlapped.append(True)
+            return super().run_worker(step_name, worker_prompt_path, prompt_vars, response_schema, **kwargs)
+
+    spark = _Spark({"__inspire_match_input": _inputs()})
+    _inst(agent_ns, spark, "match", _Late(_answers()), _Loader(SCAN))._run_match_mode()
+    assert overlapped, "both inputs must have been in flight together"
+    rows = spark.inserts("__inspire_match")
+    assert [a["n"] for _, a in rows] == [1, 2]
