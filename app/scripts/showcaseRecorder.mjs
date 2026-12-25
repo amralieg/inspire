@@ -293,6 +293,15 @@ export async function routeInspireDemo(page, { origin, distDir = '', summary, re
   });
 }
 
+export async function acceptMvpAgreement(page) {
+  const dialog = page.locator('[data-mvp-agreement]');
+  if (!(await dialog.first().waitFor({ timeout: 3000 }).then(() => true, () => false))) return false;
+  await dialog.locator('[data-mvp-ack]').check();
+  await dialog.locator('[data-mvp-open]').click();
+  await dialog.first().waitFor({ state: 'detached' });
+  return true;
+}
+
 export async function expandBuild(page) {
   const card = page.locator('[data-progress-card]');
   await card.waitFor({ timeout: 15000 });
@@ -526,7 +535,7 @@ export async function walkInspireDemo(page, { settle, log = () => {}, mvps = tru
   if (doing.has('build')) {
     await showAllUseCases(page);
     const open = list.getByRole('button', { name: 'Open MVP' });
-    if (mvps ? await shown(open) : await open.count()) await open.first().click();
+    if (mvps ? await shown(open) : await open.count()) { await open.first().click(); await acceptMvpAgreement(page); }
     else if (mvps) throw new Error('the demo session has no MVP on the Review page');
     else await tabButton(page, 'implement').click();
     const rail = page.locator('nav[aria-label="Use cases"] section button');
