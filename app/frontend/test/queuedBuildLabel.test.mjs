@@ -15,3 +15,16 @@ test('a build whose run has started reads MVP running (REQ-355 must-exclude: que
   assert.equal(implementState({ spec_version: 2, status: 'filling' }).label, 'MVP running');
   assert.equal(implementState({ spec_version: 2, status: 'building_outputs' }).queued, undefined);
 });
+
+test('Try again on a failed build shows MVP queued, not running, until its run starts (REQ-355)', async () => {
+  const { trackBuildSubmit, withPendingBuilds } = await import('../src/lib/implementControl.js');
+  const click = 500000;
+  const failed = { use_case_id: 'uc-355', use_case_name: 'Failed', spec_version: 1, status: 'failed', created_at: new Date(1000).toISOString() };
+  withPendingBuilds([failed], click - 1);
+  await trackBuildSubmit({ use_case_id: 'uc-355', use_case_name: 'Failed' }, async () => ({ use_case_id: 'uc-355' }), null, click);
+  const [shown] = withPendingBuilds([failed], click + 1000).filter((r) => r.use_case_id === 'uc-355');
+  assert.equal(shown.status, 'queued');
+  const state = implementState(shown);
+  assert.equal(state.queued, true);
+  assert.equal(state.group, 'in_progress');
+});
