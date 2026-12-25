@@ -989,3 +989,12 @@ def test_d_g50_3_suite_timeouts_follow_twice_the_p95_and_stay_above_the_per_test
     import serverless_ci as ci
     assert {s: ci.suite_timeout(s) for s in ("backend", "installer", "frontend", "shell", "py")} == {"backend": 3000, "installer": 3000, "frontend": 3000, "shell": 3934, "py": 5400}
     assert all(ci.suite_timeout(s) > ci.TEST_TIMEOUT for s in ci.SUITES)
+
+
+def test_req_c65_003_collect_only_reaches_the_runner():
+    assert "collect" not in ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap")["tasks"][0]["notebook_task"]["base_parameters"]
+    p = ci.check_payload(ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", collect=True))
+    assert p["tasks"][0]["notebook_task"]["base_parameters"]["collect"] == "1"
+    import serverless_ci_runner as r
+    src = open(r.__file__).read()
+    assert '_get("collect")' in src and "_pgimpl.needs_python_impl(os.environ)" in src
