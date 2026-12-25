@@ -159,7 +159,7 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
             )}
             {draft.mode === 'convert' && (
               <label className="block ps-6">Reporting currency (USD is the default)
-                <input dir="auto" className="block mt-1 w-28" list="money-currency-codes" value={draft.base} placeholder="USD"
+                <input dir="auto" className="block mt-1 w-28 rounded-md border border-border-strong px-2 py-1" list="money-currency-codes" value={draft.base} placeholder="USD"
                   onChange={(e) => setDraftPart({ base: e.target.value.toUpperCase() })} onBlur={(e) => { if (ISO.test(e.target.value.trim().toUpperCase())) loadRates(e.target.value.trim().toUpperCase()); }} data-money-base />
               </label>
             )}
@@ -172,13 +172,13 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
                 {draft.rateSource === 'column' && (
                   <>
                     <label className="block">Rate column
-                      <select className="block mt-1 w-40" value={draft.rateColumn} onChange={(e) => setDraftPart({ rateColumn: e.target.value })} data-money-rate-column>
+                      <select className="block mt-1 w-40 rounded-md border border-border-strong px-2 py-1" value={draft.rateColumn} onChange={(e) => setDraftPart({ rateColumn: e.target.value })} data-money-rate-column>
                         <option value="">Pick a column</option>
                         {columns.map((name) => <option key={name} value={name}>{name}</option>)}
                       </select>
                     </label>
                     <label className="block">Currency column, the currency of each row
-                      <select className="block mt-1 w-40" value={draft.currencyColumn} onChange={(e) => setDraftPart({ currencyColumn: e.target.value })} data-money-rate-currency-column>
+                      <select className="block mt-1 w-40 rounded-md border border-border-strong px-2 py-1" value={draft.currencyColumn} onChange={(e) => setDraftPart({ currencyColumn: e.target.value })} data-money-rate-currency-column>
                         <option value="">Pick a column</option>
                         {columns.map((name) => <option key={name} value={name}>{name}</option>)}
                       </select>
@@ -223,15 +223,15 @@ export function MoneyRuleEditor({ value, onChange, sample = null, table = '', co
       left={(
         <>
           <label className="block">Closed periods to total
-            <input dir="auto" className="block mt-1 w-40" list="money-window-choices" value={draft.window} placeholder={ALL_PERIODS} onChange={(e) => setDraftPart({ window: e.target.value.trim() })} data-money-window />
+            <input dir="auto" className="block mt-1 w-40 rounded-md border border-border-strong px-2 py-1" list="money-window-choices" value={draft.window} placeholder={ALL_PERIODS} onChange={(e) => setDraftPart({ window: e.target.value.trim() })} data-money-window />
           </label>
           <datalist id="money-window-choices">{WINDOW_CHOICES.map((n) => <option key={n} value={n} />)}</datalist>
           <label className="block">Statuses that count, comma-separated (empty for every status)
-            <input dir="auto" className="block mt-1 w-full" placeholder="for example closed, paid" value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
+            <input dir="auto" className="block mt-1 w-full rounded-md border border-border-strong px-2 py-1" placeholder="for example closed, paid" value={draft.statuses} onChange={(e) => setDraftPart({ statuses: e.target.value })} data-money-statuses />
           </label>
           {draft.statuses.trim() && (
             <label className="block">Status column (type or pick)
-              <input dir="auto" className="block mt-1 w-40" list="money-columns" value={draft.statusColumn} onChange={(e) => setDraftPart({ statusColumn: e.target.value.trim() })} data-money-status-column />
+              <input dir="auto" className="block mt-1 w-40 rounded-md border border-border-strong px-2 py-1" list="money-columns" value={draft.statusColumn} onChange={(e) => setDraftPart({ statusColumn: e.target.value.trim() })} data-money-status-column />
             </label>
           )}
         </>
