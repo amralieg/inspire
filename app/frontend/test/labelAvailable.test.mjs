@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { filterValuesOf, labelAvailable, serializeTableScopes } from '../src/lib/tableScope.js';
+import * as tableScope from '../src/lib/tableScope.js';
+const { filterValuesOf, serializeTableScopes } = tableScope;
 
 const T = 'main.s.orders';
 const OTHER = 'main.s.other';
@@ -35,10 +36,9 @@ test('REQ-316 a label typed with no row filter on any picked table is still sent
   assert.equal(JSON.parse(serializeTableScopes({}, [T, OTHER], 'Acme')).use_case_label, 'Acme', 'no scope on several picked tables');
 });
 
-test('REQ-316 the label box is off and sends no label until a picked table has a row filter', () => {
-  assert.equal(labelAvailable({}, [T]), false);
-  assert.equal(labelAvailable(scopesOf(T, FILTER), [T]), false);
-  assert.equal(labelAvailable(scopesOf(T, GROUP), [T]), true);
-  assert.equal(labelAvailable(scopesOf(OTHER, GROUP), [T]), false);
-  assert.match(readFileSync(new URL('../src/components/UseCaseLabel.jsx', import.meta.url), 'utf8'), /!labelAvailable\(scopes, tables\) \? ''/);
+test('REQ-612 the label box is always usable: no gate on a row filter or a Row Group', () => {
+  const comp = readFileSync(new URL('../src/components/UseCaseLabel.jsx', import.meta.url), 'utf8');
+  assert.equal(tableScope.labelAvailable, undefined);
+  assert.doesNotMatch(comp, /labelAvailable|disabled=\{!available\}|data-label-unavailable/);
+  assert.match(comp, /useCaseLabelOf = \(label, scopes, tables\) => \(label\.text \?\? groupLabelOf/);
 });
