@@ -240,6 +240,7 @@ const ROUTE_POLICY = {
   'POST /api/inspire/profiles': tracked('save a business profile'),
   'GET /api/inspire/steps': tracked('read the steps of a session'),
   'GET /api/inspire/step-results': tracked('read the step results of a session'),
+  'GET /api/inspire/stage-durations': tracked('read the stage durations of a session'),
   'GET /api/inspire/usecases': tracked('read the use cases of a session'),
   'GET /api/inspire/results': tracked('read the results of a session'),
   'GET /api/inspire/genie-progress': tracked('read the Genie progress of a session'),

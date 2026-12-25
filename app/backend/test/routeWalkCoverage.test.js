@@ -47,6 +47,7 @@ const NOT_WALKED = {
   'POST /api/inspire/value/scope': 'counts the records and the date range of a use case table with the App\u2019s service principal and changes nothing; no non-owner harness row walks it yet, and the route samples prove the policy entry',
   'POST /api/inspire/value/filter': 'turns a description into a checked filter with a chat model and counts the records it keeps with the App\u2019s service principal, changing nothing; no non-owner harness row walks it yet, and the route samples prove the policy entry',
   'GET /api/inspire/macro/sources': 'lists the fixed set of public economic sources and fetches nothing; no non-owner harness row walks it yet, and the macro route tests drive it',
+  'GET /api/inspire/stage-durations': 'reads the stage times of a run with the person\u2019s own sign-in and changes nothing; no non-owner harness row walks it yet, and stageBusy.test.js proves the stage figures',
   'POST /api/inspire/macro/series': 'reads a public economic series from the Inspire database cache or an allowed host with the person\u2019s own sign-in; no non-owner harness row walks it yet, and the macro route tests drive it',
   'POST /api/inspire/value/run-review': 'reads the saved Calculate answers, asks a chat model once and appends one review row with the App\u2019s service principal; valueRunReview.test.js drives the review itself',
   'POST /api/inspire/value/preview': 'runs no SQL: pure arithmetic on the plan and answers it is sent; valueCasePlanRoutes.test.js drives it',

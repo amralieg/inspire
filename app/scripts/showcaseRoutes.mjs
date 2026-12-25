@@ -71,6 +71,7 @@ export const NOT_IN_DEMO = {
   'GET /api/inspire/profiles': 'Get Started lists the business profiles saved on this workspace; Get Started is not a demo tab, so the demo sends no profile list read',
   'GET /api/inspire/profiles/:p': 'Get Started loads a saved profile, and Start offers Download profile only on a run linked to one; the demo is read only and its runs carry no profile link',
   'GET /api/inspire/step-results': 'the demo run is complete, so Review reads its final results and never the results of a run still in progress',
+  'GET /api/inspire/stage-durations': 'Monitor reads the stage times of a live run only outside the demo; the demo Monitor page offers no stage durations',
   'GET /api/demo-data/templates': 'the App check script reads it from a live App to confirm the backend is current; no page of the demo calls it',
   'GET /api/inspire/implement/context': 'the Start MVP wizard reads it; the demo offers no new build',
   'GET /api/inspire/implement/app-look': 'the Start MVP wizard reads it; the demo offers no new build',
