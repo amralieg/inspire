@@ -8,8 +8,8 @@ import { RESULTS_VIEWS, viewOfSearch } from '../../src/lib/resultsView.js';
 
 test.after(closeBrowser);
 
-test('REQ-490: the Review has three views (REQ-1551 Value Map), and the old Business and Assets links land on Overview', () => {
-  assert.deepEqual(RESULTS_VIEWS.map((v) => v.id), ['usecases', 'overview', 'valuemap']);
+test('REQ-490: the Review has two views, and the old Business and Assets links land on Overview', () => {
+  assert.deepEqual(RESULTS_VIEWS.map((v) => v.id), ['usecases', 'overview']);
   assert.equal(viewOfSearch('?view=business'), 'overview');
   assert.equal(viewOfSearch('?view=assets'), 'overview');
   assert.equal(viewOfSearch(''), 'usecases');
@@ -40,7 +40,7 @@ test('REQ-512/512b/512c/512e: each row has Build MVP, Strategy Docs and a value 
     const domainInCard = await row.locator('[data-row-domain]').evaluateAll((els) => els.every((el) => el.closest('[data-use-case-row]') && el.parentElement.querySelector('[data-row-name]')));
     assert.equal(domainInCard, true, 'the domain is a line of the name card, not its own column');
     const heads = await list.locator('[data-sort-head]').evaluateAll((els) => els.map((e) => e.dataset.sortHead));
-    assert.equal(await list.locator('[data-sort-head="domain"]').evaluateAll((els) => els.every((el) => el.parentElement.querySelector('[data-sort-head="name"]'))), true, 'REQ-610: Domain sorts from inside the Use case header, no Domain column header');
+    assert.equal(heads.includes('domain'), false, 'no Domain column header');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
