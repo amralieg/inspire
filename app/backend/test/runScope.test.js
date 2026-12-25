@@ -843,6 +843,16 @@ test('a Data groups step with only one choice says why there is nothing to pick,
   assert.equal(R.groupingNothingText(null, one), '');
 });
 
+test('REQ-266: a one-model Data groups step says the whole data is one group with no refusal or nothing-else-to-pick wording', async () => {
+  const R = await lib('runScope.js');
+  const one = [{ value: R.GROUP_ALL, columns: [] }];
+  for (const reason of ['', 'Inspire fits one model across all of main.sales.orders for Segmentation, so the whole data is one group']) {
+    const said = R.groupingNothingText({ ...PROFILE, one_model: true, reason }, one);
+    assert.match(said, /whole data (is|as) one group/);
+    for (const banned of ['refused', 'nothing else to pick', 'refused when the use case is built']) assert.equal(said.includes(banned), false, banned);
+  }
+});
+
 test('an empty or small table says its own count on the First run even when the whole data is one group', async () => {
   const R = await lib('runScope.js');
   const values = { [R.GROUP_BY]: R.GROUP_ALL };
