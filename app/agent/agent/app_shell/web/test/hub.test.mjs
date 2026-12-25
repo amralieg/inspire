@@ -309,7 +309,7 @@ test('each use case keeps its own Genie chat with its own Genie Agent, and a pag
   await page.locator('.msg--genie', { hasText: 'Answer from n02_u01' }).waitFor({ timeout: 15000 });
   assert.deepEqual(seen.asks.map((a) => [a.page, a.conversation_id]), [['n01_u05', ''], ['n02_u01', '']], 'a new use case starts a new Genie conversation');
   await pickCase(page, 'Price-loss decision desk');
-  await page.locator('[data-genie-full] .g-h small', { hasText: 'Price-loss decision desk' }).waitFor();
+  await page.locator('[data-switcher][aria-label^="Use case: Price-loss decision desk"]').waitFor();
   await genieAgain(page);
   assert.deepEqual(await page.locator('[data-genie-full] .msg--you p').allInnerTexts(), ['Which items lose the most?'], 'coming back shows this use case chat only');
   await ask('And last month?');
