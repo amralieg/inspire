@@ -28,11 +28,12 @@ SUITE_ROOT = {
     "frontend": ("app/frontend/test", ("*.test.mjs",)),
 }
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend")}
+BROWSER_FILE_CONCURRENCY = 3
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
 NODE_CMD = {
     "backend": ("app", (), ("node", "--test")),
-    "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
-    "frontend": ("app/frontend", (), ("node", "--test", "--test-global-setup=test/ui/prebundle.mjs")),
+    "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
+    "frontend": ("app/frontend", (), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-global-setup=test/ui/prebundle.mjs")),
 }
 IMPORT_CAP = 50 * 1024 * 1024
 PART_BYTES = 32 * 1024 * 1024

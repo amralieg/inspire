@@ -998,3 +998,12 @@ def test_req_c65_003_collect_only_reaches_the_runner():
     import serverless_ci_runner as r
     src = open(r.__file__).read()
     assert '_get("collect")' in src and "_pgimpl.needs_python_impl(os.environ)" in src
+
+
+def test_req1227_browser_suites_bound_file_concurrency_and_keep_the_300s_per_test_cap():
+    import serverless_ci_runner as r
+    for suite in ("shell", "frontend"):
+        cmd = r.NODE_CMD[suite][2]
+        flags = [a for a in cmd if a.startswith("--test-concurrency=")]
+        assert len(flags) == 1 and 1 <= int(flags[0].split("=")[1]) <= r.BROWSER_FILE_CONCURRENCY
+    assert "--test-timeout=%d" % r.NODE_TEST_TIMEOUT_MS in r.NODE_CMD["shell"][2] and r.NODE_TEST_TIMEOUT_MS == 300000
