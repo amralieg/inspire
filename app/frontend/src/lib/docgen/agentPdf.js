@@ -10,7 +10,7 @@ import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts
 import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick, fitExecSummary, execShown } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { withDocLanguage } from '../valueWizard.js';
-import { rasterPage } from './pngIndexed.js';
+import { rasterPage, rasterPages } from './pngIndexed.js';
 import { svgToOps } from './svgOps.js';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl as caseUrl } from '../brand.js';
 import { icon } from './designs/core.js';
@@ -1062,7 +1062,7 @@ const dropStyles = (svg) => {
 export const pageTextLines = (svg) => dropStyles(svg).replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text|strong)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
   .replace(/&(#x?[0-9a-f]+|\w+);/gi, (a, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? a))
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
+export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5, budget: 3600000 };
 // C33 (REQ-560): /api/inspire/docs/save takes at most 8 MiB (backend/lib/docFiles.js DOC_MAX_BYTES). A 200 DPI page is about 85 KB, so the PDF of
 // 20 or more use cases was refused ("The file is over 8 MB", 40 use cases of a 168 use case run).
 // D5: a PDF that would be over the cap is written as a vector PDF instead (pdfLayout.js reads each page's boxes and text lines from the browser,
@@ -1142,8 +1142,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
   } else {
     pdf?.close();
     // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
-    const images = [];
-    for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
+    const images = await rasterPages(rasterize, svgs, PDF_RASTER.scale, PDF_RASTER);
     const links = svgs.map(() => []);
     const linked = layout ? svgs.flatMap((svg, i) => (svg.includes('<a href=') ? [i] : [])) : [];
     try { let k = 0; if (linked.length) for await (const page of layoutPasses(layout, linked.map((i) => svgs[i]))) { links[linked[k]] = page.links; k += 1; } } finally { layout?.done?.(); }

@@ -6,7 +6,7 @@ import { infographicSvg } from './docgen/docSvg.js';
 import { infographicFor } from './docgen/infographicApi.js';
 import { fallbackPick, pickInfographic, SCENARIO_IDS } from './docgen/designs/infographicPick.js';
 import { buildAgentPdf, PDF_RASTER, pageTextLines, svgPageOps } from './docgen/agentPdf.js';
-import { rasterPage } from './docgen/pngIndexed.js';
+import { rasterPages } from './docgen/pngIndexed.js';
 import { splitInfographic } from './docgen/designs/panelTiles.js';
 import { agentLabelTexts, buildAgentModel } from './docgen/agentModel.js';
 import { resolveTheme } from './docgen/docStyles.js';
@@ -105,13 +105,12 @@ export function modelFor({ businessName, useCases, values, options, language, id
 // The links an infographic page carries (<a href data-link="x,y,w,h">), in page px.
 const linksOf = (svg) => [...svg.matchAll(/<a href="([^"]+)" data-link="([\d.]+),([\d.]+),([\d.]+),([\d.]+)"/g)].map((m) => ({ url: m[1].replace(/&amp;/g, '&'), x: +m[2], y: +m[3], w: +m[4], h: +m[5] }));
 export async function infographicPdf(m, theme, agent, rasterize, drawn = null) {
-  const pages = [];
   const svgs = splitInfographic(drawn || infographicSvg(m, theme, buildAgentModel(agent).ranked));
   // REQ-666: the pages are shapes and real text; a language the PDF's standard fonts lack letters for (lost) keeps the picture pages.
   const { pdfFromImages, pdfFromVectorPages } = await import('./docgen/pdfDoc.js');
   const vector = await pdfFromVectorPages(await Promise.all(svgs.map(async (svg) => ({ ...(await svgPageOps(svg, rasterize, PDF_RASTER.scale)), links: linksOf(svg) }))));
   if (!vector.lost) return vector.bytes;
-  for (const svg of svgs) pages.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
+  const pages = await rasterPages(rasterize, svgs, PDF_RASTER.scale, PDF_RASTER);
   return pdfFromImages(pages, PDF_RASTER.scale, svgs.map(pageTextLines), svgs.map(linksOf));
 }
 
