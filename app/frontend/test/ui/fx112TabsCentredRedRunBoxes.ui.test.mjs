@@ -10,7 +10,7 @@ test.after(closeBrowser);
 const rgb = (s) => (s.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
 
 for (const [width, height] of [[1440, 900], [1280, 800]]) {
-  test(`REQ-504, REQ-AUD-07: at ${width}x${height} the Use cases / Overview tabs are centred at the top of the page`, async () => {
+  test(`REQ-1550, REQ-AUD-07: at ${width}x${height} the Use cases / Overview tabs sit beside the run name at the top of the page`, async () => {
     const ui = await openUi('results', { ...REVIEW_STATE, sessions: REVIEW_SESSIONS }, '', { init: (page) => page.setViewportSize({ width, height }) });
     const { page } = ui;
     try {
@@ -20,8 +20,10 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       const left = Math.min(...tabs.map((t) => t.left));
       const right = Math.max(...tabs.map((t) => t.right));
       const vw = await page.evaluate(() => document.documentElement.clientWidth);
-      assert.ok(Math.abs((left + right) / 2 - vw / 2) <= 40, `tabs centred: centre ${(left + right) / 2} vs page ${vw / 2}`);
-      assert.ok(right - left <= vw * 0.6, `tabs are a centred group, not full width (${right - left} of ${vw})`);
+      const box = await list.boundingBox();
+      const name = await page.locator('[data-run-box] h2').boundingBox();
+      assert.ok(box.x >= name.x + name.width - 1 && box.y < name.y + name.height && box.y + box.height > name.y, `the tabs sit beside the run name on its row (REQ-1550 supersedes the REQ-504 centring): tabs ${box.x},${box.y} name ${name.x}+${name.width}`);
+      assert.ok(right - left <= vw * 0.6, `tabs are a group, not full width (${right - left} of ${vw})`);
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();
