@@ -1066,7 +1066,7 @@ export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
 export const PDF_RASTER_BUDGET = 3300000; // RC7C-C-01: the raster PDF's page pictures share this many bytes; a page over its share is re-encoded at a lower JPEG quality
 export async function budgetedPage(rasterize, svg, scale, perPage) {
   let img = await rasterPage(rasterize, svg, scale, PDF_RASTER); let q = PDF_RASTER.quality;
-  for (let size = img.dataUrl.length * 0.75; img.type === 'image/jpeg' && size > perPage && q > 0.15; size = img.dataUrl.length * 0.75) {
+  for (let size = img.dataUrl.length * 0.75; size > perPage && q > 0.15; size = img.dataUrl.length * 0.75) {
     q = Math.max(0.15, q * Math.max(0.4, perPage / size) * 0.9);
     img = await rasterize(svg, scale, { type: 'image/jpeg', quality: q });
   }
@@ -1152,7 +1152,8 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     pdf?.close();
     // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
     const images = [];
-    for (const svg of svgs) images.push(await budgetedPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER_BUDGET / svgs.length));
+    let used = 0;
+    for (const [i, svg] of svgs.entries()) { const img = await budgetedPage(rasterize, svg, PDF_RASTER.scale, Math.max(0, PDF_RASTER_BUDGET - used) / (svgs.length - i)); used += img.dataUrl.length * 0.75; images.push(img); }
     const links = svgs.map(() => []);
     const linked = layout ? svgs.flatMap((svg, i) => (svg.includes('<a href=') ? [i] : [])) : [];
     try { let k = 0; if (linked.length) for await (const page of layoutPasses(layout, linked.map((i) => svgs[i]))) { links[linked[k]] = page.links; k += 1; } } finally { layout?.done?.(); }
