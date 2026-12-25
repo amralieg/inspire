@@ -101,7 +101,7 @@ test('2: A6 column order: name, Build MVP, Strategy Docs, score box, value box o
     // REQ-608 runs#29: the Sort control is chips of the four orders; the six column sorts are these headers.
     assert.equal(await page.getByRole('radiogroup', { name: 'Sort' }).count(), 0, 'REQ-658: no Sort chips; the six headers are the sorts');
     for (const h of ['#', 'Use case', 'MVP', 'Docs', 'Score', 'Value']) assert.ok(heads.some((t) => t.toLowerCase().startsWith(h.toLowerCase())), `header ${h} in ${JSON.stringify(heads)}`);
-    assert.ok(!heads.some((t) => /^domain/i.test(t)), 'no Domain column');
+    assert.ok(await list.locator('[data-sort-head="domain"]').evaluate((el) => !!el.parentElement.querySelector('[data-sort-head="name"]')), 'no Domain column: the Domain sort sits inside the Use case header (REQ-610)');
   } finally { await ui.close(); }
 });
 
