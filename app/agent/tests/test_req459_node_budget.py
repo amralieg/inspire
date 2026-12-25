@@ -23,6 +23,10 @@ def test_job_payload_carries_its_timeout_as_the_runner_budget():
     assert p["tasks"][0]["notebook_task"]["base_parameters"]["budget"] == "1500"
 
 
-def test_node_deps_default_on_for_run_and_gate():
-    assert ci.parse_args(["--profile", "my-uae", "--sha", "a" * 40, "--suite", "backend"]).node_deps is True
-    assert ci.parse_args(["--profile", "my-uae", "--sha", "a" * 40, "--suite", "backend", "--no-node-deps"]).node_deps is False
+def test_gate_ships_node_deps_unless_told_not_to(monkeypatch):
+    seen = []
+    monkeypatch.setattr(ci, "gate", lambda *a, **k: seen.append(k["node_deps"]) or 0)
+    monkeypatch.setattr(ci, "Cli", lambda p: object())
+    ci.main_gate(["--sha", "a" * 40])
+    ci.main_gate(["--sha", "a" * 40, "--no-node-deps"])
+    assert seen == [True, False]

@@ -61,7 +61,7 @@ def parse_args(argv=None):
     ap.add_argument("--no-wait", action="store_true", help="print the run id and exit")
     ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: py and installer suites; ship every pip dependency as a wheel beside the snapshot (the run needs no package repository)")
     ap.add_argument("--collect-only", action="store_true", help="REQ-C65-003: py suite: pytest --collect-only, report the node-id count and hash")
-    ap.add_argument("--node-deps", action=argparse.BooleanOptionalAction, default=True, help="REQ-1568: build node, the suite's packages and browsers here, upload them in parts under the import cap (default on; --no-node-deps to skip)")
+    ap.add_argument("--node-deps", action="store_true", help="REQ-1568: build node, the suite's packages and browsers here, upload them in parts under the import cap")
     ap.add_argument("--classic-node-type", help="REQ-761-c27: run on an ephemeral job cluster (autoscale 1..%d, ends with the run) instead of serverless" % CLASSIC_MAX_WORKERS)
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     args = ap.parse_args(argv)
@@ -439,18 +439,18 @@ def r_verdict(apis, r):
         return "output unreadable: %s" % e
 
 
-def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=True, wheel_bundle=False):
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False, wheel_bundle=False):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
     with Created(lambda m: print(m, file=sys.stderr)) as created:
         return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps, wheel_bundle)
 
 
-def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=True, wheel_bundle=False):
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False, wheel_bundle=False):
     jobs, runs = gate_jobs(suites, py_shard_count(repo, sha) if "py" in suites else GATE_PY_SHARDS), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
-        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else ["--no-node-deps"]) + (["--wheel-bundle"] if wheel_bundle else []))
+        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []) + (["--wheel-bundle"] if wheel_bundle else []))
         try:
             runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof], created=created), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
