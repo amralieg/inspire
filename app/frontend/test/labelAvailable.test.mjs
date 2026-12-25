@@ -35,10 +35,7 @@ test('REQ-316 a label typed with no row filter on any picked table is still sent
   assert.equal(JSON.parse(serializeTableScopes({}, [T, OTHER], 'Acme')).use_case_label, 'Acme', 'no scope on several picked tables');
 });
 
-test('REQ-316 the label box is off and sends no label until a picked table has a row filter', () => {
-  assert.equal(labelAvailable({}, [T]), false);
-  assert.equal(labelAvailable(scopesOf(T, FILTER), [T]), false);
+test('REQ-612 the label box is usable with or without a row filter (D-C157-AMR-4: REQ-612 wins over REQ-316)', () => {
+  assert.doesNotMatch(readFileSync(new URL('../src/components/UseCaseLabel.jsx', import.meta.url), 'utf8'), /disabled=\{!available\}|!labelAvailable\(scopes, tables\) \? ''/);
   assert.equal(labelAvailable(scopesOf(T, GROUP), [T]), true);
-  assert.equal(labelAvailable(scopesOf(OTHER, GROUP), [T]), false);
-  assert.match(readFileSync(new URL('../src/components/UseCaseLabel.jsx', import.meta.url), 'utf8'), /!labelAvailable\(scopes, tables\) \? ''/);
 });
