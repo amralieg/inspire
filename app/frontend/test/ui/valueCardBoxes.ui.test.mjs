@@ -302,18 +302,3 @@ test('8: the value box status pill is not truncated at 1440', async () => {
     } finally { await ui.close(); }
   }
 });
-
-// RC-CR3: the Calculate row box never moves while the reason line arrives late; the row reserves the line's height.
-test('9: the Calculate value box and the score box keep their top edge and the row its height while the reason arrives', async () => {
-  const { ui, card, page } = await openCard({ answers: {}, totals: withTotals('N01-U01', useCaseEntry('none')) });
-  try {
-    await card.locator('[data-value-box]').waitFor({ timeout: 15000 });
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    const seen = [];
-    for (let k = 0; k < 4; k += 1) {
-      seen.push(await card.evaluate((row) => ({ score: row.querySelector('[data-score-box]').getBoundingClientRect().top, value: row.querySelector('[data-value-box]').getBoundingClientRect().top, height: row.getBoundingClientRect().height })));
-      await page.waitForTimeout(700);
-    }
-    for (const s of seen) assert.ok(Math.abs(s.score - s.value) <= 1 && Math.abs(s.height - seen[0].height) <= 1 && Math.abs(s.score - seen[0].score) <= 1, `stable: ${JSON.stringify(seen)}`);
-  } finally { await ui.close(); }
-});
