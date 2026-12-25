@@ -195,7 +195,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--t-bg);
   color: var(--t-text-primary);
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: color 0.25s ease;
 }
 
 @layer base {
