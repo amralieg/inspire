@@ -12,7 +12,7 @@ export const metricInk = (kind, bg) => bestInk(bg, kind === 'saved' ? SAVED_INK 
 
 // `!` (important): the unlayered `.glass` fill on StatBox and the card's `bg-surface` would otherwise win and hide the tint (REQ-488).
 export const METRIC_STYLE = {
-  score: { icon: Gauge, box: 'bg-info-bg! border-info/30', tile: 'bg-info/15 ring-info/25', fg: 'text-info-fg' },
+  score: { icon: Gauge, box: 'bg-db-red-50! border-db-red/30', tile: 'bg-info/15 ring-info/25', fg: 'text-info-fg' },
   value: { icon: CircleDollarSign, box: 'bg-db-red-50! border-db-red/30', tile: 'bg-db-red/15 ring-db-red/25', fg: 'text-text-primary' },
   runValue: { icon: CircleDollarSign, box: 'bg-db-red-50! border-db-red/30 bg-db-red-tint!', tile: 'bg-db-red/15 ring-db-red/25', fg: 'text-text-primary' }, // run boxes: wear value.box (REQ-488) plus the pink tint, emitted after the 8% red so it wins (F24); the Review value box keeps the 8% red
   saved: { icon: PiggyBank, box: 'bg-success-bg! border-success/30 [&_.text-text-secondary]:text-text-primary', tile: 'bg-success/15 ring-success/25', fg: 'text-success-fg' },
