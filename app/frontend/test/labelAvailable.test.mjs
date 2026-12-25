@@ -2,6 +2,7 @@
 // not empty (with or without a row filter or a Row Group); filterValuesOf prefills it from the "is" and "is one of" values only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { filterValuesOf, serializeTableScopes } from '../src/lib/tableScope.js';
 
 const T = 'main.s.orders';
@@ -32,4 +33,8 @@ test('REQ-316 a label typed with no row filter on any picked table is still sent
   const none = JSON.parse(serializeTableScopes(scopesOf(T), [T], 'Acme'));
   assert.equal(none.use_case_label, 'Acme', 'no row filter on the picked table');
   assert.equal(JSON.parse(serializeTableScopes({}, [T, OTHER], 'Acme')).use_case_label, 'Acme', 'no scope on several picked tables');
+});
+
+test('REQ-612 the label box is usable with or without a row filter (D-C157-AMR-4: REQ-612 wins over REQ-316)', () => {
+  assert.doesNotMatch(readFileSync(new URL('../src/components/UseCaseLabel.jsx', import.meta.url), 'utf8'), /disabled=\{!available\}|!labelAvailable\(scopes, tables\) \? ''/);
 });
