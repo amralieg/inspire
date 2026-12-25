@@ -1034,3 +1034,13 @@ def test_req179_node_guarded_tests_skip_when_the_node_on_path_cannot_execute(tmp
     assert _agentload.node_runs() is False
     monkeypatch.undo()
     assert _agentload.node_runs() is real
+
+
+def test_req1430_appzip_suite_is_selectable_and_needs_node_deps():
+    """REQ-1430: the App zip packaging step has its own serverless suite, shipped with the backend and frontend packages."""
+    r = _runner()
+    assert "appzip" in r.SUITES and set(r.DEPS_DIRS["appzip"]) == {"app/backend", "app/frontend"}
+    assert r.select_paths(["app/scripts/test/appzip.test.mjs", "app/backend/test/a.test.js"], "appzip") == ["app/scripts/test/appzip.test.mjs"]
+    assert "needs node" in r.node_refusal("appzip", lambda name: None) and r.node_refusal("appzip", lambda name: None, bundled=True) is None
+    assert "appzip" in r.deps_refusal("appzip", ["app/backend/package.json"])
+    assert r.deps_refusal("appzip", ["app/backend/package.json", "app/backend/node_modules/x"]) is None
