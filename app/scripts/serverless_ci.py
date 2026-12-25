@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, plan_shards, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, FONTS_SUBDIR, node_version, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, plan_shards, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -250,6 +250,16 @@ def needed_libs(path):
     return re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", subprocess.run(["readelf", "-d", path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout)
 
 
+def bundle_fonts(browsers):
+    src = sorted(glob.glob("/usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf"))
+    if not os.path.isdir(browsers) or not src:
+        return
+    dst = os.path.join(browsers, FONTS_SUBDIR)
+    os.makedirs(dst, exist_ok=True)
+    for f in src:
+        shutil.copy(f, dst)
+
+
 def bundle_browser_libs(browsers, arch, fetch=fetch_deb_libs):
     if not os.path.isdir(browsers):
         return
@@ -287,6 +297,7 @@ def build_deps(repo, sha, suite, dest, machine):
                 env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu24.04-" + target[1])
                 subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
         bundle_browser_libs(os.path.join(td, BROWSERS_DIR), target[2])
+        bundle_fonts(os.path.join(td, BROWSERS_DIR))
         prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
         pkg = target[0]
         ver = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip().lstrip("v")

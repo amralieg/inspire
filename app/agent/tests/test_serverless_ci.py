@@ -860,6 +860,21 @@ def test_req1587_browser_libs_come_from_the_target_arch_not_the_submitter(tmp_pa
     assert sorted(os.listdir(br / "lib")) == ["libatk-1.0.so.0", "libglue.so.0"]
 
 
+def test_c157_f5_browser_bundle_ships_an_arial_metric_font_and_the_runner_points_fontconfig_at_it(tmp_path, monkeypatch):
+    import serverless_ci_runner as runner
+    src = tmp_path / "sys"
+    src.mkdir()
+    (src / "LiberationSans-Regular.ttf").write_text("f")
+    br = tmp_path / ".ci-pw"
+    br.mkdir()
+    monkeypatch.setattr(ci.glob, "glob", lambda pat: [str(src / "LiberationSans-Regular.ttf")])
+    ci.bundle_fonts(str(br))
+    assert os.listdir(br / "fonts") == ["LiberationSans-Regular.ttf"]
+    env = runner.fontconfig_env(str(br))
+    assert env["FONTCONFIG_FILE"] == str(br / "fonts.conf") and str(br / "fonts") in (br / "fonts.conf").read_text()
+    assert runner.fontconfig_env(str(tmp_path / "none")) == {}
+
+
 def test_req1587_deb_index_and_fetch_resolve_depends_for_arch(tmp_path):
     import gzip
     import subprocess

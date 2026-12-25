@@ -38,6 +38,7 @@ NODE_CMD = {
 IMPORT_CAP = 50 * 1024 * 1024
 PART_BYTES = 32 * 1024 * 1024
 NODE_DIR, BROWSERS_DIR = ".ci-node", ".ci-pw"
+FONTS_SUBDIR = "fonts"
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
             "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
@@ -182,6 +183,16 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
 """
 
 
+def fontconfig_env(browsers):
+    fonts = os.path.join(browsers, FONTS_SUBDIR)
+    if not os.path.isdir(fonts):
+        return {}
+    conf = os.path.join(browsers, "fonts.conf")
+    with open(conf, "w") as f:
+        f.write('<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include><dir>%s</dir></fontconfig>' % fonts)
+    return {"FONTCONFIG_FILE": conf}
+
+
 def install_bundle(manifest_path, root, work, tools=None):
     tools = tools or root
     with open(manifest_path) as f:
@@ -202,6 +213,7 @@ def install_bundle(manifest_path, root, work, tools=None):
     env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
     if os.path.isdir(os.path.join(tools, BROWSERS_DIR)):
         env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(tools, BROWSERS_DIR)
+        env.update(fontconfig_env(os.path.join(tools, BROWSERS_DIR)))
         if os.path.isdir(os.path.join(tools, BROWSERS_DIR, "lib")):
             env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(tools, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
     return env
