@@ -2964,13 +2964,12 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
         failure = null;
         break;
       } catch (err) {
-        if (isMissingTableError(err)) { failure = null; noSession = isApp; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
         failure = err;
       }
     }
     // C89-MISSINGTABLE-500: a fresh database has no __inspire_session yet, so the session has no scope to hide: the same empty scope as a run with no row.
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
-    if (failure && !isMissingTableError(failure)) throw failure;
+    if (failure) throw failure;
   }
   return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
