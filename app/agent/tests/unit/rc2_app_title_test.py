@@ -153,3 +153,15 @@ def test_the_title_helper_and_the_restyle_keep_the_extended_title_only_with_a_vi
     pages = [{"id": "p1", "title": f"{NAME} ZEBRAQ"}]
     assert renamed({}, pages, "p1", NAME, True)[0]["title"] == f"{NAME} ZEBRAQ"
     assert renamed({}, pages, "p1", NAME)[1][0]["title"] == NAME
+
+
+def test_req_063_the_app_settings_title_follows_the_typed_name_and_equals_the_page_title(agent_ns, tmp_path):
+    inst = _inspire(agent_ns, FakeSpark(), local_log_output_dir=str(tmp_path))
+    inst.business_name = ""
+    inst._implement_builder = lambda: "builder@example.com"
+    use_case = {"No": "N02-U01", "Name": NAME, "user_use_case_name": TYPED}
+    context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": use_case, "job_id": 77,
+               "spec": {"outputs": {"app_access": "sp"}}, "urls": {}}
+    core = type("Core", (), {"SETTINGS_VERSION": 1})
+    written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": NO_SIBLINGS}, {"id": "n02_u01"}, None, "off", context["spec"]["outputs"])
+    assert written["title"] == TYPED == _deployed_title(agent_ns, tmp_path, use_case)["title"]
