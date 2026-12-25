@@ -31,6 +31,7 @@ test('the money rule text boxes use the theme border colour in dark mode, not th
   const { page } = ui;
   try {
     await goToStep(page, 'Measure');
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
     await setDark(page, true);
     await page.locator('[data-money-next]').click();
     for (const sel of ['[data-money-window]', '[data-money-statuses]']) {
@@ -42,7 +43,7 @@ test('the money rule text boxes use the theme border colour in dark mode, not th
         el.parentElement.appendChild(probe);
         const want = getComputedStyle(probe).borderTopColor;
         probe.remove();
-        const got = getComputedStyle(el).borderTopColor; return { ok: got === want, got, want, w: getComputedStyle(el).borderTopWidth, tp: getComputedStyle(el).transitionProperty, v: getComputedStyle(el).getPropertyValue('--t-border-strong'), cs: getComputedStyle(el).color, dark: document.documentElement.className, cls: el.className };
+        const got = getComputedStyle(el).borderTopColor; return { ok: got === want, got, want, w: getComputedStyle(el).borderTopWidth };
       });
       assert.equal(same.ok, true, `${sel} border uses the theme border colour: ${JSON.stringify(same)}`);
     }
