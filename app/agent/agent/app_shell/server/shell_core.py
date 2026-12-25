@@ -2351,6 +2351,7 @@ VIEWER_TTL_S = 60
 
 
 MVP_ACK_FILE = "inspire_mvp_ack.json"
+MVP_ACK_ROWS = 100000
 
 
 def mvp_person(headers: dict) -> str:
@@ -2435,6 +2436,7 @@ class Shell:
         self.job_locks, self.job_locks_guard = {}, threading.Lock()
         self.reports, self.reports_lock = {}, threading.Lock()
         self.started = {}
+        self.mvp_known, self.mvp_lock = None, threading.RLock()
         self.alerts = shell_alerts.Alerts(self)
         self.agent = shell_agent.Agent(self, clock=clock)
 
@@ -2513,21 +2515,30 @@ class Shell:
         except Exception:
             return None
 
+    def mvp_load(self):
+        with self.mvp_lock:
+            if self.mvp_known is None:
+                page = next((p for p in self.pages if p.get("result_table")), None)
+                if page is not None and self.warehouse and not self.settings_blocked():
+                    try:
+                        sql, params = shell_sql.mvp_ack_all(page)
+                        try:
+                            rows = self.execute(self.decision_writer(self.service()), sql, params, MVP_ACK_ROWS, delta=True).get("rows") or []
+                        except QueryError as error:
+                            if not NO_TABLE.search(str(error)):
+                                raise
+                            rows = []
+                        self.mvp_known = {str((row.get("person") if isinstance(row, dict) else row[0]) or "").lower() for row in rows}
+                    except Exception:
+                        pass
+            return self.mvp_known
+
     def mvp_has(self, headers: dict) -> bool:
         person = mvp_person(headers)
+        known = self.mvp_load()
         if not person:
             return False
-        store = self.mvp_store(headers)
-        if store is not None:
-            sql, params = shell_sql.mvp_ack_query(store[0], person)
-            try:
-                return bool(self.execute(store[1], sql, params, 1, delta=True).get("rows"))
-            except QueryError as error:
-                if NO_TABLE.search(str(error)):
-                    return self.mvp_acks.has(person)
-            except Exception:
-                pass
-        return self.mvp_acks.has(person)
+        return self.mvp_acks.has(person) if known is None else person in known
 
     def mvp_add(self, headers: dict) -> bool:
         person = mvp_person(headers)
@@ -2545,6 +2556,9 @@ class Shell:
                         raise
                     self.execute(writer, shell_sql.mvp_acks_create_sql(page), [], 1, delta=True)
                     self.execute(writer, sql, params, 1, delta=True)
+                with self.mvp_lock:
+                    if self.mvp_known is not None:
+                        self.mvp_known.add(person)
                 return True
             except Exception:
                 pass

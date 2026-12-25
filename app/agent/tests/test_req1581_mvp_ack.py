@@ -56,6 +56,8 @@ class StoreWorkspace(FakeWorkspace):
         if sql.startswith("INSERT"):
             StoreWorkspace.rows["t"].setdefault(params[0]["value"] if isinstance(params[0], dict) else params[0], 1)
             return {"columns": [], "rows": [], "truncated": False}
+        if not params:
+            return {"columns": [], "rows": [{"person": who} for who in StoreWorkspace.rows["t"]], "truncated": False}
         who = params[0]["value"] if isinstance(params[0], dict) else params[0]
         return {"columns": [], "rows": [{"person": who}] if who in StoreWorkspace.rows["t"] else [], "truncated": False}
 
