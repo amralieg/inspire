@@ -326,6 +326,20 @@ test('C67-START-SYNC-ROUTES: demo-data/start answers 202 while the pipeline job 
   assert.ok(done.data.inspire_run_id);
 });
 
+test('REQ-1591: a sample-data run is recorded, so its launcher reads its state and output and cancels it, and another person may not', async () => {
+  const done = await slowStart('/api/demo-data/start', { business_name: 'Example Co', description: 'a small bakery chain', inspire_database: S.APP_DB, session_id: '8812' },
+    { person: 'Starter@Example.com', reset: { managers: ['starter@example.com'], importOk: true, folders: { '/Shared': { writers: '*' } } } });
+  const runId = String(done.data.inspire_run_id);
+  assert.deepEqual(S.state.launches.map((l) => [String(l.run_id), l.launched_by, l.session_id]), [[runId, 'starter@example.com', '8812']]);
+  for (const path of [`/api/run/${runId}`, `/api/run/${runId}/output`]) {
+    const mine = await S.request('GET', path, { person: 'starter@example.com' });
+    assert.notEqual(mine.status, 403, `${path} ${mine.text.slice(0, 300)}`);
+    assert.equal((await S.request('GET', path, { person: 'other@example.com' })).status, 403, path);
+  }
+  assert.equal(refused(await S.request('POST', `/api/run/${runId}/cancel`, { person: 'starter@example.com', body: {} })), false);
+  assert.equal(refused(await S.request('POST', `/api/run/${runId}/cancel`, { person: 'other@example.com', body: {} })), true);
+});
+
 // The Implement routes run on their own fake workspace (support/implementApp), with the launch board's one follow route mounted as the App mounts it.
 const http = require('node:http');
 const IA = require('./support/implementApp');
