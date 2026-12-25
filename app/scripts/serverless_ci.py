@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, plan_shards, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -361,7 +361,11 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
             api.upload(wheel_file, local)
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
-    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, args.timeout, classic, deps, wheels, getattr(args, "collect_only", False)), bool(classic))
+    timeout = args.timeout
+    if args.suite in NODE_FILE_S and parse_shard(args.shard)[1] > 1:
+        mine = select_paths(lister(args.repo, args.sha), args.suite, args.files)
+        timeout = min(timeout, shard_timeout(sum(file_costs(args.suite, balanced_shard(mine, *parse_shard(args.shard)), None).values())))
+    payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, timeout, classic, deps, wheels, getattr(args, "collect_only", False)), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
         created.track("run", run_id, cancel_run(api))
@@ -422,12 +426,24 @@ def py_shard_count(repo, sha, lister=tree_paths, shower=_git_show):
         return GATE_PY_SHARDS
 
 
-def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
-    """[(suite, shard)]: py in py_shards shards, every other suite as one run."""
+def gate_jobs(suites, py_shards=GATE_PY_SHARDS, counts=None):
+    """[(suite, shard)]: py in py_shards shards, a suite named in counts in that many, every other suite as one run."""
     unknown = [s for s in suites if s not in GATE_SUITES]
     if unknown or not suites:
         raise ValueError("gate suites must be from %s, got %s" % (",".join(GATE_SUITES), ",".join(suites) or "(none)"))
-    return [(s, "%d/%d" % (i, py_shards if s == "py" else 1)) for s in suites for i in range(1, (py_shards if s == "py" else 1) + 1)]
+    n_of = dict(counts or {}, py=py_shards)
+    return [(s, "%d/%d" % (i, n_of.get(s, 1))) for s in suites for i in range(1, n_of.get(s, 1) + 1)]
+
+
+def node_shard_counts(repo, sha, suites, lister=tree_paths, shower=_git_show):
+    """Shards per browser suite so none is estimated over SHARD_CAP_S, from the recorded durations at the commit (the suite's per-file cost when none)."""
+    try:
+        raw = shower(repo, sha, DURATIONS_PATH)
+        durations = {k: float(v) for k, v in json.loads(raw).items()} if raw else {}
+    except (ValueError, TypeError, AttributeError, subprocess.SubprocessError, OSError):
+        durations = {}
+    paths = lister(repo, sha)
+    return {s: suite_shard_count(s, select_paths(paths, s, ""), durations) for s in suites if s in NODE_FILE_S}
 
 
 def r_verdict(apis, r):
@@ -447,7 +463,7 @@ def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, n
 
 
 def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False, wheel_bundle=False):
-    jobs, runs = gate_jobs(suites, py_shard_count(repo, sha) if "py" in suites else GATE_PY_SHARDS), []
+    jobs, runs = gate_jobs(suites, py_shard_count(repo, sha) if "py" in suites else GATE_PY_SHARDS, node_shard_counts(repo, sha, suites)), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []) + (["--wheel-bundle"] if wheel_bundle else []))

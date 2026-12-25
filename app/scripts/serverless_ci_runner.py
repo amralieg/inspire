@@ -282,6 +282,24 @@ def balanced_shard(files, i, n, durations=None):
     return balanced_shards(files, n, durations)[i - 1][1]
 
 
+NODE_FILE_S = {"frontend": 30.0}
+
+
+def file_costs(suite, paths, durations=None):
+    """The estimated seconds of every file: its recorded duration, else the suite's per-file cost (browser suites cost far more than FILE_DEFAULT_S)."""
+    return {p: (durations or {}).get(p, NODE_FILE_S.get(suite, FILE_DEFAULT_S)) for p in paths}
+
+
+def suite_shard_count(suite, paths, durations=None):
+    """The fewest shards in which no shard of the suite is estimated over SHARD_CAP_S."""
+    return max(1, len(plan_shards(paths, file_costs(suite, paths, durations))))
+
+
+def shard_timeout(estimate_s):
+    """timeout_seconds for one shard: twice its estimate, never under the per-test timeout plus install headroom."""
+    return max(TEST_TIMEOUT + 600, int(2 * estimate_s))
+
+
 def glob_matches(path, base, glob_text):
     """REQ-1471: callers pass `backend/test/req593*` (relative to app/), a suite-relative path, a basename, or a bare name like
     `rowGroups` (no extension). Match the repo path, the path under app/, the path under the suite folder, the basename, or the
@@ -423,8 +441,16 @@ def pre_314_env(env, version=None, python=None):
 
 
 def run(cmd, cwd, env=None):
-    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    return p.returncode, p.stdout
+    """The job ends when the test process ends: output goes to a file (a descendant that keeps a pipe open cannot block the read) and the whole process group is killed once the command exits."""
+    with tempfile.TemporaryFile() as sink:
+        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
+        code = p.wait()
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        sink.seek(0)
+        return code, sink.read().decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def init_git(root):
