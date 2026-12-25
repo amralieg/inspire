@@ -63281,19 +63281,19 @@ class JobLauncher:
                     return build_output(name)
                 stays = ([f"{IMPLEMENT_OUTPUT_LABELS[name]}: the version you have now stays as it is, because the new one did not build"]
                          if name in side else [])
-                warnings.extend(turned + stays + [f"{IMPLEMENT_OUTPUT_LABELS[name]}: {implement_status_error(message, spec.get('use_case_name'))}"])
+                warnings.extend(turned + stays + [f"{IMPLEMENT_OUTPUT_LABELS[name]}: {self._implement_status_error(message, spec.get('use_case_name'))}"])
                 if publish is not None:
                     implement_publish_missed(asset_status, name, key[2], implement_unbuilt_reason(error)[:500])
                     context["publish_missed"] = True
                 asset_status["permissions"] = list(context.get("permissions") or [])
-                asset_status[name] = dict(implement_kept_asset(asset_status.get(name)), state="failed", error=implement_status_error(message, spec.get("use_case_name"))[:2000],
+                asset_status[name] = dict(implement_kept_asset(asset_status.get(name)), state="failed", error=self._implement_status_error(message, spec.get("use_case_name"))[:2000],
                                           spec_version=key[2],
                                           **({k: (asset_status.get(name) or {})[k] for k in ("vibes_checks", "vibes_split")
                                               if k in (asset_status.get(name) or {})} if publish is not None else {}))
                 if name == "app" and context.get("app_unread"):
                     asset_status[name]["unread"] = context.pop("app_unread")
                 if vibed:
-                    self._implement_check_output_vibes(context, name, vibed, None, failure=implement_status_error(implement_unbuilt_reason(error), spec.get("use_case_name"))[:500],
+                    self._implement_check_output_vibes(context, name, vibed, None, failure=self._implement_status_error(implement_unbuilt_reason(error), spec.get("use_case_name"))[:500],
                                                        before=before)
                     context["checking"] = True
                 self._implement_emit(uc_id, IMPLEMENT_OUTPUT_LABELS[name], message[:1500], "ended_error", {"spec_version": key[2]})
@@ -68455,6 +68455,9 @@ class JobLauncher:
 
     def _implement_app_page_list(self) -> list:
         return list(getattr(self, "_implement_app_pages", None) or [])
+
+    def _implement_status_error(self, message, page_name: str = "") -> str:
+        return implement_status_error(self._implement_person(message), page_name)
 
     def _implement_person(self, text) -> str:
         # REQ-237: the one person-facing rendering of App page and chart ids in build status texts (see implement_person_text).
