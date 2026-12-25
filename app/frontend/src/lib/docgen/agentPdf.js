@@ -1063,6 +1063,15 @@ export const pageTextLines = (svg) => dropStyles(svg).replace(/<\/(p|h\d|li|div|
   .replace(/&(#x?[0-9a-f]+|\w+);/gi, (a, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? a))
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
+export const PDF_RASTER_BUDGET = 3300000; // RC7C-C-01: the raster PDF's page pictures share this many bytes; a page over its share is re-encoded at a lower JPEG quality
+export async function budgetedPage(rasterize, svg, scale, perPage) {
+  let img = await rasterPage(rasterize, svg, scale, PDF_RASTER); let q = PDF_RASTER.quality;
+  for (let size = img.dataUrl.length * 0.75; img.type === 'image/jpeg' && size > perPage && q > 0.15; size = img.dataUrl.length * 0.75) {
+    q = Math.max(0.15, q * Math.max(0.4, perPage / size) * 0.9);
+    img = await rasterize(svg, scale, { type: 'image/jpeg', quality: q });
+  }
+  return img;
+}
 // C33 (REQ-560): /api/inspire/docs/save takes at most 8 MiB (backend/lib/docFiles.js DOC_MAX_BYTES). A 200 DPI page is about 85 KB, so the PDF of
 // 20 or more use cases was refused ("The file is over 8 MB", 40 use cases of a 168 use case run).
 // D5: a PDF that would be over the cap is written as a vector PDF instead (pdfLayout.js reads each page's boxes and text lines from the browser,
@@ -1143,7 +1152,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     pdf?.close();
     // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
     const images = [];
-    for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
+    for (const svg of svgs) images.push(await budgetedPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER_BUDGET / svgs.length));
     const links = svgs.map(() => []);
     const linked = layout ? svgs.flatMap((svg, i) => (svg.includes('<a href=') ? [i] : [])) : [];
     try { let k = 0; if (linked.length) for await (const page of layoutPasses(layout, linked.map((i) => svgs[i]))) { links[linked[k]] = page.links; k += 1; } } finally { layout?.done?.(); }

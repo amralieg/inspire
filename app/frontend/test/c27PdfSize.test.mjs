@@ -72,3 +72,15 @@ test('C27: the infographic PDF of the recorded demo is under 4,000,000 bytes', a
     assert.ok(bytes.length > 50000, 'infographic PDF has pages');
   } finally { await browser.close(); }
 });
+
+test('RC7C-C-01: a raster page over its share of the budget is re-encoded at a lower JPEG quality, and a page within it is kept', async () => {
+  const { budgetedPage } = await import('../src/lib/docgen/agentPdf.js');
+  const calls = [];
+  const fake = async (svg, scale, { type, quality }) => { calls.push([type, quality]); const n = type === 'image/png' ? 10 : Math.round(200000 * quality); return { dataUrl: `data:${type};base64,${'A'.repeat(Math.round(n * 4 / 3))}`, type, width: 10, height: 10 }; };
+  const big = await budgetedPage(fake, '<svg/>', 2, 60000);
+  assert.ok(big.dataUrl.length * 0.75 <= 60000 * 1.0001 || calls.at(-1)[1] <= 0.15, 'the page fits its share');
+  assert.ok(calls.some(([t, q]) => t === 'image/jpeg' && q < 0.5), 'a lower quality was tried');
+  calls.length = 0;
+  await budgetedPage(fake, '<svg/>', 2, 500000);
+  assert.deepEqual(calls.filter(([t]) => t === 'image/jpeg').map(([, q]) => q), [0.5], 'a page within its share is encoded once at the set quality');
+});
