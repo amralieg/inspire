@@ -18,7 +18,8 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
   const catalog = ((/FROM `([^`]+)`\.information_schema\.columns/.exec(sql) || [])[1] || '').toLowerCase();
   const named = (re) => parameters.filter((p) => re.test(p.name));
   const whole = sql.includes('(TRUE)');
-  const searching = sql.includes('ILIKE :q');
+  const search = sql.includes('COUNT(*) OVER () AS total');
+  const searching = search && sql.includes('ILIKE :q');
   // The pattern decides the match as ILIKE does: a leading % is ends-with, a trailing % is starts-with, both is contains (REQ-379).
   const raw = searching ? String(named(/^q$/)[0].value) : '';
   const leading = raw.startsWith('%');
@@ -29,12 +30,12 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
     if (trailing && !leading) return name.startsWith(text);
     return name.includes(text);
   };
-  const schemas = searching ? named(/^s\d+$/).map((p) => p.value) : [];
-  const pairs = searching
+  const schemas = search ? named(/^s\d+$/).map((p) => p.value) : [];
+  const pairs = search
     ? named(/^ts\d+$/).map((p, i) => [p.value, (named(/^tt\d+$/).find((x) => x.name === `tt${i}`) || {}).value])
     : named(/^s\d+$/).map((p, i) => [p.value, (named(/^t\d+$/).find((x) => x.name === `t${i}`) || {}).value]);
   // The scope statements bind one s<i> per distinct schema (no t<i>): every table of that schema is in scope; the route keeps the picked ones.
-  const bySchema = !searching && !named(/^t\d+$/).length ? named(/^s\d+$/).map((p) => p.value) : [];
+  const bySchema = !search && !named(/^t\d+$/).length ? named(/^s\d+$/).map((p) => p.value) : [];
   const inScope = (schema, table) => whole || schemas.includes(schema) || bySchema.includes(schema) || pairs.some(([s, t]) => s === schema && t === table);
   const rows = [];
   for (const [name, cols] of Object.entries(columnsByTable)) {
@@ -45,7 +46,7 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
       rows.push({ table_schema: schema, table_name: table, column_name: col.column_name, data_type: col.data_type });
     }
   }
-  if (!searching) return rows;
+  if (!search) return rows;
   return rows.slice(0, 300).map((r) => ({ ...r, total: rows.length }));
 }
 
@@ -305,7 +306,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       if (sql.includes('information_schema.columns') && sql.includes('WITH o AS')) {
         return { rows: state.swapRowsByToken ? state.swapRowsByToken[token] || [] : state.swapRows || [] };
       }
-      if (sql.includes('information_schema.columns') && state.columnsByTable && (sql.includes('ILIKE :q') || sql.includes('table_schema = lower(:s0)'))) {
+      if (sql.includes('information_schema.columns') && state.columnsByTable && (sql.includes('COUNT(*) OVER () AS total') || sql.includes('table_schema = lower(:s0)'))) {
         return { rows: scopeRowsOf(state.columnsByTable, sql, parameters || []) };
       }
       if (sql.includes('information_schema.columns') && state.columnsByTable) {
@@ -536,4 +537,4 @@ async function listen(app) {
   };
 }
 
-module.exports = { makeApp, json, listen, sqlResultToObjects, ORG_ID };
+module.exports = { makeApp, json, listen, sqlResultToObjects, scopeRowsOf, ORG_ID };
