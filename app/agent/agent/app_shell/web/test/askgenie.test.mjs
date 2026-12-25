@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { ASK_GROUPS as GROUPS, appInfo, GENIE_OFF, fileNames, askAudit as audit, chartsDrawn, openApp, pageData, resizeTo, serveDist, until } from './harness.mjs';
+import { ASK_GROUPS as GROUPS, appInfo, GENIE_OFF as OFF_PANEL, fileNames, askAudit as audit, chartsDrawn, openApp, pageData, resizeTo, serveDist, until } from './harness.mjs';
 import { CASES, EXAMPLES, kindRoutes } from './exampleRoutes.mjs';
 import { ASK_CHARS, BUSY_TITLE, SUGGESTIONS, chartItems, chartKind, cutText, receives, rowTitle, scoped } from '../src/explain.js';
 
@@ -484,8 +484,8 @@ test('with no Genie space Ask Genie opens the panel on the existing message and 
   for (const name of ['Loss to discounts', 'Where the loss sits', 'Filters', 'Books']) {
     await back(page);
     await askButton(page, name).click();
-    await page.locator(`aside.genie ${GENIE_OFF}`).waitFor();
-    assert.match(await page.locator(`aside.genie ${GENIE_OFF}`).innerText(), /The Genie Agent did not build\./);
+    await page.locator(`aside.genie ${OFF_PANEL}`).waitFor();
+    assert.match(await page.locator(`aside.genie ${OFF_PANEL}`).innerText(), /The Genie Agent did not build\./);
     assert.equal(await page.locator('form.ask-box').count(), 0, `${name}: no box while Genie is off`);
     await back(page);
     assert.equal(await page.locator('aside.genie').count(), 0, `${name}: leaving Genie closes the panel`);
