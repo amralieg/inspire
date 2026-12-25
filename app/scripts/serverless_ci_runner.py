@@ -282,7 +282,7 @@ def balanced_shard(files, i, n, durations=None):
     return balanced_shards(files, n, durations)[i - 1][1]
 
 
-NODE_FILE_S = {"frontend": 30.0}
+NODE_FILE_S = {"frontend": 45.0}  # measured: shard 1/17 (38 files) took 1335 s on my-gcp and 1698 s on my-aws
 
 
 def file_costs(suite, paths, durations=None):
