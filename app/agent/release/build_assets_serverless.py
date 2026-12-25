@@ -5,8 +5,8 @@ serverless job that runs build_assets.py on it (the job is its own machine probe
 sha256-checked parts. `fetch` downloads the parts, joins them, and unpacks the assets folder rc_release.py takes as --assets.
 Nothing is published; the installer stays pinned to its own release.
 
-  python3 build_assets_serverless.py submit --profile my-aws [--ref HEAD]   -> prints "RUN <id> <folder>"
-  python3 build_assets_serverless.py fetch  --profile my-aws --run <id> --folder <folder> --out <assets dir>
+  python3 build_assets_serverless.py submit --profile <profile> [--ref HEAD]   -> prints "RUN <id> <folder>"
+  python3 build_assets_serverless.py fetch  --profile <profile> --run <id> --folder <folder> --out <assets dir>
 """
 import argparse
 import hashlib
