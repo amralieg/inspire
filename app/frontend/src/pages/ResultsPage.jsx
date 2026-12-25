@@ -52,7 +52,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import UseCaseRow, { LightRows, ROW_GRID, ROW_CHUNK, ROW_STEP, rowPropsSame } from '../components/results/UseCaseRow';
+import UseCaseRow, { LightRows, ROW_GRID, ROW_CHUNK, LIGHT_CHUNK, ROW_STEP, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { consultantCounts } from '../lib/consultantSaved';
@@ -1434,7 +1434,7 @@ export default function ResultsPage({
     return () => clearTimeout(timer);
   }, [rowLimit, gen, filteredUseCases.length]);
   const fullRows = Math.max(rowLimit, readerIndex + 1);
-  // REQ-806: rows past the full ones come in memoized chunks of ROW_STEP light rows, so a render of a 600 row list rebuilds no element of them.
+  // REQ-806: rows past the full ones come in memoized chunks of LIGHT_CHUNK light rows, so a render of a 600 row list rebuilds no element of them.
   const lightChunks = useRef(new Map()).current;
   const openLight = useCallback((key) => setExpandedUseCase((k) => (k === key ? null : key)), []);
   const listRows = (ucs) => {
@@ -1450,7 +1450,7 @@ export default function ResultsPage({
     };
     ucs.forEach((uc, idx) => {
       const key = cardKeys.get(uc);
-      if (idx >= fullRows) { if ((idx - ROW_CHUNK) % ROW_STEP === 0) flush(); run.push({ uc, index: idx, rowAttrs: { ...rowAttrsOf(uc), 'data-row-key': key } }); return; }
+      if (idx >= fullRows) { if ((idx - ROW_CHUNK) % LIGHT_CHUNK === 0) flush(); run.push({ uc, index: idx, rowAttrs: { ...rowAttrsOf(uc), 'data-row-key': key } }); return; }
       flush();
       out.push(rowElement(key, stableRowProps(uc, idx, key)));
     });
