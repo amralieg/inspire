@@ -1357,6 +1357,7 @@ function registerImplementRoutes(app, deps) {
   }
 
   function sourcesReadBy(spec, history) {
+    if (spec?.uninstall) return false;
     let refills = true;
     try {
       refills = I.planSubmission(history, spec, true).summary.refill;
