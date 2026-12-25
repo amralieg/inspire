@@ -468,7 +468,7 @@ function doneWords(current, currency, kind, outcome) {
   if (status === 'could_not') {
     if (outcome === 'Resolved') return 'Marked as could not fix. A later run found it resolved anyway.';
     if (outcome === 'Still flagged') return 'Marked as could not fix. A later run still flags it.';
-    return 'Marked as could not fix. The next run still checks it.';
+    return 'Could not fix.';
   }
   if (status === 'dismissed') {
     const reason = String(current.dismiss_reason ?? '').trim();
