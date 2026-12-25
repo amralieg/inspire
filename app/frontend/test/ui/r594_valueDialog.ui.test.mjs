@@ -46,6 +46,20 @@ test('T-594-e-01: the terms tick sits under the terms text, and Accept and save 
   assert.match(src('src/components/CalculateValueDialog.jsx'), /disabled=\{!accepted \|\| busy\}[^>]*>\{busy \? 'Saving\.\.\.' : 'Accept and save'\}/, 'not ticked: Accept and save is off');
 });
 
+test('T-594-e-02: ticking the terms box approves it and enables the next step; unticked it stays off with a hint', async () => {
+  const render = await load('./src/components/valueWizard/StepSave.jsx', 'StepSave');
+  const base = { plan: PLAN, answers: ANSWERS, yearly: YEARLY, calculated: true, onAccepted: () => {}, onInclude: () => {} };
+  const off = render({ ...base, accepted: false });
+  const on = render({ ...base, accepted: true });
+  assert.doesNotMatch(off.match(/<input[^>]*data-value-accept[^>]*>/)[0], /checked=""/, 'unticked box');
+  assert.match(off, /Tick accept to proceed/);
+  assert.match(on.match(/<input[^>]*data-value-accept[^>]*>/)[0], /checked=""/, 'ticked box');
+  assert.doesNotMatch(on, /Tick accept to proceed/, 'the hint goes once ticked');
+  const dialog = src('src/components/CalculateValueDialog.jsx');
+  assert.match(dialog, /onAccepted=\{setAccepted\}/, 'the tick drives the dialog state');
+  assert.match(dialog, /disabled=\{!accepted \|\| busy\} onClick=\{acceptAndSave\}/, 'the next step needs the tick');
+});
+
 test('T-594-a-03: the formula footer shows the whole total as terms with the volume read from the data', async () => {
   const render = await load('./src/components/valueWizard/FormulaFooter.jsx', 'FormulaFooter');
   const html = render({ plan: PLAN, answers: ANSWERS, yearly: YEARLY, status: 'ready' });

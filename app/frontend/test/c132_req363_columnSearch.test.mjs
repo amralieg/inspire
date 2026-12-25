@@ -23,3 +23,12 @@ test('REQ-363 (must-exclude): a column without the text is never a hit, and the 
   assert.equal(none.length, 4);
   assert.ok(!none.some((h) => h.column === 'price'));
 });
+
+test('REQ-369: the column search keeps a Read tick per table column and lists the columns left out under Filters in use', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/components/DataFilters.jsx', import.meta.url), 'utf8');
+  assert.match(src, /type="checkbox" aria-label=\{`Read \$\{name\} in \$\{shortName\(hit\.table\)\}`\}/, 'a Read tick on each search row');
+  assert.match(src, /Read \$\{hit\.column\} in all \$\{hit\.sameTables\.length\} tables/, 'Read in all for an exact-name group');
+  assert.match(src, /Columns left out: \{leftOutColumns\.length\}/);
+  assert.match(src, /data-left-out-column=\{full\}/);
+});

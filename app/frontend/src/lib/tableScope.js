@@ -214,6 +214,9 @@ export function filteredTablesOf(scopes, pickedTables = []) {
     .map(([table]) => table);
 }
 
+export const labelAvailable = (scopes, pickedTables = []) => filteredTablesOf(scopes, pickedTables).length > 0;
+export const NO_FILTER_LABEL_TEXT = 'Add a row filter to a table first. The label names the use cases that read a filtered table.';
+
 // One row filter as the person reads it: its column, its operator and its values.
 export function rowFilterText(row) {
   const def = scopeOpOf(row.op);
