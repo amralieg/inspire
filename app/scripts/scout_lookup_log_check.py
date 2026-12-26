@@ -1,4 +1,4 @@
-from lookup_router import BATCH_MIN
+BATCH_MIN = 3
 
 LOOKUPS = {"Grep", "Read", "Glob", "Bash"}
 
