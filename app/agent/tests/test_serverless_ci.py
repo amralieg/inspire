@@ -810,12 +810,14 @@ def test_the_bundled_office_tree_is_relocated_off_the_debian_absolute_paths(tmp_
     (share / ".registry").mkdir(parents=True), prog.mkdir(parents=True), (dest / "etc" / "libreoffice" / "registry").mkdir(parents=True)
     (share / ".registry" / "main.xcd").write_text("<x/>")
     (share / "registry").symlink_to("/etc/libreoffice/registry")
+    (share / "psprint.conf").symlink_to("/etc/libreoffice/psprint.conf")
     (prog / "fundamentalrc").write_text("BRAND_BASE_DIR=file:///usr/lib/libreoffice\nCONFIGURATION_LAYERS=xcsxcu:file:///etc/libreoffice/registry\n")
     (prog / "sofficerc").write_text("FHS_CONFIG_FILE=file:///etc/libreoffice/sofficerc\n")
     ci.bundle_office(str(dest), "amd64", fetch=lambda d, a, seeds: None)
     assert "file:///" not in (prog / "fundamentalrc").read_text() + (prog / "sofficerc").read_text()
     assert "${ORIGIN}/.." in (prog / "fundamentalrc").read_text()
     assert not os.readlink(share / "registry").startswith("/") and (share / "registry" / "main.xcd").read_text() == "<x/>"
+    assert [p for p in dest.rglob("*") if p.is_symlink() and os.readlink(p).startswith("/")] == []
 
 def test_a_frontend_bundle_ships_soffice_and_poppler_and_the_runner_puts_them_on_path(tmp_path):
     import json
