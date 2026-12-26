@@ -803,6 +803,20 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
 
 
 
+def test_the_bundled_office_tree_is_relocated_off_the_debian_absolute_paths(tmp_path):
+    r = _runner()
+    dest = tmp_path / r.OFFICE_DIR
+    prog, share = dest / "usr" / "lib" / "libreoffice" / "program", dest / "usr" / "lib" / "libreoffice" / "share"
+    (share / ".registry").mkdir(parents=True), prog.mkdir(parents=True), (dest / "etc" / "libreoffice" / "registry").mkdir(parents=True)
+    (share / ".registry" / "main.xcd").write_text("<x/>")
+    (share / "registry").symlink_to("/etc/libreoffice/registry")
+    (prog / "fundamentalrc").write_text("BRAND_BASE_DIR=file:///usr/lib/libreoffice\nCONFIGURATION_LAYERS=xcsxcu:file:///etc/libreoffice/registry\n")
+    (prog / "sofficerc").write_text("FHS_CONFIG_FILE=file:///etc/libreoffice/sofficerc\n")
+    ci.bundle_office(str(dest), "amd64", fetch=lambda d, a, seeds: None)
+    assert "file:///" not in (prog / "fundamentalrc").read_text() + (prog / "sofficerc").read_text()
+    assert "${ORIGIN}/.." in (prog / "fundamentalrc").read_text()
+    assert not os.readlink(share / "registry").startswith("/") and (share / "registry" / "main.xcd").read_text() == "<x/>"
+
 def test_a_frontend_bundle_ships_soffice_and_poppler_and_the_runner_puts_them_on_path(tmp_path):
     import json
     import shutil

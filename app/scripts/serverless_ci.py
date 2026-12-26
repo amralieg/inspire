@@ -179,7 +179,7 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-DEPS_FORMAT = 7
+DEPS_FORMAT = 8
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
 
 
@@ -280,6 +280,26 @@ def bundle_browser_libs(browsers, arch, fetch=fetch_deb_libs):
 def bundle_office(dest, arch, fetch=fetch_deb_libs):
     os.makedirs(dest, exist_ok=True)
     fetch(dest, arch, seeds=OFFICE_DEB_SEEDS)
+    relocate_office(dest)
+
+
+def relocate_office(dest):
+    for root, dirs, files in os.walk(dest):
+        for n in dirs + files:
+            link = os.path.join(root, n)
+            if os.path.islink(link) and os.readlink(link).startswith("/"):
+                target = os.readlink(link)
+                os.unlink(link)
+                os.symlink(os.path.relpath(dest + target, root), link)
+    program = os.path.join(dest, "usr", "lib", "libreoffice", "program")
+    for rc in glob.glob(os.path.join(program, "*rc")):
+        with open(rc) as f:
+            text = f.read()
+        with open(rc, "w") as f:
+            f.write(text.replace("file:///usr/lib/libreoffice", "${ORIGIN}/..").replace("file:///etc/libreoffice", "${ORIGIN}/../../../../etc/libreoffice"))
+    shipped = os.path.join(dest, "usr", "lib", "libreoffice", "share", ".registry")
+    if os.path.isdir(shipped):
+        shutil.copytree(shipped, os.path.join(dest, "etc", "libreoffice", "registry"), dirs_exist_ok=True)
 
 
 def build_deps(repo, sha, suite, dest, machine):
