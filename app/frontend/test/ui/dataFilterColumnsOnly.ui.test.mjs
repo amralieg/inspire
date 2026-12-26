@@ -7,7 +7,7 @@ import { closeBrowser, idle, openUi } from './uiSupport.mjs';
 test.after(closeBrowser);
 
 // REQ-383: the Data filter section is about columns only. It holds the column search, the column rows (name, its table in small text,
-// Read, Row filter, Load groups, Apply to all), Your filters (N) and Columns left out (N). No table, schema or catalog tree, picker or
+// Read, Row filter, Load groups, Apply to all), Your filters (N) and Columns left out (N). The picked tables are listed in a read-only catalog, schema, table tree (D-G53-12, REQ-122); no picker or
 // per-table block is shown in it.
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const ORDERS = 'main.s.orders';
@@ -49,7 +49,7 @@ test('REQ-383: the Data filter section shows no table, schema or catalog tree, p
     for (const title of TREE_TITLES) assert.equal(await section.locator(`[title="${title}"]`).count(), 0, `no tree entry for ${title}`);
     const text = await section.innerText();
     assert.doesNotMatch(text, /Pick tables, schemas or catalogs|table picker|read whole/, 'no picker or whole-table line');
-    assert.doesNotMatch(text, /orders|customers/, 'no table is named before a search');
+    assert.deepEqual(await section.locator('[data-table-tree] [data-tree-table]').evaluateAll((els) => els.map((el) => el.getAttribute('data-tree-table'))), ['main.s.customers', 'main.s.orders'], 'D-G53-12: the picked tables are listed only in the catalog, schema, table tree (REQ-122)');
     await page.evaluate(() => { window.scrollTo(0, 0); });
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('brand');
     await page.locator('[data-column-hit="brand"]').first().waitFor({ timeout: 10000 });
