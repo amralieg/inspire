@@ -114,6 +114,8 @@ const LAUNCHED = { notebookPresent: true, knownSessions: ['1001'], ledgerSession
 
 test('REQ-579: match/decision appends one row and refuses an unknown decision (must-fail on the base)', async () => {
   S.reset(LAUNCHED);
+  const seeded = JSON.stringify({ input_no: 2, pieces: [{ piece_no: 1, status: 'partial', known_data_option: { table: 'main.sales.t', columns: ['a'] } }] });
+  S.state.sqlHook = (sql) => (/^\s*SELECT\b[\s\S]*__inspire_match\b/i.test(sql) ? S.sqlResult(['report_json', 'event_at'], [[seeded, '2026-11-28T09:05:00Z']]) : null);
   const ok = await S.request('POST', '/api/inspire/match/decision', { person: PERSON, body: { ...DB, session_id: '1001', input_no: 2, piece_no: 1, decision: 'use_known_data' } });
   assert.equal(ok.status, 200, ok.text);
   assert.deepEqual(ok.data, { ok: true });
