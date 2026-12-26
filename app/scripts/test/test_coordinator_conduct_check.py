@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 
@@ -37,3 +38,30 @@ def test_req1007_a_merged_forbidden_sha_and_a_missing_issue_row_are_flagged(tmp_
     assert cc.main(["forbidden", str(f)]) == 1
     f.write_text('{"forbidden": ["4b60"], "merged": [], "issue_rows": ["4b60"]}')
     assert cc.main(["forbidden", str(f)]) == 0
+
+
+def test_a_refill_reply_must_say_live_n_of_target_and_reach_the_target(tmp_path):
+    assert cc.live_shortfall("refilled. LIVE 14/14", 14) == 0
+    assert cc.live_shortfall("LIVE 11/14 after refill", 14) == 3
+    assert cc.live_shortfall("refilled to full", 14) == 14
+    assert cc.live_shortfall("LIVE 10/10", 14) == 14
+    f = tmp_path / "reply.txt"
+    f.write_text("LIVE 11/14")
+    assert cc.main(["live", str(f), "14"]) == 1
+    f.write_text("LIVE 14/14")
+    assert cc.main(["live", str(f), "14"]) == 0
+
+
+def test_an_ended_walk_must_not_still_owe_its_cleanup(tmp_path):
+    walks = [
+        {"id": "a", "state": "PASS", "cleanup": "owed"},
+        {"id": "b", "state": "WAITING", "cleanup": "owed"},
+        {"id": "c", "state": "DONE", "cleanup": "done"},
+        {"id": "d", "state": "blocked", "cleanup": "owed"},
+    ]
+    assert cc.owed_cleanup(walks) == ["a", "d"]
+    f = tmp_path / "walks.json"
+    f.write_text(json.dumps(walks))
+    assert cc.main(["walks", str(f)]) == 1
+    f.write_text(json.dumps(walks[1:3]))
+    assert cc.main(["walks", str(f)]) == 0
