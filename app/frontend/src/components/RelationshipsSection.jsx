@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
-import { sameLink, MAX_LINK_ROWS } from '../lib/tableRelationships';
+import { sameLink, linksToSave, MAX_LINK_ROWS } from '../lib/tableRelationships';
 import BusyNote from './BusyNote';
 
 const ANSWER_MS = 20000;
@@ -201,8 +201,8 @@ export default function RelationshipsSection({ tables, relationships, onRelation
   const pickSide = (side, column) => setDialog((prev) => ({ ...prev, [side === 'source' ? 'pickSource' : 'pickTarget']: column }));
   // Every link is written at once: a link already listed is not added twice, in either direction (REQ-394).
   const commitLinks = (added) => {
-    const fresh = added.filter((s, i) => !relationships.some((l) => sameLink(l, s)) && added.findIndex((x) => sameLink(x, s)) === i);
-    if (fresh.length) onRelationships([...relationships, ...fresh]);
+    const next = linksToSave(relationships, added);
+    if (next) onRelationships(next);
   };
   const nameOf = nameOfIn(tables);
   const linkPicked = () => {
