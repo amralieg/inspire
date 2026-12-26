@@ -310,6 +310,36 @@ test('RC11K3-K00-01: the default budget is under the 60 s proxy limit; a hung mo
   assert.ok(Number(/REQUEST_CAP_MS = (\d+)/.exec(src)[1]) <= 50000, 'default budget leaves room under the proxy limit');
 });
 
+// unt26fix: the call cut by the budget timer is late even when the clock still reads just under the budget (a timer can fire a
+// millisecond before Date.now() reaches it, which made RC11K3-K00-01 flaky): its batch stays pending and the result is partial, never "unsure".
+test('RC11K3-K00-01b: a model call cut by the budget timer is late, not failed, even when the clock has not reached the budget yet', async () => {
+  const { classifyScope } = load();
+  const names = Array.from({ length: 600 }, (_, i) => `t${i}`);
+  let tableCalls = 0;
+  const t0 = Date.now();
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'main', comment: '' }];
+      if (/\.schemata/i.test(sql)) return [{ catalog_name: 'main', schema_name: 'a', comment: '' }, { catalog_name: 'main', schema_name: 'b', comment: '' }];
+      if (/\.tables/i.test(sql)) return names.map((n, i) => ({ table_catalog: 'main', table_schema: i < 300 ? 'a' : 'b', table_name: n, table_type: 'MANAGED', comment: '' }));
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      if (/TABLES:/.test(prompt)) { tableCalls += 1; if (tableCalls > 1) return new Promise(() => {}); return lines.map(([, n]) => `${n}|p|m`).join('\n'); }
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      return lines.map(([, n]) => `${n}|b`).join('\n');
+    },
+    now: () => t0, // a clock that has not moved when the budget timer fires
+  };
+  const out = await classifyScope(deps, { budgetMs: 200 });
+  const tables = [];
+  walk(out.catalogs, (n) => { if (n.level === 'table') tables.push(n); });
+  assert.equal(out.partial, true, 'the cut call leaves a rest to sort');
+  assert.equal(tables.filter((t) => !t.pending).length, 300, 'the finished batch keeps its labels');
+  assert.equal(tables.filter((t) => t.pending && t.in).length, 300, 'the cut batch is pending, not unsure');
+});
+
 // c29 RC11K5-K00-01 / RC11K3-K00-02: a catalog whose read outruns the read share is kept pending (resumable), not silently unread; a follow-up
 // call with picks reads only the picked catalog (with more of the budget) and finishes it, so the person ends with a full split.
 test('RC11K5-K00-01: a slow catalog read leaves that catalog pending with the rest classified; a follow-up with picks finishes it and reads nothing else', async () => {
