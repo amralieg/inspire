@@ -32,6 +32,7 @@ import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfCho
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
 import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
 import { singleFlight } from '../lib/singleFlight.js';
+import WizardStepper from './WizardStepper';
 
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 // REQ-1540 (option A, D-C123-1): seven plain steps. Kinds and each kind are one step; the story and the terms are one step.
@@ -422,13 +423,8 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       below={(
         <>
         <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
-        {rail && createPortal(<ol aria-label="Steps" className="flex flex-wrap gap-x-3 gap-y-1 text-sm md:flex-col md:flex-nowrap md:gap-y-1.5">
-          {stepsOn.map((name, k) => (
-            <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap rounded-md border-s-4 px-2 py-1 ${k === step ? 'border-primary-solid bg-bg-subtle font-semibold text-text-primary' : k < step ? 'border-ok text-text-secondary' : 'border-transparent text-text-secondary'}`}>
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span><StepIcon index={STEPS.indexOf(name)} />{name}
-            </li>
-          ))}
-        </ol>, rail)}
+        {rail && createPortal(<WizardStepper vertical index={step} items={stepsOn.map((name, k) => ({ key: name,
+          content: <span className="flex items-center gap-1.5 px-1 py-1"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span><StepIcon index={STEPS.indexOf(name)} />{name}</span> }))} />, rail)}
         </>
       )}
       footer={(
