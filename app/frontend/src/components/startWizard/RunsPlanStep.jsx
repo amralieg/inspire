@@ -1,7 +1,7 @@
 // REQ-587 W7: "Runs Inspire proposes". Plans the runs from draft.domains / draft.hubs (and draft.useCases for Match) with lib/runPlanner,
 // lets the user drag to reorder, tick or untick, and merge a small domain. Writes draft.runPlan = { key, plannedAt, runType, runs: [{ ...run, plan, selected }], ... }
 // where each plan is a G2 plan object (plan_version 1). Props (lib/startWizard.js): draft, setDraft, onReady. The launch is not here (W8 / launcher).
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { RECOMMENDED_RUNS, foldRuns, mergeDomains, moveTable, planRuns, reorderRuns, selectRecommended, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import { estimateRunSeconds, formatEstimate, sumSeconds } from '../../lib/runTimeEstimate';
@@ -34,6 +34,8 @@ const withPlans = (whole, key, sessionId, plannedAt) => {
 const readCheck = (apiFetch, warehouseId, launchParams) => (names) => askRunCheck(apiFetch,
   JSON.stringify({ params: { ...launchParams(), '01_uc_metadata': names.join(',') }, warehouse_id: warehouseId }))
   .then((c) => (Array.isArray(c?.pending) && c.pending.length ? { ok: false, unreadable: [], error: `still checking ${c.pending.join(', ')}` } : { ok: true }), (err) => ({ ok: false, unreadable: err?.body?.unreadable_all || err?.body?.unreadable || [], error: err?.message }));
+
+const RunTick = memo(({ id, checked, label, disabled, toggleRef }) => <input type="checkbox" checked={checked} aria-label={label} disabled={disabled} onChange={() => toggleRef.current(id)} className="mt-0.5 size-6 shrink-0" />, (a, b) => a.checked === b.checked && a.label === b.label && a.disabled === b.disabled && a.id === b.id);
 
 export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, settings, launchParams }) {
   const raw = useMemo(() => inputOf(draft), [draft?.domains, draft?.hubs, draft?.links, draft?.tables, draft?.path, draft?.useCases]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -68,6 +70,8 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   useEffect(() => { onReady?.(!checking && !error && selected > 0); }, [selected, onReady, checking, error]);
 
   const change = (next) => setDraft({ runPlan: withPlans(next, key, sessionId, state.plannedAt) });
+  const toggleRef = useRef(null);
+  toggleRef.current = (id) => change(toggleRun(state, id));
   const drop = (to) => { if (dragFrom >= 0) change(reorderRuns(state, dragFrom, to)); setDragFrom(-1); };
   const isMatch = state.runType === 'Match';
   const comments = useMemo(() => new Map((Array.isArray(draft?.tables) ? draft.tables : []).map((t) => [t.name, t.comment || ''])), [draft?.tables]);
@@ -98,7 +102,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)} onKeyDown={(e) => onRowKey(e, i, r.id)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
             <button data-variant="secondary" type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
-            <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} disabled={!r.coreTables.length} onChange={() => change(toggleRun(state, r.id))} className="mt-0.5 size-6 shrink-0" />
+            <RunTick id={r.id} checked={r.selected} label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} disabled={!r.coreTables.length} toggleRef={toggleRef} />
             <div data-run-info className="min-w-0 flex-1 text-sm text-text-primary">
               <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}{!isMatch && i < RECOMMENDED_RUNS && state.runs.length > RECOMMENDED_RUNS && <span data-run-recommended className="ms-2 rounded-full border border-border px-2 py-0.5 text-xs">Top domain: start here</span>}{formatEstimate(secsOf(r)) && <span data-run-estimate className="ms-2 text-text-secondary">{formatEstimate(secsOf(r))}</span>}</p>
               {!r.coreTables.length && <p className="text-error-fg">{unreadable.length ? 'You cannot read any table of this run, so it cannot start.' : 'This run has no tables, so it cannot start.'}</p>}
