@@ -126,9 +126,23 @@ def report(data, now):
         out.extend(waiting_line(b) for b in data["builders"] if status(b, now) == "WAITING")
         if data.get("relay_to"):
             out.extend(m for m in (relay(b, now, data["relay_to"]) for b in data["builders"]) if m)
+    for w in data.get("awaited", []):
+        rest = continuation(w["steps"], w.get("done", []))
+        if rest:
+            out.append(f"{w['id']}: queued in order: {', '.join(rest)}")
+    for c in data.get("rerun_cleanup", []):
+        out.extend(f"{c['id']}: after rerun: {a}" for a in cleanup_after_rerun(c["app"], c["folder"], c.get("rerun_state")))
     if "beat" in data:
         out.append(beat_line(data["beat"]))
     out.extend(f"close: {r['issue']} resolved on {r['resolved_on']}, no product change" for r in data.get("reviews", []) if close_if_resolved(r))
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
     return out
+
+
+def continuation(steps, done):
+    return [s for s in steps if s not in done]
+
+
+def cleanup_after_rerun(app, folder, rerun_state):
+    return [f"delete app {app}", f"delete folder {folder}"] if str(rerun_state).upper() == "DONE" else []

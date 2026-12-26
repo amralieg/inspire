@@ -25,6 +25,10 @@ import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
 import walk_row_check
+import re
+
+LEDGER_ROW = re.compile(r"^\|\s*(REQ-[A-Za-z0-9-]+)\s*\|", re.M)
+CITED_ID = re.compile(r"\bREQ-[A-Z]\d+-\d+\b")
 
 
 def when(text):
@@ -467,8 +471,13 @@ def state_gates(s, now):
     }
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
+def beat_lacks_dates(beat, milestones):
+    return [f"REQ-0933 the beat does not post the date of {m['id']} ({m['due']})" for m in milestones if m["due"] not in beat]
+
+
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), milestones=()):
     return {
+        "beat_milestones": beat_lacks_dates(beat, milestones),
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
         "comment_verdicts": comment_verdicts.unwalked(list(verdicts), beat),
         "ledger_conduct_check": [f"{c.__name__}: {r}" for c in ledger_conduct_check.CHECKS for r in c(ledger)],
@@ -487,10 +496,12 @@ def gates(folder, now=None):
     folder = pathlib.Path(folder)
     state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
     spec = json.loads(read(folder, "req_tests.json") or '{"reqs": [], "test_dirs": []}')
+    ledger, beat, report = read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", read(folder, "walk_report.md") or ""
+    state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
     out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), cfg.get("milestones", []))}
 
 
 def info(folder):
