@@ -3,8 +3,9 @@
 // The first request of each of every distinct app API path is answered once with a 403 carrying 14 grants (a fixture, declared in expectedBad); everything after is the shipped App: dialog, Advanced, SQL, Copy.
 // Usage: no arguments. Two viewports (1440x900, 1280x800) from rowwalk.mjs.
 import { checks, main } from './rowwalk.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 
-const STATEMENTS = Array.from({ length: 14 }, (_, i) => `GRANT SELECT ON TABLE \`walk_cat\`.\`walk_schema\`.\`table_${String(i + 1).padStart(2, '0')}\` TO \`walk-principal@example.com\``);
+const STATEMENTS = Array.from({ length: 14 }, (_, i) => permissionStatement('selectTableQuoted', { cat: 'walk_cat', sch: 'walk_schema', table: `table_${String(i + 1).padStart(2, '0')}`, sp: 'walk-principal@example.com' }));
 export const EXPECTED_CLIPBOARD = STATEMENTS.map((s) => `${s};`).join('\n');
 const BODY = { detail: 'Permission required', permissions: [{ statements: STATEMENTS, principal: 'walk-principal@example.com', why: 'The walk asks for 14 grants to fill the statement box.' }] };
 

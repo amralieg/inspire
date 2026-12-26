@@ -9,10 +9,11 @@ here, script, out, app = sys.argv[1:5]
 # The job runs through a notebook wrapper where the file name global is undefined (run 615658122329238); the scripts folder is argv[1].
 sys.path.insert(0, here)
 from walk_token import TokenFile
-from walk_policy import red_reason
+from walk_policy import red_reason, refuse_walk_script
 from walk_teardown import api_for_sdk, run_with_teardown, walk_markers
 
 extra = sys.argv[5:]
+refuse_walk_script(script if os.path.isfile(script) else os.path.join(here, script))
 w = WorkspaceClient()
 cid = w.dbutils.secrets.get("inspire_walk", "client_id")
 cs = w.dbutils.secrets.get("inspire_walk", "client_secret")
