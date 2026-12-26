@@ -21,3 +21,14 @@ test('REQ-360 must-keep: no Discover screen offers "I do not have data"; the wiz
   for (const f of DISCOVER_SCREENS) assert.equal(offersNoData(src(f)), false, `${f} offers the no-data choice`);
   assert.match(src('pages/ChoosePage.jsx'), /onNoData=\{onNoData \?/, 'the wizard still receives the sample-tables callback');
 });
+
+test('REQ-360 must-fail: a planted "I don\'t have data" button on a Discover screen is caught', () => {
+  assert.ok(NO_DATA_CHOICE.test(`${src('pages/LaunchPage.jsx')}<button>I don't have data</button>`));
+  assert.ok(NO_DATA_CHOICE.test(`${src('pages/ChoosePage.jsx')}<button>I do not have data</button>`));
+});
+
+test('REQ-360 must-keep: no Discover screen offers "I do not have data"; the wizard keeps the sample-tables way in', () => {
+  for (const f of DISCOVER_SCREENS) assert.equal(NO_DATA_CHOICE.test(src(f)), false, `${f} offers the no-data choice`);
+  assert.match(src('components/startWizard/StartWizard.jsx'), /Try it on sample tables/);
+  assert.match(src('pages/ChoosePage.jsx'), /onNoData=\{onNoData \?/, 'the wizard still receives the sample-tables callback');
+});
