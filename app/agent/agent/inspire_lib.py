@@ -9044,6 +9044,11 @@ def analysis_minimum_rows(technique, family):
         return TECHNIQUE_MIN_ROWS[named]
     return (GENIE_READINESS_THRESHOLDS.get(family) or {}).get("min_rows")
 
+def forecast_minimum_refusal(periods, minimum):
+    if periods < minimum:
+        return f"Stopped by Inspire because the data has {periods} usable periods and a forecast needs {minimum}"
+    return None
+
 def deep_signal_verdict(family, measures, names=None, thresholds=None, check=None, technique=None):
     th = dict(GENIE_READINESS_THRESHOLDS.get(family) or {})
     th["min_rows"] = analysis_minimum_rows(technique, family)
@@ -9056,6 +9061,8 @@ def deep_signal_verdict(family, measures, names=None, thresholds=None, check=Non
         if required is None:
             continue
         if not (observed >= required if op == ">=" else observed <= required):
+            if family == "E" and th_key == "min_rows":
+                return False, forecast_minimum_refusal(observed, required)
             return False, message.format(observed=observed, required=required)
     values = {"group": "group", **(names or {}), **measures, "top_items": DEEP_SIGNAL_TOP_ITEMS,
               "pair_baskets": DEEP_SIGNAL_PAIR_BASKETS}
@@ -15550,7 +15557,7 @@ class AIAgent:
         except Exception as e:
             if ailog is not None:
                 ailog.settle(ailog_status_for_error(e), redact_error(e, max_chars=300))
-                e.ailog_open = (ailog.request, prompt)
+                AILOG_RECORDER.record_exhausted(ailog.request, prompt, e, endpoint_hint=endpoint)
             self._end_attempt(worker_prompt_path, step_name, "ended_warning", f"{worker_prompt_path} stream failed; standard call follows",
                               {"step_name": step_name, "error": redact_error(e, max_chars=300)})
             raise
@@ -58097,9 +58104,6 @@ Only include entries for subdomains that need renaming. Start your response with
                 raise ValueError(f"streamed reply is cut ({state['rows']} of {implement_number_text(len(full))} use cases closed)")
             return text
         except Exception as e:
-            opened = getattr(e, "ailog_open", None)
-            if opened:
-                AILOG_RECORDER.record_exhausted(opened[0], opened[1], e)
             self.logger.warning(f"{log_prefix} Streaming the use case reply did not complete ({redact_error(e)}); using the standard call")
             return self.ai_agent.run_worker(
                 step_name=step_name, worker_prompt_path=prompt_path, prompt_vars=prompt_vars,

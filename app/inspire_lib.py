@@ -9044,6 +9044,11 @@ def analysis_minimum_rows(technique, family):
         return TECHNIQUE_MIN_ROWS[named]
     return (GENIE_READINESS_THRESHOLDS.get(family) or {}).get("min_rows")
 
+def forecast_minimum_refusal(periods, minimum):
+    if periods < minimum:
+        return f"Stopped by Inspire because the data has {periods} usable periods and a forecast needs {minimum}"
+    return None
+
 def deep_signal_verdict(family, measures, names=None, thresholds=None, check=None, technique=None):
     th = dict(GENIE_READINESS_THRESHOLDS.get(family) or {})
     th["min_rows"] = analysis_minimum_rows(technique, family)
@@ -9056,6 +9061,8 @@ def deep_signal_verdict(family, measures, names=None, thresholds=None, check=Non
         if required is None:
             continue
         if not (observed >= required if op == ">=" else observed <= required):
+            if family == "E" and th_key == "min_rows":
+                return False, forecast_minimum_refusal(observed, required)
             return False, message.format(observed=observed, required=required)
     values = {"group": "group", **(names or {}), **measures, "top_items": DEEP_SIGNAL_TOP_ITEMS,
               "pair_baskets": DEEP_SIGNAL_PAIR_BASKETS}
