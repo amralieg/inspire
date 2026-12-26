@@ -29639,7 +29639,7 @@ def implement_app_removals(asks_text, layout_id) -> tuple:
     layout = _inspire_layout(layout_id) or {}
     work, performance = IMPLEMENT_NAV_LABELS[implement_app_mode(layout_id)]
     items = {"work": work, "performance": performance, "runs": "Runs", "dashboard": "Dashboard", "settings": "Settings"}
-    by_label = {label.lower(): key for key, label in items.items()}
+    by_label = {**{key: key for key in ("work", "performance")}, **{label.lower(): key for key, label in items.items()}}
     kept = set(layout.get("min_items") or {}) | set(IMPLEMENT_LAYOUT_CORE)
     sections = {name.replace("_", " "): name for name in layout.get("sections") or [] if name not in kept}
     ids, removed_sections, notes = [], [], []
