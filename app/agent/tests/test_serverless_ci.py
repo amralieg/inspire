@@ -1221,3 +1221,24 @@ def test_ci_deps_cache_flag_reaches_submit_and_gate(tmp_path, monkeypatch):
     ci.upload_deps(FakeApi(), "/base", repo, sha, "backend", "x86_64", lambda *x: ci.cached_deps_bundle(*x, cache_dir=a.deps_cache))
     ci.upload_deps(FakeApi(), "/base", repo, sha, "backend", "x86_64", lambda *x: ci.cached_deps_bundle(*x, cache_dir=a.deps_cache))
     assert seen == ["x86_64"]
+
+
+def test_ci_deps_cache_prune_never_unlinks_a_bundle_a_gate_is_copying(tmp_path):
+    """REQ-1632: a bundle held for copy survives prune; an idle old one is still pruned."""
+    import fcntl
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    names = ["deps-%024x.tgz" % n for n in range(4)]
+    for age, name in enumerate(names):
+        path = cache / name
+        path.write_bytes(b"b")
+        os.utime(path, (1000 + age, 1000 + age))
+    held = os.open(str(cache / names[0]), os.O_RDONLY)
+    fcntl.flock(held, fcntl.LOCK_SH)
+    try:
+        ci.prune_deps_cache(str(cache), keep=2)
+    finally:
+        os.close(held)
+    assert sorted(os.listdir(cache)) == [names[0], names[2], names[3]]
+    ci.prune_deps_cache(str(cache), keep=2)
+    assert sorted(os.listdir(cache)) == [names[2], names[3]]

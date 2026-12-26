@@ -10,6 +10,7 @@ The repo is private and no token may reach a job, so the submitter uploads `git 
 (skipped when the SHA folder already exists) and the runner notebook copies it to a run-local folder.
 """
 import argparse
+import fcntl
 import glob
 import hashlib
 import json
@@ -311,7 +312,17 @@ CACHED_BUNDLE = re.compile(r"deps-[0-9a-f]{24}\.tgz")
 def prune_deps_cache(cache_dir, keep=DEPS_CACHE_KEEP):
     mine = [os.path.join(cache_dir, n) for n in os.listdir(cache_dir) if CACHED_BUNDLE.fullmatch(n)]
     for old in sorted(mine, key=lambda f: os.path.getmtime(f), reverse=True)[keep:]:
-        os.unlink(old)
+        try:
+            fd = os.open(old, os.O_RDONLY)
+        except OSError:
+            continue
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            os.unlink(old)
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
 
 
 def cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir=DEPS_CACHE_DEFAULT, builder=None):
@@ -330,7 +341,10 @@ def cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir=DEPS_CACHE_DEF
             if os.path.exists(tmp):
                 os.unlink(tmp)
         prune_deps_cache(cache_dir)
-    shutil.copyfile(cached, dest)
+    with open(cached, "rb") as src:
+        fcntl.flock(src, fcntl.LOCK_SH)
+        with open(dest, "wb") as out:
+            shutil.copyfileobj(src, out)
 
 
 def build_wheel_bundle(dest, run=subprocess.run):
