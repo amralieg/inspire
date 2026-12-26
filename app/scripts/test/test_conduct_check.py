@@ -60,6 +60,16 @@ class ConductCheck(unittest.TestCase):
             pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
             self.assertEqual(len(C.event_gate(pathlib.Path(d))), 3)
 
+    # REQ-0838: only Amr's own run writes an answer file; any other writer is flagged through event_gate.
+    def test_must_fail_answer_file_written_by_a_session_other_than_amr_is_flagged(self):
+        import json, pathlib, tempfile
+        events = [{"t": "2026-12-13T12:06Z", "kind": "answer_file", "path": "v140.answer", "writer": "coordinator"},
+                  {"t": "2026-12-13T12:30Z", "kind": "answer_file", "path": "v140.answer", "writer": "amr"}]
+        self.assertEqual(len(C.answer_file_forged(events, None)), 1)
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            self.assertEqual(len(C.event_gate(pathlib.Path(d))), 1)
+
     # REQ-0967: after a merge, the build is reinstalled and each named row is walked again.
     def test_must_fail_a_merge_without_a_reinstall_and_rewalk_is_flagged(self):
         events = [{"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}, {"t": "2026-12-14T13:40Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:50Z", "kind": "walk", "id": "REQ-800"}]

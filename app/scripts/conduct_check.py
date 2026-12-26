@@ -222,6 +222,13 @@ def strike_followups_missed(events, _):
 CHECKS["strike_followups_missed"] = strike_followups_missed
 
 
+def answer_file_forged(events, _):
+    return [f"{e['t']}: answer file {e.get('path', '?')} written by {e.get('writer', '?')}, not Amr's own run" for e in events
+            if e.get("kind") == "answer_file" and e.get("writer") != "amr"]
+
+CHECKS["answer_file_forged"] = answer_file_forged
+
+
 def spend_guard_breach(events, _):
     guards = [(when(e["t"]), when(e["until"])) for e in events if e.get("kind") == "spend_guard"]
     return [f"{e['t']}: builder created under spend guard" for e in events
