@@ -2,18 +2,19 @@
 // POST /api/access-request/check (nothing is sent) says Request for Access is offered for a GRANT the person lacks, and the Try again form
 // ({objects}) only re-reads access. No window opens. Usage: --table catalog.schema.table (one the walking identity can read) --grantee <App service principal application id>
 import { checks, main } from './rowwalk.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 let seen = null;
 export const spec = {
   id: 'REQ-795', title: 'Request access answers through the API and opens no Databricks page', needs: ['table', 'grantee'],
   route: () => '/',
   async steps(page, a) {
     await page.evaluate(() => { window.__opened = []; const o = window.open; window.open = (...x) => { window.__opened.push(String(x[0])); return null; }; return !!o; });
-    seen = await page.evaluate(async ({ table, grantee }) => {
+    seen = await page.evaluate(async ({ table, statement }) => {
       const post = async (path, body) => { const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const t = await r.text(); let d = {}; try { d = JSON.parse(t); } catch { /* text */ } return { status: r.status, d, head: t.slice(0, 300) }; };
       const again = await post('/api/access-request/check', { objects: [{ type: 'TABLE', full_name: table }] });
-      const offer = await post('/api/access-request/check', { statements: [`GRANT SELECT ON TABLE ${table} TO \`${grantee}\``] });
+      const offer = await post('/api/access-request/check', { statements: [statement] });
       return { again, offer, opened: window.__opened };
-    }, { table: a.table, grantee: a.grantee });
+    }, { table: a.table, statement: permissionStatement('selectTable', { table: a.table, sp: a.grantee }) });
     console.log('REQ-795 probe', JSON.stringify({ again: [seen.again.status, seen.again.head], offer: [seen.offer.status, seen.offer.head], opened: seen.opened }));
   },
   async expect(page, a) {

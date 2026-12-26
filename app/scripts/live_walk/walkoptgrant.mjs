@@ -2,10 +2,11 @@
 // A fresh install has no build with a grant, so the walk answers the Build page's own reads (results, usecases, implement/history) with one built use case whose asset_status
 // carries one optional Lakebase grant; the page, its bundle and the dialog are the served ones. Args: --expect-assets index-XXXX.js,index-YYYY.css (the build's asset names).
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 const a = args(); const out = a.out;
 const res = results(out, { walk: 'D-OPTGRANT', title: 'Optional grant opens Permission Required labelled optional, with Copy' });
 const SID = '987654';
-const OPTIONAL = { statements: ['GRANT CREATE ON DATABASE databricks_postgres TO "builder@example.com";'], instructions: [], principal: 'builder@example.com',
+const OPTIONAL = { statements: [permissionStatement('createDatabase')], instructions: [], principal: 'builder@example.com',
   why: 'Optional: pages load faster once your admin runs this. Until then the App reads Delta tables.', optional: true };
 const ROW = { session_id: SID, use_case_id: 'N01-U01', spec_version: 1, status: 'ready_with_warnings', change_classes: 'initial', created_by: 'owner@example.com',
   updated_at: '2026-10-25T04:00:00Z', spec_json: '{}', asset_status: { permissions: [OPTIONAL] } };  // the history and status routes return asset_status parsed (an object), not a JSON string

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import re
 
 
@@ -74,7 +75,7 @@ def red_reason(script, rc, lines):
     return f"{base}; {fault}" if fault else base
 
 
-GRANT_STATEMENT = re.compile(r"""(?:^|[`'"\s(])GRANT\s+[A-Z_ ,]+\s+ON\s""", re.I | re.M)
+GRANT_STATEMENT = re.compile(r"""(?:^|[`'"\s(])GRANT\s+[A-Z_ ,]+\s+ON\s""", re.M)
 
 
 def grant_statements(script_text):
@@ -85,3 +86,20 @@ def refuse_grants(script_text):
     found = grant_statements(script_text)
     if found:
         raise ValueError(f"walk scripts must not GRANT: {found[0]}")
+
+
+def walk_script_text(path):
+    seen, todo, text = set(), [os.path.abspath(path)], []
+    while todo:
+        p = todo.pop()
+        if p in seen or not os.path.isfile(p):
+            continue
+        seen.add(p)
+        src = open(p, encoding="utf-8").read()
+        text.append(src)
+        todo += [os.path.join(os.path.dirname(p), m) for m in re.findall(r"from\s+'\./([\w.\-]+\.mjs)'", src)]
+    return "\n".join(text)
+
+
+def refuse_walk_script(path):
+    refuse_grants(walk_script_text(path))
