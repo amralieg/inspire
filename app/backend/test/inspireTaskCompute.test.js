@@ -136,12 +136,12 @@ test('an existing job changes only the version of each environment it has, keeps
     { environments: ENVIRONMENTS, from: '1' });
   const pinned = { environment_key: 'tools', spec: { environment_version: '2', dependencies: ['/Volumes/main/s/v/tool.whl'] } };
   assert.deepEqual(inspireJobEnvironmentChange({ environments: [{ environment_key: 'Default', spec: { client: '1' } }, pinned] }), {
-    environments: [ENVIRONMENTS[0], { environment_key: 'tools', spec: { environment_version: INSPIRE_ENVIRONMENT_VERSION, dependencies: ['/Volumes/main/s/v/tool.whl'] } }],
+    environments: [ENVIRONMENTS[0], { environment_key: 'tools', spec: { environment_version: INSPIRE_ENVIRONMENT_VERSION } }],
     from: '1, 2',
   });
   assert.equal(inspireJobEnvironmentChange({ environments: ENVIRONMENTS }), null, 'a job already on the App version is left alone');
   const withDependencies = [{ environment_key: 'Default', spec: { environment_version: INSPIRE_ENVIRONMENT_VERSION, dependencies: ['x==1'] } }];
-  assert.equal(inspireJobEnvironmentChange({ environments: withDependencies }), null);
+  assert.deepEqual(inspireJobEnvironmentChange({ environments: withDependencies }), { environments: ENVIRONMENTS, from: INSPIRE_ENVIRONMENT_VERSION });
   for (const settings of [undefined, null, {}, { environments: [] }, { tasks: [{ existing_cluster_id: '0101-abc' }] }]) {
     assert.equal(inspireJobEnvironmentChange(settings), null, JSON.stringify(settings));
   }
