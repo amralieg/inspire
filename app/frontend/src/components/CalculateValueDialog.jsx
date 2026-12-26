@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Loader2, Database, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck } from 'lucide-react';
+import { Check, Loader2, Rows3, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { labelOf as currencyLabel } from './CurrencySelect.jsx';
 import { runCurrencyOf } from '../lib/runCurrency';
@@ -36,7 +36,7 @@ import { singleFlight } from '../lib/singleFlight.js';
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 // REQ-1540 (option A, D-C123-1): seven plain steps. Kinds and each kind are one step; the story and the terms are one step.
 const STEPS = ['Your data', 'What it is worth', 'Market factors', 'Outside data', 'Your own items', 'Timing and costs', 'Check and save'];
-const STEP_ICONS = [Database, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck];
+const STEP_ICONS = [Rows3, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck];
 const StepIcon = ({ index }) => { const Icon = STEP_ICONS[index]; return <Icon size={14} aria-hidden="true" className="shrink-0" />; };
 const btn = 'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
 const primary = 'rounded-md bg-primary-solid hover:bg-primary-solid-hover px-3 py-1.5 text-sm font-semibold text-primary-fg disabled:opacity-50';
