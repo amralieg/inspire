@@ -20,7 +20,7 @@ for (const viewport of SCREENS) {
   try {
     await page.goto(lib.APP + `/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await lib.settle(page, 3000);
-    // Results page: Value filter (REQ-472 f / REQ-474)
+    // Review: Value filter (REQ-472 f / REQ-474)
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
     await page.screenshot({ path: `${out}/shots/results_${viewport}.png` });
     const adv = page.getByRole('button', { name: /^Advanced/ });
