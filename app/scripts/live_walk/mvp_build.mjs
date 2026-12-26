@@ -1,0 +1,138 @@
+// REQ-329 / REQ-199 / REQ-330 / REQ-331 (Critical): MVP App build journey on one use case, one phase per run (a build takes minutes).
+// Usage: mvp_build.mjs <name> -- --session ID --uc "<use case title>" --phase build|rebuild [--grouping <column>] [--wait-min N]
+//   build:   Build MVP with a Grouping other than the recommended one (or --grouping <column>), wait for Open MVP, read the built App's /api/filters grouping (REQ-329),
+//            ask Genie a table question through walkask330.mjs (REQ-330), scan the build page for a repair round (REQ-331).
+//   rebuild: Add or change features, vibe "Use Global grouping: fit one model for all groups", Rebuild, wait, read the built App's grouping (REQ-199).
+// Writes ${out}/rows.txt: ROW <REQ> PROVEN|FAIL|NOT-TRIGGERED <evidence>.
+import { writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
+import { openBuildMvp } from './buildMvp.mjs';
+import { wizardLoading } from './mvpChecks.mjs';
+
+export const GLOBAL_VIBE = 'Use Global grouping: fit one model for all groups';
+export const trim = (s, n = 200) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+export function groupLabels(json) {
+  return (json?.grouping?.group_by || []).map((g) => String(g.label || g.name || g.column || '').toLowerCase()).filter(Boolean);
+}
+export function verdict329(labels, chosen) {
+  const want = String(chosen || '').toLowerCase();
+  if (!want) return { ok: false, evidence: 'no chosen grouping recorded' };
+  const hit = labels.some((g) => g.includes(want) || want.includes(g));
+  return { ok: hit && !/^(all|global)/.test(labels[0] || ''), evidence: `chosen "${chosen}", built App grouping [${labels.join(', ')}]` };
+}
+export function verdict199(labels) {
+  const global = !labels.length || labels.every((g) => /^(all|global)/.test(g));
+  return { ok: global, evidence: `built App grouping [${labels.join(', ') || 'none'}] after the Global grouping vibe` };
+}
+export function repairLine(text) {
+  const m = String(text).match(/[^/\n]*(GENIE-RULE-METHODS FIRED|a repair tried to change it|repair round)[^/\n]*/i);
+  return m ? trim(m[0], 240) : '';
+}
+
+async function appGet(base, path) {
+  const r = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` }, redirect: 'manual' });
+  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
+  return { status: r.status, json };
+}
+
+export async function run(argv = process.argv.slice(2)) {
+  const a = args(argv);
+  if (!a.session || !a.uc) throw new Error('--session and --uc required');
+  const phase = a.phase || 'build';
+  const res = results(a.out, { walk: 'mvp-build', session: a.session, phase });
+  const lines = [];
+  const rowLine = (req, state, ev) => { lines.push(`ROW ${req} ${state} ${trim(ev, 300)}`); writeFileSync(`${a.out}/rows.txt`, lines.join('\n') + '\n'); };
+  const browser = await launch();
+  const { page, log } = await openContext(browser, { viewport: 'desktop', theme: 'light' });
+  const dlg = page.locator('[role=dialog]:visible').last();
+  const shot = (name) => page.screenshot({ path: `${a.out}/shots/${name}.png` }).catch(() => {});
+  const m0 = mark(log);
+  let chosen = a.grouping || '';
+  const buildUrl = `${APP}/#/review/${a.session}`;
+  const ucRow = () => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${a.uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
+
+  async function waitOpenMvp() {
+    const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000;
+    while (Date.now() - t0 < limit) {
+      await page.keyboard.press('Escape').catch(() => {});
+      await page.goto(buildUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
+      if (await ucRow().getByRole('button', { name: /Open MVP/ }).count()) return true;
+      await page.waitForTimeout(60000);
+    }
+    return false;
+  }
+  async function builtApp() {
+    await ucRow().getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
+    await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
+    await settle(page, 4000);
+    const href = await page.locator('a:has-text("Open App")').first().getAttribute('href').catch(() => '');
+    const body = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ');
+    return { href: String(href || '').replace(/#.*$/, '').replace(/\/$/, ''), body };
+  }
+
+  try {
+    await page.goto(buildUrl, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+    await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
+    if (phase === 'build') {
+      await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
+      await dlg.waitFor({ state: 'visible', timeout: 30000 });
+      const start = dlg.getByRole('button', { name: /All Good, Build it Now/ });
+      for (let k = 0; k < 14 && !(await start.count()); k++) {
+        const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
+        if (await gone.count()) await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {});
+        const g = dlg.locator('[data-grouping-choice]');
+        if (await g.count() && !chosen.startsWith('@picked:')) {
+          const ids = await g.evaluateAll((rows) => rows.map((r) => ({ id: r.dataset.groupingChoice, rec: r.hasAttribute('data-recommended') || !!r.querySelector('[data-recommended]') })));
+          const pick = (a.grouping && ids.find((x) => x.id === a.grouping)) || ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(',')) || ids.find((x) => x.id !== 'all' && !x.rec);
+          if (pick) { await dlg.locator(`[data-grouping-choice="${pick.id}"] input`).first().check(); chosen = `@picked:${pick.id}`; await page.waitForTimeout(1000); }
+        }
+        for (let w = 0; w < 40 && wizardLoading(await dlg.innerText().catch(() => '')); w++) await page.waitForTimeout(3000);
+        const n = dlg.getByRole('button', { name: /^Next/ });
+        for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+        if (!(await n.count())) break;
+        await n.first().click(); await page.waitForTimeout(2500);
+      }
+      const free = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
+      if (await free.count()) await free.click().catch(() => {});
+      await start.waitFor({ state: 'visible', timeout: 90000 });
+      await shot('REQ-329_wizard');
+      await start.first().click(); await page.waitForTimeout(5000);
+    } else {
+      await openBuildMvp(page, a.uc).catch(() => {});
+      await page.goto(`${APP}/#/build/${a.session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
+      await page.getByRole('button', { name: /^Add or change features/ }).first().click();
+      const d = page.locator('[data-vibe-features-dialog]'); await d.waitFor({ timeout: 20000 });
+      await d.locator('textarea').first().fill(GLOBAL_VIBE);
+      await d.getByRole('button', { name: /Add vibe/ }).click(); await settle(page, 1500);
+      await d.locator('[data-rebuild]').click(); await page.waitForTimeout(6000);
+      await shot('REQ-199_vibe');
+    }
+    const ready = await waitOpenMvp();
+    const { href, body } = ready ? await builtApp() : { href: '', body: '' };
+    const req = phase === 'build' ? 'REQ-329' : 'REQ-199';
+    if (!ready || !href) rowLine(req, 'FAIL', `build did not reach Open MVP${ready ? ' with an Open App link' : ''} in ${a['wait-min'] || 25} min`);
+    else {
+      const f = await appGet(href, '/api/filters');
+      const labels = groupLabels(f.json);
+      const v = phase === 'build' ? verdict329(labels, chosen.replace(/^@picked:/, '')) : verdict199(labels);
+      await shot(`${req}_built`);
+      rowLine(req, f.status === 200 && v.ok ? 'PROVEN' : 'FAIL', `HTTP ${f.status} ${v.evidence} shot=shots/${req}_built.png`);
+      if (phase === 'build') {
+        const rl = repairLine(body);
+        rowLine('REQ-331', rl ? (labels.length && verdict329(labels, chosen.replace(/^@picked:/, '')).ok ? 'PROVEN' : 'FAIL') : 'NOT-TRIGGERED', rl || 'no repair round or GENIE-RULE-METHODS line on the build page');
+        const ask = spawnSync('node', ['walkask330.mjs', '--mvp-url', href, '--out', a.out], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8', timeout: 600000, env: process.env });
+        const askLines = String(ask.stdout).split('\n').filter((l) => /REQ-330_/.test(l));
+        rowLine('REQ-330', ask.status === 0 ? 'PROVEN' : 'FAIL', `${askLines.join(' ; ')} shot=shots/REQ-330_desktop.png`);
+      }
+    }
+  } catch (e) {
+    rowLine(phase === 'build' ? 'REQ-329' : 'REQ-199', 'FAIL', `harness: ${String(e.message).split('\n')[0]}`);
+  }
+  Object.assign(res, { since: since(log, m0) }); res.save();
+  await browser.close();
+  process.exit(lines.some((l) => / FAIL /.test(l)) ? 1 : 0);
+}
+
+if (process.argv[1] && process.argv[1].endsWith('mvp_build.mjs')) run();
