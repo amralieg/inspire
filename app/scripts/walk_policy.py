@@ -39,10 +39,6 @@ def chips_answered(chips):
     return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
 
 
-def clips(container_w, content_w):
-    return content_w > container_w
-
-
 def merge_target(apps, install_id):
     return [a["name"] for a in apps if a.get("created_by_install") == install_id]
 
