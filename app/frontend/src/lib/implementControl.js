@@ -209,8 +209,11 @@ const CARD_LINK_ORDER = ['app', 'dashboard', 'genie_space', 'alert'];
 export function cardAssetLinks(latest) {
   if (!latest || typeof latest !== 'object') return [];
   const delivered = new Set(deliveredOutputs(latest));
+  const liveApp = String(latest.live_app_url || '').trim();
+  const newerBuild = Number(latest.live_version) > 0 && Number(latest.live_version) !== Number(latest.spec_version);
+  if (newerBuild && /^https:\/\//i.test(liveApp)) delivered.add('app');
   return CARD_LINK_ORDER
-    .map((id) => ({ id, label: CARD_LINK_LABELS[id], url: String(latest[OUTPUT_URLS[id]] || '').trim() }))
+    .map((id) => ({ id, label: CARD_LINK_LABELS[id], url: id === 'app' && newerBuild && liveApp ? liveApp : String(latest[OUTPUT_URLS[id]] || '').trim() }))
     .filter((link) => delivered.has(link.id) && /^https:\/\//i.test(link.url));
 }
 
