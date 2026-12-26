@@ -60,7 +60,8 @@ function coarseGrants(statements, { wholeCatalogs = [] } = {}) {
   return [...out.values()];
 }
 
-const wantsSchema = (needed, total) => total > 0 && needed * 2 > total;
+const TABLE_LEVEL_MAX = 2;
+const wantsSchema = (needed, total) => needed > 1 || total > TABLE_LEVEL_MAX;
 
 function majorityGrants(statements, totals = {}) {
   const list = (Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean);
@@ -79,7 +80,7 @@ function majorityGrants(statements, totals = {}) {
   list.forEach((statement, i) => {
     const r = reads[i];
     const needed = r ? tables.get(r.key).size : 0;
-    if (!r || needed < 2 || !wantsSchema(needed, Number(totals[r.schema]) || 0)) { out.push(statement); return; }
+    if (!r || !wantsSchema(needed, Number(totals[r.schema]) || 0)) { out.push(statement); return; }
     if (done.has(r.key)) return;
     done.add(r.key);
     out.push(`GRANT ${r.privilege.replace('_', ' ')} ON SCHEMA ${quoted(r.parts.slice(0, 2))} TO ${r.principal}`); // PERMISSION_DIALOG
