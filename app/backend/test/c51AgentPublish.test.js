@@ -114,3 +114,12 @@ test('REQ-1589 a notebook shipped in the workspace source format ("# Databricks 
   for (const n of NOTEBOOKS) fs.writeFileSync(path.join(s.dir, `${n}.ipynb`), sourceNotebook('0'.repeat(64)));
   await assert.rejects(publishAgent({ dbFetch, host: 'h', token: 't', folder: FOLDER, dir: s.dir }), /INSPIRE_LIB_SHA256/);
 });
+
+test('REQ-557 the three bundled agent files in app/ are byte-identical to agent/agent, so the App shell pin the backend reads is the committed build', () => {
+  const appDir = path.join(__dirname, '..', '..');
+  for (const name of ['inspire_discover.ipynb', 'inspire_generate.ipynb', 'inspire_lib.py']) {
+    assert.ok(fs.readFileSync(path.join(appDir, name)).equals(fs.readFileSync(path.join(appDir, 'agent', 'agent', name))), `${name} is stale: run node scripts/bundle-agent-notebook.mjs`);
+  }
+  const catalog = require('../lib/appShell').appShellCatalog();
+  assert.strictEqual(catalog.ok, true, catalog.error);
+});
