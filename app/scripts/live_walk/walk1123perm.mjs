@@ -1,6 +1,6 @@
 // REQ-1123 (permission dialog half): the Permission Required dialog's Copy button puts the GRANT statements, one per line each ending in ";", on the real clipboard,
 // and the statement box is a scrollable box (max height, scrolls) so a long list never pushes the buttons off screen.
-// The first app API read is answered once with a 403 carrying 14 grants (a fixture, declared in expectedBad); everything after is the shipped App: dialog, Advanced, SQL, Copy.
+// The first request of each of every distinct app API path is answered once with a 403 carrying 14 grants (a fixture, declared in expectedBad); everything after is the shipped App: dialog, Advanced, SQL, Copy.
 // Usage: no arguments. Two viewports (1440x900, 1280x800) from rowwalk.mjs.
 import { checks, main } from './rowwalk.mjs';
 
@@ -14,12 +14,14 @@ export const spec = {
   route: () => '/#/start',
   async prepare(page) {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
-    let done = false;
+    // The first GET the page makes may be a probe that shows no dialog (apiClient raise:false), so the first request of every distinct path is refused once.
+    const refused = new Set();
+    spec.expectedBad.length = 0;
     await page.route('**/api/**', async (route) => {
       const req = route.request();
       const path = new URL(req.url()).pathname;
-      if (!done && req.method() === 'GET' && !/\/api\/(health|version|config|me)\b/.test(path)) {
-        done = true;
+      if (req.method() === 'GET' && !refused.has(path) && !/\/api\/(health|version|config|me)\b/.test(path)) {
+        refused.add(path);
         spec.expectedBad.push(`403 GET ${path}`);
         return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify(BODY) });
       }
@@ -27,7 +29,12 @@ export const spec = {
     });
   },
   async steps(page) {
-    await page.waitForSelector('[data-permission-dialog]', { timeout: 30000 }).catch(() => {});
+    // The start page treats its refused reads as an empty list; opening the start wizard makes further reads, each refused once with the grants.
+    const opened = await page.waitForSelector('[data-permission-dialog]', { timeout: 6000 }).then(() => true, () => false);
+    if (!opened) {
+      await page.getByRole('button', { name: /Start New Discovery/ }).first().click({ timeout: 10000 }).catch(() => {});
+      await page.waitForSelector('[data-permission-dialog]', { timeout: 30000 }).catch(() => {});
+    }
     const adv = page.locator('[data-permission-advanced] > summary');
     if (await adv.count()) { const open = await page.locator('[data-permission-advanced]').evaluate((e) => e.open); if (!open) await adv.click(); }
     await page.locator('[data-permission-statements]').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
