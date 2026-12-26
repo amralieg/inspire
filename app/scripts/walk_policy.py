@@ -18,3 +18,11 @@ def walk_state(rec):
 
 def chips_answered(chips):
     return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
+
+
+def merge_target(apps, install_id):
+    return [a["name"] for a in apps if a.get("created_by_install") == install_id]
+
+
+def foreign_page_tables(tables, principal):
+    return [t["name"] for t in tables if t.get("owner") not in (None, principal)]

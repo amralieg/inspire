@@ -84,3 +84,17 @@ test('a Download the workspace refuses opens Permission Required and shows no se
     await ui.close();
   }
 });
+
+test('REQ-366: a run whose profile name is not on the list still shows that it has a profile and offers its download (unt49)', async () => {
+  const sessions = [{ ...SESSIONS[0], profile_name: undefined }];
+  const ui = await openUi('choose', { sessions, profiles: PROFILES });
+  const { page } = ui;
+  try {
+    await page.locator('[data-run="42"]').first().waitFor({ timeout: 20000 });
+    assert.equal(await page.locator('[data-run="42"] [data-run-profile]').innerText(), 'Profile: saved profile');
+    await page.locator('[data-run="42"]').getByRole('button', { name: /^More for / }).click();
+    assert.notEqual(await page.getByRole('menuitem', { name: 'Download profile' }).getAttribute('aria-disabled'), 'true');
+  } finally {
+    await ui.close();
+  }
+});
