@@ -132,3 +132,10 @@ def report(data, now):
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
     return out
+
+
+CLEANUP_RULE = "delete what you created before you report DONE"
+
+
+def with_cleanup_rule(brief):
+    return brief if CLEANUP_RULE in brief else brief.rstrip("\n") + "\n" + CLEANUP_RULE + "\n"

@@ -355,6 +355,13 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
+    def test_must_fail_REQ_1173(self):
+        events = [{"kind": "walk_report", "walk": "a", "status": "WAITING", "root_cause": "script_fault"},
+                  {"kind": "walk_report", "walk": "b", "status": "WAITING", "root_cause": "script_fault"},
+                  {"kind": "walk_rebuilt", "walk": "b"},
+                  {"kind": "walk_report", "walk": "c", "status": "WAITING", "root_cause": "build"}]
+        self.assertEqual(C.violations(events, walks_unrebuilt_after_script_fault=True), ["a: waiting on a script fault and not rebuilt"])
+
 
 if __name__ == "__main__":
     unittest.main()
