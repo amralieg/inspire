@@ -1616,7 +1616,7 @@ export default function ResultsPage({
                           {figures.length > 0 && <span data-run-figures="">{figures.join(' · ')}</span>}
                         </div>
                         </button>
-                        {allTotals && <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} useCases={runFiguresOf(s, portfolio)?.use_cases} className="mt-2" plain /></div>}
+                        <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} useCases={runFiguresOf(s, portfolio)?.use_cases} className="mt-2" plain /></div>
                       </div>
                       <span
                         className={`text-caption px-2.5 py-1 rounded-full font-semibold border tabular-nums ${
@@ -2570,4 +2570,3 @@ function cardKeyOf(uc, idx = '') {
   const tid = trackingIdOf(uc);
   return tid ? `genie-uc-${tid}` : favoriteKeyOf(uc) || String(uc?.No ?? idx);
 }
-

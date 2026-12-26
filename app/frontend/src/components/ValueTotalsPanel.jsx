@@ -277,7 +277,10 @@ export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', c
           )}
         </div>
       ) : (
-        <RunValueTotal value={value} />
+        <div data-run-value-box="" data-metric="value" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('runValue').box}`}>
+          <span data-run-phrase="" className={`font-semibold uppercase tracking-wide text-text-secondary ${compact ? 'whitespace-nowrap' : ''}`}>{label}</span>
+          <span className="text-[18px] font-extrabold tabular-nums"><RunValueTotal value={value} /></span>
+        </div>
       )}
       <RunValueKinds value={value} className="mt-1" />
       {totals.length > 0 && <ConsultantSavedBox counts={plain ? undefined : counts} got={consultantSaved(counts, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
