@@ -15,6 +15,15 @@ await build({
 const { React, renderToStaticMarkup, mod, METRIC_STYLE } = createRequire(import.meta.url)(outfile);
 const html = (value) => renderToStaticMarkup(React.createElement(mod.RunBoxes, { status: 'done', score: 7, value, valueKnown: true, uses: 2, mvps: 0, docs: 0 }));
 
+const headerOut = path.join(mkdtempSync(path.join(os.tmpdir(), 'r488h-')), 'h.cjs');
+await build({
+  stdin: { contents: "import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import RunHeader from './src/components/results/RunHeader.jsx'; import { METRIC_STYLE } from './src/lib/metricStyle.js'; import { RUN_VALUE_LABEL } from './src/components/ValueTotalsPanel.jsx'; export { React, renderToStaticMarkup, RunHeader, METRIC_STYLE, RUN_VALUE_LABEL };", resolveDir: root, loader: 'jsx' },
+  outfile: headerOut, bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic', loader: { '.js': 'jsx' }, logLevel: 'error',
+});
+const H = createRequire(import.meta.url)(headerOut);
+const header = (value) => H.renderToStaticMarkup(H.React.createElement(H.RunHeader, { tabs: null, title: 'Run 1', business: 'Acme', dateText: '', badge: null, onChangeRun() {}, stats: [], value, counts: { mvps: null }, live: false }));
+const headerBox = (out) => out.slice(out.indexOf('data-run-header-value'));
+
 test('REQ-488: a run card shows the value-red box with its total', () => {
   const out = html({ totals: [{ currency: 'USD', amount: 3e6 }], n: 2, n_calculated: 2, n_estimated: 0 });
   assert.match(out, /data-metric="value"/);
@@ -28,15 +37,6 @@ test('REQ-488: a run card with no total still shows the value-red box, saying No
   for (const cls of METRIC_STYLE.value.box.split(' ')) assert.ok(out.includes(cls), `value box has ${cls}`);
   assert.match(out, /Not calculated|not calculated/);
 });
-
-const headerOut = path.join(mkdtempSync(path.join(os.tmpdir(), 'r488h-')), 'h.cjs');
-await build({
-  stdin: { contents: "import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import RunHeader from './src/components/results/RunHeader.jsx'; import { METRIC_STYLE } from './src/lib/metricStyle.js'; import { RUN_VALUE_LABEL } from './src/components/ValueTotalsPanel.jsx'; export { React, renderToStaticMarkup, RunHeader, METRIC_STYLE, RUN_VALUE_LABEL };", resolveDir: root, loader: 'jsx' },
-  outfile: headerOut, bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic', loader: { '.js': 'jsx' }, logLevel: 'error',
-});
-const H = createRequire(import.meta.url)(headerOut);
-const header = (value) => H.renderToStaticMarkup(H.React.createElement(H.RunHeader, { tabs: null, title: 'Run 1', business: 'Acme', dateText: '', badge: null, onChangeRun() {}, stats: [], value, counts: { mvps: null }, live: false }));
-const headerBox = (out) => out.slice(out.indexOf('data-run-header-value'));
 
 test('REQ-488: the run header shows the value-red box with the run total and its label', () => {
   const out = headerBox(header({ totals: [{ currency: 'USD', amount: 3e6 }], n: 2, n_calculated: 2, n_estimated: 0 }));
