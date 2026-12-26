@@ -1,7 +1,9 @@
 export const GRANT_CHANNEL = Symbol('grant-channel');
+const EXECUTORS = new WeakSet();
 
-export const firstKeyword = (statement) => (String(statement).replace(/^(?:\s+|--[^\n]*\n?|\/\*[\s\S]*?\*\/)+/, '').match(/^[A-Za-z_]+/) || [''])[0].toUpperCase();
-export const issuesGrant = (statement) => /(?:^|;)\s*GRANT\b/i.test(String(statement)) || firstKeyword(statement) === 'GRANT';
+export const issuesGrant = (statement) => /\bGRANT\b/i.test(String(statement));
+export const issuesDynamicSql = (statement) => /\bEXECUTE\s+IMMEDIATE\b/i.test(String(statement));
+export const isWalkExecutorSql = (sql) => EXECUTORS.has(sql);
 
 export function walkSqlExecutor({ warehouse, host = process.env.WALK_HOST, token = process.env.WALK_TOKEN, fetchImpl = fetch } = {}) {
   const run = async (statement) => {
@@ -13,7 +15,9 @@ export function walkSqlExecutor({ warehouse, host = process.env.WALK_HOST, token
   };
   const sql = async (statement) => {
     if (issuesGrant(statement)) throw new Error(`walk SQL refuses GRANT: ${String(statement).slice(0, 60)}`);
+    if (issuesDynamicSql(statement)) throw new Error(`walk SQL refuses EXECUTE IMMEDIATE: ${String(statement).slice(0, 60)}`);
     return run(statement);
   };
+  EXECUTORS.add(sql);
   return { sql, [GRANT_CHANNEL]: run };
 }

@@ -112,5 +112,7 @@ def refuse_walk_script(path):
         if os.path.basename(p) in GRANT_ALLOWED:
             continue
         refuse_grants(src)
+        if "/api/2.0/sql/statements" in src:
+            raise ValueError(f"walk SQL must go through walkSql.mjs, not /api/2.0/sql/statements: {os.path.basename(p)}")
         if "GRANT_CHANNEL" in src:
             raise ValueError(f"walk scripts must not use the grant channel outside restoreGrants: {os.path.basename(p)}")

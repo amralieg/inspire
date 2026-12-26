@@ -10,6 +10,7 @@ import { checks, applyExpected } from './rowwalk.mjs';
 import { compareMoney, moneySql } from './moneyParity.mjs';
 import { REMOVED_TAB_LABELS } from '../../frontend/src/lib/tabs.js';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 
 const a = args();
 const HOST = (process.env.WALK_HOST || '').replace(/\/$/, '');
@@ -35,9 +36,9 @@ async function appGet(base, path) {
   return { status: r.status, json, text };
 }
 async function sqlRows(statement) {
-  const r = await host('POST', '/api/2.0/sql/statements', { warehouse_id: a.warehouse, wait_timeout: '50s', statement });
-  if (r.json?.status?.state !== 'SUCCEEDED') throw new Error(`SQL ${r.json?.status?.state || r.status}: ${trim(r.json?.status?.error?.message || r.text, 160)}`);
-  return r.json.result?.data_array || [];
+  const r = await walkSqlExecutor({ warehouse: a.warehouse, host: HOST, token: currentToken() }).sql(statement);
+  if (r.state !== 'SUCCEEDED') throw new Error(`SQL ${r.state}: ${trim(r.error, 160)}`);
+  return r.rows;
 }
 
 async function session() { return (state.session ??= await findSession(a)); }

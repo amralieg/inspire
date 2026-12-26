@@ -3,6 +3,7 @@
 // Screenshots shots/REQ-067_<width>.png (1440 and 1280). The SQL runs through the SQL statements API with the walk token (WALK_HOST).
 import { compareMoney, moneySql } from './moneyParity.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 
 const a = args();
 const res = results(a.out, { walk: 'req-067', session: a.session });
@@ -12,11 +13,9 @@ for (const k of ['session', 'uc-id', 'table', 'amount', 'currency', 'date', 'war
 async function sqlRows() {
   const host = (process.env.WALK_HOST || '').replace(/\/$/, '');
   const token = process.env.WALK_TOKEN || (process.env.WALK_TOKEN_FILE ? (await import('node:fs')).readFileSync(process.env.WALK_TOKEN_FILE, 'utf8').trim() : '');
-  const r = await fetch(`${host}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ warehouse_id: a.warehouse, wait_timeout: '50s', statement: moneySql({ table: a.table, amount: a.amount, currency: a.currency, date: a.date, months: a.months || 12 }) }) });
-  const j = await r.json();
-  if (j.status?.state !== 'SUCCEEDED') throw new Error(`SQL ${j.status?.state || r.status}: ${String(j.status?.error?.message || j.message || '').slice(0, 200)}`);
-  return (j.result?.data_array || []).map(([currency, value]) => ({ currency, value: Number(value) }));
+  const r = await walkSqlExecutor({ warehouse: a.warehouse, host, token }).sql(moneySql({ table: a.table, amount: a.amount, currency: a.currency, date: a.date, months: a.months || 12 }));
+  if (r.state !== 'SUCCEEDED') throw new Error(`SQL ${r.state}: ${r.error.slice(0, 200)}`);
+  return r.rows.map(([currency, value]) => ({ currency, value: Number(value) }));
 }
 
 for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {

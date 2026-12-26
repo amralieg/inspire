@@ -1,4 +1,6 @@
-import { GRANT_CHANNEL } from './walkSql.mjs';
+import { GRANT_CHANNEL, isWalkExecutorSql } from './walkSql.mjs';
+
+const SNAPSHOTS = new WeakMap();
 
 const quote = (name) => '`' + String(name).replace(/`/g, '``') + '`';
 const quoteKey = (key) => String(key).split('.').map(quote).join('.');
@@ -9,8 +11,12 @@ export async function snapshotGrants(sql, principal, securables) {
   for (const securable of securables) {
     const r = await sql(`SHOW GRANTS ${quote(principal)} ON ${securable}`);
     if (r.state !== 'SUCCEEDED') throw new Error(`SHOW GRANTS ${securable}: ${r.state} ${r.error}`);
-    for (const [who, privilege, type, key] of r.rows) if (who === principal) out.push({ principal, privilege, securable: `${type} ${key}` });
+    for (const [who, privilege, type, key] of r.rows) {
+      if (who === principal && !out.some((s) => s.privilege === privilege && s.securable === `${type} ${key}`)) out.push(Object.freeze({ principal, privilege, securable: `${type} ${key}` }));
+    }
   }
+  Object.freeze(out);
+  if (isWalkExecutorSql(sql)) SNAPSHOTS.set(out, sql);
   return out;
 }
 
@@ -26,6 +32,7 @@ export function ownerCheck(sql) {
 
 export async function restoreGrants(snapshot, wanted, { exec, principal, isOwned }) {
   const issue = exec[GRANT_CHANNEL];
+  if (!SNAPSHOTS.has(snapshot) || SNAPSHOTS.get(snapshot) !== exec.sql) throw new Error('restoreGrants refuses a snapshot snapshotGrants did not take through this executor');
   const done = [];
   for (const w of wanted) {
     if (w.principal !== principal) throw new Error(`restoreGrants refuses principal ${w.principal}`);

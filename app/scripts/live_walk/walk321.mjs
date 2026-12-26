@@ -18,7 +18,7 @@ let SNAP = null;
 async function regrant() {
   if (!REVOKE_SP) return 'no hook';
   const isOwned = ownerCheck(sql);
-  SNAP ??= await snapshotGrants(sql, REVOKE_SP, [`SCHEMA ${CAT}.${SCH}`]);
+  SNAP ??= await snapshotGrants(sql, REVOKE_SP, [...TABLES.map((t) => `TABLE ${t}`), `SCHEMA ${CAT}.${SCH}`]);
   return (await restoreOwned(SNAP, { exec, principal: REVOKE_SP, isOwned })).join(' | ');
 }
 async function revokeHook(facts) {
@@ -41,6 +41,7 @@ const sleep = (p, ms) => p.waitForTimeout(ms);
 const PICK = TABLES.slice(0, 2); // two of three tables: more than half of the schema
 const COPY_LINE = 'Copy the text below and pass it on to your Databricks admin.';
 let red = 0;
+try {
 for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP }).catch(() => {});
@@ -135,5 +136,8 @@ for (const viewport of ['desktop', 'laptop']) {
   }
   console.log('FACTS', JSON.stringify(facts));
   await context.close();
+}
+} finally {
+  if (REVOKE_SP) console.log('FINAL regrant', await regrant());
 }
 await browser.close(); res.save(); process.exit(red ? 1 : 0);

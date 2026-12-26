@@ -54,6 +54,22 @@ class WalkJobRefusesGrant(unittest.TestCase):
         rc, out = run_job("walk_clean.mjs", "const r = await sql(`REVOKE SELECT ON SCHEMA c.s FROM x`);\n")
         self.assertIn("REACHED_SDK", out)
 
+    def test_walk_that_posts_sql_statements_itself_is_refused(self):
+        probe = ("import { permissionStatement } from './permissionStatements.mjs';\n"
+                 "const st = permissionStatement('selectTable', { table: 't', sp: 'u' });\n"
+                 "await fetch(process.env.WALK_HOST + '/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ statement: st }) });\n")
+        rc, out = run_job("walk_own_fetch.mjs", probe)
+        self.assertNotEqual(rc, 0)
+        self.assertIn("must go through walkSql.mjs", out)
+        self.assertNotIn("REACHED_SDK", out)
+
+    def test_sql_walks_use_the_shared_executor(self):
+        sys.path.insert(0, SCRIPTS)
+        from walk_policy import refuse_walk_script
+        for name in ("walk634.mjs", "walkbatch1.mjs", "walkreq067.mjs", "probeSnapshot800.mjs"):
+            refuse_walk_script(os.path.join(LIVE, name))
+            self.assertIn("walkSqlExecutor", open(os.path.join(LIVE, name)).read())
+
 
 if __name__ == "__main__":
     unittest.main()

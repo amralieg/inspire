@@ -28,7 +28,7 @@ test('REQ-1146 must-keep: real code binds MULTI and RANGE parameters, warehouse 
 });
 test('REQ-1146 must-fail: a temp copy of the module whose binding is broken is caught by the same probe', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'req1146-'));
-  for (const n of ['rowwalk.mjs', 'openScreen.mjs']) copyFileSync(join(live, n), join(dir, n));
+  for (const n of ['rowwalk.mjs', 'openScreen.mjs', 'walkSql.mjs']) copyFileSync(join(live, n), join(dir, n));
   const src = readFileSync(join(live, 'walk634.mjs'), 'utf8');
   const broken = src.replace('for (const p of dataset.parameters || []) {', 'for (const p of []) {');
   assert.notEqual(broken, src, 'the plant must change the copy');
