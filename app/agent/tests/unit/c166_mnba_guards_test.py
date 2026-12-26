@@ -75,3 +75,13 @@ def test_req1480_job_envs_name_no_dependencies_and_the_generator_refuses_a_run_t
     monkeypatch.setattr(gen_notebooks, "expected", lambda: {**real, gen_notebooks.FULL_NOTEBOOK: json.dumps(planted)})
     assert gen_notebooks.main(["check"]) == 1
     assert "installs packages at run time" in capsys.readouterr().out
+
+
+def test_req1566_a_stream_failure_leaves_one_terminal_row_so_non_success_never_exceeds_requests(agent_ns):
+    recorder, rows = agent_ns["AILogRecorder"](), []
+    recorder.attach(6, rows.append)
+    for index in range(3):
+        recorder.record_exhausted({"request_id": f"q{index}", "attempts": 0, "prompt": "P"}, "text", RuntimeError("x"))
+    report = recorder.self_check()
+    assert report["checks"]["every_request_terminates"]
+    assert report["requests"] == 3 and report["non_success"] <= report["requests"]
