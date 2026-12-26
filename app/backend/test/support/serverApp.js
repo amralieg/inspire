@@ -56,7 +56,7 @@ function paramOf(body, name) {
 }
 
 const USECASE_RULE_COLUMNS = ['inspire_score', 'quality_score', 'priority_score', 'elite_status', 'business_domain'];
-const HISTORY_COLUMNS = ['session_id', 'use_case_id', 'spec_version', 'status', 'created_by', 'spec_json', 'built_framing'];
+const HISTORY_COLUMNS = ['session_id', 'use_case_id', 'spec_version', 'status', 'created_by', 'spec_json', 'built_framing', 'job_id', 'genie_widgets'];
 
 function answerSql(body) {
   const sql = String(body.statement || '');
@@ -295,7 +295,7 @@ function categoryOf(method, path, body, token) {
 
 function json(data, status = 200) {
   return { ok: status >= 200 && status < 300, status, headers: new Map([['content-type', 'application/json']]),
-    json: async () => data, text: async () => JSON.stringify(data), arrayBuffer: async () => Buffer.from(JSON.stringify(data)) };
+    json: async () => data, text: async () => JSON.stringify(data), arrayBuffer: async () => Buffer.from(JSON.stringify(data)), clone: () => json(data, status) };
 }
 
 async function stubFetch(url, opts = {}) {

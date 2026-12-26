@@ -163,6 +163,22 @@ def app_query_tags(app_name) -> list:
 QUERY_USE_CASE = contextvars.ContextVar("inspire_query_use_case", default="")
 QUERY_USE_CASE_NAME = contextvars.ContextVar("inspire_query_use_case_name", default="")
 QUERY_USE_CASE_NAME_TAG = "dbx_inspire_ai_usecase_name"
+NO_PERSON_GRANTS_HEADER = "x-inspire-no-person-grants"
+NO_PERSON_GRANTS = contextvars.ContextVar("inspire_no_person_grants", default=False)
+GRANT_PATH = re.compile(r"/(?:permissions|access-control|rule-sets)/|/scim/v2/", re.I)
+GRANT_SQL = re.compile(r"\b(?:GRANT|REVOKE|DENY)\b|\bOWNER\s+TO\b|\bSET\s+OWNER\b|\bEXECUTE\s+IMMEDIATE\b", re.I)
+SQL_TEXT_OR_COMMENT = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|`[^`]*`|--[^\n]*|/\*[\s\S]*?\*/")
+
+
+def grant_not_run(method: str, path: str, body) -> str:
+    if not NO_PERSON_GRANTS.get() or method.upper() in ("GET", "HEAD"):
+        return ""
+    path = str(path or "").split("?")[0]
+    statement = str(body.get("statement") or "") if isinstance(body, dict) else ""
+    sql = SQL_TEXT_OR_COMMENT.sub(" ", statement)
+    changes = (f"{method} {path}" if GRANT_PATH.search(path) else " ".join(re.sub(r"--[^\n]*|/\*[\s\S]*?\*/", " ", statement).split())[:200] if re.search(r"/sql/statements/?$", path) and GRANT_SQL.search(sql)
+               else f"{method} {path} (owner)" if "/unity-catalog/" in path and isinstance(body, dict) and "owner" in body else "")
+    return f"not run: {changes} (this request asked go/inspire to change no grants)" if changes else ""
 
 
 def use_case_query_tags(use_case_id, use_case_name_tag="") -> list:
@@ -237,6 +253,9 @@ class Workspace:
         self.session = session or UrlSession(urllib.request.build_opener())  # the one network site of the shell: the workspace host
 
     def call(self, method: str, path: str, body=None, params=None, timeout: int = 60) -> dict:
+        refused = grant_not_run(method, path, body)
+        if refused:
+            raise HttpError(403, refused, code="PERMISSION_DENIED")
         for attempt in range(1, BUSY_ATTEMPTS + 1):
             headers = dict(self.auth_headers())
             headers["Content-Type"] = "application/json"

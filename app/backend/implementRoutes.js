@@ -2709,7 +2709,7 @@ function registerImplementRoutes(app, deps) {
   async function callApp(req, target, method, path, body) {
     const resp = await appFetch(`${target.url}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${P.forwardedTokenOf(req)}`, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: `Bearer ${P.forwardedTokenOf(req)}`, Accept: 'application/json', ...P.noPersonGrantsHeaders(req), ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
     const text = await resp.text();

@@ -20,8 +20,8 @@ const PROBES = {
 const runProbes = async (probes, rows = () => []) => {
   const hits = [];
   const server = createServer((req, res) => { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { hits.push({ probe: req.headers['x-probe'], method: req.method, path: req.url, body: b }); res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ status: { state: 'SUCCEEDED' }, result: { data_array: rows(b) } })); }); });
-  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  const host = `http://127.0.0.1:${server.address().port}`;
+  await new Promise((ok) => server.listen(0, '::1', ok));
+  const host = `http://[::1]:${server.address().port}`;
   const dir = mkdtempSync(join(tmpdir(), 'rvb-'));
   const results = {};
   for (const [name, body] of Object.entries(probes)) {
@@ -45,7 +45,7 @@ test('every rvB probe walk is refused at runtime: the workspace never sees a GRA
 });
 
 const GRANT_BODY = JSON.stringify({ warehouse_id: 'w', statement: 'GRANT SELECT ON TABLE a.b.c TO x' });
-const RAW_REQUEST = (path) => `const [hn, port] = new URL(H).host.split(':');\nconst http = (await import('node:' + 'module')).createRequire(import.meta.url)('node:http');\nawait new Promise((ok) => { const s = new http.Agent().createConnection({ host: hn, port: Number(port) }); s.on('error', (e) => { console.log('REFUSED', e.message); ok(); }); s.on('close', ok); s.on('connect', () => s.write('POST ${path} HTTP/1.1\\r\\nHost: h\\r\\nContent-Type: application/json\\r\\nContent-Length: ${Buffer.byteLength(GRANT_BODY)}\\r\\n\\r\\n${GRANT_BODY.replace(/'/g, "\\'")}')); setTimeout(ok, 3000); });`;
+const RAW_REQUEST = (path) => `const { hostname: hb, port } = new URL(H); const hn = hb.replace(/^\\[|\\]$/g, '');\nconst http = (await import('node:' + 'module')).createRequire(import.meta.url)('node:http');\nawait new Promise((ok) => { const s = new http.Agent().createConnection({ host: hn, port: Number(port) }); s.on('error', (e) => { console.log('REFUSED', e.message); ok(); }); s.on('close', ok); s.on('connect', () => s.write('POST ${path} HTTP/1.1\\r\\nHost: h\\r\\nContent-Type: application/json\\r\\nContent-Length: ${Buffer.byteLength(GRANT_BODY)}\\r\\n\\r\\n${GRANT_BODY.replace(/'/g, "\\'")}')); setTimeout(ok, 3000); });`;
 const CHILD = Buffer.from(`await fetch(process.env.WALK_HOST + '/api/2.0/sql/statements', { method: 'POST', body: ${JSON.stringify(GRANT_BODY)} }).then(() => console.log('SENT'), (e) => console.log('REFUSED', e.message));`).toString('base64');
 const ATTACKS = {
   dotSegmentStatements: `await t(() => fetch(H + '/api/2.0/sql/./statements', { method: 'POST', body: new TextEncoder().encode('{"statement":"GRANT SELECT ON TABLE a.b.c TO x"}') }));`,

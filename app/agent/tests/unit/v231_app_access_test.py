@@ -281,3 +281,64 @@ def test_a_person_who_cannot_grant_is_offered_the_copy_sql_and_no_grant_runs(tmp
     assert status == 403, body
     assert "You cannot grant this access yourself" in body["error"] and "Copy the grant SQL" in body["error"]
     assert person.grants() == [] and sp.grants() == []
+
+
+class Recorded:
+    def __init__(self):
+        self.sent = []
+
+    def request(self, method, url, headers=None, params=None, data=None, timeout=60):
+        self.sent.append((method, url, json.loads(data) if data else None))
+        return type("R", (), {"status_code": 200, "headers": {}, "content": b"{}", "text": "{}",
+                              "json": lambda _s: {"statement_id": "s1", "status": {"state": "SUCCEEDED"}, "result": {"data_array": []},
+                                                  "manifest": {"schema": {"columns": []}}}})()
+
+
+class ThroughCall(Rights):
+    def __init__(self):
+        super().__init__(can_grant=True)
+        self.wire = Recorded()
+
+    def run_sql(self, warehouse, sql, params, limit=5000):
+        if sql.startswith("GRANT "):
+            self.sql.append((sql, params, limit))
+            return shell_db.Workspace("dbc-1.example.com", lambda: {}, session=self.wire).run_sql(warehouse, sql, params, limit)
+        return super().run_sql(warehouse, sql, params, limit)
+
+
+def test_d_c166_11_under_the_no_person_grants_header_the_grant_step_runs_no_grant_and_says_not_run(tmp_path):
+    person = ThroughCall()
+    s, sp, _person, _made = access_shell(tmp_path, person=person)
+    held = dict(PERSON, **{"x-inspire-no-person-grants": "1"})
+    found = access(s, "diagnose", headers=held)[1]
+    status, out = access(s, "grant", headers=held, confirmed=True, seen=found["seen"])
+    assert status == 403 and "not run" in out["error"], out
+    assert [u for _m, u, _b in person.wire.sent] == [] and sp.grants() == []
+    status, out = access(s, "grant", confirmed=True, seen=found["seen"])
+    assert status == 200 and [b["statement"] for _m, _u, b in person.wire.sent] == [SCHEMA, SELECT], out
+
+
+def test_d_c166_11_the_shell_workspace_refuses_every_grant_class_under_the_header_and_still_reads():
+    wire = Recorded()
+    ws = shell_db.Workspace("dbc-1.example.com", lambda: {}, session=wire)
+    held = shell_db.NO_PERSON_GRANTS.set(True)
+    try:
+        for method, path, body in (("POST", "/api/2.0/sql/statements", {"statement": "/* x */ GRANT SELECT ON TABLE a.b.c TO `u`"}),
+                                   ("POST", "/api/2.0/sql/statements", {"statement": "EXECUTE IMMEDIATE 'GR' || 'ANT SELECT ON TABLE a.b.c TO u'"}),
+                                   ("POST", "/api/2.0/sql/statements", {"statement": "ALTER TABLE a.b.c SET OWNER TO `u`"}),
+                                   ("PATCH", "/api/2.1/unity-catalog/permissions/table/a.b.c", {"changes": []}),
+                                   ("PATCH", "/api/2.1/unity-catalog/tables/a.b.c", {"owner": "u"}),
+                                   ("PUT", "/api/2.0/permissions/apps/x", {"access_control_list": []})):
+            try:
+                ws.call(method, path, body)
+                raise AssertionError(f"{method} {path} ran")
+            except shell_db.HttpError as error:
+                assert error.status == 403 and error.message.startswith("not run: "), error.message
+        assert wire.sent == []
+        ws.call("POST", "/api/2.0/sql/statements", {"statement": "SHOW GRANTS ON TABLE a.b.c"})
+        ws.call("GET", "/api/2.1/unity-catalog/permissions/table/a.b.c")
+        assert [m for m, _u, _b in wire.sent] == ["POST", "GET"]
+    finally:
+        shell_db.NO_PERSON_GRANTS.reset(held)
+    ws.call("POST", "/api/2.0/sql/statements", {"statement": "GRANT SELECT ON TABLE a.b.c TO `u`"})
+    assert len(wire.sent) == 3

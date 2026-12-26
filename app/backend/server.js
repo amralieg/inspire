@@ -68,7 +68,7 @@ const { answerMs, fetchWithin } = require('./lib/answerWithin');
 const { plural } = require('./lib/plural');
 const { jsonOf, registerImplementRoutes } = require('./implementRoutes');
 const {
-  APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, grantNotRun, meResponse, personTokenOf, requestPerson, withoutGrantsWhenAsked,
+  APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, grantNotRun, noteJobCreated, meResponse, personTokenOf, requestPerson, withoutGrantsWhenAsked,
 } = require('./lib/requestPerson');
 const {
   APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, listingsOf, outputPlan, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
@@ -406,6 +406,7 @@ async function dbFetch(host, token, apiPath, options = {}) {
     if (e && e.timedOut) throw e;
     throw new Error(unreachableMessage(host, e, policyEnforced()));
   }
+  await noteJobCreated(apiPath, resp);
   return resp;
 }
 

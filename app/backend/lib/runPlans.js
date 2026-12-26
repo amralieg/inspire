@@ -15,6 +15,7 @@ const LB = require('./launchBoard');
 const { INSPIRE_NOTEBOOK_WIDGET_KEYS, narrowTableScopeToPicks } = require('./inspireJobParams');
 const { isMissingColumnError } = require('./inspireImplement');
 const { parseExactJson } = require('./exactJson');
+const { grantsAreHeld, runHeld } = require('./requestPerson');
 const { plural } = require('./plural');
 const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
@@ -193,7 +194,8 @@ function createRunPlans(deps) {
     if (!(await claim(ctx, row))) return 'taken';
     let got;
     try {
-      got = await deps.launchRun(ctx.reqFor(lower(row.owner) || null), bodyOf(row));
+      const run = () => deps.launchRun(ctx.reqFor(lower(row.owner) || null), bodyOf(row));
+      got = await (savedOf(row).no_person_grants ? runHeld(run) : run());
     } catch (err) {
       got = { status: err.statusCode || 503, body: { error: err.message } };
     }
@@ -428,7 +430,7 @@ function createRunPlans(deps) {
         [str('session_id', runs[0].plan.session_id), ...typed.flatMap((u, i) => [str(`n${i}`, text(u.text).slice(0, 300)), str(`d${i}`, text(u.text).slice(0, 2000))])]);
     }
     remember(ctx);
-    const saved = JSON.stringify({ params: ctx.params || {}, notebook_path: ctx.notebookPath, cluster_id: ctx.clusterId, profile_id: ctx.profileId });
+    const saved = JSON.stringify({ params: ctx.params || {}, notebook_path: ctx.notebookPath, cluster_id: ctx.clusterId, profile_id: ctx.profileId, ...(grantsAreHeld() ? { no_person_grants: true } : {}) });
     // One statement for every run: a plan row per statement made a 17-run launch wait minutes before any job started.
     await sql(ctx, null, `INSERT INTO ${table} (plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json) VALUES ${runs.map((_, i) => `(:plan_id${i}, :session_id${i}, :plan_json${i}, :status${i}, CAST(NULL AS BIGINT), current_timestamp(), :owner${i}, :launch_json${i})`).join(', ')}`,
       runs.flatMap((run, i) => [str(`plan_id${i}`, run.plan.plan_id), str(`session_id${i}`, run.plan.session_id), str(`plan_json${i}`, JSON.stringify(run.plan)),

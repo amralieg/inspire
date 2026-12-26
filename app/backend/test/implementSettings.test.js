@@ -365,3 +365,16 @@ test('a re-run of a build that carried custom SQL is refused, so the old SQL nev
     assert.equal(made.fetches.some((f) => f.path === '/api/2.1/jobs/run-now'), true);
   });
 });
+
+test('D-C166-11 High 2: under the no-person-grants header every call to the use case\u2019s App carries the header, and none does without it', async () => {
+  const view = { settings: [{ ...MODEL[1], value: '0.05', saved: false, editable: true }], history: [], editable: true, why: '', can_run: true, job: true };
+  await withApp({ forwardedToken: PERSON, appApi: { 'GET /api/settings': [view], 'POST /api/settings/run': [{ ok: true, run_id: 12 }] } }, async (url, made) => {
+    const held = { 'Content-Type': 'application/json', 'x-forwarded-email': OWNER, 'x-inspire-no-person-grants': '1' };
+    assert.equal((await fetch(`${url}/api/inspire/implement/settings?${Q}`, { headers: held })).status, 200);
+    assert.equal((await fetch(`${url}/api/inspire/implement/settings/run?${Q}`, { method: 'POST', headers: held, body: '{}' })).status, 200);
+    const plain = made.appCalls.length;
+    await call(url, `/api/inspire/implement/settings?${Q}`);
+    assert.ok(plain >= 2 && made.appCalls.slice(0, plain).every((c) => c.headers['x-inspire-no-person-grants'] === '1'), JSON.stringify(made.appCalls.map((c) => c.headers)));
+    assert.ok(made.appCalls.slice(plain).every((c) => !('x-inspire-no-person-grants' in c.headers)));
+  });
+});
