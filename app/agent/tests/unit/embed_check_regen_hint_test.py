@@ -49,3 +49,15 @@ def test_the_committed_shell_carries_every_server_module_exactly_as_its_source_s
     embedded = embed.embedded()["files"]
     stale = [n for n in embed.SERVER_FILES if embedded.get(n) != open(os.path.join(embed.SERVER, n), encoding="utf-8").read()]
     assert stale == [], f"the committed app_shell.b64 is older than app_shell/server for {stale}: run embed.py write"
+
+
+def test_the_embed_check_without_a_web_build_ignores_stale_static_files_but_still_catches_a_stale_shell_source(monkeypatch, capsys, tmp_path):
+    real = embed.embedded()
+    static = next(n for n in real["files"] if n.startswith("static/"))
+    source = next(n for n in real["files"] if not n.startswith("static/"))
+    monkeypatch.setattr(embed, "DIST", str(tmp_path))
+    monkeypatch.setattr(embed, "embedded", lambda *a, **k: {**real, "files": {**real["files"], static: "stale"}})
+    code = embed.main(["check"])
+    assert code == 0, capsys.readouterr().err
+    monkeypatch.setattr(embed, "embedded", lambda *a, **k: {**real, "files": {**real["files"], source: "stale"}})
+    assert embed.main(["check"]) == 1 and f"{source} differs" in capsys.readouterr().err
