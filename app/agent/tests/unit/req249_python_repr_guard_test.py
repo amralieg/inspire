@@ -131,3 +131,9 @@ def test_the_summary_store_keeps_a_plain_summary(agent_ns):
     session = _Session()
     agent_ns["inspire_store_summary"](session, "main.s.out", "run1", "2026-11-01", PLAIN, "")
     assert any("MERGE INTO" in text for text in session.sql_calls), "must-pass: a plain summary is merged"
+
+
+def test_the_frame_rule_tells_genie_to_index_a_row_series_not_attribute_it(agent_ns):
+    rule = agent_ns["GENIE_FRAME_NAMES_RULE"]
+    assert "row.prod` on a row Series" in rule and "read `row['prod']`" in rule, \
+        "a row Series attribute named like a pandas method formats the bound method into row text"

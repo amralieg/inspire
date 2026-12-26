@@ -17,6 +17,7 @@ import queued_run_check
 import relay_check
 import relay_rows_check
 import walk_policy
+import walk_report_check
 import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
@@ -463,7 +464,7 @@ def state_gates(s, now):
     }
 
 
-def text_gates(ledger, beat, ref, today):
+def text_gates(ledger, beat, ref, today, report=None):
     return {
         "ledger_conduct_check": [f"{c.__name__}: {r}" for c in ledger_conduct_check.CHECKS for r in c(ledger)],
         "relay_rows_check": [f"{r}: relay row open with no concrete run or dispatch id" for r in relay_rows_check.violations(ledger)],
@@ -473,6 +474,7 @@ def text_gates(ledger, beat, ref, today):
         "walk_revoke_order_guard": [f"line {n}: {why}" for n, why in walk_revoke_order_guard.violations(beat)],
         "layout_viewport_guard": [f"line {n}: {why}" for n, why in layout_viewport_guard.violations(beat)],
         "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
+        "walk_report_check": walk_report_check.violations(report) if report is not None else [],
     }
 
 
@@ -480,7 +482,7 @@ def gates(folder, now=None):
     folder = pathlib.Path(folder)
     state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
     out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now)}
-    return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today())}
+    return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(), read(folder, "walk_report.md"))}
 
 
 def info(folder):
