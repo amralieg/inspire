@@ -1,14 +1,15 @@
 import test, { after } from 'node:test'; import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 const ROWS = [['sp1', 'USE SCHEMA', 'SCHEMA', 'c.s'], ['sp1', 'SELECT', 'SCHEMA', 'c.s'], ['sp1', 'SELECT', 'CATALOG', 'c'], ['sp1', 'SELECT', 'TABLE', 'c.s.t1'], ['sp1', 'SELECT', 'TABLE', 'c.s.t1']];
-const SERVER = `const ROWS = ${JSON.stringify(ROWS)}; const W = new Map(); const of = (w) => { if (!W.has(w)) W.set(w, { seen: [], lookups: [] }); return W.get(w); };
+const SERVER = `const ROWS = ${JSON.stringify(ROWS)}; const W = new Map(); const of = (w) => { if (!W.has(w)) W.set(w, { seen: [], lookups: [], dropped: [] }); return W.get(w); };
 require('node:http').createServer((q, r) => { let b = ''; q.on('data', (c) => { b += c; }); q.on('end', () => {
   const [, kind, w] = q.url.split('/'); r.setHeader('content-type', 'application/json');
   if (kind === 'seen') return r.end(JSON.stringify(of(w)));
   if (kind === 'reset') { W.delete(w); return r.end('{}'); }
+  if (kind === 'drop') { of(w).dropped.push(b); return r.end('{}'); }
   const { warehouse_id, statement: st } = JSON.parse(b); const m = st.match(/^SHOW GRANTS \\x60[^\\x60]*\\x60 ON (\\w+) (.+)$/);
   const lookup = /^(SELECT current_user\\(\\)|DESCRIBE )/.test(st); (lookup ? of(warehouse_id).lookups : of(warehouse_id).seen).push(st);
-  const rows = m ? ROWS.filter((x) => x[2] === m[1] && x[3] === m[2].replace(/\\x60/g, '')) : /current_user/.test(st) ? [['sp1']] : /^DESCRIBE /.test(st) ? [['Owner', 'sp1']] : [];
+  const rows = m ? ROWS.filter((x) => x[2] === m[1] && x[3] === m[2].replace(/\\x60/g, '') && !of(warehouse_id).dropped.includes(JSON.stringify(x))) : /current_user/.test(st) ? [['sp1']] : /^DESCRIBE /.test(st) ? [['Owner', 'sp1']] : [];
   r.end(JSON.stringify({ status: { state: 'SUCCEEDED' }, result: { data_array: rows } })); }); }).listen(0, '::1', function () { console.log(this.address().port); });`;
 const srv = spawn(process.execPath, ['-e', SERVER], { stdio: ['ignore', 'pipe', 'inherit'] });
 after(() => srv.kill());
@@ -24,7 +25,8 @@ const fake = () => {
   const lookups = async () => (await state()).lookups;
   const exec = walkSqlExecutor({ warehouse: host, token: 't' });
   const snap = async (securables = ['SCHEMA c.s']) => { const s = await snapshotGrants(exec.sql, 'sp1', securables); await fetch(`${process.env.WALK_HOST}/reset/${host}`, { method: 'POST' }); return s; };
-  return { seen, lookups, exec, snap };
+  const drop = (row) => fetch(`${process.env.WALK_HOST}/drop/${host}`, { method: 'POST', body: JSON.stringify(row) });
+  return { seen, lookups, exec, snap, drop };
 };
 const owned = async () => true;
 
@@ -129,4 +131,29 @@ test('walk230, walk300_408 and walk321 restore the grants in a finally block aro
     assert.equal(src.split('await revokeHook(facts)').length - 1, 1, w);
     assert.ok(m[1].includes('await revokeHook(facts)'), `${w}: revokeHook outside the try`);
   }
+});
+
+test('restoreOwned with missingOnly re-grants only the rows the walk revoked, never an inherited row that is still held, and asks ownership only for those', async () => {
+  const { seen, lookups, exec, snap: take, drop } = fake();
+  const snap = await take(['TABLE c.s.t1', 'SCHEMA c.s', 'CATALOG c']);
+  await drop(['sp1', 'SELECT', 'TABLE', 'c.s.t1']);
+  const done = await restoreOwned(snap, { exec, principal: 'sp1', isOwned: owned, missingOnly: true });
+  assert.deepEqual((await seen()).filter((st) => /^GRANT/.test(st)), ['GRANT SELECT ON TABLE `c`.`s`.`t1` TO `sp1`']);
+  assert.deepEqual(done.length, 1, done.join(' | '));
+  assert.deepEqual((await lookups()).filter((st) => /^DESCRIBE/.test(st)), ['DESCRIBE TABLE EXTENDED `c`.`s`.`t1`']);
+  const untouched = fake();
+  const kept = await untouched.snap(['SCHEMA c.s', 'CATALOG c']);
+  assert.deepEqual(await restoreOwned(kept, { exec: untouched.exec, principal: 'sp1', isOwned: owned, missingOnly: true }), []);
+  assert.deepEqual((await untouched.seen()).filter((st) => /^GRANT/.test(st)), []);
+});
+
+test('every walk expands a schema by its exact catalog.schema name, never a pattern that matches other rows', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const loose = [];
+  for (const w of readdirSync(new URL('..', import.meta.url)).filter((f) => /^walk.*\.mjs$/.test(f))) {
+    const src = readFileSync(new URL(`../${w}`, import.meta.url), 'utf8');
+    if (/name: new RegExp\(`Expand /.test(src) || /name: \/Expand /.test(src)) loose.push(w);
+  }
+  assert.deepEqual(loose, []);
+  assert.match(readFileSync(new URL('../walk230.mjs', import.meta.url), 'utf8'), /missingOnly: true/);
 });

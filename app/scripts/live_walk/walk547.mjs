@@ -19,7 +19,7 @@ export const spec = {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     const { cats, schemas } = expansions(tables);
     for (const c of cats) { await page.getByRole('button', { name: `Expand ${c}`, exact: true }).waitFor({ timeout: 120000 }); await page.getByRole('button', { name: `Expand ${c}`, exact: true }).click(); await settle(page, 3000); }
-    for (const sc of schemas) { const s = sc.split('.')[1]; await page.getByRole('button', { name: new RegExp(`Expand .*${s}$`) }).first().click(); await settle(page, 3000); }
+    for (const sc of schemas) { await page.getByRole('button', { name: `Expand ${sc}`, exact: true }).click(); await settle(page, 3000); }
     await tickTables(page, tables, '');
     await settle(page, 3000);
     a._tables = tables;

@@ -22,7 +22,7 @@ export const spec = {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${cat}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${sch}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: `Expand ${cat}.${sch}`, exact: true }).click(); await settle(page, 3000);
     await tickTables(page, tables, ''); await settle(page, 3000);
     await next('data');
     await page.locator('[data-wiz-step=tree]').waitFor({ state: 'visible', timeout: 60000 }); await page.waitForTimeout(4000);

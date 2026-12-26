@@ -11,9 +11,10 @@ export function ownerCheck(sql) {
   };
 }
 
-export async function restoreOwned(snapshot, { exec, principal, isOwned }) {
+export async function restoreOwned(snapshot, { exec, principal, isOwned, missingOnly = false }) {
+  const now = missingOnly ? await snapshotGrants(exec.sql, principal, [...new Set(snapshot.map((s) => s.securable))]) : [];
   const owned = [], skipped = [];
-  for (const s of snapshot) ((!isOwned || (await isOwned(s.securable))) ? owned : skipped).push(s);
+  for (const s of snapshot.filter((g) => !now.some((n) => n.privilege === g.privilege && n.securable === g.securable))) ((!isOwned || (await isOwned(s.securable))) ? owned : skipped).push(s);
   const done = await restoreGrants(snapshot, owned, { exec, principal, skipUnowned: true });
   return [...done, ...skipped.map((s) => `skipped ${s.privilege} ${s.securable}: not owned`)];
 }

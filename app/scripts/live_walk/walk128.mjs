@@ -18,7 +18,7 @@ export const spec = {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${a.cat}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${a.cat}`, exact: true }).click(); await page.waitForTimeout(3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${a.sch}$`) }).click();
+    await page.getByRole('button', { name: `Expand ${a.cat}.${a.sch}`, exact: true }).click();
     await page.locator('[data-grid-row]').filter({ hasText: a.tables.split(',')[0].split('.').pop() }).first().waitFor({ timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(3000);
   },

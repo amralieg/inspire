@@ -20,7 +20,7 @@ async function regrant() {
   if (!REVOKE_SP) return 'no hook';
   const isOwned = ownerCheck(sql);
   SNAP ??= await snapshotGrants(sql, REVOKE_SP, [...TABLES.map((t) => `TABLE ${t}`), `SCHEMA ${CAT}.${SCH}`, `CATALOG ${CAT}`]);
-  return (await restoreOwned(SNAP, { exec, principal: REVOKE_SP, isOwned })).join(' | ');
+  return (await restoreOwned(SNAP, { exec, principal: REVOKE_SP, isOwned, missingOnly: true })).join(' | ');
 }
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
@@ -66,7 +66,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: `Expand ${CAT}.${SCH}`, exact: true }).click(); await settle(page, 3000);
     facts.pickableBefore = [];
     for (const t of TABLES) facts.pickableBefore.push(await page.getByRole('checkbox', { name: t, exact: true }).isEnabled({ timeout: 20000 }).catch(() => false));
     await revokeHook(facts);
