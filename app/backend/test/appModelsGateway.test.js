@@ -162,3 +162,12 @@ test('G6: an anthropic-aigw- id is never picked, and the other gateway ids come 
     assert.equal(got.data.plan.model, HAIKU, 'haiku before opus before the others');
   });
 });
+
+test('G7 (REQ-471): gateway-only workspace: the anchor, the plan and the review are all asked through the gateway (three calls, none to a serving endpoint)', async () => {
+  const w = world({ claude: [SONNET] });
+  await withValueApp(w, '/api/inspire/value/case-plan', {}, async (got, made, asked) => {
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(asked.length, 3, JSON.stringify(asked));
+    assert.equal(got.data.plan.review && got.data.plan.review.approved, true, JSON.stringify(got.data.plan.review));
+  });
+});

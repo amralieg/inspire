@@ -28,7 +28,7 @@ export const statusLabelOf = (key) => STATUS_LABELS[key] || key;
 export const statusCounts = (nCalculated, nEstimated) => `${nCalculated} ${STATUS_LABELS.calculated.toLowerCase()}${Number(nCalculated) === 1 ? '' : 's'} · ${nEstimated} ${STATUS_LABELS.estimated.toLowerCase()}${Number(nEstimated) === 1 ? '' : 's'}`;
 
 // REQ-472 (e): the dialog title names the use case it values.
-export const dialogTitleFor = (name) => `Calculating Value at Stake for ${name}`;
+export const dialogTitleFor = (name) => (String(name ?? '').trim() ? `Calculating Value at Stake for ${String(name).trim()}` : 'Calculating Value at Stake');
 
 const count = (n) => Number(n).toLocaleString('en-US');
 

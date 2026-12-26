@@ -45,3 +45,11 @@ export function motionOf(prefs, reduced) {
 
 // Only a person who chose Just the visuals or I'm an expert is spared the tour; unanswered keeps the old first-visit rule.
 export const helpAllowsTour = (prefs) => !['visuals', 'expert'].includes(prefs.help);
+
+// REQ-527: the tour opens by itself only after "Make it yours" is answered (never over its questions), once per page, and not for a person
+// who chose Just the visuals or I'm an expert. `due(autoOpen)` is tourDue for this page's key; `ctx` lets a test pin the URL and automation flags.
+export function autoTourOpens({ tourAt, touring, prefs, due, ctx = {} }) {
+  if (!tourAt || touring) return false;
+  if (onboardDue(prefs, ctx.asked, ctx.automated)) return false;
+  return !!due(helpAllowsTour(prefs));
+}

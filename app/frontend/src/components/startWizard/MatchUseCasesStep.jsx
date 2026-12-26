@@ -55,7 +55,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
     if (!next || runs) return;
     setRunsError('');
     try {
-      const q = new URLSearchParams({ inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId });
+      const q = new URLSearchParams({ inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId, all: '1' });
       const got = await apiFetch(`/api/inspire/sessions?${q}`);
       setRuns(got.sessions || []);
     } catch (err) {

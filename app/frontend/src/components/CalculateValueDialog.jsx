@@ -29,7 +29,8 @@ import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
-import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { singleFlight } from '../lib/singleFlight.js';
 
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 // REQ-1540 (option A, D-C123-1): seven plain steps. Kinds and each kind are one step; the story and the terms are one step.
@@ -106,7 +107,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     let live = true;
     setPlanState({ status: 'loading', plan: null, error: '' });
     // REQ-544/REQ-435: a calculated value reopens with the plan it was saved with (the model would write a new one and move the total); the first ask only, so a changed scope still asks.
-    const kept = ask.id === 1 && saved?.calculated && saved.plan?.drivers?.length && saved.plan.groups ? saved.plan : null;
+    const kept = ask.id === 1 ? keptPlanOf(saved) : null;
     if (asked.current.key !== ask.id) asked.current = { key: ask.id, promise: kept ? Promise.resolve({ plan: kept }) : apiPostJson(CASE_PLAN_ROUTE, { ...base, scope: ask.scope, currency: ask.currency }) };
     asked.current.promise
       .then((first) => {
@@ -189,7 +190,10 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
 
   // The one save: Accept and save. REQ-472 (c): a plan the model review did not approve is saved as an estimate, as its review line says.
   // REQ-442/497: Calculate now is the same save with calculated false (a Provisional estimate), from any page before the Terms step.
-  const save = async (final, accepted = true) => {
+  const saveFlight = useRef(null);
+  if (!saveFlight.current) saveFlight.current = singleFlight((run) => run());
+  const save = (final, accepted = true) => saveFlight.current(() => saveOnce(final, accepted));
+  const saveOnce = async (final, accepted) => {
     setBusy(true); setError('');
     try {
       // RC7W-W4-20: a review that failed (no model) says nothing of a value saved calculated: it keeps its own review (an older save has none).
