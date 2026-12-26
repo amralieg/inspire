@@ -24,6 +24,19 @@ test('B-05: a profile link that never answers does not hold the launch answer; t
   assert.match((answer.data.warnings || []).join(' '), /business profile/i);
 });
 
+test('REQ-1217: a stuck profile link answers the launch inside the 2.5 s start bound', async () => {
+  S.reset({ notebookPresent: true, runStates: { 904: 'PENDING' } });
+  const saved = await S.request('POST', '/api/inspire/profiles', { person: 'launcher@example.com', body: { name: 'Acme retail', spec: SETTINGS } });
+  assert.equal(saved.status, 200, saved.text);
+  S.state.nextRunId = 904;
+  S.state.holdFetch = () => /__inspire_profile/.test(S.state.calls[S.state.calls.length - 1].statement);
+  const started = Date.now();
+  const answer = await S.request('POST', '/api/run', { person: 'launcher@example.com', body: { ...runParams('9004'), profile_id: saved.data.profile.profile_id } });
+  const held = Date.now() - started;
+  assert.equal(answer.status, 200, answer.text);
+  assert.ok(held < 2500, `the launch answer was held ${held} ms`);
+});
+
 test('B-05: the run read carries started_by, the person the launch record names (must-fail)', async () => {
   S.reset({ notebookPresent: true, runStates: { 902: 'RUNNING' } });
   S.state.nextRunId = 902;
