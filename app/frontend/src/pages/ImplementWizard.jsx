@@ -319,6 +319,7 @@ import {
   scopedGroupRows,
 } from '../lib/runScope';
 import BusyNote from '../components/BusyNote';
+import WizardStepper from '../components/WizardStepper';
 
 const CARD_CONTROL_SELECTOR = 'label,input,button,a,select,textarea,[role="radio"],[role="checkbox"],[role="button"]';
 const ICONS = { notebook: NotebookPen, dashboard: LayoutDashboard, genie_space: Sparkles, app: AppWindow, alert: Bell };
@@ -3741,24 +3742,14 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
             </div>
             <>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            {stepsReady ? <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
-              {steps.map((item, i) => {
-                const label = <>{stepsReady && done[i] && <Check size={14} className="text-success-fg" aria-hidden="true" />}{i + 1}. {item.label}</>;
-                return (
-                  <li
-                    key={item.id}
-                    aria-current={stepsReady && i === step ? 'step' : undefined}
-                    className={`shrink-0 whitespace-nowrap rounded-full ${i === step ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < step ? 'text-text-primary' : 'text-text-tertiary'}`}
-                  >
-                    {stepsReady && onGo && i !== step && reach[i] ? (
-                      <button data-variant="secondary" type="button" data-step-go={item.id} onClick={() => onGo(item.id)} className="inline-flex items-center gap-1 px-1 py-1 rounded-full hover:underline glow-focus">{label}</button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-1 py-1" aria-disabled={i === step ? undefined : 'true'}>{label}</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol> : <p data-step-bar-loading="" className="flex items-center gap-1 py-1 text-xs text-text-tertiary"><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Loading the steps…</p>}
+            {stepsReady ? <WizardStepper index={step} items={steps.map((item, i) => {
+              const label = <>{done[i] && <Check size={14} className="text-success-fg" aria-hidden="true" />}{i + 1}. {item.label}</>;
+              return { key: item.id, content: onGo && i !== step && reach[i] ? (
+                <button data-variant="secondary" type="button" data-step-go={item.id} onClick={() => onGo(item.id)} className="inline-flex items-center gap-1 px-1 py-1 rounded-full hover:underline glow-focus">{label}</button>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-1 py-1" aria-disabled={i === step ? undefined : 'true'}>{label}</span>
+              ) };
+            })} /> : <p data-step-bar-loading="" className="flex items-center gap-1 py-1 text-xs text-text-tertiary"><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Loading the steps…</p>}
             {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length}</p>}
             </div>
             {stepsReady && <span className="sr-only">Step {step + 1} of {steps.length}</span>}

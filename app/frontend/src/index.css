@@ -522,7 +522,9 @@ textarea::placeholder {
   .animate-ping,
   .animate-schema-float,
   .page-enter,
-  .page-exit {
+  .page-exit,
+  .route-enter,
+  .route-exit {
     animation: none !important;
   }
   .rail-building {
@@ -632,10 +634,12 @@ textarea::placeholder {
   from { opacity: 1; transform: translateY(0); }
   to { opacity: 0; transform: translateY(-8px); }
 }
-.page-enter {
+.page-enter,
+.route-enter {
   animation: pageEnter var(--dur-slow) var(--ease-out) backwards;
 }
-.page-exit {
+.page-exit,
+.route-exit {
   animation: pageExit var(--dur-fast) var(--ease-in) both;
 }
 

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HardDrive, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
+import WizardStepper from '../WizardStepper';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
@@ -65,14 +66,8 @@ const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; ret
 
 function Pills({ steps, index }) {
   return (
-    <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
-      {steps.map((item, i) => (
-        <li key={item.id} aria-current={i === index ? 'step' : undefined}
-          className={`shrink-0 whitespace-nowrap rounded-full ${i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
-          <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span>
-        </li>
-      ))}
-    </ol>
+    <WizardStepper index={index} items={steps.map((item, i) => ({ key: item.id,
+      content: <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span> }))} />
   );
 }
 

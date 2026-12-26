@@ -1,3 +1,4 @@
+import WizardStepper from '../components/WizardStepper';
 import { useState, useEffect, useCallback } from 'react';
 import {
   CheckCircle2, XCircle, Loader2, ArrowRight, ArrowLeft,
@@ -289,9 +290,9 @@ export default function SetupWizard({ settings, update, onComplete }) {
         <PageHeader className="mb-10" title="go/inspire Setup" subtitle="Let's get your workspace connected in under 2 minutes." />
 
         {/* Step indicators */}
-        <div className="flex flex-wrap items-center justify-center gap-y-2 gap-1 mb-8">
-          {healthKnown && shown.map((s, i) => (
-            <div key={s.id} className="flex items-center">
+        {healthKnown && <WizardStepper index={shown.findIndex((st) => st.index === step)} className="mb-8 justify-center" items={shown.map((s, i) => ({ key: s.id,
+          content: (
+            <span className="flex items-center">
               <button
                 onClick={() => s.index < step && setStep(s.index)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-transparent text-xs font-medium transition-colors ${
@@ -303,13 +304,12 @@ export default function SetupWizard({ settings, update, onComplete }) {
                 {s.index < step ? <CheckCircle2 size={14} /> : <s.icon size={14} />}
                 <span className="hidden sm:inline">{s.label}</span>
               </button>
-              {i < shown.length - 1 && <div className={`w-6 h-px mx-1 ${s.index < step ? 'bg-success' : 'bg-border'}`} />}
-            </div>
-          ))}
-        </div>
+              {i < shown.length - 1 && <span className={`w-6 h-px mx-1 ${s.index < step ? 'bg-success' : 'bg-border'}`} />}
+            </span>
+          ) }))} />}
 
         {/* Step content */}
-        <div className="glass rounded-2xl p-8 shadow-xl page-enter" key={step}>
+        <div className="glass rounded-2xl p-8 shadow-xl route-enter" data-route-view="setup-step" key={step}>
           <h2 className="text-lg font-bold text-text-primary mb-1">{STEPS[step].desc}</h2>
           {healthKnown && <p className="text-xs text-text-tertiary mb-6">Step {position + 1} of {shown.length}</p>}
 
