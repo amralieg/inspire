@@ -3716,7 +3716,7 @@ USE_CASE_NAME_RULES = (
     "process control, peer benchmarking, network analysis, controls testing, trend analysis, predictive modeling or optimization. "
     "The technique goes in the subtitle, which the system writes from `Analytics Technique`.\n"
     "    *   Never the word \"using\", never the word \"with\" (a name is a verb and an object only, so no \"with [deliverable]\" tail), and no value lever such as \"to grow revenue\".\n"
-    "    *   Do not put a brand, company or scope label in the Name; the scope label goes in the subtitle.\n"
+    "    *   Do not put a brand or company in the Name. A scope label goes in the subtitle, unless the user instructions give a USE CASE LABEL: then the Name carries that label exactly as they say.\n"
     "    *   Title Case: capitalize every main word; keep small words (a, an, and, at, by, for, in, of, on, or, the, to, with) lower case.\n"
     "    *   No industry jargon or acronyms that a CEO in any industry would not know (ROI, SLA and KPI are fine).\n"
     "    *   If this guidance conflicts with an explicit user directive, the user directive wins without exception.\n"
@@ -6064,7 +6064,7 @@ def apply_chosen_table_scope(data, database="") -> None:
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(json.dumps(chosen), database or ""))
 
-TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
+TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
 USER_INSTRUCTIONS_HEADER = ("USER INSTRUCTIONS: MUST BE FOLLOWED AT ALL TIMES WHEN YOU DISCOVER THE USE CASES. "
                            "A use case that breaks them is wrong and must not be produced or kept.")
 STRUCTURED_DIRECTIVES_HEADING = "**Structured user directives (parsed from the user's Generation Instructions):**"
