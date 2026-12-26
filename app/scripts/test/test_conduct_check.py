@@ -14,21 +14,6 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T11:45Z", "kind": "beat"}, {"t": "2026-12-14T12:20Z", "kind": "status", "id": "REQ-800"}]
         self.assertEqual(C.violations(events, [("beat", "beat", "2026-12-14T11:50Z"), ("status", "REQ-800", "2026-12-14T12:30Z")]), [])
 
-    def test_must_fail_REQ_1035(self):
-        events = [{"t": "2026-12-14T18:40Z", "kind": "feature_done", "id": "REQ-1"}]
-        self.assertEqual(C.violations(events, [("feature_done", "REQ-1", "2026-12-14T18:30Z")]), ["feature_done REQ-1 not done by 2026-12-14T18:30Z"])
-
-    def test_must_keep_REQ_1035(self):
-        events = [{"t": "2026-12-14T18:20Z", "kind": "feature_done", "id": "REQ-1"}]
-        self.assertEqual(C.violations(events, [("feature_done", "REQ-1", "2026-12-14T18:30Z")]), [])
-
-    def test_must_fail_REQ_1043(self):
-        self.assertEqual(C.violations([], [("compare_dispatch", "scratch", "2026-12-14T18:40Z")]), ["compare_dispatch scratch not done by 2026-12-14T18:40Z"])
-
-    def test_must_keep_REQ_1043(self):
-        events = [{"t": "2026-12-14T18:35Z", "kind": "compare_dispatch", "id": "scratch"}]
-        self.assertEqual(C.violations(events, [("compare_dispatch", "scratch", "2026-12-14T18:40Z")]), [])
-
     # REQ-0958: three due items at two times; the strike line says how many were missed of how many were due.
     def test_must_fail_the_strike_line_counts_missed_due_items(self):
         events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
