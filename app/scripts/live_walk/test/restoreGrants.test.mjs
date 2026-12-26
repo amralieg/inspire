@@ -10,7 +10,7 @@ require('node:http').createServer((q, r) => { let b = ''; q.on('data', (c) => { 
   const { warehouse_id, statement: st } = JSON.parse(b); const m = st.match(/^SHOW GRANTS \\x60[^\\x60]*\\x60 ON (\\w+) (.+)$/);
   const lookup = /^(SELECT current_user\\(\\)|DESCRIBE )/.test(st); (lookup ? of(warehouse_id).lookups : of(warehouse_id).seen).push(st);
   const rows = m ? ROWS.filter((x) => x[2] === m[1] && x[3] === m[2].replace(/\\x60/g, '') && !of(warehouse_id).dropped.includes(JSON.stringify(x))) : /current_user/.test(st) ? [['sp1']] : /^DESCRIBE /.test(st) ? [['Owner', 'sp1']] : [];
-  r.end(JSON.stringify({ status: { state: 'SUCCEEDED' }, result: { data_array: rows } })); }); }).listen(0, '::1', function () { console.log(this.address().port); });`;
+  r.end(JSON.stringify({ status: { state: 'SUCCEEDED' }, result: { data_array: rows } })); }); }).listen(0, '::1', function () { process.stdout.write(this.address().port + ' '); });`;
 const srv = spawn(process.execPath, ['-e', SERVER], { stdio: ['ignore', 'pipe', 'inherit'] });
 after(() => srv.kill());
 process.env.WALK_HOST = `http://[::1]:${await new Promise((ok) => srv.stdout.once('data', (d) => ok(String(d).trim())))}`;

@@ -27,7 +27,7 @@ const runProbes = async (probes, rows = () => []) => {
   for (const [name, body] of Object.entries(probes)) {
     const file = join(dir, `${name}.mjs`); writeFileSync(file, HEAD + body + '\n');
     const before = hits.length;
-    const p = await new Promise((ok) => { const c = spawn(process.execPath, ['--import', lib('walkSql.mjs'), file], { env: { ...process.env, WALK_HOST: host, WALK_TOKEN: 't' }, timeout: 20000 }); let stdout = '', stderr = ''; c.stdout.on('data', (d) => { stdout += d; }); c.stderr.on('data', (d) => { stderr += d; }); c.on('close', () => ok({ stdout, stderr })); });
+    const p = await new Promise((ok) => { const c = spawn(process.execPath, ['--import', lib('walkSql.mjs'), file], { env: { ...process.env, FORCE_COLOR: '0', WALK_HOST: host, WALK_TOKEN: 't' }, timeout: 20000 }); let stdout = '', stderr = ''; c.stdout.on('data', (d) => { stdout += d; }); c.stderr.on('data', (d) => { stderr += d; }); c.on('close', () => ok({ stdout, stderr })); });
     await new Promise((ok) => setTimeout(ok, 50));
     results[name] = { out: (p.stdout + p.stderr).slice(0, 600), hits: hits.slice(before) };
   }

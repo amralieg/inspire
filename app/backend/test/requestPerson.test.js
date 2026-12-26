@@ -127,6 +127,8 @@ test('D-C166-11: under the no-person-grants header every grant, ACL, owner and m
     ['PATCH', '/api/2.1/unity-catalog/catalogs/c', '{"owner":"u"}'],
     ['PATCH', '/api/2.0/preview/scim/v2/Groups/1', '{"Operations":[]}'],
     ['PUT', '/api/2.0/preview/accounts/access-control/rule-sets', '{}'],
+    ['POST', '/api/2.1/jobs/create', JSON.stringify({ tasks: [{ notebook_task: { notebook_path: '/Shared/inspire/dbx_generate_demo_data' } }] })],
+    ['POST', '/api/2.1/jobs/runs/submit', JSON.stringify({ tasks: [{ spark_python_task: { python_file: '/Shared/inspire/dbx_generate_demo_data.py' } }] })],
   ];
   const free = [
     ['GET', '/api/2.0/permissions/directories/12', undefined],
@@ -134,6 +136,7 @@ test('D-C166-11: under the no-person-grants header every grant, ACL, owner and m
     ['POST', '/api/2.0/sql/statements', st('SHOW GRANTS ON TABLE c.s.t')],
     ['POST', '/api/2.0/workspace/mkdirs', '{"path":"/Users/x"}'],
     ['PATCH', '/api/2.1/unity-catalog/tables/c.s.t', '{"comment":"c"}'],
+    ['POST', '/api/2.1/jobs/create', JSON.stringify({ tasks: [{ notebook_task: { notebook_path: '/Shared/inspire/inspire_discover' } }] })],
   ];
   const under = (headers) => new Promise((done) => P.withoutGrantsWhenAsked({ headers }, {}, () => setImmediate(() => done([...writes, ...free].map(([method, path, body]) => P.grantNotRun(path, { method, body }))))));
   const held = await under({ [P.NO_PERSON_GRANTS_HEADER]: '1' });

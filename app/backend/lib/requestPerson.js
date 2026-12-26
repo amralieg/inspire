@@ -12,6 +12,7 @@ const ONLY_SERVICE_PRINCIPAL = 'this request names no signed-in person, only the
 const NO_PERSON_GRANTS_HEADER = 'x-inspire-no-person-grants';
 const grantsHeld = new AsyncLocalStorage();
 const GRANT_PATH = /\/(?:permissions|access-control|rule-sets)\/|\/scim\/v2\//i;
+const GRANTING_JOB = /dbx_generate_demo_data/;
 const GRANT_SQL = /^(?:GRANT|REVOKE|DENY)\b|\bOWNER\s+TO\b|\bSET\s+OWNER\b/i;
 
 function withoutGrantsWhenAsked(req, res, next) {
@@ -30,7 +31,8 @@ function grantNotRun(apiPath, options = {}) {
   const sql = statementOf(options.body).replace(/^(?:\s+|--[^\n]*\n?|\/\*[\s\S]*?\*\/)+/, '');
   const changes = GRANT_PATH.test(path) ? `${method} ${path}`
     : /\/sql\/statements\/?$/.test(path) && GRANT_SQL.test(sql) ? sql.slice(0, 200)
-    : /\/unity-catalog\//.test(path) && /"owner"\s*:/.test(String(options.body || '')) ? `${method} ${path} (owner)` : '';
+    : /\/unity-catalog\//.test(path) && /"owner"\s*:/.test(String(options.body || '')) ? `${method} ${path} (owner)`
+    : /\/jobs\/(?:create|reset|update|runs\/submit)\/?$/.test(path) && GRANTING_JOB.test(String(options.body || '')) ? `${method} ${path} (a job whose code grants)` : '';
   return changes ? `not run: ${changes} (this request asked go/inspire to change no grants)` : '';
 }
 
