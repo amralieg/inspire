@@ -98,7 +98,28 @@ export function domLayout(doc = globalThis.document) {
         return opacityOf.get(el);
       };
       const rel = (r) => ({ x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height });
-      const inSvg = (el) => Boolean(el.ownerSVGElement) || el.closest('svg') !== null && el.localName !== 'svg';
+      const underSvg = new Map();
+      const hasSvgUp = (el) => {
+        if (!el) return false;
+        if (el.localName === 'svg') return true;
+        if (!underSvg.has(el)) underSvg.set(el, hasSvgUp(el.parentElement));
+        return underSvg.get(el);
+      };
+      const inSvg = (el) => Boolean(el.ownerSVGElement) || el.localName !== 'svg' && hasSvgUp(el.parentElement);
+
+      const grounds = new Map();
+      const groundOf = (up) => {
+        if (!up) return 'rgb(255,255,255)';
+        if (grounds.has(up)) return grounds.get(up);
+        const cs = win.getComputedStyle(up);
+        let ground = null;
+        const c = rgba(cs.backgroundColor);
+        if (c && c.a > 0.99) ground = `rgb(${c.r},${c.g},${c.b})`;
+        else if (/gradient/.test(cs.backgroundImage)) { const f = rgba(cs.backgroundImage.slice(cs.backgroundImage.indexOf('('))); if (f) ground = `rgb(${f.r},${f.g},${f.b})`; }
+        if (ground === null) ground = groundOf(up.parentElement);
+        grounds.set(up, ground);
+        return ground;
+      };
 
       const box = (el) => {
         const cs = win.getComputedStyle(el);
@@ -114,13 +135,7 @@ export function domLayout(doc = globalThis.document) {
         const op = opacity(el);
         if (el.localName === 'svg' || el.localName === 'img') {
           // The picture is drawn on the colour behind it (the rasterizer paints white), so a chart on a card or an art on a dark page keeps its ground.
-          let ground = 'rgb(255,255,255)';
-          for (let up = el.parentElement; up; up = up.parentElement) {
-            const c = rgba(win.getComputedStyle(up).backgroundColor);
-            if (c && c.a > 0.99) { ground = `rgb(${c.r},${c.g},${c.b})`; break; }
-            const g = win.getComputedStyle(up).backgroundImage;
-            if (/gradient/.test(g)) { const f = rgba(g.slice(g.indexOf('('))); if (f) { ground = `rgb(${f.r},${f.g},${f.b})`; break; } }
-          }
+          const ground = groundOf(el.parentElement);
           const w = Math.max(1, Math.round(r.w)); const h = Math.max(1, Math.round(r.h));
           let inner;
           if (el.localName === 'img') {
