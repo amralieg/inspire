@@ -85,7 +85,7 @@ def test_the_nav_labels_match_the_labels_the_web_shell_shows(agent_ns):
 def test_the_removed_section_is_passed_to_genie_as_do_not_include(agent_ns):
     inst = build_inspire(agent_ns)
     uc = make_uc(**{"Analytics Technique": "Forecasting", "app_layout": FORECAST})
-    context = {"uc_id": "N01-U01", "use_case": uc, "app_layout": FORECAST, "spec": {"outputs": {"app_vibes": "Remove the small multiples"}}}
+    context = {"uc_id": "N01-U01", "use_case": uc, "app_layout": FORECAST, "spec": {"outputs": _outputs("Remove the small multiples")}}
     assert inst._implement_removed_sections(context) == ["small_multiples"]
 
 
@@ -159,3 +159,31 @@ def test_req246_remove_the_performance_page_never_leaves_a_performance_nav_item(
             assert (ids, labels) == (["performance"], ["Performance"]), layout
         else:
             assert (ids, labels, sections) == ([], [], []) and len(notes) == 1 and performance in notes[0], (layout, notes)
+
+
+def _outputs(vibe):
+    return {"app_access": "sp", "app_vibes": vibe, "app_options": {"alerts": False}}
+
+
+REMOVE_CASES = (
+    ("Remove the Performance page", "decision_queue", "performance", "Performance"),
+    ("Remove the Accuracy page", FORECAST, "performance", "Accuracy"),
+    ("Remove Runs", FORECAST, "runs", "Runs"),
+    ("Remove the Usage tab", "dashboard", "performance", "Usage"),
+)
+
+
+def test_req047_a_remove_vibe_turns_off_the_named_screen_in_the_built_app_settings_and_keeps_the_others(agent_ns):
+    for vibe, layout, screen, label in REMOVE_CASES:
+        settings = agent_ns["implement_app_settings"](1, "T", ["n01_u01"], None, "off", "now", _outputs(vibe), layout_id=layout)
+        assert settings["screens"][screen] is False, (vibe, settings["screens"])
+        assert settings["removed_nav"] == [label], (vibe, settings["removed_nav"])
+        assert settings["removal_notes"] == [], (vibe, settings["removal_notes"])
+        others = {"performance", "runs"} - {screen}
+        assert all(settings["screens"].get(other, True) is not False for other in others), (vibe, settings["screens"])
+
+
+def test_req047_a_remove_vibe_for_a_page_section_leaves_every_nav_screen_on_and_names_the_section(agent_ns):
+    settings = agent_ns["implement_app_settings"](1, "T", ["n01_u01"], None, "off", "now", _outputs("Remove the small multiples"), layout_id=FORECAST)
+    assert settings["removed_sections"] == ["small_multiples"] and settings["removed_nav"] == []
+    assert settings["screens"].get("performance", True) is not False and settings["screens"].get("runs", True) is not False
