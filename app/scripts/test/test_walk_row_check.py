@@ -1,0 +1,25 @@
+import datetime, os, sys, unittest
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from walk_row_check import check
+
+TODAY = datetime.date(2026, 12, 20)
+
+
+def ledger(rid, text, state="BUILDING", date="2026-12-16"):
+    return f"| {rid} | {date} | {text} | {state} | In Progress |\n"
+
+
+class WalkRowCheck(unittest.TestCase):
+    def names(self, text):
+        return [n for _, n in check(text, TODAY)]
+
+    def test_waiting_walk_past_age_is_flagged(self):
+        self.assertIn("walk-waiting-past-age", self.names(ledger("REQ-1382", "fixwiz3 WAITING fix walk on the run")))
+
+    def test_fresh_or_done_waiting_walk_is_kept(self):
+        self.assertEqual(self.names(ledger("REQ-1382", "fixwiz3 WAITING fix walk", date="2026-12-20")), [])
+        self.assertEqual(self.names(ledger("REQ-1382", "fixwiz3 WAITING fix walk", state="DONE")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

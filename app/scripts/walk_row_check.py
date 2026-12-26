@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+import argparse, datetime, re, sys
+
+OPEN_STATES = {"OPEN", "BUILDING", "BLOCKED"}
+RULES = []
+
+
+def rule(name):
+    def wrap(fn):
+        RULES.append((name, fn))
+        return fn
+    return wrap
+
+
+def rows(text):
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 4 and re.fullmatch(r"REQ-[\w-]+", cells[0]):
+            yield {"id": cells[0], "date": cells[1], "text": cells[2], "state": cells[3]}
+
+
+def age_days(row, today):
+    try:
+        return (today - datetime.date.fromisoformat(row["date"][:10])).days
+    except ValueError:
+        return 0
+
+
+@rule("walk-waiting-past-age")
+def waiting_walk(row, age, max_age):
+    return row["state"] in OPEN_STATES and re.search(r"\bWAITING\b", row["text"]) is not None and age > max_age
+
+
+def check(text, today, max_age=1):
+    found = []
+    for row in rows(text):
+        age = age_days(row, today)
+        for name, fn in RULES:
+            if fn(row, age, max_age):
+                found.append((row["id"], name))
+    return found
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ledger", required=True)
+    ap.add_argument("--today", default=None)
+    ap.add_argument("--max-age-days", type=int, default=1)
+    a = ap.parse_args(argv)
+    today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
+    with open(a.ledger, encoding="utf-8") as fh:
+        found = check(fh.read(), today, a.max_age_days)
+    for rid, name in found:
+        print(f"{rid}\t{name}")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
