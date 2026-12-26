@@ -1,3 +1,4 @@
+import { raisePermissions } from './permissionBus.js';
 // REQ-793 (C65-CLS5K): POST /api/run/check answers `check_pending` within a fixed bound while a large scope is still checked in the background.
 // The caller asks again (the server joins the same check, so no read is repeated) until the answer settles, the signal aborts, or maxMs passes
 // (then the last pending answer is returned, and the wizard keeps Next off and offers Check again).
@@ -18,5 +19,14 @@ export async function askRunCheck(apiFetch, body, { signal, onPending, maxMs = R
     if (!got || !got[pendingKey] || now() >= until) return got;
     if (onPending) onPending(got);
     await pause(Math.min(Math.max(Number(got.retry_after_ms) || POLL_MS, 500), 10000), signal);
+  }
+}
+
+export async function askRunCheckRaising(apiFetch, body, { live = () => true, ...options } = {}) {
+  try {
+    return await askRunCheck(apiFetch, body, { ...options, raise: false });
+  } catch (err) {
+    if (err?.name !== 'AbortError' && live()) raisePermissions(err?.body?.permissions);
+    throw err;
   }
 }
