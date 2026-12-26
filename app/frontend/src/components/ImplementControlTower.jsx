@@ -226,7 +226,7 @@ export function AssetTile({
   const head = (
     <>
       <IconChip icon={Icon} tone={off ? 'idle' : TONE_CHIP[shown.tone] || 'idle'} size="sm" />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-64">
         <span className="flex items-center gap-1 text-[13px] font-semibold text-text-primary">
           <span data-tile-label="" title={label} className="min-w-0 truncate">{label}</span>{link && <ExternalLink size={14} aria-hidden className="shrink-0 text-text-secondary" />}
         </span>
@@ -322,7 +322,7 @@ export function AssetPanel({
       className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-[12px] shadow-sm">
       <div className="flex items-start gap-3">
         <IconChip icon={Icon} tone={tone} size="md" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[13px] font-semibold text-text-primary">{output.label}</span>
             {row && <ImplementStatusBadge state={row.state} />}
