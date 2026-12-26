@@ -29908,6 +29908,19 @@ def implement_distinct_title(use_case, uc_id: str, pages) -> str:
     place = [i for i, (ident, _) in enumerate(members) if ident == own][0]
     return name if not place else f"{name} ({place + 1})"[:80]
 
+IMPLEMENT_APP_SHELL_CHECKED = tuple(f"{name}.py" for name in IMPLEMENT_APP_SHELL_MODULES) + ("app.py", "static/index.html")
+
+def implement_app_stale_shell(wanted: dict, deployed) -> list:
+    stale = []
+    for name in IMPLEMENT_APP_SHELL_CHECKED:
+        text = wanted.get(name)
+        if text is None:
+            continue
+        data = text if isinstance(text, bytes) else implement_app_file_text(name, text).encode("utf-8")
+        if hashlib.sha256(deployed(name) or b"").digest() != hashlib.sha256(data).digest():
+            stale.append(name)
+    return stale
+
 def implement_app_source(files: dict, settings_file: str, pages_dir: str, settings: dict, pages) -> dict:
     out = dict(files)
     out[settings_file] = json.dumps(settings, indent=2, ensure_ascii=False) + "\n"
@@ -70742,6 +70755,7 @@ class JobLauncher:
             touched = True
             for attempt in (0, 1):
                 self._implement_write_app_files(source, dict(implement_app_mark_unread(implement_app_mark_feedback(files, feedback_ok), {**user_reads, **unread}), **images))
+                self._implement_require_current_shell(source, files)
                 try:
                     deployment_id = self._implement_app_deployment(app_name, source, deadline, timeout_s, poll_s)
                     app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
@@ -70787,6 +70801,17 @@ class JobLauncher:
             data = text if isinstance(text, bytes) else implement_app_file_text(relative, text).encode("utf-8")
             self._implement_api("POST", "/api/2.0/workspace/import", {"path": target, "format": "RAW", "overwrite": True,
                                                                       "content": base64.b64encode(data).decode()})
+
+    def _implement_require_current_shell(self, source: str, files: dict) -> None:
+        def deployed(name: str) -> bytes:
+            try:
+                return base64.b64decode(self.w_client.workspace.export(path=f"{source}/{name}", format=workspace.ExportFormat.AUTO).content or "")
+            except Exception:
+                return b""
+        stale = implement_app_stale_shell(files, deployed)
+        if stale:
+            raise RuntimeError(f"the deployed App shell is older than the go/inspire bundle ({', '.join(stale)} differ after the upload), "
+                               "so the App would answer HTTP 500 on /api/app; redeploy the App from the current bundle")
 
     def _implement_block_store(self) -> str:
         return os.path.join(self.local_log_output_dir, "implement", "_app_blocks")
