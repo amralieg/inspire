@@ -537,6 +537,31 @@ def beat_cost_breach(events, _):
 CHECKS["beat_cost_breach"] = beat_cost_breach
 
 
+def walk_waits_on_sp_table(events, _):
+    return [f"{e['id']}: REQ-0984 walk plan waits on the SP-owned table, owes a Discover session with an unvalued row" for e in events
+            if e.get("kind") == "walk_plan" and e.get("waits_on_sp_table") and not e.get("discover_session_unvalued_row")]
+
+CHECKS["walk_waits_on_sp_table"] = walk_waits_on_sp_table
+
+
+def late_walk_unescalated(events, _):
+    out = []
+    for d in (x for x in events if x.get("kind") == "walk_due"):
+        i, by = d["id"], when(d["by"])
+        if any(x.get("kind") == "walk_done" and x.get("id") == i and when(x["t"]) <= by for x in events):
+            continue
+        late = [x for x in events if x.get("kind") == "walk_late" and x.get("id") == i]
+        ups = [x for x in events if x.get("kind") == "create" and x.get("for") == i and x.get("model") == "opus"
+               and x.get("tag") == "gate-failed-twice" and len(x.get("evidence", [])) >= 2]
+        if not any(x.get("why") for x in late):
+            out.append(f"{i}: REQ-0991 walk not done by {d['by']} and no reason recorded")
+        if not ups:
+            out.append(f"{i}: REQ-0991 walk not done by {d['by']} and no Opus gate-failed-twice builder with both failed walks' evidence")
+    return out
+
+CHECKS["late_walk_unescalated"] = late_walk_unescalated
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))

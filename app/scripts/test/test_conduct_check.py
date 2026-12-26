@@ -411,6 +411,34 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
+    def test_must_fail_REQ_0984(self):
+        e = [{"t": "2026-12-14T14:45Z", "kind": "walk_plan", "id": "r03", "waits_on_sp_table": True}]
+        self.assertEqual(len(C.violations(e, walk_waits_on_sp_table=None)), 1)
+
+    def test_must_keep_REQ_0984(self):
+        e = [{"t": "2026-12-14T14:45Z", "kind": "walk_plan", "id": "r03", "waits_on_sp_table": True, "discover_session_unvalued_row": True}, {"t": "2026-12-14T14:46Z", "kind": "walk_plan", "id": "r04"}]
+        self.assertEqual(C.violations(e, walk_waits_on_sp_table=None), [])
+
+    def test_must_fail_REQ_0991(self):
+        e = [{"t": "2026-12-14T15:00Z", "kind": "walk_due", "id": "walk800b", "by": "2026-12-14T15:45Z"}]
+        self.assertEqual(len(C.violations(e, late_walk_unescalated=None)), 2)
+        e.append({"t": "2026-12-14T15:46Z", "kind": "walk_done", "id": "walk800b"})
+        self.assertEqual(len(C.violations(e, late_walk_unescalated=None)), 2)
+
+    def test_must_keep_REQ_0991(self):
+        due = {"t": "2026-12-14T15:00Z", "kind": "walk_due", "id": "walk800b", "by": "2026-12-14T15:45Z"}
+        self.assertEqual(C.violations([due, {"t": "2026-12-14T15:30Z", "kind": "walk_done", "id": "walk800b"}], late_walk_unescalated=None), [])
+        up = {"t": "2026-12-14T15:50Z", "kind": "create", "for": "walk800b", "model": "opus", "tag": "gate-failed-twice", "evidence": ["a", "b"]}
+        self.assertEqual(C.violations([due, {"t": "2026-12-14T15:50Z", "kind": "walk_late", "id": "walk800b", "why": "two walks failed"}, up], late_walk_unescalated=None), [])
+
+    def test_must_fail_REQ_0984_REQ_0991_run_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        ev = [{"t": "2026-12-14T14:45Z", "kind": "walk_plan", "id": "r03", "waits_on_sp_table": True}, {"t": "2026-12-14T15:00Z", "kind": "walk_due", "id": "w", "by": "2026-12-14T15:45Z"}]
+        (d / "events.jsonl").write_text("\n".join(json.dumps(x) for x in ev))
+        out = C.gates(d)["conduct_check"]
+        self.assertTrue(any("REQ-0984" in l for l in out) and any("REQ-0991" in l for l in out))
+
     def test_must_fail_REQ_1000_REQ_1001_deadline_and_builder_floor_run_through_the_gate_entry(self):
         import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
