@@ -244,6 +244,9 @@ def parse_row(line):
 # Rows without a Walk tag stay valid. --check fails while an RC2 row is walked AMBER or RED without an owner and a re-queue brief.
 WALK = re.compile(r"\bWalk (GREEN|AMBER|RED) (\S+) (\d{4}-\d{2}-\d{2})")
 REQUEUE = re.compile(r"\bRe-queue: *(\S+)")
+AMR_COMMENT = re.compile(r"\bAmr comment ([A-Za-z0-9][A-Za-z0-9_.-]*)")
+AUDIT_COMMENT = re.compile(r"\bAudit ([A-Za-z0-9][A-Za-z0-9_.-]*) (MET|NOT MET)(?: screenshot:(\S+))?")
+RC_CATALOG = re.compile(r"\bRC catalog ([A-Za-z0-9][A-Za-z0-9_.-]*) (GREEN|AMBER|RED)(?: screenshot:(\S+))?")
 
 
 def walk_of(evidence):
@@ -262,6 +265,29 @@ def walk_gate_failures(ledger_text):
         walk = walk_of(cells[5])
         if walk and walk[0] != "GREEN" and not (cells[4].strip(" -\u2014") and REQUEUE.search(cells[5])):
             bad.append(f"{cells[0]}: walk {walk[0]} ({walk[1]}, {walk[2]}) needs a lane owner and 'Re-queue: <brief>' in evidence")
+    return bad
+
+
+def audit_comment_failures(ledger_text):
+    bad = []
+    for line in ledger_text.splitlines():
+        cells = line[2:-2].split(" | ") if re.match(r"^\| (REQ|D)-", line) else []
+        if len(cells) not in (8, 9) or cells[7] != RELEASE_RC2:
+            continue
+        evidence = cells[5]
+        audits = {comment_id: (verdict, screenshot) for comment_id, verdict, screenshot in AUDIT_COMMENT.findall(evidence)}
+        rc_checks = {comment_id: (verdict, screenshot) for comment_id, verdict, screenshot in RC_CATALOG.findall(evidence)}
+        for comment_id in dict.fromkeys(AMR_COMMENT.findall(evidence)):
+            audit = audits.get(comment_id)
+            if not audit:
+                bad.append(f"{cells[0]}: Amr comment {comment_id} needs an Audit MET or NOT MET verdict with screenshot")
+                continue
+            if not audit[1]:
+                bad.append(f"{cells[0]}: Audit {comment_id} {audit[0]} needs a screenshot")
+            if audit[0] == "NOT MET":
+                rc_check = rc_checks.get(comment_id)
+                if not rc_check or rc_check[0] != "GREEN" or not rc_check[1]:
+                    bad.append(f"{cells[0]}: Audit {comment_id} NOT MET needs its own RC catalog {comment_id} GREEN check with screenshot")
     return bad
 
 
@@ -498,6 +524,7 @@ def main(argv=None):
                 bad.append(f"{rel}: {kind}: {value}")
         published = pathlib.Path(args.out).read_text(encoding="utf-8")
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in audit_comment_failures(published)]
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in cell_count_failures(published)]
         for line in bad:
