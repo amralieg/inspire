@@ -199,6 +199,14 @@ export const INSPIRE_NEED_TITLE = 'Runs read your data as go/inspire, so go/insp
 export const accessNeedText = (need) => (need.length === 2 ? ACCESS_NEED_TEXT.both : need[0] ? ACCESS_NEED_TEXT[need[0]] : '');
 export const MAX_ACCESS_OBJECTS = 50;
 
+export function accessBatches(objects, size = MAX_ACCESS_OBJECTS) {
+  const seen = new Set();
+  const unique = (Array.isArray(objects) ? objects : []).filter((o) => o?.full_name && !seen.has(`${o.type}:${o.full_name}`) && seen.add(`${o.type}:${o.full_name}`));
+  const batches = [];
+  for (let i = 0; i < unique.length; i += size) batches.push(unique.slice(i, i + size));
+  return batches;
+}
+
 // RC7-B-06: with Show everything off the picker lists what the person can use: a row needing access (the person's or Inspire's) waits for
 // Show everything. A partly readable row (`partial`) is usable, so it stays listed with its missing grant. A row already picked stays listed, so a pick never vanishes from its own list. `keyOf` names a row as the picks do.
 export function usableRows(rows, showEverything = false, picked = [], keyOf = (row) => row.full_name || row.name) {
