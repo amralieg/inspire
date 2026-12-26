@@ -357,8 +357,8 @@ class ConductCheck(unittest.TestCase):
 
 class TBlocked1825(unittest.TestCase):
     def test_refused_walker_stays_open_listed_and_not_worked_around(self):
-        self.assertEqual(cc.refused_walk_gaps(["REQ-048"], "Step 3: approve REQ-048 walker", {"REQ-048": "OPEN"}, set()), [])
-        self.assertEqual(len(cc.refused_walk_gaps(["REQ-048"], "Step 1", {"REQ-048": "DONE"}, {"REQ-048"})), 3)
+        self.assertEqual(C.refused_walk_gaps(["REQ-048"], "Step 3: approve REQ-048 walker", {"REQ-048": "OPEN"}, set()), [])
+        self.assertEqual(len(C.refused_walk_gaps(["REQ-048"], "Step 1", {"REQ-048": "DONE"}, {"REQ-048"})), 3)
 
 
 if __name__ == "__main__":
