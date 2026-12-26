@@ -50,9 +50,10 @@ def inspire_identity_tags(business, session_id, launcher_source: str) -> dict:
 
 def inspire_usecase_name_tag(name, limit=None) -> str:
     """The use case NAME tag value: the full name in lower snake_case. Python mirror of useCaseNameTag in app/backend/lib/inspireJobParams.js."""
+    import html
     import unicodedata
     limit = int(limit or JobLauncher.tag_value_max())
-    folded = "".join(" " if ord(ch) >= 128 else ch for ch in unicodedata.normalize("NFKD", str(name or ""))
+    folded = "".join(" " if ord(ch) >= 128 else ch for ch in unicodedata.normalize("NFKD", html.unescape(str(name or "")))
                      if not 0x300 <= ord(ch) <= 0x36F)
     slug = re.sub(r"[^a-z0-9]+", "_", folded.lower()).strip("_")
     if len(slug) <= limit:
