@@ -1,4 +1,4 @@
-import { snapshotGrants, restoreGrants, quoteKey } from './walkSql.mjs';
+import { snapshotGrants, restoreGrants, quoteSecurable } from './walkSql.mjs';
 
 export { snapshotGrants, restoreGrants };
 
@@ -6,8 +6,7 @@ export function ownerCheck(sql) {
   let me = null;
   return async (securable) => {
     me ??= (await sql('SELECT current_user()')).rows[0]?.[0];
-    const [type, key] = [securable.split(' ')[0], securable.split(' ').slice(1).join(' ')];
-    const r = await sql(`DESCRIBE ${type} EXTENDED ${quoteKey(key)}`);
+    const r = await sql(`DESCRIBE ${quoteSecurable(securable).replace(' ', ' EXTENDED ')}`);
     return Boolean(me) && r.rows.some((row) => /^owner$/i.test(row[0]) && row[1] === me);
   };
 }

@@ -33,6 +33,12 @@ const PRIVILEGE = /^[A-Z][A-Z_ ]*$/;
 const WALK_HOST = (() => { try { return new URL(process.env.WALK_HOST).origin; } catch { return null; } })();
 const quote = (name) => '`' + String(name).replace(/`/g, '``') + '`';
 export const quoteKey = (key) => String(key).split('.').map(quote).join('.');
+const SECURABLE = /^(CATALOG|SCHEMA|TABLE|VIEW|VOLUME|FUNCTION) ([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){0,2})$/;
+export const quoteSecurable = (securable) => {
+  const m = P.reExec(SECURABLE, String(securable));
+  if (m === null) throw new Error(`walk refuses securable ${P.slice(String(securable), 0, 80)}: not one TYPE and name`);
+  return `${m[1]} ${quoteKey(m[2])}`;
+};
 
 export const issuesGrant = (statement) => /\bGRANT\b/i.test(String(statement));
 export const issuesDynamicSql = (statement) => /\bIMMEDIATE\b/i.test(String(statement));
@@ -272,7 +278,7 @@ const grantChannel = (exec, args) => {
 
 export async function snapshotGrants(sql, principal, securables) {
   const who = String(principal), list = [];
-  for (let i = 0; i < securables.length; i++) P.push(list, String(securables[i]));
+  for (let i = 0; i < securables.length; i++) P.push(list, quoteSecurable(securables[i]));
   const channel = P.wmHas(RUNS, sql);
   const rows = [];
   if (channel) { const got = grantChannel(sql, { op: 'show', principal: who, securables: list }).rows; for (let i = 0; i < got.length; i++) P.push(rows, got[i]); }
@@ -301,6 +307,7 @@ const checkSnapshotGrant = (snapshot, sqlFn, w, principal) => {
   for (let i = 0; i < snapshot.length; i++) { const s = snapshot[i]; if (s.principal === w.principal && s.privilege === w.privilege && s.securable === w.securable) found = true; }
   if (!found) throw new Error(`restoreGrants refuses ${w.privilege} on ${w.securable}: not in the snapshot`);
   if (P.reExec(PRIVILEGE, w.privilege) === null) throw new Error(`restoreGrants refuses privilege ${w.privilege}`);
+  quoteSecurable(w.securable);
 };
 
 export async function restoreGrants(snapshot, wanted, { exec, principal, isOwned, skipUnowned = false } = {}) {

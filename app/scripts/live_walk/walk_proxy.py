@@ -1,0 +1,256 @@
+import base64, http.client, http.server, json, posixpath, re, ssl, threading, urllib.parse
+
+PLACEHOLDER_TOKEN = "walk-proxy"
+GRANTISH = re.compile(r"\b(?:GRANT|REVOKE|DENY|IMMEDIATE)\b", re.I)
+TYPES = ("CATALOG", "SCHEMA", "DATABASE", "TABLE", "VIEW", "VOLUME", "FUNCTION")
+PART = r"(?:`(?:[^`]|``)+`|[A-Za-z0-9_\-]+)"
+KEY = rf"{PART}(?:\.{PART}){{0,2}}"
+PRIV = r"[A-Za-z][A-Za-z_ ]*?"
+RESTORE = re.compile(rf"^\s*GRANT\s+({PRIV})\s+ON\s+({'|'.join(TYPES)})\s+({KEY})\s+TO\s+({PART})\s*;?\s*$", re.I)
+REVOKE = re.compile(rf"^\s*REVOKE\s+({PRIV})\s+ON\s+({'|'.join(TYPES)})\s+({KEY})\s+FROM\s+({PART})\s*;?\s*$", re.I)
+WRITE_PATHS = re.compile(r"^/api/2\.[01]/(?:sql/statements(?:/[\w-]+/cancel)?|workspace/(?:mkdirs|import|delete)|permissions/directories/[\w-]+|alerts(?:/[\w-]+)?|sql/alerts(?:/[\w-]+)?|lakeview/dashboards(?:/[\w/-]+)?|genie/spaces(?:/[\w/-]+)?|jobs/runs/cancel|jobs/delete)$")
+HOP = {"connection", "keep-alive", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade", "host", "authorization", "content-length"}
+
+
+def unquote_part(p):
+    return p[1:-1].replace("``", "`") if p.startswith("`") else p
+
+
+def split_key(key):
+    return [unquote_part(m) for m in re.findall(PART, key)]
+
+
+def quote(name):
+    return "`" + str(name).replace("`", "``") + "`"
+
+
+def quote_key(key):
+    return ".".join(quote(p) for p in (split_key(key) if "`" in key else str(key).split(".")))
+
+
+def securable(kind, key):
+    kind = {"DATABASE": "SCHEMA", "VIEW": "TABLE"}.get(kind.upper(), kind.upper())
+    return kind, ".".join(split_key(key)).lower()
+
+
+def priv(p):
+    return " ".join(p.replace("_", " ").upper().split())
+
+
+def clean_path(raw):
+    p = urllib.parse.urlsplit(raw).path or "/"
+    for _ in range(6):
+        n = posixpath.normpath(urllib.parse.unquote(p).replace("\\", "/"))
+        n = "/" + n.lstrip("/")
+        if n == p:
+            break
+        p = n
+    return p
+
+
+def texts(body):
+    raw = body.decode("utf-8", "replace")
+    out = [raw]
+    try:
+        stack = [json.loads(raw)]
+    except ValueError:
+        stack = []
+    while stack:
+        v = stack.pop()
+        if isinstance(v, dict):
+            stack += list(v.keys()) + list(v.values())
+        elif isinstance(v, list):
+            stack += v
+        elif isinstance(v, str):
+            out.append(v)
+            if len(v) >= 8 and re.fullmatch(r"[A-Za-z0-9+/=\s]+", v):
+                try:
+                    out.append(base64.b64decode(v, validate=False).decode("utf-8", "replace"))
+                except ValueError:
+                    pass
+    return out
+
+
+class Upstream:
+    def __init__(self, origin, token):
+        self.origin, self.token = origin.rstrip("/"), token
+        u = urllib.parse.urlsplit(self.origin)
+        self.https, self.netloc = u.scheme == "https", u.netloc
+
+    def connect(self):
+        if self.https:
+            return http.client.HTTPSConnection(self.netloc, timeout=600, context=ssl.create_default_context())
+        return http.client.HTTPConnection(self.netloc, timeout=600)
+
+    def sql(self, warehouse, statement):
+        c = self.connect()
+        c.request("POST", "/api/2.0/sql/statements", json.dumps({"warehouse_id": warehouse, "statement": statement, "wait_timeout": "50s"}),
+                  {"Authorization": f"Bearer {self.token()}", "Content-Type": "application/json"})
+        j = json.loads(c.getresponse().read() or b"{}")
+        c.close()
+        state = (j.get("status") or {}).get("state", "")
+        if state != "SUCCEEDED":
+            raise RuntimeError(f"{statement[:80]}: {state} {((j.get('status') or {}).get('error') or {}).get('message', j.get('message', ''))[:200]}")
+        return (j.get("result") or {}).get("data_array") or []
+
+
+class GrantLedger:
+    def __init__(self, upstream):
+        self.up, self.before, self.warehouse, self.me, self.lock = upstream, {}, None, None, threading.Lock()
+
+    def show(self, sec):
+        rows = self.up.sql(self.warehouse, f"SHOW GRANTS ON {sec[0]} {quote_key(sec[1])}")
+        return {(str(r[0]), priv(str(r[1])), *securable(str(r[2]), str(r[3]))) for r in rows}
+
+    def owned(self, sec):
+        self.me = self.me or self.up.sql(self.warehouse, "SELECT current_user()")[0][0]
+        rows = self.up.sql(self.warehouse, f"DESCRIBE {sec[0]} EXTENDED {quote_key(sec[1])}")
+        return any(str(r[0]).lower() == "owner" and r[1] == self.me for r in rows)
+
+    def allow(self, statement, warehouse):
+        m = REVOKE.match(statement) or RESTORE.match(statement)
+        if not m:
+            return "a statement that changes grants"
+        sec = securable(m.group(2), m.group(3))
+        if not isinstance(warehouse, str) or not warehouse:
+            return "a grant change without a warehouse"
+        with self.lock:
+            if m.re is RESTORE and (unquote_part(m.group(4)), priv(m.group(1)), *sec) not in self.before.get(sec, set()):
+                return f"GRANT {priv(m.group(1))} on {sec[0]} {sec[1]}: not a grant the walk revoked"
+            self.warehouse = self.warehouse or warehouse
+            if not self.owned(sec):
+                return f"{sec[0]} {sec[1]}: the walk identity does not own it"
+            if m.re is REVOKE:
+                self.before.setdefault(sec, self.show(sec))
+        return None
+
+    def verify(self):
+        lines = []
+        for sec, was in self.before.items():
+            now = self.show(sec)
+            if now == was:
+                continue
+            owned = self.owned(sec)
+            for p, pr, *_ in sorted(was - now):
+                lines.append(f"missing {pr} on {sec[0]} {sec[1]} for {p}" + ("" if owned else " (not owned, not restored)"))
+                if owned:
+                    self.up.sql(self.warehouse, f"GRANT {pr} ON {sec[0]} {quote_key(sec[1])} TO {quote(p)}")
+            for p, pr, *_ in sorted(now - was):
+                lines.append(f"added {pr} on {sec[0]} {sec[1]} for {p}" + ("" if owned else " (not owned, not revoked)"))
+                if owned:
+                    self.up.sql(self.warehouse, f"REVOKE {pr} ON {sec[0]} {quote_key(sec[1])} FROM {quote(p)}")
+        return lines
+
+
+def host_policy(ledger):
+    def check(method, path, body):
+        if method in ("GET", "HEAD", "OPTIONS"):
+            return None
+        p = path.lower()
+        if not WRITE_PATHS.match(p):
+            return f"{method} {path}: not a walk write endpoint"
+        bad = [t for t in texts(body) if GRANTISH.search(t)]
+        if not bad:
+            return None
+        if p != "/api/2.0/sql/statements":
+            return f"a grant change in the body of {path}"
+        try:
+            j = json.loads(body)
+        except ValueError:
+            return "an unreadable statement body"
+        st = j.get("statement") if isinstance(j, dict) else None
+        if not isinstance(st, str) or any(GRANTISH.search(t) for t in texts(json.dumps({k: v for k, v in j.items() if k != "statement"}).encode())):
+            return "a grant change outside the statement"
+        return ledger.allow(st, j.get("warehouse_id"))
+    return check
+
+
+class WalkProxy:
+    def __init__(self, upstream, policy=lambda m, p, b: None):
+        self.up, self.policy, self.refused = upstream, policy, []
+        proxy = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *a):
+                pass
+
+            def body(self):
+                if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
+                    out = b""
+                    while True:
+                        size = int(self.rfile.readline().split(b";")[0].strip() or b"0", 16)
+                        if not size:
+                            while self.rfile.readline().strip():
+                                pass
+                            return out
+                        out += self.rfile.read(size)
+                        self.rfile.readline()
+                return self.rfile.read(int(self.headers.get("Content-Length") or 0))
+
+            def handle_one(self):
+                self.close_connection = True
+                body = self.body()
+                path = clean_path(self.path)
+                query = urllib.parse.urlsplit(self.path).query
+                enc = self.headers.get("Content-Encoding", "identity").lower()
+                why = f"an encoded body ({enc})" if body and enc not in ("", "identity") else None
+                try:
+                    why = why or proxy.policy(self.command, path, body)
+                except Exception as e:
+                    why = f"a request the proxy could not check: {str(e)[:160]}"
+                if why:
+                    proxy.refused.append(f"{self.command} {path}: {why}")
+                    data = json.dumps({"error_code": "PERMISSION_DENIED", "message": f"walk proxy refuses {why}"}).encode()
+                    self.send_response(403)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP}
+                headers["Authorization"] = f"Bearer {proxy.up.token()}"
+                headers["Content-Length"] = str(len(body))
+                c = proxy.up.connect()
+                c.request(self.command, urllib.parse.quote(path, safe="/:@!$&'()*+,;=-._~") + (f"?{query}" if query else ""), body, headers)
+                r = c.getresponse()
+                self.send_response(r.status, r.reason)
+                for k, v in r.getheaders():
+                    if k.lower() in HOP:
+                        continue
+                    if k.lower() == "location" and v.startswith(proxy.up.origin):
+                        v = proxy.origin + v[len(proxy.up.origin):]
+                    self.send_header(k, v)
+                self.send_header("Connection", "close")
+                self.end_headers()
+                while chunk := r.read1(65536):
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+                c.close()
+
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = handle_one
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        self.origin = f"http://127.0.0.1:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+SECRET_NAME = re.compile(r"TOKEN|SECRET|PASSWORD|CLIENT_ID|^DATABRICKS_|^AWS_|^AZURE_|^GOOGLE_|^ARM_", re.I)
+
+
+def start_walk(host, app, token):
+    up = Upstream(host, token)
+    ledger = GrantLedger(up)
+    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token))
+
+
+def child_env(base, host_proxy, app_proxy, **extra):
+    env = {k: v for k, v in base.items() if not SECRET_NAME.search(k)}
+    return {**env, **extra, "WALK_TOKEN": PLACEHOLDER_TOKEN, "WALK_HOST": host_proxy.origin, "WALK_APP": app_proxy.origin}

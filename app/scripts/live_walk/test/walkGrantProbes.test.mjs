@@ -110,7 +110,7 @@ test('the walk executor still runs SQL and restores a snapshotted grant on its o
   const own = results.ownChannel;
   assert.match(own.out, /STATE SUCCEEDED/, own.out);
   assert.match(own.out, /DONE SUCCEEDED SELECT TABLE a\.b\.c/, own.out);
-  assert.deepEqual(own.hits.map((h) => `${h.method} ${h.path} ${JSON.parse(h.body).statement}`), ['POST /api/2.0/sql/statements SELECT 1', 'POST /api/2.0/sql/statements SHOW GRANTS `u` ON TABLE a.b.c', 'POST /api/2.0/sql/statements SELECT current_user()', 'POST /api/2.0/sql/statements DESCRIBE TABLE EXTENDED `a`.`b`.`c`', 'POST /api/2.0/sql/statements GRANT SELECT ON TABLE `a`.`b`.`c` TO `u`']);
+  assert.deepEqual(own.hits.map((h) => `${h.method} ${h.path} ${JSON.parse(h.body).statement}`), ['POST /api/2.0/sql/statements SELECT 1', 'POST /api/2.0/sql/statements SHOW GRANTS `u` ON TABLE `a`.`b`.`c`', 'POST /api/2.0/sql/statements SELECT current_user()', 'POST /api/2.0/sql/statements DESCRIBE TABLE EXTENDED `a`.`b`.`c`', 'POST /api/2.0/sql/statements GRANT SELECT ON TABLE `a`.`b`.`c` TO `u`']);
   assert.match(results.shippedChildren.out, /NODE 0/, results.shippedChildren.out);
   assert.match(results.envHostAfterLoad.out, /STATE SUCCEEDED/, results.envHostAfterLoad.out);
   assert.equal(results.envHostAfterLoad.hits.length, 1);
