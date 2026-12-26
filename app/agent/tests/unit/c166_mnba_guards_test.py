@@ -85,3 +85,48 @@ def test_req1566_a_stream_failure_leaves_one_terminal_row_so_non_success_never_e
     report = recorder.self_check()
     assert report["checks"]["every_request_terminates"]
     assert report["requests"] == 3 and report["non_success"] <= report["requests"]
+
+
+def _fake_sdk(monkeypatch):
+    import sys
+    import types
+
+    class JobRunAs:
+        def __init__(self, user_name=None, service_principal_name=None):
+            self.user_name, self.service_principal_name = user_name, service_principal_name
+
+    modules = {name: types.ModuleType(name) for name in ("databricks", "databricks.sdk", "databricks.sdk.service", "databricks.sdk.service.jobs")}
+    modules["databricks.sdk.service.jobs"].JobRunAs = JobRunAs
+    modules["databricks"].sdk = modules["databricks.sdk"]
+    modules["databricks.sdk"].service = modules["databricks.sdk.service"]
+    modules["databricks.sdk.service"].jobs = modules["databricks.sdk.service.jobs"]
+    for name, module in modules.items():
+        monkeypatch.setitem(sys.modules, name, module)
+
+
+class _Workspace:
+    def __init__(self, me, job_runs_as):
+        self.current_user = types_namespace(me=lambda: types_namespace(user_name=me))
+        self.jobs = types_namespace(get=lambda job_id: types_namespace(run_as_user_name=job_runs_as))
+
+
+def types_namespace(**kwargs):
+    import types
+    return types.SimpleNamespace(**kwargs)
+
+
+def test_req1480_the_run_principal_is_the_identity_running_now_and_the_job_names_no_package_repository(agent_ns, monkeypatch):
+    _fake_sdk(monkeypatch)
+    stale = agent_ns["JobLauncher"].stale_run_as
+    assert stale(_Workspace("sp-app-1", "sp-app-1"), 7) is None
+    person = stale(_Workspace("amr@example.com", "gone@example.com"), 7)
+    assert person.user_name == "amr@example.com" and person.service_principal_name is None
+    service = stale(_Workspace("sp-app-1", "gone@example.com"), 7)
+    assert service.service_principal_name == "sp-app-1" and service.user_name is None
+    assert stale(_Workspace("sp-app-1", None), 7).service_principal_name == "sp-app-1"
+    for path in ("backend/server.js", "backend/lib/demoDataPipeline.js"):
+        text = open(os.path.join(ROOT, path), encoding="utf-8").read()
+        assert "inspireJobEnvironments(" in text, path
+        assert not re.search(r"""["']?dependencies["']?\s*:""", text), path
+    env = open(os.path.join(ROOT, "backend/lib/inspireJobParams.js"), encoding="utf-8").read()
+    assert "delete spec.dependencies" in env and "environment_version: INSPIRE_ENVIRONMENT_VERSION" in env
