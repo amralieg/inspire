@@ -305,13 +305,21 @@ def build_deps(repo, sha, suite, dest, machine):
 
 DEPS_CACHE_DEFAULT = os.path.join("~", ".cache", "inspire-ci-deps")
 DEPS_CACHE_KEEP = 6
+DEPS_CACHE_MAX_BYTES = 4 * 1024 ** 3
 CACHED_BUNDLE = re.compile(r"deps-[0-9a-f]{24}\.tgz")
 
 
-def prune_deps_cache(cache_dir, keep=DEPS_CACHE_KEEP):
+def prune_deps_cache(cache_dir, keep=DEPS_CACHE_KEEP, max_bytes=DEPS_CACHE_MAX_BYTES):
     mine = [os.path.join(cache_dir, n) for n in os.listdir(cache_dir) if CACHED_BUNDLE.fullmatch(n)]
-    for old in sorted(mine, key=lambda f: os.path.getmtime(f), reverse=True)[keep:]:
-        os.unlink(old)
+    newest_first = sorted(mine, key=lambda f: os.path.getmtime(f), reverse=True)
+    kept, total = [], 0
+    for f in newest_first:
+        size = os.path.getsize(f)
+        if kept and (len(kept) >= keep or total + size > max_bytes):
+            os.unlink(f)
+        else:
+            kept.append(f)
+            total += size
 
 
 def cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir=DEPS_CACHE_DEFAULT, builder=None):
