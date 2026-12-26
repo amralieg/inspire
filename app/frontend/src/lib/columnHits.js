@@ -9,7 +9,7 @@ import { columnKindOf } from './tableScope.js';
 
 export const actionsOf = (type) => (columnKindOf(type) === 'categorical' ? ['Row filter', 'Load groups'] : ['Row filter']);
 
-export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
+export const termOf = (q) => q.trim().replace(/^\*|\*$/g, '').trim().toLowerCase();
 
 const isColumnRow = (row) => typeof row?.column === 'string' && row.column !== '';
 
