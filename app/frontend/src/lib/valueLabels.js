@@ -47,7 +47,7 @@ export function whyRows(totals, notCounted, excluded = []) {
   return list.flatMap((t) => {
     const mine = real.filter((l) => l.currency === t.currency);
     const of = (key, by) => mine.filter((l) => l[key] === by).reduce((a, l) => ({ amount: a.amount + Number(l.amount), n: a.n + (Number(l.n) || 0) }), { amount: 0, n: 0 });
-    const status = (kind) => { const left = of('status', kind).amount; return (t[kind] != null || left > 0) && { kind, currency: t.currency, amount: cents((Number(t[kind]) || 0) + left) }; };
+    const status = (kind) => { const left = of('status', kind).amount; return (Number(t[kind]) > 0 || left > 0) && { kind, currency: t.currency, amount: cents((Number(t[kind]) || 0) + left) }; };
     return [
       status('calculated'), status('estimated'), status('measured'),
       ...WHY_REASONS.map((reason) => { const x = of('reason', reason); return x.amount > 0 && { kind: reason, currency: t.currency, amount: -cents(x.amount), n: x.n }; }),
