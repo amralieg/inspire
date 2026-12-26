@@ -1,3 +1,6 @@
+OPUS_TASKS = ("design", "hard", "gate-failed-twice", "review", "spec", "tests")
+
+
 def violations(state):
     out = []
     for b in state.get("builders", []):
@@ -62,6 +65,12 @@ def violations(state):
     s = state.get("sweep")
     if s and s.get("model") != "haiku":
         out.append("REQ-0989 the builder sweep ran on a model other than a Haiku scout")
+    for l in state.get("lookups", []):
+        if l.get("model") != "haiku":
+            out.append(f"REQ-0867 lookup batch {l.get('name')} ran on {l.get('model')}, not a Haiku scout")
+    for b in state.get("builders", []):
+        if b.get("model") == "opus" and b.get("opus_task") not in OPUS_TASKS:
+            out.append(f"REQ-0868 builder {b.get('name')} is on Opus with no permitted task tag ({b.get('opus_task')})")
     for p in state.get("walk_posts", []):
         if p.get("due") and not (p.get("run_id") and p.get("cost") is not None):
             out.append(f"REQ-0990 walk {p.get('walk')} post is due without a run id and cost so far")
@@ -140,4 +149,7 @@ def violations(state):
             out.append(f"REQ-1017 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
         if m.get("merged") and not m.get("ls_remote"):
             out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
+    for c in state.get("ci_compares", []):
+        if not (c.get("commit") and c.get("baseline") and c.get("new_failures") is not None):
+            out.append(f"REQ-0863 CI comparison {c.get('run')} names no commit, no baseline commit, or no new-failure list")
     return out

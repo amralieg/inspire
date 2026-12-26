@@ -209,6 +209,13 @@ def report_unmerged(events, _):
 CHECKS["report_unmerged"] = report_unmerged
 
 
+def lookup_batch_unrouted(events, _):
+    return [f"{e['t']}: batch of {e['n']} lookups run inline, not via scout" for e in events
+            if e.get("kind") == "lookup_batch" and e.get("n", 0) >= 3 and e.get("via") != "scout"]
+
+CHECKS["lookup_batch_unrouted"] = lookup_batch_unrouted
+
+
 def spend_guard_breach(events, _):
     guards = [(when(e["t"]), when(e["until"])) for e in events if e.get("kind") == "spend_guard"]
     return [f"{e['t']}: builder created under spend guard" for e in events

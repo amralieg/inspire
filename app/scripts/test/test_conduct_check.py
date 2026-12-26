@@ -355,6 +355,29 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
+    def test_must_fail_REQ_0869_post_not_made_by_its_deadline(self):
+        events = [{"t": "2026-12-13T16:20Z", "kind": "post", "id": "ci_new_failures"}]
+        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), ["post ci_new_failures not done by 2026-12-13T16:15Z"])
+
+    def test_must_keep_REQ_0869_post_made_by_its_deadline(self):
+        events = [{"t": "2026-12-13T16:10Z", "kind": "post", "id": "ci_new_failures"}]
+        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), [])
+
+    def test_must_fail_REQ_1034_branch_not_merged_by_its_deadline(self):
+        events = [{"t": "2026-12-14T18:40Z", "kind": "merge", "id": "fixsetup"}, {"t": "2026-12-14T18:10Z", "kind": "merge", "id": "fixh4"}]
+        dues = [("merge", b, "2026-12-14T18:30Z") for b in ("fixinfo5", "fixsetup", "fixh4")]
+        self.assertEqual(C.violations(events, dues), ["merge fixinfo5 not done by 2026-12-14T18:30Z", "merge fixsetup not done by 2026-12-14T18:30Z"])
+
+    def test_must_fail_REQ_1021_inline_batch_of_three_lookups_not_sent_to_scout(self):
+        events = [{"t": "2026-12-14T17:00Z", "kind": "lookup_batch", "n": 3, "via": "inline"}, {"t": "2026-12-14T17:01Z", "kind": "lookup_batch", "n": 4, "via": "scout"}, {"t": "2026-12-14T17:02Z", "kind": "lookup_batch", "n": 1, "via": "inline"}]
+        self.assertEqual(C.violations(events, lookup_batch_unrouted=None), ["2026-12-14T17:00Z: batch of 3 lookups run inline, not via scout"])
+
+    def test_must_fail_REQ_1021_gate_entry_runs_the_scout_check(self, tmp_path=None):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "events.jsonl").write_text(json.dumps({"t": "2026-12-14T17:00Z", "kind": "lookup_batch", "n": 5, "via": "inline"}) + "\n")
+        self.assertIn("2026-12-14T17:00Z: batch of 5 lookups run inline, not via scout", C.gates(d)["conduct_check"])
+
 
 if __name__ == "__main__":
     unittest.main()
