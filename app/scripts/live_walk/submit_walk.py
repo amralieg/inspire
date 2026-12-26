@@ -68,6 +68,10 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
                    check=True, stdout=subprocess.DEVNULL)
+    with tempfile.TemporaryDirectory() as pol:
+        shutil.copy(os.path.join(here, "..", "walk_policy.py"), pol)
+        subprocess.run(["databricks", "workspace", "import-dir", pol, ws + "/_scripts", "--overwrite", "--profile", a.profile],
+                       check=True, stdout=subprocess.DEVNULL)
     shared = outside_imports(here)
     if shared:  # laid out under _shared/ as they sit under app/; walk_task.sh copies them next to the job's walk folder, where the import resolves
         with tempfile.TemporaryDirectory() as tmp:

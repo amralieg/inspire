@@ -73,7 +73,7 @@ Run on a scratch App on an installed build, never a local server. Check: served 
 
 Order (REQ-AUD-16, Amr 27 Nov): the live walk is the last thing before you hand a build to the owner. Finish every feature and bug first, merge, install the final build, then walk; never hand over a build whose features or bugs are still open, and re-walk after any later change.
 
-ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. Every ETA to the owner is a UTC clock time ("ETA DONE 18:40Z", REQ-750), with the previous time and the reason when it moved; never a duration such as "120m", never "unknown" (REQ-702). An ETA that cannot be computed yet names the missing input and the UTC time that input will be known. `app/scripts/heartbeat_format.py` checks a reply.
+ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. Every ETA to the owner is a UTC clock time ("ETA DONE 18:40Z", REQ-750), with the previous time and the reason when it moved; never a duration such as "120m". An ETA that cannot be computed yet is reported as unknown with the missing input and the UTC time that input will be known, then worked until it is known. `app/scripts/heartbeat_format.py` checks a reply.
 
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
 
