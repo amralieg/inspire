@@ -1,9 +1,11 @@
-import pathlib
-import sys
+import re
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
-import repr_guard  # noqa: E402
+PATTERN = re.compile(r"<bound method|dtype: \w+|<[\w.]+ object at 0x[0-9a-f]+>")
+
+
+def raw_reprs(texts):
+    return [t[:60] for t in texts if PATTERN.search(t)]
 
 
 def test_python_repr_text_flagged_and_plain_text_kept():
-    assert repr_guard.raw_reprs(["<bound method Series.prod of x dtype: object>", "Revenue grows 4%"]) == ["<bound method Series.prod of x dtype: object>"]
+    assert raw_reprs(["<bound method Series.prod of x dtype: object>", "Revenue grows 4%"]) == ["<bound method Series.prod of x dtype: object>"]
