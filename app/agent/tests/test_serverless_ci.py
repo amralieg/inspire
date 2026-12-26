@@ -491,6 +491,20 @@ def test_gate_no_wait_prints_the_submitted_runs_and_exits_zero():
     assert rc == 0 and len(lines) == 1 and lines[0].startswith("SUBMITTED backend run=") and "profile=my-aws" in lines[0]
 
 
+def test_gate_no_wait_prints_each_run_id_before_the_next_submit_and_names_a_refused_submit():
+    events = []
+
+    class Seen(GateApi):
+        def post(self, path, body):
+            events.append("post")
+            if "py" in body["run_name"]:
+                raise RuntimeError("File size imported is (98361829 bytes), exceeded max size (52428800 bytes)")
+            return super().post(path, body)
+    rc = ci.gate(SHA, ".", ["my-aws"], ["py", "backend"], {"my-aws": Seen()}, no_wait=True, poll=0, out=lambda m: events.append(m))
+    assert rc == 1 and events[1].startswith("SUBMITTED py run=None") and "exceeded max size" in events[1]
+    assert events[0::2] == ["post"] * (len(events) // 2) and all(e.startswith("SUBMITTED ") for e in events[1::2]) and events[-1].startswith("SUBMITTED backend run=1")
+
+
 def test_gate_rejects_an_unknown_suite():
     with pytest.raises(ValueError):
         ci.gate_jobs(["py", "installer"])

@@ -367,16 +367,21 @@ def upload_deps(api, base, repo, sha, suite, machine, builder=build_deps):
     manifest_path = remote + "/manifest.json"
     if api.exists(manifest_path):
         return manifest_path
+    return upload_parts(api, remote, lambda bundle: builder(repo, sha, suite, bundle, machine))
+
+
+def upload_parts(api, remote, build):
+    manifest_path = remote + "/manifest.json"
     api.mkdirs(remote)
     with tempfile.TemporaryDirectory() as td:
-        bundle, parts = os.path.join(td, "deps.tgz"), os.path.join(td, "parts")
+        bundle, parts = os.path.join(td, "bundle.tgz"), os.path.join(td, "parts")
         os.makedirs(parts)
-        builder(repo, sha, suite, bundle, machine)
+        build(bundle)
         manifest = split_parts(bundle, parts)
         for p in manifest["parts"]:
             local = os.path.join(parts, p["name"])
             if os.path.getsize(local) > IMPORT_CAP:
-                raise ValueError("deps part %s is over the %d byte import cap" % (p["name"], IMPORT_CAP))
+                raise ValueError("part %s is over the %d byte import cap" % (p["name"], IMPORT_CAP))
             api.upload("%s/%s" % (remote, p["name"]), local)
         local = os.path.join(td, "manifest.json")
         with open(local, "w") as f:
@@ -409,12 +414,9 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     deps_builder = deps_builder or (lambda repo, sha, suite, dest, machine: cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir))
     deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
     wheels = bool(getattr(args, "wheel_bundle", False)) and args.suite in ("py", "installer")
-    wheel_file = snap_dir + "/" + WHEEL_BUNDLE
-    if wheels and not api.exists(wheel_file):
-        with tempfile.TemporaryDirectory() as td:
-            local = os.path.join(td, WHEEL_BUNDLE)
-            wheeler(local)
-            api.upload(wheel_file, local)
+    wheel_dir = snap_dir + "/" + WHEEL_BUNDLE
+    if wheels and not api.exists(wheel_dir + "/manifest.json"):
+        upload_parts(api, wheel_dir, wheeler)
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     timeout = args.timeout
@@ -510,6 +512,10 @@ def r_verdict(apis, r):
         return "output unreadable: %s" % e
 
 
+def progress(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
 def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False, wheel_bundle=False, results=None, deps_cache=DEPS_CACHE_DEFAULT):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
@@ -526,10 +532,10 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
             runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof], created=created), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
             runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
+        r = runs[-1]
+        (out if no_wait else progress)("SUBMITTED %s run=%s profile=%s shard=%s%s" % (suite, r["run_id"], prof, shard, "" if r["run_id"] else " error=" + r["res"]))
     if no_wait:
         created.items.clear()  # --no-wait hands the runs to the caller on purpose
-        for r in runs:
-            out("SUBMITTED %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
         return 0 if all(r["run_id"] for r in runs) else 1
     while any(r["res"] is None for r in runs):
         for r in runs:

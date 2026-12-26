@@ -508,14 +508,16 @@ def init_git(root):
     return True
 
 
-WHEEL_BUNDLE = "wheels.tgz"
+WHEEL_BUNDLE = "wheels"
 
 
 def install_deps(snapshot, work, root, runner=None):
     runner = runner or run
-    bundle = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE)
-    if not os.path.exists(bundle):
+    manifest_path = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE, "manifest.json")
+    if not os.path.exists(manifest_path):
         return runner([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+    with open(manifest_path) as f:
+        bundle = join_parts(json.load(f), os.path.dirname(manifest_path), os.path.join(work, "wheels.tgz"))
     out = os.path.join(work, "wheels")
     with tarfile.open(bundle) as tf:
         tf.extractall(out, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
