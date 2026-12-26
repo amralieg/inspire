@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, goToStep, openUi, stubMoney } from './uiSupport.mjs';
+import { closeBrowser, goToStep, openUi, setDark, stubMoney } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
 const ME = { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } };
 const stubPreview = (page) => stubMoney('value-preview', () => ({ rows: [{ stake: 1, currency: 'USD' }] }), [])(page);
 
-test('REQ-004: the Closed periods and Statuses boxes draw a one pixel rounded theme border, not the browser default', async () => {
+test('REQ-004: the Closed periods and Statuses boxes draw a one pixel rounded theme border in dark mode, not the browser default', async () => {
   const ui = await openUi('wizard', ME, '', { init: stubPreview });
   const { page } = ui;
   try {
     await goToStep(page, 'Measure');
+    await setDark(page, true);
     await page.locator('[data-money-next]').click();
     for (const sel of ['[data-money-window]', '[data-money-statuses]']) {
       const box = page.locator(sel);
