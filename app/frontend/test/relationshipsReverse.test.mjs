@@ -53,7 +53,6 @@ test('removing a link by its reverse removes the one listed link (REQ-394)', () 
 });
 
 import * as T376 from '../src/lib/tableRelationships.js';
-import { readFileSync } from 'node:fs';
 test('REQ-376: one click adds a link without resetting the others, and a link taken out comes back', () => {
   const a = { from: { table: 't.a', column: 'id' }, to: { table: 't.b', column: 'id' }, source: 'person' };
   const c = { from: { table: 't.a', column: 'k' }, to: { table: 't.c', column: 'k' }, source: 'person' };
@@ -62,8 +61,10 @@ test('REQ-376: one click adds a link without resetting the others, and a link ta
   assert.equal(T376.addLink(list, { ...c, from: c.to, to: c.from }), list);
   assert.deepEqual(T376.addLink([{ ...a, removed: true }], a), [a]);
 });
-test('REQ-376: the Link dialog adds its links through addLink', () => {
-  const src = readFileSync(new URL('../src/components/RelationshipsSection.jsx', import.meta.url), 'utf8');
-  assert.match(src, /import \{[^}]*\baddLink\b[^}]*\} from '..\/lib\/tableRelationships'/);
-  assert.match(src, /reduce\(addLink,/);
+test('REQ-376: the dialog saves a link taken out when it is added back, and saves nothing for a link already listed', () => {
+  const a = { from: { table: 't.a', column: 'id' }, to: { table: 't.b', column: 'id' }, source: 'person' };
+  const removed = [{ ...a, removed: true }];
+  assert.deepEqual(T376.linksToSave(removed, [a]), [a]);
+  assert.equal(T376.linksToSave([a], [{ ...a, from: a.to, to: a.from }]), null);
+  assert.deepEqual(T376.linksToSave([a], [{ from: { table: 't.a', column: 'k' }, to: { table: 't.c', column: 'k' } }]).length, 2);
 });

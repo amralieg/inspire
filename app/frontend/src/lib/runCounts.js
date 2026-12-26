@@ -1,4 +1,4 @@
-import { qualityBarCountsOf, trackingIdOf } from './useCaseFields.js';
+import { qualityBarCountsOf } from './useCaseFields.js';
 import { mvpsLiveCount } from './implementWizard.js';
 import { acceptView } from './startWizard.js';
 
@@ -14,4 +14,3 @@ export const matchWaiting = (match) => (match && match.state !== 'none' && Array
 
 export const VALUED_STATUSES = ['calculated', 'estimated', 'measured'];
 export const valuedNowOf = (doneIds, totals, idOf) => (uc) => doneIds.has(String(idOf(uc))) || VALUED_STATUSES.includes(totals?.use_cases?.[idOf(uc)]?.status);
-export const valuedOf = (runDoneIds, valueTotals) => valuedNowOf(runDoneIds, valueTotals, trackingIdOf);

@@ -155,3 +155,6 @@ export function addLink(all, link) {
   if (i < 0) return [...all, link];
   return all[i].removed ? all.map((x, j) => (j === i ? { ...link } : x)) : all;
 }
+
+/** The list to save after the dialog adds links, or null when nothing changed (a link taken out and added back is a change). */
+export const linksToSave = (all, links) => { const next = links.reduce(addLink, all); return next === all ? null : next; };
