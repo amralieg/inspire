@@ -2,6 +2,7 @@
 // Usage: --app-sp <App service principal client id> --schema <catalog.schema the App cannot read>. The dialog is opened with the product's own raisePermissions (found in the served entry chunk) for one real GRANT;
 // the live /api/access-request/check answers. The walk never presses the send button: it files a request to the data owner, which is a message to another person.
 import { checks, main } from './rowwalk.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 
 // Runs in the page: imports the served entry chunk (the same module instance the App uses) and calls the export that is raisePermissions.
 export async function raiseInPage(sql) {
@@ -19,7 +20,7 @@ export const spec = {
   route: () => '/#/home',
   async steps(page, a) {
     const [cat, sch] = String(a.schema).split('.');
-    const sql = `GRANT USE SCHEMA ON SCHEMA \`${cat}\`.\`${sch}\` TO \`${a['app-sp']}\``;
+    const sql = permissionStatement('useSchema', { cat, sch, sp: a['app-sp'] });
     a.raised = await page.evaluate(raiseInPage, sql);
     await page.waitForTimeout(6000);
   },

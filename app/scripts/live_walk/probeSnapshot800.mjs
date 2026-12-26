@@ -2,6 +2,7 @@
 // Usage (through submit_walk.py): probeSnapshot800.mjs probe -- --warehouse ID --tables c.s.t1
 import { writeFileSync } from 'node:fs';
 import { args } from './walklib.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 
 const a = args();
 const HOST = (process.env.WALK_HOST || '').replace(/\/$/, '');
@@ -15,7 +16,8 @@ const wsPath = String(a.out).replace(/^\/Workspace/, '');
 const [cat, sch] = String(a.tables || 'samples.bakehouse.x').split('.');
 const rows = [];
 rows.push(await call('whoami', '/api/2.0/preview/scim/v2/Me'));
-rows.push(await call('sql information_schema', '/api/2.0/sql/statements', 'POST', { warehouse_id: a.warehouse, statement: `SELECT table_name FROM \`${cat}\`.\`information_schema\`.\`tables\` WHERE lower(table_schema) = '${sch}' LIMIT 2`, wait_timeout: '30s' }));
+const info = await walkSqlExecutor({ warehouse: a.warehouse, host: HOST, token: TOKEN }).sql(`SELECT table_name FROM \`${cat}\`.\`information_schema\`.\`tables\` WHERE lower(table_schema) = '${sch}' LIMIT 2`);
+rows.push({ name: 'sql information_schema', status: info.state, body: `${JSON.stringify(info.rows)} ${info.error}`.slice(0, 300) });
 rows.push(await call('mkdirs snapshot folder', '/api/2.0/workspace/mkdirs', 'POST', { path: `${wsPath}/.inspire_snapshots` }));
 rows.push(await call('import snapshot file', '/api/2.0/workspace/import', 'POST', { path: `${wsPath}/.inspire_snapshots/probe.jsonl.gz`, format: 'AUTO', overwrite: true, content: Buffer.from('{"view":"tables"}\n').toString('base64') }));
 rows.push(await call('folder permissions', `/api/2.0/workspace/get-status?path=${encodeURIComponent(wsPath)}`));

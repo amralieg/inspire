@@ -3016,9 +3016,11 @@ class Shell:
         token = REQUEST.set({"headers": headers, "rules": {}, "money": money, "use_case_scope": True})
         use_case = shell_db.QUERY_USE_CASE.set("")
         use_case_name = shell_db.QUERY_USE_CASE_NAME.set("")
+        held = shell_db.NO_PERSON_GRANTS.set(bool(str((headers or {}).get(shell_db.NO_PERSON_GRANTS_HEADER) or "").strip()))
         try:
             return self.answer_request(method, path, query, headers, body)
         finally:
+            shell_db.NO_PERSON_GRANTS.reset(held)
             shell_db.QUERY_USE_CASE.reset(use_case)
             shell_db.QUERY_USE_CASE_NAME.reset(use_case_name)
             REQUEST.reset(token)

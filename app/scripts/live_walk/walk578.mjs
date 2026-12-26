@@ -73,7 +73,7 @@ async function wizardStart(ctx) {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: `Expand ${CAT}.${SCH}`, exact: true }).click(); await settle(page, 3000);
     await tickTables(page, TABLES, a.unreadable); await settle(page, 2000);
     meta.productionAdvice = advice;
     return { rag: advice ? 'PASS' : 'FAIL', detail: `production-catalog advice shown=${advice}` };

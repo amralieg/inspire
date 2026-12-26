@@ -834,3 +834,27 @@ test('the proxy passes the browser Accept-Encoding to the page for its files, bu
     await s.close();
   }
 });
+
+test('D-C166-11 High 2: under the no-person-grants header the page process and every decision step get the header, and the proxy runs held', async () => {
+  const P = require('../lib/requestPerson');
+  const rec = record('n01-u01-held');
+  const s = await setup({ folders: folderOf(rec), step: () => JSON.stringify({ status: 200, body: { written: [] } }) });
+  const held = [];
+  s.hosted.useDecisions(async () => {
+    held.push(P.grantNotRun('/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ statement: 'GRANT SELECT ON TABLE a.b.c TO `u`' }) }));
+    return { result_table: 'main.inspire.churn_out', writer: { token: 'inspire-own-token', warehouse: 'wh1' } };
+  });
+  try {
+    s.hosted.setListed([{ ...entry(rec), session_id: '42', use_case_id: 'N01-U01' }], { key: 'db' });
+    const headers = { ...TOKEN, [P.NO_PERSON_GRANTS_HEADER]: '1', 'content-type': 'application/json' };
+    const page = await call(s.base, `/run/${rec.id}/api/records?x=1`, { method: 'POST', headers, body: '{}' });
+    assert.equal(page.status, 200, page.text);
+    assert.equal(s.up.seen[0].headers[P.NO_PERSON_GRANTS_HEADER], '1', 'the page shell is told to run no grant');
+    const acted = await call(s.base, `/run/${rec.id}/api/records/act`, { method: 'POST', headers, body: JSON.stringify({ page: 'n01_u01', record_keys: ['k1'], values: {} }) });
+    assert.equal(acted.status, 200, acted.text);
+    assert.equal(s.steps[0].request.headers[P.NO_PERSON_GRANTS_HEADER], '1', 'the decision step is told to run no grant');
+    assert.match(held[0], /^not run: GRANT SELECT/, 'go/inspire\'s own calls for the page run held');
+  } finally {
+    await s.close();
+  }
+});

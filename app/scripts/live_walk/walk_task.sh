@@ -29,7 +29,7 @@ cp "$HERE"/*.mjs "$HERE"/*.txt $W/pw/
 [ -d "$HERE/_shared" ] && cp -r "$HERE/_shared/." "$W/../"  # files a walk imports from outside this folder (../../frontend/...), same layout as under app/
 step walk $SCRIPT
 mkdir -p "$OUT"
-node "$W/pw/$SCRIPT" --out "$OUT" "$@"
+node --import "$W/pw/walkSql.mjs" "$W/pw/$SCRIPT" --out "$OUT" "$@"
 rc=$?
 step done rc=$rc
 exit $rc

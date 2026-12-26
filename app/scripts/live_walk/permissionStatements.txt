@@ -1,0 +1,6 @@
+{
+  "useSchema": "GRANT USE SCHEMA ON SCHEMA `{cat}`.`{sch}` TO `{sp}`",
+  "selectTable": "GRANT SELECT ON TABLE {table} TO `{sp}`",
+  "selectTableQuoted": "GRANT SELECT ON TABLE `{cat}`.`{sch}`.`{table}` TO `{sp}`",
+  "createDatabase": "GRANT CREATE ON DATABASE databricks_postgres TO \"builder@example.com\";"
+}

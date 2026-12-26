@@ -40,7 +40,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: `Expand ${CAT}.${SCH}`, exact: true }).click(); await settle(page, 3000);
     await tickTables(page, TABLES, ''); await settle(page, 3000);
     await next(); await page.locator('[data-wiz-step=tree]').first().waitFor({ timeout: 60000 }); await page.waitForTimeout(4000);
     await next(); await page.locator('[data-wiz-step=links]').first().waitFor({ timeout: 60000 });

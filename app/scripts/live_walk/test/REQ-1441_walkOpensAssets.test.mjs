@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, expectOn } from './dryRun.mjs';
 import { spec } from '../walk634.mjs';
+import { apiSql } from './apiSql.mjs';
 
 const good = '<h1>Signals to decide</h1><p>Open the next record, review the figures, and decide what to do with each item in the list below today.</p><ul><li>a</li><li>b</li><li>c</li><li>d</li></ul><a href="#x">Work</a>';
 const api = ({ dash = 200, alert = 200, sched = { quartz_cron_schedule: '0 0 * * * ?' } } = {}) => async (path) => {
@@ -9,7 +10,7 @@ const api = ({ dash = 200, alert = 200, sched = { quartz_cron_schedule: '0 0 * *
   if (path.includes('/sql/statements')) return { status: 200, j: { status: { state: 'SUCCEEDED' }, result: { data_array: [[1]] } } };
   return { status: alert, j: { schedule: sched } };
 };
-const all = (a) => ({ genapp: 'https://x', dash: 'http://fixture.test/dashboardsv3/abc123/published', warehouse: 'w1', dashWait: 10, alert: 'a1', genie: 'http://fixture.test/genie', genieWait: 10, ...a });
+const all = (a) => ({ genapp: 'https://x', dash: 'http://fixture.test/dashboardsv3/abc123/published', warehouse: 'w1', dashWait: 10, alert: 'a1', genie: 'http://fixture.test/genie', genieWait: 10, ...a, sql: a.api && apiSql(a.api) });
 test.after(closeBrowser);
 const kinds = (failures) => [...new Set(failures.map((f) => f.split(':')[0]))].sort();
 

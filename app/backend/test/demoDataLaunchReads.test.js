@@ -103,3 +103,23 @@ test('REQ-1597: the chat model named in the request wins over the workspace list
   assert.notEqual(done.status, 424, done.text);
   assert.equal(job.tasks.find((task) => task.task_key === 'generate_demo_data').notebook_task.base_parameters.chat_model, 'my-chat-model');
 });
+
+test('D-C166-11: under the no-person-grants header the demo-data start creates no job that runs the generator, which grants, and says it was not run', async () => {
+  const S = require('./support/serverApp');
+  const start = async (headers) => {
+    S.reset({ notebookPresent: true, managers: ['boss@example.com'], importOk: true, folders: { '/Shared': { writers: '*' } } });
+    const got = await S.request('POST', '/api/demo-data/start', { person: 'boss@example.com', headers, body: { business_name: 'Example Org', description: 'A sample business', inspire_database: S.APP_DB } });
+    let done = got;
+    for (let i = 0; i < 50 && done.status === 202; i += 1) {
+      await new Promise((r) => setTimeout(r, 100));
+      done = await S.request('GET', `/api/run/launch/${got.data.launch_id}`, { person: 'boss@example.com' });
+    }
+    const generators = [S.state.createdJob].filter((j) => j && JSON.stringify(j).includes('dbx_generate_demo_data'));
+    return { done, generators, writes: S.state.calls.filter((c) => /\/permissions\//.test(c.path) && c.method !== 'GET') };
+  };
+  const control = await start({});
+  assert.equal(control.generators.length, 1, `the control start creates the generator job: ${control.done.status} ${control.done.text}`);
+  const held = await start({ 'X-Inspire-No-Person-Grants': '1' });
+  assert.deepEqual([held.generators, held.writes], [[], []], held.done.text);
+  assert.match(held.done.text, /not run: POST \/api\/2\.1\/jobs\/create \(a job whose code grants\)/);
+});
