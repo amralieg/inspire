@@ -521,5 +521,9 @@ def main(argv):
     return 1 if bad else 0
 
 
+def walk_waits_on_owned_table(plan):
+    return bool(plan.get("waits_on_sp_table")) and not plan.get("discover_session_unvalued_row")
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

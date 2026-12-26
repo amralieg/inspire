@@ -355,6 +355,12 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
+class T0984(unittest.TestCase):
+    def test_walk_must_use_a_discover_session_not_wait_on_the_sp_table(self):
+        self.assertTrue(cc.walk_waits_on_owned_table({"waits_on_sp_table": True}))
+        self.assertFalse(cc.walk_waits_on_owned_table({"waits_on_sp_table": True, "discover_session_unvalued_row": True}))
+        self.assertFalse(cc.walk_waits_on_owned_table({}))
+
 
 if __name__ == "__main__":
     unittest.main()
