@@ -27,6 +27,35 @@ def stale_rows(text):
     return out
 
 
+CLOSED = ("OUT", "SUPERSEDED")
+SETTLED = ("DONE", "DEV")
+DIRECTIVE = re.compile(r"(?<![A-Za-z0-9-])D-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
+AMR_DIRECTIVE = re.compile(r"D-(?:G?[0-9]+-)?[0-9]+")
+REQ_REF = re.compile(r"(?<![A-Za-z0-9-])REQ-0*([0-9]+)(?![A-Za-z0-9-])")
+
+
+def table_rows(text):
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("| ") else []
+        if len(cells) > 3 and ID.fullmatch(cells[0]):
+            yield cells
+
+
+def uncited_closed(text):
+    rows = list(table_rows(text))
+    states = {key(*ID.fullmatch(r[0]).groups()): r[3] for r in rows}
+    out = []
+    for r in rows:
+        if r[3] not in CLOSED:
+            continue
+        body = " | ".join(r[1:])
+        refs = {"REQ-" + m.group(1) for m in REQ_REF.finditer(body)}
+        named = {d for d in DIRECTIVE.findall(body) if AMR_DIRECTIVE.fullmatch(d) or d in states}
+        if not named and not any(states.get(k) in SETTLED for k in refs):
+            out.append(r[0])
+    return out
+
+
 def result_ids(text):
     found = set()
     for line in text.splitlines():
@@ -60,10 +89,14 @@ def main(argv=None):
         ledger = f.read()
     results = open(args.results).read() if args.results else ""
     ids = lagging(ledger, git_subjects(args.ref, args.base, args.repo), results)
+    uncited = uncited_closed(ledger)
     for i in ids:
         print(i)
     print(f"lagging ids: {len(ids)}")
-    return 1 if ids else 0
+    for i in uncited:
+        print(f"uncited {i}")
+    print(f"uncited OUT or SUPERSEDED rows: {len(uncited)}")
+    return 1 if ids or uncited else 0
 
 
 if __name__ == "__main__":
