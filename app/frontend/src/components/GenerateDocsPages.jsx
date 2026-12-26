@@ -6,7 +6,7 @@ import { INFOGRAPHIC_STYLES } from '../lib/docgen/infographicApi.js';
 import { DOC_PALETTES, DOC_STYLES, DOC_THEMES, resolveTheme } from '../lib/docgen/docStyles.js';
 import { DOCUMENT_LANGUAGE_CHOICES } from '../constants/documentLanguages.js';
 import { plural } from '../lib/plural.js';
-import WizardStepper from './WizardStepper';
+import { stepClass } from './WizardStepper';
 
 // REQ-503: the wizard's pages. Each is one short screen; the dialog shows one at a time.
 const KIND_INFO = {
@@ -39,8 +39,14 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
         <Sparkles size={14} className="shrink-0 text-db-red-fg" aria-hidden />
         <span className="min-w-0 truncate" title={names.join(', ')}>{shownNames.join(', ')}{names.length > shownNames.length ? ` and ${names.length - shownNames.length} more` : ''}</span>
       </p>
-      <WizardStepper index={at} className="mt-2 overflow-x-auto" tabIndex={0} items={pages.map((p, i) => ({ key: p, attrs: { 'data-docs-step': p },
-        content: <span className="inline-flex items-center gap-1 px-1 py-1">{(i < at || made) ? <Check size={14} aria-hidden /> : <span aria-hidden>{i + 1}</span>}{TITLES[p]}</span> }))} />
+      <ol className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto text-xs" aria-label="Steps" tabIndex={0} data-wizard-stepper="" data-wizard-stepper-layout="horizontal">
+        {pages.map((p, i) => (
+          <li key={p} data-docs-step={p} aria-current={p === pageId ? 'step' : undefined}
+            className={`shrink-0 whitespace-nowrap rounded-full ${stepClass(i, made ? pages.length : at)}`}>
+            <span className="inline-flex items-center gap-1 px-1 py-1">{(i < at || made) ? <Check size={14} aria-hidden /> : <span aria-hidden>{i + 1}</span>}{TITLES[p]}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

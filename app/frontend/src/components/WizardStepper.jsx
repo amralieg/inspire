@@ -1,4 +1,4 @@
-const stepClass = (i, index) => (i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary');
+export const stepClass = (i, index) => (i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary');
 
 export default function WizardStepper({ items, index, vertical = false, className = '', ...rest }) {
   return (
