@@ -132,3 +132,7 @@ def report(data, now):
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
     return out
+
+
+def missing_rows(reqs, ledger_ids):
+    return sorted(set(reqs) - set(ledger_ids))
