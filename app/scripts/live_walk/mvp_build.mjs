@@ -17,16 +17,19 @@ export const trim = (s, n = 200) => String(s ?? '').replace(/\s+/g, ' ').trim().
 export function groupLabels(json) {
   return (json?.grouping?.group_by || []).map((g) => String(g.label || g.name || g.column || '').toLowerCase()).filter(Boolean);
 }
+export const norm = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+export const GLOBAL_LABELS = ['all', 'global', 'globalgrouping'];
 export function verdict329(labels, chosen) {
-  const want = String(chosen || '').toLowerCase();
+  const want = norm(chosen);
   if (!want) return { ok: false, evidence: 'no chosen grouping recorded' };
-  const hit = labels.some((g) => g.includes(want) || want.includes(g));
+  const hit = labels.some((g) => norm(g) === want);
   return { ok: hit && !/^(all|global)/.test(labels[0] || ''), evidence: `chosen "${chosen}", built App grouping [${labels.join(', ')}]` };
 }
 export function verdict199(labels) {
-  const global = !labels.length || labels.every((g) => /^(all|global)/.test(g));
+  const global = labels.length > 0 && labels.every((g) => GLOBAL_LABELS.includes(norm(g)));
   return { ok: global, evidence: `built App grouping [${labels.join(', ') || 'none'}] after the Global grouping vibe` };
 }
+export const acceptOpen = ({ isOpen, hadOpen, seenNotOpen }) => !!isOpen && (!hadOpen || !!seenNotOpen);
 export function repairLine(text) {
   const m = String(text).match(/[^/\n]*(GENIE-RULE-METHODS FIRED|a repair tried to change it|repair round)[^/\n]*/i);
   return m ? trim(m[0], 240) : '';
@@ -55,12 +58,15 @@ export async function run(argv = process.argv.slice(2)) {
   const buildUrl = `${APP}/#/review/${a.session}`;
   const ucRow = () => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${a.uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
 
-  async function waitOpenMvp() {
+  async function waitOpenMvp(hadOpen) {
+    let seenNotOpen = false;
     const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000;
     while (Date.now() - t0 < limit) {
       await page.keyboard.press('Escape').catch(() => {});
       await page.goto(buildUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
-      if (await ucRow().getByRole('button', { name: /Open MVP/ }).count()) return true;
+      const isOpen = (await ucRow().getByRole('button', { name: /Open MVP/ }).count()) > 0;
+      if (acceptOpen({ isOpen, hadOpen, seenNotOpen })) return true;
+      if (!isOpen) seenNotOpen = true;
       await page.waitForTimeout(60000);
     }
     return false;
@@ -74,10 +80,12 @@ export async function run(argv = process.argv.slice(2)) {
     return { href: String(href || '').replace(/#.*$/, '').replace(/\/$/, ''), body };
   }
 
+  let hadOpen = false;
   try {
     await page.goto(buildUrl, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
     if (!a.uc) a.uc = (await page.getByRole('checkbox', { name: /^Select / }).first().getAttribute('aria-label')).replace(/^Select /, '');
+    hadOpen = (await ucRow().getByRole('button', { name: /Open MVP/ }).count()) > 0;
     if (phase === 'build') {
       await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
       await dlg.waitFor({ state: 'visible', timeout: 30000 });
@@ -112,7 +120,7 @@ export async function run(argv = process.argv.slice(2)) {
       await d.locator('[data-rebuild]').click(); await page.waitForTimeout(6000);
       await shot('REQ-199_vibe');
     }
-    const ready = await waitOpenMvp();
+    const ready = await waitOpenMvp(hadOpen);
     const { href, body } = ready ? await builtApp() : { href: '', body: '' };
     const req = phase === 'build' ? 'REQ-329' : 'REQ-199';
     if (!ready || !href) rowLine(req, 'FAIL', `build did not reach Open MVP${ready ? ' with an Open App link' : ''} in ${a['wait-min'] || 25} min`);
