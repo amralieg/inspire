@@ -1,4 +1,4 @@
-const { isMissingTableError } = require('./lib/inspireFeedback');
+const { isMissingObjectError, isMissingTableError } = require('./lib/inspireFeedback');
 const LB = require('./lib/launchBoard');
 const VALUE_DISCLAIMER = require('./lib/valueDisclaimer.json');
 const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, stepsStatement } = require('./lib/sqlInputs');
@@ -296,11 +296,12 @@ function registerImplementRoutes(app, deps) {
     const token = appReadToken(req);
     const looked = await Promise.all(named.map((t) => tableTypeOf(req, () => token, warehouseId, t)));
     named.forEach((table, i) => {
-      const { type, transient, denied } = looked[i];
+      const { type, transient, denied, gone } = looked[i];
       // A refusal from Unity Catalog is the person's answer: it reaches the route as the Permission Required payload (REQ-313).
       if (denied) throw denied;
       if (MV.isMetricViewType(type)) throw tableRefusal(MV.metricViewRefusal(table));
       if (!unknownType || type) return;
+      if (gone) throw tableRefusal(I.unreadableTableError(table).message);
       // A transient lookup failure is not a verdict on the table: it is retryable, never shown as not usable.
       throw transient ? tableRetryable(table) : tableRefusal(MV.unknownTypeRefusal(table));
     });
@@ -325,7 +326,7 @@ function registerImplementRoutes(app, deps) {
 
   async function tableTypeOf(req, tokenOf, warehouseId, table) {
     const got = await lookupWithRetry(() => sqlRows(req.dbHost, tokenOf(), warehouseId, I.tableTypeStatement(table)));
-    if (got.error) return { type: null, transient: got.transient, denied: grantDenial(got.error) };
+    if (got.error) return { type: null, transient: got.transient, denied: grantDenial(got.error), gone: isMissingObjectError(got.error) };
     const rows = got.value;
     if (rows.length) return { type: String(rows[0].table_type || '') || null, transient: false };
     // REQ-314: information_schema lists only what the person can see, so a table they may not read comes back as no row, not as an error.
