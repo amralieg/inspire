@@ -167,8 +167,9 @@ export function DeepValue({ deep, canCalculate = false, onCalculate }) {
     <div data-deep-value="" className="mt-2 rounded-xl border border-border bg-bg-subtle p-3 text-caption text-text-secondary">
       <p className="font-semibold text-text-primary">{deep.formula}</p>
       <ul className="mt-1">{(deep.inputs || []).map((i) => <li key={i.name}>{i.name}: {money(i.value)} ({i.source === 'data' ? 'from the data' : 'assumption'}{i.basis ? `, ${i.basis}` : ''})</li>)}</ul>
-      <p>Ramp: {(deep.ramp || []).map((r) => `${Math.round(r * 100)}%`).join(' / ')}. Cost per year: {money(deep.cost)}.</p>
-      <p>Low {money(deep.low)} / expected {money(deep.expected)} / high {money(deep.high)} per year.</p>
+      <p>Share of the value you earn in years 1, 2 and 3: {(deep.ramp || []).map((r) => `${Math.round(r * 100)}%`).join(' / ')}.</p>
+      <p>It costs {money(deep.cost)} a year to run.</p>
+      <p>Each year, most likely {money(deep.expected)}, between {money(deep.low)} and {money(deep.high)}.</p>
       {canCalculate && onCalculate && <button data-variant="secondary" type="button" data-value-calculate-again="" onClick={(e) => { e.stopPropagation(); onCalculate(); }} className="mt-1 font-semibold underline">Calculate again</button>}
     </div>
   );
