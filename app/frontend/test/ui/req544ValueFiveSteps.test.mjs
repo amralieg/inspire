@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
 import { PLAN, calcNowFrom, openCard, openWizard } from './valueWizardSupport.mjs';
-import { mountReq507 } from './req507Support.mjs';
+import { FACTOR_PLAN, mountReq507 } from './req507Support.mjs';
 import { VALUE_STEPS } from '../../src/lib/valueSteps.js';
 
 test.after(closeBrowser);
@@ -57,10 +57,11 @@ test('R544: the dialog walks Data, Kinds, one page per kind, Value story, Terms 
     // (d) Your adjustments, then Over time and cost (its inputs show with no fold), then the Value story: story text and the params table
     await dialog.locator('[data-wizard-page="adjustments"]').waitFor({ timeout: 15000 });
     await nextBtn(dialog).click();
-    await dialog.locator('[data-wizard-page="economics:ramp"]').waitFor({ timeout: 15000 });
+    await dialog.locator('[data-story-headline]').waitFor({ timeout: 15000 });
+    await dialog.locator('details[data-story-fold="ramp-cost"] > summary').click();
+    await dialog.getByLabel('Year 1 share captured (%)').waitFor({ timeout: 15000 });
     assert.equal(await dialog.locator('details[data-assumptions]').count(), 0);
     assert.equal(await dialog.getByLabel('Year 1 share captured (%)').isVisible(), true);
-    await nextBtn(dialog).click();
     await dialog.locator('[data-story-headline]').waitFor({ timeout: 15000 });
     assert.ok(await dialog.locator('[data-param]').count() > 0);
     assert.equal(await dialog.locator('details[data-assumptions]').count(), 0);
@@ -103,5 +104,16 @@ test('RC11KF-K04-03: a kind name of over 60 characters is whole in the heading a
     assert.equal((await title.innerText()).trim(), long);
     assert.ok(await title.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the heading is not clipped');
     assert.match(await dialog.innerText(), new RegExp(`How big is ${long.toLowerCase()} for one`));
+  } finally { await ui.close(); }
+});
+
+test('R544: a plan with economic factors shows all five steps', async () => {
+  const { ui, card, page } = await openCard(mountReq507({ plan: FACTOR_PLAN }));
+  try {
+    const dialog = await openWizard(page, card);
+    await settle(dialog);
+    await dialog.getByRole('list', { name: 'Steps' }).getByText('Market factors').waitFor({ timeout: 15000 });
+    const steps = await dialog.getByRole('list', { name: 'Steps' }).locator('li').allInnerTexts();
+    assert.deepEqual(steps.map((t) => t.replace(/^[\d✓]+\s*/, '').trim()), VALUE_STEPS);
   } finally { await ui.close(); }
 });
