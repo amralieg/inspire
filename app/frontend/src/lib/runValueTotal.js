@@ -6,7 +6,7 @@ const COUNTED = ['calculated', 'estimated', 'measured'];
 /** valueTotals -> { amount, currency, n } for the run's first currency, or null when the run has no counted value. */
 export function runValueTotal(valueTotals) {
   const run = valueTotals?.run_value || valueTotals?.run;
-  const row = (run?.totals || []).find((t) => Number(t?.amount) > 0);
+  const row = (run?.totals || []).filter((t) => Number(t?.amount) > 0).reduce((best, t) => (best && Number(best.amount) >= Number(t.amount) ? best : t), null);
   if (!row) return null;
   const n = Object.values(valueTotals?.use_cases || {}).filter((e) => COUNTED.includes(e?.status) && e.currency === row.currency && e.counted !== false && Number(e.counted_amount ?? e.amount) > 0).length;
   return { amount: Number(row.amount), currency: row.currency, n };
