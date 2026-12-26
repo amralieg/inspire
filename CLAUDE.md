@@ -6,9 +6,6 @@ Public file: process and engineering rules only, no secrets, workspace or custom
 
 Read `app/docs/requirements/ledger.md` before any work. Its hand-off section lists every open row by area. Every change names the REQ row it serves; every new ask becomes a REQ row before you start it.
 
-## No GitHub billing (HARD, Amr, 22 Dec 2026, D-G43-12)
-GitHub Actions is turned off on every repo and stays off. Never run, dispatch, rerun or re-enable a workflow (`gh workflow run`, `gh run rerun`, the Actions API, a new or edited `.github/workflows` file), and never use Codespaces, Packages, LFS, larger runners, Copilot seats or any other GitHub feature that bills. Every CI run, suite, test run and walk runs on Databricks serverless in a `my-*` profile. GitHub is used only for git push, branches and pull requests. A brief, script or doc that says "run on CI" means Databricks serverless.
-
 ## 0. What this repo is
 
 - Root: `inspire_installer.py`, `README.md`, `LICENSE`, git dot files only.
@@ -45,7 +42,7 @@ GitHub Actions is turned off on every repo and stays off. Never run, dispatch, r
 
 ## 3. How we test
 
-Four local suites; each also runs as the same command on Databricks serverless.
+Four local suites, each with a same-command CI job.
 
 | Suite | Where | Command |
 |---|---|---|
@@ -56,7 +53,7 @@ Four local suites; each also runs as the same command on Databricks serverless.
 
 Installer changes also run `app/installer/test` (pytest).
 
-- **Slot discipline.** At most three test files per local run, through the coordinator's slot wrapper; full suites run on Databricks serverless in a `my-*` profile, never GitHub Actions.
+- **Slot discipline.** At most three test files per local run, through the coordinator's slot wrapper; full suites run on CI.
 - **Fail-pre, pass-post.** Each guard test has a must-fail case (planted bad input caught) and a must-keep case (good input passes). Prefer a test that runs the code path over a grep for a string.
 
 ### Notebook and generated files (after every merge and agent change)
@@ -73,7 +70,7 @@ Run on a scratch App on an installed build, never a local server. Check: served 
 
 Order (REQ-AUD-16, Amr 27 Nov): the live walk is the last thing before you hand a build to the owner. Finish every feature and bug first, merge, install the final build, then walk; never hand over a build whose features or bugs are still open, and re-walk after any later change.
 
-ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. An ETA that cannot be computed from the open rows is written as unknown with the missing input, then worked until it is known.
+ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. Every ETA to the owner is a UTC clock time ("ETA DONE 18:40Z", REQ-750), with the previous time and the reason when it moved; never a duration such as "120m", never "unknown" (REQ-702). An ETA that cannot be computed yet names the missing input and the UTC time that input will be known. `app/scripts/heartbeat_format.py` checks a reply.
 
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
 
@@ -129,5 +126,5 @@ See skill `inspire-uc-audit`. Minimum: live log, portfolio shape, at least five 
 
 1. **Walks sign in with the work browser profile (REQ-AUD-18).** A live walk that needs a workspace or App sign-in uses the organisation-managed work Chrome profile, never an unmanaged or throwaway profile (an unmanaged profile cannot sign in). If the managed profile is unavailable, record BLOCKED with the sign-in error.
 2. **Wireframes first (REQ-AUD-19).** Before building a new screen or a changed flow, show the wireframe as interactive HTML in the browser and wait for the owner's reaction (default after 5 minutes: build the recommended option). A UI brief links the wireframe file.
-3. **Roles are separate (REQ-AUD-20).** The builder, the test designer and the test runner are three different sessions; a builder never writes or edits the acceptance tests of its own row. Walks run in background browser tabs and never take focus. A question to the owner defaults to the recommended option after 5 minutes. The number of builders and CI slots is capped by the coordinator. Work continues while the owner is away. Every heartbeat has an Escalation row and a Diff row.
+3. **Roles are separate (REQ-AUD-20).** The builder, the test designer and the test runner are three different sessions; a builder never writes or edits the acceptance tests of its own row. Walks run in background browser tabs and never take focus. A question to the owner defaults to the recommended option after 5 minutes. The number of builders and CI slots is capped by the coordinator. Work continues while the owner is away. Every heartbeat has an Escalation row and a Diff row. Every heartbeat has a "Yet to come" row: each unfinished feature or bug with a planned UTC time, and the planned live run time (REQ-702). Each of the owner's typed comments on a screen gets an auditor verdict met or not met with a screenshot, and the rc walk re-checks every "not met" one as its own catalog check (REQ-759, `app/scripts/comment_verdicts.py`).
 
