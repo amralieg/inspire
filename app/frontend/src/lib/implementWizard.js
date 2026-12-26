@@ -3100,6 +3100,8 @@ export const APP_READ_ACTION = 'Let go/inspire read these tables';
 // REQ-669: samples.* cannot be granted on, and the person can read it, so the build copies the tables itself; the wizard only says so.
 export const samplesCopyNotice = (copies) => (copies?.tables?.length && copies.schema ? `go/inspire copies the sample tables into ${copies.schema} for this build` : '');
 
+export const samplesCopyOffers = (tables, step) => [...new Set((tables || []).filter((t) => String(t).split('.')[0].toLowerCase() === 'samples'))].map((t) => ({ step, offer: `Copy ${t} into your catalog`, blocks: false }));
+
 export const SOURCE_REFUSED_REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
 
 // REQ-593 C2: the tables the App cannot read go to Request Access (the data owner), never to a dead-end line. Built-in samples cannot be requested.

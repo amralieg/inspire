@@ -100,7 +100,7 @@ import {
   stepIndexOf,
   lostTablesText,
   missingSourcePick,
-  SOURCE_REFUSED_REASON, samplesCopyNotice,
+  SOURCE_REFUSED_REASON, samplesCopyNotice, samplesCopyOffers,
   sourceRequestObjects,
   ACCESS_CHECKING,
   accessCheckingText, buildNowDefaultsText, dataCheckingText,
@@ -2517,6 +2517,9 @@ export default function ImplementWizard({
             {lastStep && !sourceAccessRefused && (
               <p data-access-progress="" aria-hidden={!checksBusy} className={`whitespace-nowrap text-xs tabular-nums text-text-secondary ${checksBusy ? '' : 'invisible'}`}>{accessCheckingText(checksBusy ? checkSeconds : 0)}</p>
             )}
+            {samplesCopyOffers(sourceTables, step).map((o) => (
+              <p key={o.offer} data-samples-copy-offer="" data-step={o.step} className="text-xs text-text-secondary">{o.offer}</p>
+            ))}
             {samplesCopyNotice(preflight?.sample_copies) && (
               <p data-samples-copy-notice="" className="text-xs text-text-secondary">{samplesCopyNotice(preflight.sample_copies)}</p>
             )}

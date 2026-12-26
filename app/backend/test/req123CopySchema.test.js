@@ -79,3 +79,35 @@ test('REQ-123: an earlier copy already in the target schema is reused, not a fai
   assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
   assert.ok(ran.some((s) => /^CREATE TABLE IF NOT EXISTS/.test(s)), 'the copy is idempotent');
 });
+
+test('REQ-123 wired: a target schema and copy that already exist are reused, so no create runs, and the App is still granted', async () => {
+  const ran = [];
+  const executeSql = async (_h, token, _w, sql) => {
+    ran.push({ token, sql });
+    if (/^SELECT \* FROM .* LIMIT 0$/.test(sql) && token === 'app') throw new Error('INSUFFICIENT_PERMISSIONS');
+    if (/^SHOW SCHEMAS/.test(sql)) return { rows: [{ databaseName: 'out' }] };
+    if (/^SHOW TABLES/.test(sql)) return { rows: [{ tableName: 'bakehouse_sales' }] };
+    return {};
+  };
+  const access = createSourceAccess({ executeSql, sqlResultToObjects: (r) => (r && r.rows) || [], dbFetch: async () => ({ ok: true, json: async () => ({ id: 'app-id' }) }), appToken: async () => 'app', logger: { warn() {}, log() {}, error() {} } });
+  const req = { dbHost: 'h', headers: { 'x-forwarded-access-token': 'person' } };
+  const out = await access.copySamples(req, 'wh', { config: { result_table: 'main.out.results' }, data: {} }, ['samples.bakehouse.sales']);
+  const sql = ran.filter((r) => r.token === 'person').map((r) => r.sql);
+  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
+  assert.deepEqual(sql.filter((s) => /^CREATE/.test(s)), []);
+});
+
+test('REQ-123 wired: an existing schema without the copy only copies, never creates the schema', async () => {
+  const ran = [];
+  const executeSql = async (_h, token, _w, sql) => {
+    ran.push(sql);
+    if (/^SELECT \* FROM .* LIMIT 0$/.test(sql) && token === 'app') throw new Error('INSUFFICIENT_PERMISSIONS');
+    if (/^SHOW SCHEMAS/.test(sql)) return { rows: [{ databaseName: 'out' }] };
+    return { rows: [] };
+  };
+  const access = createSourceAccess({ executeSql, sqlResultToObjects: (r) => (r && r.rows) || [], dbFetch: async () => ({ ok: false }), appToken: async () => 'app', logger: { warn() {}, log() {}, error() {} } });
+  const req = { dbHost: 'h', headers: { 'x-forwarded-access-token': 'person' } };
+  await access.copySamples(req, 'wh', { config: { result_table: 'main.out.results' }, data: {} }, ['samples.bakehouse.sales']);
+  assert.equal(ran.filter((s) => /^CREATE SCHEMA/.test(s)).length, 0);
+  assert.equal(ran.filter((s) => /^CREATE TABLE IF NOT EXISTS/.test(s)).length, 1);
+});
