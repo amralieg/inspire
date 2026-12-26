@@ -31,9 +31,9 @@ test('REQ-408 must-keep: 9 of 10 tables ask ONE schema line through the real req
   assert.ok(isSchemaLevel(asked(posts[0])), asked(posts[0]).join());
 });
 
-test('REQ-408 must-fail: when the schema listing is unreadable the request stays one line per table, and the schema check rejects it', async () => {
+test('REQ-408 D-C165-3: when the schema listing is unreadable the request still asks one SCHEMA line, never one line per table', async () => {
   const { call, posts } = workspace(() => ({ ok: false, status: 500, data: {} }));
   await AR.sendObjectRequest({ call, who: WHO, person: PERSON, objects: objects(TABLES.slice(0, 9)) });
-  assert.equal(asked(posts[0]).length, 9);
-  assert.equal(isSchemaLevel(asked(posts[0])), false, 'planted per-table shape must be caught');
+  assert.deepEqual(asked(posts[0]), ['SCHEMA:main.s']);
+  assert.equal(isSchemaLevel(asked(posts[0])), true);
 });
