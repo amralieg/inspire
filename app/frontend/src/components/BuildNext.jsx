@@ -135,7 +135,10 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
   if (!live || error) return null;
   const nudge = onOpen && another?.unbuilt > 0 && another.next[0] ? (
     <section aria-label="Build another" data-build-another="" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
-      <p className="text-sm text-text-primary">{`Build another: ${another.unbuilt} more use case${another.unbuilt === 1 ? '' : 's'} in this run ${another.unbuilt === 1 ? 'is' : 'are'} ready to build`}</p>
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="text-sm text-text-primary">{`Build another: ${another.unbuilt} more use case${another.unbuilt === 1 ? '' : 's'} in this run ${another.unbuilt === 1 ? 'is' : 'are'} ready to build`}</p>
+        <RunValue row={another.next[0]} />
+      </div>
       <button data-variant="secondary" type="button" data-build-another-open={another.next[0].id} onClick={() => onOpen(another.next[0].id)} className={BUILD_CUSTOM_BUTTON}>
         {`Open ${another.next[0].name || displayId(another.next[0].id)}`} <ArrowRight size={14} aria-hidden />
       </button>
