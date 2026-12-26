@@ -33,3 +33,13 @@ test('REQ-622 must-keep: the header is styled on every column, not only the firs
   const ws = await load();
   for (let c = 1; c <= DEFAULT_EXCEL_COLUMNS.length; c++) assert.ok(ws.getRow(1).getCell(c).font?.bold, `header cell ${c} is bold`);
 });
+
+test('REQ-622: the By domain and Data used sheets carry a filter over every header cell too', async () => {
+  const model = buildDocModel({ businessName: 'B', useCases: UCS, values: {}, options: { languages: ['English'] } });
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await (await buildXlsx(model, DEFAULT_EXCEL_COLUMNS, null, UCS)).arrayBuffer());
+  for (const [name, n] of [['By domain', 5], ['Data used', 3]]) {
+    const f = wb.getWorksheet(name).autoFilter;
+    assert.ok(f, `${name} has an autofilter`);
+    assert.ok(typeof f === 'string' ? f === `A1:${String.fromCharCode(64 + n)}1` : f.from.column === 1 && f.to.column === n, `${name} filter spans every column`);
+  }
+});
