@@ -119,6 +119,27 @@
           "values": []
         }
       ]
+    },
+    "main.s.banded": {
+      "columns": [
+        "franchise_id"
+      ],
+      "rows": [
+        {
+          "column": "franchise_id",
+          "op": ">=",
+          "values": [
+            "3000001"
+          ]
+        },
+        {
+          "column": "franchise_id",
+          "op": "<=",
+          "values": [
+            "3000900"
+          ]
+        }
+      ]
     }
   },
   "cases": [
@@ -238,6 +259,20 @@
         }
       ],
       "line": "price: from 10 to 20"
+    },
+    {
+      "name": "a lower and an upper bound on one column read as one range",
+      "uc": {
+        "primary_table": "main.s.banded",
+        "tables_involved": "main.s.banded"
+      },
+      "columns": [
+        {
+          "column": "franchise_id",
+          "text": "≥ 3000001 and ≤ 3000900"
+        }
+      ],
+      "line": "franchise_id: ≥ 3000001 and ≤ 3000900"
     }
   ]
 }
