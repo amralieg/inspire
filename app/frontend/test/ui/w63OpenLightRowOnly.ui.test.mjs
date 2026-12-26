@@ -14,6 +14,9 @@ const ucv = Object.fromEntries(many.map((u, i) => [u.No, { status: 'calculated',
 const TOTALS = { run: { totals: [{ currency: 'USD', amount: 1e8, calculated: 1e8, estimated: 0 }], n: N, n_calculated: N, n_estimated: 0, n_measured: 0, n_none: 0, n_shared: 0, by_verb: [{ verb: 'CUT COST', currency: 'USD', amount: 1e8, n: N }] }, use_cases: ucv };
 const mount = (app) => {
   app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
+  app.get('/api/showcase', (_req, res) => res.json({}));
+  app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(TOTALS));
+};
 test('REQ-806: opening light row 300 leaves rows 61 to 299 light', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: { ...REVIEW_RESULTS, domains } }, '', { mount });
   try {
