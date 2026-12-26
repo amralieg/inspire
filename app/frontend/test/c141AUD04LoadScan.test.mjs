@@ -19,11 +19,21 @@ test('REQ-AUD-04: a clean or still-pending scan raises nothing', async () => {
   const raised = [];
   const raise = (p) => raised.push(p);
   await scanPermissionsAtLoad(async () => ({ permissions: [] }), { raise });
-  await scanPermissionsAtLoad(async () => ({ permissions: GRANT, check_pending: true }), { raise });
+  await scanPermissionsAtLoad(async () => ({ permissions: GRANT, check_pending: true }), { raise, maxMs: 0 });
   assert.deepEqual(raised, []);
 });
 
 test('REQ-AUD-04: the App runs the scan once the workspace is known', () => {
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.match(app, /scanPermissionsAtLoad\(/);
+});
+
+test('REQ-AUD-04: a cold-warehouse scan that answers pending is asked again and raises once it settles', async () => {
+  const raised = [];
+  let n = 0;
+  const api = async () => (++n < 3 ? { check_pending: true, retry_after_ms: 500 } : { permissions: GRANT });
+  const out = await scanPermissionsAtLoad(api, { raise: (p) => raised.push(p) });
+  assert.equal(n, 3);
+  assert.deepEqual(raised, [GRANT]);
+  assert.deepEqual(out, GRANT);
 });
