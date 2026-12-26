@@ -2648,7 +2648,7 @@ class Shell:
         try:
             return self.with_saved_money(page)
         except Exception as error:
-            print(f"[APP-INFO] the saved money rule of {page.get('id')} could not be read ({str(error)[:200]}), so the page is listed without it", file=sys.stderr, flush=True)
+            print(f"[APP-INFO] the saved money rule of {page.get('id')} could not be read ({shell_sql.error_text(error)[:200]}), so the page is listed without it", file=sys.stderr, flush=True)
             return shell_sql.page_with_money(page, None)
 
     def with_saved_money(self, page: dict) -> dict:
