@@ -41,6 +41,25 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:07Z", "kind": "merge", "id": "upg8"}]
         self.assertEqual(C.violations(events, merge_ci=True), [])
 
+    # REQ-0842: a strike lane must be on dev (ls-remote) by its deadline and the struck coordinator closed; wired through event_gate.
+    def test_must_fail_strike_deadline_lane_unverified_or_coordinator_unclosed_is_flagged(self):
+        import json, pathlib, tempfile
+        events = [
+            {"t": "2026-12-13T14:00Z", "kind": "lane_deadline", "lane": "ok", "deadline": "2026-12-13T14:15Z"},
+            {"t": "2026-12-13T14:10Z", "kind": "lane_on_dev", "lane": "ok", "ls_remote": True},
+            {"t": "2026-12-13T14:00Z", "kind": "lane_deadline", "lane": "late", "deadline": "2026-12-13T14:15Z"},
+            {"t": "2026-12-13T14:20Z", "kind": "lane_on_dev", "lane": "late", "ls_remote": True},
+            {"t": "2026-12-13T14:00Z", "kind": "lane_deadline", "lane": "unchecked", "deadline": "2026-12-13T14:15Z"},
+            {"t": "2026-12-13T14:00Z", "kind": "lane_on_dev", "lane": "unchecked", "ls_remote": False},
+            {"t": "2026-12-13T14:00Z", "kind": "strike_close", "id": "c67"},
+            {"t": "2026-12-13T14:00Z", "kind": "strike_close", "id": "c68"},
+            {"t": "2026-12-13T14:05Z", "kind": "close", "id": "c68"},
+        ]
+        self.assertEqual([v.split(":")[0] for v in C.strike_followups_missed(events, None)], ["late", "unchecked", "c67"])
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            self.assertEqual(len(C.event_gate(pathlib.Path(d))), 3)
+
     # REQ-0967: after a merge, the build is reinstalled and each named row is walked again.
     def test_must_fail_a_merge_without_a_reinstall_and_rewalk_is_flagged(self):
         events = [{"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}, {"t": "2026-12-14T13:40Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:50Z", "kind": "walk", "id": "REQ-800"}]

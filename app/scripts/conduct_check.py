@@ -209,6 +209,19 @@ def report_unmerged(events, _):
 CHECKS["report_unmerged"] = report_unmerged
 
 
+def strike_followups_missed(events, _):
+    landed = {}
+    for e in events:
+        if e.get("kind") == "lane_on_dev" and e.get("ls_remote"):
+            landed.setdefault(e.get("lane"), []).append(e["t"])
+    closed = {e.get("id") for e in events if e.get("kind") == "close"}
+    late = [f"{e['lane']}: not on dev (ls-remote verified) by {e['deadline']}" for e in events if e.get("kind") == "lane_deadline"
+            and not any(when(t) <= when(e["deadline"]) for t in landed.get(e["lane"], []))]
+    return late + [f"{e['id']}: strike close ordered and not closed" for e in events if e.get("kind") == "strike_close" and e["id"] not in closed]
+
+CHECKS["strike_followups_missed"] = strike_followups_missed
+
+
 def spend_guard_breach(events, _):
     guards = [(when(e["t"]), when(e["until"])) for e in events if e.get("kind") == "spend_guard"]
     return [f"{e['t']}: builder created under spend guard" for e in events
