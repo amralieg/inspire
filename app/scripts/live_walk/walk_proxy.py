@@ -3,7 +3,7 @@ import base64, ctypes, http.client, http.server, json, posixpath, re, socket, ss
 PLACEHOLDER_TOKEN = "walk-proxy"
 GRANTISH = re.compile(r"\b(?:GRANT|REVOKE|DENY|IMMEDIATE)\b|\bALTER\b[\s\S]*\bOWNER\b", re.I)
 SECRET_READS = re.compile(r"^/api/2\.[01]/(?:secrets|token|token-management|preview/scim/v2/ServicePrincipals/[^/]+/credentials|accounts)(?:/|$)|^/oidc/", re.I)
-APP_GRANT_PATHS = re.compile(r"grant|permission", re.I)
+APP_GRANT_PATHS = re.compile(r"grant|permission|^/api/inspire/implement/(?:create-schema|submit|uninstall-one)/*$", re.I)
 TYPES = ("CATALOG", "SCHEMA", "DATABASE", "TABLE", "VIEW", "VOLUME", "FUNCTION")
 PART = r"(?:`(?:[^`]|``)+`|[A-Za-z0-9_\-]+)"
 KEY = rf"{PART}(?:\.{PART}){{0,2}}"

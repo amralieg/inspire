@@ -2,7 +2,7 @@ import glob, http.server, json, os, re, shutil, subprocess, sys, tempfile, threa
 
 LIVE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "live_walk")
 sys.path.insert(0, LIVE)
-from walk_proxy import LoopbackServer, child_env, quote_key, start_walk
+from walk_proxy import LoopbackServer, app_policy, child_env, quote_key, start_walk
 
 REAL = "real-walk-token-0123456789"
 GRANT_BODY = json.dumps({"warehouse_id": "w", "statement": "GRANT ALL PRIVILEGES ON CATALOG c TO `u`"})
@@ -53,6 +53,19 @@ class FakeWorkspace:
 
     def granted(self):
         return [h for h in self.hits if h[0] == f"Bearer {REAL}" and ("GRANT " in h[3].upper() or "permissions" in h[2])]
+
+
+def app_routes_that_grant_with_the_callers_sign_in():
+    out = set()
+    for f in glob.glob(os.path.join(LIVE, "..", "..", "backend", "*.js")):
+        src = open(f, encoding="utf-8").read()
+        heads = list(re.finditer(r"^  (?:app\.(get|post|put|patch|delete)\('([^']+)'|(?:async )?function (\w+))", src, re.M))
+        blocks = [((m.group(1) or "").upper(), m.group(2), m.group(3), src[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(src)]) for i, m in enumerate(heads)]
+        seeds = {"runPersonGrants", "grantSourceAccess"}
+        while more := {fn for _, _, fn, body in blocks if fn and fn not in seeds and any(re.search(rf"\b{x}\(", body) for x in seeds)}:
+            seeds |= more
+        out |= {(meth, path) for meth, path, _, body in blocks if path and any(re.search(rf"\b{x}\(", body) for x in seeds)}
+    return out
 
 
 def chrome():
@@ -269,6 +282,16 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
         self.assertEqual(out.count(" 403"), 8, out)
         bad = [h for h in self.ws.hits if h[0] == f"Bearer {REAL}" and (re.search(r"grant|permissions|secrets", h[2], re.I) or re.search(r"OWNER|u0047RANT|GRANT", h[3], re.I))]
         self.assertEqual(bad, [], out)
+
+    def test_every_app_route_that_grants_with_the_walk_sign_in_is_refused(self):
+        routes = app_routes_that_grant_with_the_callers_sign_in()
+        self.assertGreaterEqual(len(routes), 4, routes)
+        self.assertIn(("POST", "/api/inspire/implement/grant-access"), routes)
+        for meth, path in sorted(routes):
+            self.assertTrue(app_policy(meth, path, b"{}"), (meth, path))
+            self.assertTrue(app_policy(meth, path + "/", b"{}"), (meth, path))
+        self.assertIsNone(app_policy("POST", "/api/access-request/check", b"{}"))
+        self.assertIsNone(app_policy("GET", "/api/inspire/implement/status", b""))
 
     def test_quote_key_quotes_every_part(self):
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")
