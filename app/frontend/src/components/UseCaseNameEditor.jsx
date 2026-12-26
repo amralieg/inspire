@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Loader2, Pencil } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import SaveButton from './SaveButton';
-import { NAME_TEXT_CLASS } from '../lib/useCaseRename';
+import { NAME_MAX, NAME_TEXT_CLASS } from '../lib/useCaseRename';
 
 export function UseCaseNameTitle({ text, rename }) {
   const { editing, value, busy, error, setField, blur, commit, leave } = rename;
@@ -16,7 +16,7 @@ export function UseCaseNameTitle({ text, rename }) {
           dir="auto"
           aria-label={`Use case name for ${text}`}
           defaultValue={value}
-          maxLength={200}
+          maxLength={NAME_MAX}
           disabled={busy}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => {
