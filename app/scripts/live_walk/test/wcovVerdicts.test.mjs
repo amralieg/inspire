@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'; import test from 'node:test'; import assert from 'node:assert/strict';
-import { downloadRunVerdict, appInfoVerdict, barVerdict, runIdIn, toRow, olderRunPick, appUrlFromBuild, VALUE_READY_SEL, VALUE_LOADING_SEL } from '../wcovVerdicts.mjs';
+import { downloadRunVerdict, appInfoVerdict, barVerdict, runIdIn, toRow, olderRunPick, appUrlFromBuild, VALUE_READY_SEL, VALUE_LOADING_SEL, buildAppUrlOf, startedRunsOf } from '../wcovVerdicts.mjs';
 test('REQ-1601: a download of the run on screen passes, the newest run fails', () => {
   assert.equal(downloadRunVerdict({ shown: '42', urls: ['/api/inspire/docs/download?session_id=42&file=a.pdf'] }).verdict, 'PASS');
   assert.equal(downloadRunVerdict({ shown: '42', urls: ['/api/inspire/docs/download?session_id=99&file=a.pdf'] }).verdict, 'FAIL');
@@ -49,4 +49,22 @@ test('REQ-1389: the value timer stops on value content, not on text length', () 
   const src = readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8');
   assert.ok(!/innerText \|\| ''\)\.trim\(\)\.length > 40/.test(src));
   assert.ok(!/databricksapps\\\.com\/\.exec\(meta\.afterBuild/.test(src));
+});
+test('rv6: the value ready selector matches the Edit value dialog, whose role=dialog element carries data-value-edit-panel', () => {
+  const parts = VALUE_READY_SEL.split(',').map((x) => x.trim());
+  assert.ok(parts.includes('[role=dialog][data-value-edit-panel]'));
+  assert.ok(parts.includes('[role=dialog] [data-wizard-body]'));
+});
+test('rv6: B02 takes the App URL only from the build the walk started', () => {
+  const started = startedRunsOf(JSON.stringify({ run_id: '501', runs: [{ use_case_id: 7, spec_version: 2, run_id: '501' }] }));
+  assert.deepEqual(started, [{ use_case_id: '7', run_id: '501' }]);
+  assert.equal(buildAppUrlOf({ latest: { use_case_id: 3, implement_run_id: '400', app_url: 'https://old-1.aws.databricksapps.com' } }, started), '');
+  assert.equal(buildAppUrlOf({ latest: { use_case_id: 7, implement_run_id: '400', app_url: 'https://old-1.aws.databricksapps.com' } }, started), '');
+  assert.equal(buildAppUrlOf({ latest: { use_case_id: 7, implement_run_id: '501', app_url: 'https://new-1.aws.databricksapps.com/' } }, started), 'https://new-1.aws.databricksapps.com');
+  assert.equal(buildAppUrlOf({ latest: { use_case_id: 7, implement_run_id: '501', app_url: 'https://new-1.aws.databricksapps.com' } }, []), '');
+});
+test('rv6: the older run is chosen by its created time, not by its id', () => {
+  const runs = [{ session_id: '9', create_at: '2026-01-01T00:00:00Z' }, { session_id: '5', create_at: '2026-03-01T00:00:00Z' }, { session_id: '7', create_at: '2026-02-01T00:00:00Z' }];
+  assert.deepEqual(olderRunPick(runs), { newest: '5', shown: '7' });
+  assert.deepEqual(olderRunPick([{ id: '1797687145569816999', created: '2026-01-01' }, { id: '1797687145569816935', created: '2026-02-01' }]), { newest: '1797687145569816935', shown: '1797687145569816999' });
 });

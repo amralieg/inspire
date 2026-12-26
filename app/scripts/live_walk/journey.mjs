@@ -8,7 +8,7 @@ import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { expandSchema } from './expandSchema.mjs';
-import { appInfoVerdict, appUrlFromBuild, barVerdict, toRow, VALUE_READY_SEL, VALUE_LOADING_SEL } from './wcovVerdicts.mjs';
+import { appInfoVerdict, appUrlFromBuild, barVerdict, buildAppUrlOf, startedRunsOf, toRow, VALUE_READY_SEL, VALUE_LOADING_SEL } from './wcovVerdicts.mjs';
 import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd, secondsToFirstCard } from './walkpick.mjs';
 
 const a = args();
@@ -329,9 +329,9 @@ async function reviewScreens(ctx, uc, writes = true) {
 if (phase === 'build') {
   if (!session) throw new Error('--session required');
   const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
-  let buildAppUrl = '';
+  let buildAppUrl = ''; const started = [];
   ctx.bodies = []; ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
-  ctx.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /implement/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); const f = appUrlFromBuild(b); buildAppUrl ||= f; writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}_${Date.now()}.json`, b.slice(0, 200000)); } } catch (e) { /* body gone */ } });
+  ctx.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /implement/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); started.push(...startedRunsOf(b)); buildAppUrl ||= buildAppUrlOf(b, started); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}_${Date.now()}.json`, b.slice(0, 200000)); } } catch (e) { /* body gone */ } });
   await row(ctx, 'B01_build_mvp', 'Build MVP: wizard defaults to the build start', async () => {
     await openReview(ctx);
     const uc = a.uc || (await ucTitles(ctx.page))[0];

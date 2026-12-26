@@ -181,7 +181,7 @@ if (!a['read-only']) await generate(c1, 'D03_single', 'One use case (infographic
   });
 await downloadAll(c1, 'D04');
 await row(c1, 'D04_dlrun', 'REQ-1601: Download of an older run asks for that run, not the newest run', async () => {
-  const ids = await c1.page.evaluate(async () => { const d = await (await fetch('/api/defaults')).json(); const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}`; const j = await (await fetch(`/api/inspire/sessions?${q}`)).json().catch(() => ({})); return (Array.isArray(j) ? j : j.sessions || []).map((s) => String(s.session_id || '')); });
+  const ids = await c1.page.evaluate(async () => { const d = await (await fetch('/api/defaults')).json(); const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}`; const j = await (await fetch(`/api/inspire/sessions?${q}`)).json().catch(() => ({})); return (Array.isArray(j) ? j : j.sessions || []).map((s) => ({ id: String(s.session_id || ''), created: s.create_at || '' })); });
   const pick = olderRunPick(ids); if (!pick.shown) return toRow(pick);
   await c1.page.goto(`${APP}/#/review/${pick.shown}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(c1.page, 4000);
   await visible(c1.page.getByRole('checkbox', { name: UC_SELECT }), 60000);
