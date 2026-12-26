@@ -34,3 +34,7 @@ class InFlight:
 
     def end(self, key):
         self.keys.discard(key)
+
+
+def clean_walk(w):
+    return walk_pass(w.get("results", {})) and w.get("console_errors", 1) == 0 and w.get("http_errors", 1) == 0
