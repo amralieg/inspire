@@ -264,6 +264,21 @@ def blocked_walk_unhandled(events, _):
 CHECKS["blocked_walk_unhandled"] = blocked_walk_unhandled
 
 
+def blocked_walk_undiagnosed(events, _):
+    seen = {x.get("id") for x in events if x.get("kind") == "diagnose"}
+    return [f"REQ-1121 walk {x['id']} is BLOCKED with no diagnosis dispatched" for x in events if x.get("kind") in ("blocked", "walk_failed") and x.get("id") not in seen]
+
+CHECKS["blocked_walk_undiagnosed"] = blocked_walk_undiagnosed
+
+
+def fixture_revoked_after_start(events, _):
+    start = {x["id"]: when(x["t"]) for x in events if x.get("kind") == "walk_start"}
+    return [f"REQ-1123 walk {x['id']} revoked its fixture after the start" for x in events
+            if x.get("kind") == "fixture_revoked" and x.get("id") in start and when(x["t"]) > start[x["id"]]]
+
+CHECKS["fixture_revoked_after_start"] = fixture_revoked_after_start
+
+
 def waiting_relay_unfinished(events, _):
     return [f"{w['id']}: waiting relay without {need}" for w in events if w.get("kind") == "waiting" for need in ("record", "close", "followup")
             if not any(x.get("kind") == need and x.get("id") == w["id"] for x in events)]

@@ -337,6 +337,24 @@ class ConductCheck(unittest.TestCase):
         bad = C.violations(events, closed_without_ci_rebase_merge_walk=None)
         self.assertEqual([b.split(":")[0] for b in bad], ["part", "bare"])
 
+    def test_must_fail_REQ_1121_blocked_or_failed_walk_with_no_diagnosis(self):
+        events = [{"t": "2026-12-15T01:06Z", "kind": "blocked", "id": "walk593e"}, {"t": "2026-12-15T01:07Z", "kind": "redispatch", "id": "walk593e"},
+                  {"t": "2026-12-15T01:08Z", "kind": "walk_failed", "id": "walk593x"}]
+        self.assertEqual(C.violations(events, blocked_walk_undiagnosed=None),
+                         ["REQ-1121 walk walk593e is BLOCKED with no diagnosis dispatched", "REQ-1121 walk walk593x is BLOCKED with no diagnosis dispatched"])
+
+    def test_must_keep_REQ_1121_diagnosis_dispatched(self):
+        events = [{"t": "2026-12-15T01:06Z", "kind": "blocked", "id": "walk593e"}, {"t": "2026-12-15T01:07Z", "kind": "diagnose", "id": "walk593e"}]
+        self.assertEqual(C.violations(events, blocked_walk_undiagnosed=None), [])
+
+    def test_must_fail_REQ_1123_fixture_revoked_after_walk_start(self):
+        events = [{"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593f"}, {"t": "2026-12-14T11:01Z", "kind": "fixture_revoked", "id": "walk593f"}]
+        self.assertEqual(C.violations(events, fixture_revoked_after_start=None), ["REQ-1123 walk walk593f revoked its fixture after the start"])
+
+    def test_must_keep_REQ_1123_fixture_revoked_before_walk_start(self):
+        events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
+        self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
+
 
 if __name__ == "__main__":
     unittest.main()
