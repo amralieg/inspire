@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
-import { sameLink, MAX_LINK_ROWS } from '../lib/tableRelationships';
+import { relationshipNameOf, sameLink, MAX_LINK_ROWS } from '../lib/tableRelationships';
 import BusyNote from './BusyNote';
 
 const ANSWER_MS = 20000;
@@ -17,12 +17,6 @@ const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
   promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
 });
 const shortName = (table) => table.split('.').pop();
-// The name a table shows: its table name, or schema.table when another picked table has the same table name.
-const nameOfIn = (tables) => {
-  const count = new Map();
-  for (const t of tables) count.set(shortName(t), (count.get(shortName(t)) || 0) + 1);
-  return (table) => (count.get(shortName(table)) > 1 ? table.split('.').slice(-2).join('.') : shortName(table));
-};
 const linkText = (link, nameOf = shortName) => `${nameOf(link.from.table)}.${link.from.column} → ${nameOf(link.to.table)}.${link.to.column}`;
 const sourceText = (source) => SOURCE_TEXT[source] || source;
 
@@ -202,7 +196,7 @@ export default function RelationshipsSection({ tables, relationships, onRelation
     const fresh = added.filter((s, i) => !relationships.some((l) => sameLink(l, s)) && added.findIndex((x) => sameLink(x, s)) === i);
     if (fresh.length) onRelationships([...relationships, ...fresh]);
   };
-  const nameOf = nameOfIn(tables);
+  const nameOf = relationshipNameOf(tables);
   const linkPicked = () => {
     commitLinks([{ from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget }, source: PERSON }]);
     setDialog((prev) => ({ ...prev, pickSource: '', pickTarget: '' }));

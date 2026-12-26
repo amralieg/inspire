@@ -5,6 +5,18 @@ import { scopeKeyOf } from './tableScope.js';
 
 const text = (v) => (v == null ? '' : String(v).trim());
 
+const shortTableName = (table) => table.split('.').pop();
+
+export const relationshipNameOf = (tables) => {
+  const count = new Map();
+  const catalogs = new Set();
+  for (const table of tables) {
+    count.set(shortTableName(table), (count.get(shortTableName(table)) || 0) + 1);
+    catalogs.add(table.split('.')[0]);
+  }
+  return (table) => (catalogs.size > 1 ? table : count.get(shortTableName(table)) > 1 ? table.split('.').slice(-2).join('.') : shortTableName(table));
+};
+
 // A side names a catalog.schema.table and one column of it. Anything else is not a join the run can use.
 function sideOf(value) {
   if (!value || typeof value !== 'object') return null;
