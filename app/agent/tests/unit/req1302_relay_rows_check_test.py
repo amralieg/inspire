@@ -44,3 +44,19 @@ def test_main_exit_code(tmp_path):
     good.write_text(row("REQ-2", "Fix the filter") + "\n")
     assert rr.main(["x", str(bad)]) == 1
     assert rr.main(["x", str(good)]) == 0
+
+
+def test_publisher_warns_on_relay_rows(tmp_path):
+    import subprocess, sys
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text(row("REQ-0982", "GO from Coordinator 73: GO ACK, recreate HEARTBEAT") + "\n" + row("REQ-0983", "builder report merge7 DONE d3793e647") + "\n")
+    scope = tmp_path / "scope.txt"
+    scope.write_text("")
+    names = tmp_path / "names.txt"
+    names.write_text("zzcustomer\n")
+    done = subprocess.run(
+        [sys.executable, str(APP / "scripts" / "ledger_publish.py"), "--ledger", str(ledger), "--scope", str(scope), "--out", str(tmp_path / "out.md")],
+        capture_output=True, text=True, env={"INSPIRE_LEDGER_PRIVATE_NAMES": str(names), "PATH": "/usr/bin"},
+    )
+    assert "REQ-0983 is a builder or relay status report" in done.stderr
+    assert "REQ-0982 is a builder" not in done.stderr

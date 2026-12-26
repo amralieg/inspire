@@ -356,5 +356,37 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
 
+class MergeDoneWithoutGreenCi(unittest.TestCase):
+    def test_must_fail_REQ_1302(self):
+        events = [{"kind": "merge_done", "sha": "a1"}, {"kind": "merge_done", "sha": "b2"}, {"kind": "ci_result", "sha": "a1", "state": "green"}]
+        self.assertEqual(C.violations(events, merge_done_without_green_ci=True), ["b2: merge reported done without a green ci result"])
+
+    def test_must_keep_REQ_1302(self):
+        events = [{"kind": "merge_done", "sha": "a1"}, {"kind": "ci_result", "sha": "a1", "state": "green"}]
+        self.assertEqual(C.violations(events, merge_done_without_green_ci=True), [])
+
+
+class FixedWalksNotRerun(unittest.TestCase):
+    def test_must_fail_REQ_1305(self):
+        events = [{"kind": "walk_report", "walk": "a", "status": "WAITING", "script_fault_fixed": True}]
+        self.assertEqual(C.violations(events, fixed_walks_not_rerun=True), ["a: script fault fixed but the walk was not rerun"])
+
+    def test_must_keep_REQ_1305(self):
+        events = [{"kind": "walk_report", "walk": "a", "status": "WAITING", "script_fault_fixed": True}, {"kind": "walk_started", "walk": "a"}]
+        self.assertEqual(C.violations(events, fixed_walks_not_rerun=True), [])
+
+
+class DeniedNotEscalated(unittest.TestCase):
+    def test_must_fail_REQ_1295(self):
+        events = [{"kind": "step_denied", "step": "rm-g2"}, {"kind": "step_denied", "step": "rm-g3"}, {"kind": "amr_ask", "step": "rm-g2"}]
+        self.assertEqual(C.violations(events, denied_not_escalated=True), ["rm-g3: denied step missing from the asks script"])
+
+
+class EndedRunWithoutNextPhase(unittest.TestCase):
+    def test_must_fail_REQ_1298(self):
+        events = [{"kind": "run_end", "id": "v02"}, {"kind": "run_end", "id": "v03"}, {"kind": "phase_dispatched", "id": "v02"}]
+        self.assertEqual(C.violations(events, ended_run_without_next_phase=True), ["v03: run ended and its next phase was not dispatched"])
+
+
 if __name__ == "__main__":
     unittest.main()
