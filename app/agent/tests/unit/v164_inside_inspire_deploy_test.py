@@ -321,7 +321,6 @@ def test_sharing_a_page_inside_inspire_gives_its_viewers_its_warehouse_and_no_ap
 def _hosted_locked(ns, tmp_path, monkeypatch):
     inst, previous = _locked(ns, previous_outputs=HOSTED, responder=absent_scope_views)
     _workspace_columns(inst)
-    inst._implement_require_current_shell = lambda *a, **k: None
     del inst._implement_app
     carried = {k: v for k, v in BUILT.items() if k not in ("app_name", "app_url")}
     live = _left_by(2, json.loads(json.dumps(LIVE)))
