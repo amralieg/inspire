@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { VALUE_STEPS } from '../src/lib/valueSteps.js';
 
 const REAL = new URL('../src/lib/valueWizard.js', import.meta.url);
 const SRC = fs.readFileSync(REAL, 'utf8');
@@ -21,12 +22,12 @@ const defaulted = (mod) => {
   return JSON.stringify(rows.map((r) => [r.id, r.name, r.how, r.dir, r.value])) === JSON.stringify([['adj_1', 'Contract', 'amt', 'down', 5000], ['adj_2', '', 'pct', 'up', 0]])
     && many.length === 20 && Array.isArray(mod.adjustmentsFor(PLAN, 'nope')) && mod.adjustmentsFor(PLAN, 'nope').length === 0;
 };
-// the step sits before Timing and costs and Check and save
-const stepOrderOk = (src) => { const m = src.match(/const STEPS = \[([^\]]*)\]/); const s = m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : []; return s.indexOf('Your own items') > -1 && s.indexOf('Your own items') < s.indexOf('Timing and costs') && s.indexOf('Timing and costs') < s.indexOf('Check and save'); };
+const stepOrderOk = (s) => s.indexOf('Your own items') > -1 && s.indexOf('Your own items') < s.indexOf('Check and save') && s.indexOf('Check and save') === s.length - 1;
 
 test('REQ-782 must-keep: a user-added row keeps name, value, amount-or-percent and up-or-down; a bad row is defaulted; the step precedes the final check', async () => {
   assert.equal(defaulted(await load(SRC, 'real')), true);
-  assert.equal(stepOrderOk(DIALOG), true);
+  assert.equal(stepOrderOk(VALUE_STEPS), true);
+  assert.match(DIALOG, /adjustments: STEPS\[3\]/);
   assert.match(DIALOG, /page === 'adjustments' && <StepAdjustments/);
 });
 
@@ -44,7 +45,7 @@ test('REQ-782 must-fail: dropping the 20-row cap, the how/dir defaults or the va
 });
 
 test('REQ-782 must-fail: the adjustments step moved after Check and save is caught', () => {
-  const moved = DIALOG.replace("'Your own items', 'Timing and costs', 'Check and save'", "'Timing and costs', 'Check and save', 'Your own items'");
-  assert.notEqual(moved, DIALOG);
+  const moved = [...VALUE_STEPS.filter((x) => x !== 'Your own items'), 'Your own items'];
+  assert.notDeepEqual(moved, VALUE_STEPS);
   assert.equal(stepOrderOk(moved), false);
 });
