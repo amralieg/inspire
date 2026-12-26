@@ -189,3 +189,26 @@ test('T-RES-11: header Saved line renders per currency with saved chips', async 
     assert.match(await h.innerText(), /€2M · \$1M/, 'currencies separated by a dot, not a plus');
   } finally { await ui.close(); }
 });
+
+// REQ-609 (Amr: "why I cannot see and edit the consultation cost breakdown"): the Review header's cost saved card opens the hours
+// breakdown (use cases, MVPs, documents) with an editable hours-each input per row and an editable rate, and a changed rate shows on the card.
+test('REQ-609 the Review header shows the consultant cost breakdown and lets the person edit the hours and the rate', async () => {
+  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount });
+  try {
+    const card = ui.page.locator('[data-consultant-saved]');
+    await card.waitFor({ timeout: 20000 });
+    assert.equal(await card.locator('[data-consultant-hours]').count(), 0, 'the breakdown starts closed');
+    await card.locator('[data-consultant-open]').click();
+    const hours = card.locator('[data-consultant-hours]');
+    await hours.waitFor({ timeout: 5000 });
+    for (const label of ['use cases written', 'mvps built', 'documents written']) {
+      const input = hours.getByLabel(`Hours for each ${label}`);
+      assert.equal(await input.count(), 1, `an editable hours input for ${label}`);
+      assert.ok(await input.isEditable(), `${label} hours are editable`);
+    }
+    const rate = hours.getByLabel('Rate per hour');
+    assert.ok(await rate.isEditable(), 'the rate is editable');
+    await rate.fill('777');
+    assert.match(await card.innerText(), /at \$?777 an hour/, 'the edited rate shows on the card');
+  } finally { await ui.close(); }
+});

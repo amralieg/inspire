@@ -61,3 +61,9 @@ test('REQ-380: loaded groups keep their value and count, a blank value is droppe
   assert.deepEqual(H380.groupRows([{ value: 'a', records: '12' }, { value: '', records: 3 }, { value: null }, { value: 'b' }]), [{ value: 'a', records: 12 }, { value: 'b', records: 0 }]);
   assert.deepEqual(H380.groupRows(undefined), []);
 });
+
+import * as H372 from '../src/lib/columnHits.js';
+test('REQ-372: every listed column offers Row filter, text columns also offer Load groups', () => {
+  const hits = H372.hitRowsOf([{ table: 'c.s.t', column: 'segment', data_type: 'string' }, { table: 'c.s.t', column: 'segment_id', data_type: 'int' }], '');
+  assert.deepEqual(hits.map((h) => h.actions), [['Row filter', 'Load groups'], ['Row filter']]);
+});
