@@ -20,6 +20,7 @@ const LB = require('./launchBoard');
 const { isInt64Id } = require('./int64Id');
 const { parseExactJson } = require('./exactJson');
 const { isMissingObjectError } = require('./inspireFeedback');
+const { pieceDecisionProblem } = require('./matchDecision');
 
 const MATCH_INPUT_MAX = 50;
 const DECISIONS = ['keep', 'drop', 'use_known_data'];
@@ -203,6 +204,13 @@ function registerMatchRoutes(app, deps) {
       if (!inputNo) return fail(res, 400, 'input_no must be a whole number from 1.');
       if (!pieceNo) return fail(res, 400, 'piece_no must be a whole number from 1.');
       if (!DECISIONS.includes(decision)) return fail(res, 400, `decision must be one of: ${DECISIONS.join(', ')}.`);
+      const reportRows = sqlResultToObjects(await run(req, at.warehouse, `SELECT report_json, event_at FROM ${tableOf(at.db, '__inspire_match')} WHERE session_id = :session_id AND input_no = :input_no`, [
+        { name: 'session_id', value: session.id, type: 'BIGINT' }, { name: 'input_no', value: String(inputNo), type: 'INT' }]));
+      const latest = reportRows.sort((a, b) => atOf(b) - atOf(a))[0];
+      let report = null;
+      try { report = latest ? parseExactJson(latest.report_json) : null; } catch { report = null; }
+      const problem = pieceDecisionProblem(report, pieceNo, decision);
+      if (problem) return fail(res, 400, problem);
       const table = tableOf(at.db, '__inspire_match_decision');
       await run(req, at.warehouse, DECISION_DDL(table));
       await run(req, at.warehouse, `INSERT INTO ${table} (session_id, input_no, piece_no, decision, event_at) VALUES (:session_id, :input_no, :piece_no, :decision, current_timestamp())`, [
