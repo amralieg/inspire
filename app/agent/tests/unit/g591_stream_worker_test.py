@@ -116,7 +116,7 @@ def test_c_sse_error_raises_and_the_row_says_failed(agent_ns, monkeypatch):
 
     agent = _agent(agent_ns, monkeypatch, [], rows)
     sdk = sys.modules["databricks.sdk"]
-    sdk.WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
+    monkeypatch.setattr(sdk.WorkspaceClient.api_client, "do", lambda *a, **k: {"contents": _Boom([])})
     with pytest.raises(RuntimeError):
         agent.stream_worker("S", "P", {})
     assert len(rows) == 1 and rows[0]["status"] == "failed", rows
@@ -143,7 +143,7 @@ def test_f_a_stream_that_falls_back_to_the_standard_call_still_closes_its_own_re
             yield
 
     agent = _agent(agent_ns, monkeypatch, [], rows)
-    sys.modules["databricks.sdk"].WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
+    monkeypatch.setattr(sys.modules["databricks.sdk"].WorkspaceClient.api_client, "do", lambda *a, **k: {"contents": _Boom([])})
     agent.run_worker = lambda **kw: "ok"
     cls = agent_ns["DatabricksInspire"]
     obj = cls.__new__(cls)
@@ -168,7 +168,7 @@ def test_d_a_failed_stream_in_the_use_case_reply_leaves_every_request_with_one_t
             yield
 
     agent = _agent(agent_ns, monkeypatch, [], rows)
-    sys.modules["databricks.sdk"].WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
+    monkeypatch.setattr(sys.modules["databricks.sdk"].WorkspaceClient.api_client, "do", lambda *a, **k: {"contents": _Boom([])})
     agent.run_worker = lambda **k: ""
     owner = agent_ns["DatabricksInspire"].__new__(agent_ns["DatabricksInspire"])
     owner.logger, owner.ai_agent = agent.logger, agent
