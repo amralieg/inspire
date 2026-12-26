@@ -22,7 +22,7 @@ import StepFilter from './value/StepFilter.jsx';
 import StepMacro from './value/StepMacro.jsx';
 import StepEconomics from './value/StepEconomics.jsx';
 import StepAdjustments from './value/StepAdjustments.jsx';
-import StepStory from './value/StepStory.jsx';
+import StepStory, { Fold } from './value/StepStory.jsx';
 import usePreview from './valueWizard/usePreview.js';
 import { nameOfUseCase, trackingIdOf } from '../lib/useCaseFields';
 import { measureOfSaved } from '../lib/measureSettings.js';
@@ -382,8 +382,10 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {page === 'story' && (
           <>
             <StepQuestion question="Does this story sound right?" explainer="Change any number until it reads right." example="records x worth each" />
-            <ValueCharts useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
             <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} projection={yearly?.projection} />
+            <Fold id="charts" title="3-year charts">
+              <ValueCharts useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
+            </Fold>
             <StepStory page="folds" story={story} params={params} currency={answers.currency} plan={plan} answers={answers} yearly={yearly} onPlan={setPlan} get={get} post={post}
               inspireDatabase={inspireDatabase} warehouseId={warehouseId} macroPage={macroPage} onMacroPage={onMacroPage} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
             <details data-story-numbers="" className={fold}>

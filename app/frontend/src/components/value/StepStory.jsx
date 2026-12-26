@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SOURCE_TAGS, adjustmentText, polishOk } from '../../lib/valueStory.js';
 import { figureText, moneyText, unitOf } from '../../lib/valueWizard.js';
 import StepEconomics, { paybackText } from './StepEconomics.jsx';
@@ -76,10 +76,13 @@ function ValueSummary({ projection, params, currency }) {
 
 const FOLD = 'rounded-lg border border-border px-3 py-1';
 const FOLD_TITLE = 'cursor-pointer text-sm font-semibold text-text-primary';
-function Fold({ id, title, children }) {
+export function Fold({ id, title, children }) {
   const [seen, setSeen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => { if (open) ref.current?.scrollIntoView?.({ block: 'nearest' }); }, [open]);
   return (
-    <details data-story-fold={id} className={FOLD} onToggle={(e) => e.currentTarget.open && setSeen(true)}>
+    <details ref={ref} data-story-fold={id} className={`${FOLD} open:col-span-2`} onToggle={(e) => { setOpen(e.currentTarget.open); if (e.currentTarget.open) setSeen(true); }}>
       <summary className={FOLD_TITLE}>{title}</summary>
       <div className="mt-2">{seen && children}</div>
     </details>
@@ -90,12 +93,12 @@ export default function StepStory({ page, story, polish, params, currency, onVal
   if (page === 'folds') {
     const eco = { answers, currency, projection: yearly?.projection, onEconomics, onCredit, onConfidence };
     return (
-      <div data-wizard-page="story:folds" className="space-y-1">
+      <div data-wizard-page="story:folds" className="grid grid-cols-2 gap-1">
         <Fold id="ramp-cost" title="Ramp and cost">
           <StepEconomics page="ramp" bare {...eco} />
           <StepEconomics page="cost" bare {...eco} />
         </Fold>
-        <Fold id="credit" title="Credit"><StepEconomics page="credit" {...eco} /></Fold>
+        <Fold id="credit" title="Share caused by this use case"><StepEconomics page="credit" {...eco} /></Fold>
         <Fold id="confidence" title="Confidence"><StepEconomics page="confidence" {...eco} /></Fold>
         <Fold id="market-data" title="Market data">
           <StepMacro plan={plan} onPlan={onPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />

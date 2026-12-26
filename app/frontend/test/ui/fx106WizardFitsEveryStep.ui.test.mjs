@@ -62,12 +62,22 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
         await until(async () => { got = await measure(page).catch(() => null); return got?.pg === at; }, `step ${at} drawn before it is measured`, 15000);
         seen.push(got);
         if (at === 'story:draft') {
-          await dialog.locator('[data-story-fold]').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
-          await dialog.locator('[data-wizard-page="economics:cost"]').waitFor({ timeout: 15000 });
-          let open = null;
-          await until(async () => { open = await measure(page).catch(() => null); return open?.pg === at; }, 'story:draft measured with every fold open', 15000);
-          storyOpen.push(open);
-          await dialog.locator('[data-story-fold]').evaluateAll((all) => all.forEach((d) => { d.open = false; }));
+          const folds = dialog.locator('[data-story-fold]');
+          for (let f = 0; f < await folds.count(); f += 1) {
+            const fold = folds.nth(f);
+            await fold.locator('summary').click();
+            await until(async () => fold.evaluate((d) => d.open), 'fold opened', 15000);
+            const fit = await page.evaluate((idx) => {
+              const dlg = document.querySelector('[role=dialog]');
+              const body = dlg.querySelector('[data-wizard-body]').getBoundingClientRect();
+              const d = dlg.querySelectorAll('[data-story-fold]')[idx];
+              const sum = d.querySelector('summary').getBoundingClientRect();
+              const ctl = d.querySelector('input, button, [role=radio]')?.getBoundingClientRect() || sum;
+              return { id: d.getAttribute('data-story-fold'), top: sum.top >= body.top, bottom: ctl.bottom <= body.bottom, wide: dlg.scrollWidth <= dlg.clientWidth };
+            }, f);
+            storyOpen.push(fit);
+            await fold.locator('summary').click();
+          }
         }
         if (at === 'terms') break;
         await next(dialog);
@@ -80,8 +90,9 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       assert.deepEqual(pages.filter((p) => !p.startsWith('driver:')), ['data', 'kinds', 'factors', 'adjustments', 'story:draft', 'terms'], `every step reached: ${pages}`);
       assert.equal(pages.filter((p) => p.startsWith('driver:')).length, 5, `5 driver pages: ${pages}`);
       assert.equal(pages[pages.length - 1], 'terms');
-      assert.equal(storyOpen.length, 1, 'story:draft measured with every fold open');
-      const bad = [...seen, ...storyOpen].filter((s) => s.scroll > s.client + 1).map((s) => `${s.pg}: ${s.scroll} > ${s.client}`);
+      assert.equal(storyOpen.length, 5, 'every story fold opened alone');
+      assert.deepEqual(storyOpen.filter((o) => !o.top || !o.bottom || !o.wide), [], 'a fold opened alone keeps its summary and first control in view without sideways scroll');
+      const bad = seen.filter((s) => s.scroll > s.client + 1).map((s) => `${s.pg}: ${s.scroll} > ${s.client}`);
       assert.deepEqual(bad, [], `steps that scroll at ${width}x${height}`);
       const approval = seen.find((s) => s.pg === 'terms');
       assert.equal(approval.tick, true, 'tick in view');
