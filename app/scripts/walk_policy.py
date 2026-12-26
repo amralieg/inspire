@@ -107,12 +107,50 @@ def walk_script_text(path):
     return "\n".join(walk_script_files(path).values())
 
 
+RAW_MODULE = re.compile(r"""(?:\bfrom|\bimport\s*\(|\brequire\s*\(|\bimport)\s*['"`](?:node:)?(?:http2?|https|net|tls|dgram|worker_threads|cluster|inspector|wasi|_http_\w+|_tls_\w+|_stream_wrap)(?:/\w+)?['"`]""")
+BUILT_MODULE_NAME = re.compile(r"""\b(?:import|require)\s*\(\s*(?:['"`][^'"`]*['"`]\s*\+|[^)'"`]*\+)""")
+CHILD_PROCESS = re.compile(r"""['"`](?:node:)?child_process['"`]""")
+CHILD_NAMES = re.compile(r"""\{([^{}]*)\}\s*(?:=\s*(?:await\s+import|require)\s*\(|from)\s*['"`](?:node:)?child_process['"`]""")
+CHILD_ALLOWED = ("python3", "node", "npm")
+CHILD_CALLS = ("spawn", "spawnSync", "execFile", "execFileSync", "fork")
+LOW_LEVEL = re.compile(r"\bgetBuiltinModule\b|\bprocess\s*\.\s*(?:_linked)?[bB]inding\b|\.createConnection\s*\(|\bnew\s+(?:https?\.)?Agent\s*\(|\bshell\s*:\s*true\b|\bissueSnapshotGrant\b|\bRAW_FETCH\b|\bOWN_BODIES\b")
+
+
+def joined_strings(src):
+    text = re.sub(r"""['"`]\s*\+\s*['"`]""", "", COMMENTS.sub("", src))
+    text = re.sub(r"%([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), text).replace("\\", "/")
+    for _ in range(4):
+        text = re.sub(r"/\.(?=/)|/{2,}(?=[^/])", "/", text)
+    return text.lower()
+
+
+def refuse_child_process(name, src):
+    if not CHILD_PROCESS.search(src):
+        return
+    imported = [n.split(":")[0].strip() for m in CHILD_NAMES.finditer(src) for n in m.group(1).split(",") if n.strip()]
+    if len(CHILD_NAMES.findall(src)) != len(CHILD_PROCESS.findall(src)) or any(n not in CHILD_CALLS for n in imported):
+        raise ValueError(f"walk scripts may only import {', '.join(CHILD_CALLS)} from child_process by name: {name}")
+    for n in imported:
+        for m in re.finditer(rf"\b{n}\s*\(\s*([^,)]*)", src):
+            if m.group(1).strip().strip("'\"`") not in CHILD_ALLOWED or m.group(1).strip()[:1] not in "'\"`":
+                raise ValueError(f"walk child processes are limited to {', '.join(CHILD_ALLOWED)}: {name} runs {m.group(1).strip()[:60]}")
+
+
 def refuse_walk_script(path):
     for p, src in walk_script_files(path).items():
-        if os.path.basename(p) in GRANT_ALLOWED:
+        name = os.path.basename(p)
+        if name in GRANT_ALLOWED:
             continue
         refuse_grants(src)
-        if "/api/2.0/sql/statements" in src:
-            raise ValueError(f"walk SQL must go through walkSql.mjs, not /api/2.0/sql/statements: {os.path.basename(p)}")
+        text = joined_strings(src)
+        if "sql/statements" in text:
+            raise ValueError(f"walk SQL must go through walkSql.mjs, not /api/2.0/sql/statements: {name}")
+        if "unity-catalog/permissions" in text:
+            raise ValueError(f"walk scripts never change Unity Catalog permissions: {name}")
         if "GRANT_CHANNEL" in src:
-            raise ValueError(f"walk scripts must not use the grant channel outside restoreGrants: {os.path.basename(p)}")
+            raise ValueError(f"walk scripts must not use the grant channel outside restoreGrants: {name}")
+        if RAW_MODULE.search(src) or BUILT_MODULE_NAME.search(src):
+            raise ValueError(f"walk scripts make requests only through fetch, not raw network modules: {name}")
+        if LOW_LEVEL.search(src):
+            raise ValueError(f"walk scripts must not reach sockets, bindings or the raw SQL channel: {name}")
+        refuse_child_process(name, src)

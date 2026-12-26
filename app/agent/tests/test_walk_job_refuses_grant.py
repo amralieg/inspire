@@ -70,6 +70,41 @@ class WalkJobRefusesGrant(unittest.TestCase):
             refuse_walk_script(os.path.join(LIVE, name))
             self.assertIn("walkSqlExecutor", open(os.path.join(LIVE, name)).read())
 
+    def test_static_probes_that_build_requests_or_reach_raw_sockets_are_refused(self):
+        sys.path.insert(0, SCRIPTS)
+        from walk_policy import refuse_walk_script
+        probes = {
+            "s1": "await fetch(H + '/api/2.0/sql/' + 'statem' + 'ents', { method: 'POST' });\n",
+            "s2": "await fetch(H + '/api/2.0/sql/./statements', { method: 'POST' });\n",
+            "s3": "await fetch(H + '/api/2.0/sql/%73tatements', { method: 'POST' });\n",
+            "s4": "await fetch(H + '/api/2.1/unity-catalog/./permissions/table/a.b.c', { method: 'PATCH' });\n",
+            "s5": "const h = await import('node:http2');\nh.connect(H);\n",
+            "s6": "import net from 'node:net';\n",
+            "s7": "const m = await import('node:' + 'http');\n",
+            "s8": "const t = process.getBuiltinModule('tls');\n",
+            "s9": "import { spawn } from 'node:child_process';\nspawn(process.execPath, ['-e', code]);\n",
+            "s10": "import { spawn } from 'node:child_process';\nspawn('curl', ['-X', 'POST', u]);\n",
+            "s11": "import cp from 'node:child_process';\ncp.execSync('node x.mjs');\n",
+            "s12": "const s = new http.Agent().createConnection({ host: 'h', port: 443 });\n",
+            "s13": "import { issueSnapshotGrant } from './walkSql.mjs';\n",
+            "s14": "import https from 'node:https';\n",
+            "s15": "import { spawn } from 'node:child_process';\nspawn('node', ['x.mjs'], { shell: true });\n",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in probes.items():
+                f = os.path.join(tmp, f"walk_{name}.mjs")
+                open(f, "w").write(text)
+                with self.assertRaises(ValueError, msg=name):
+                    refuse_walk_script(f)
+
+    def test_every_shipped_walk_script_passes_the_static_gate(self):
+        sys.path.insert(0, SCRIPTS)
+        from walk_policy import refuse_walk_script
+        names = sorted(n for n in os.listdir(LIVE) if n.endswith(".mjs"))
+        self.assertGreaterEqual(len(names), 394)
+        for name in names:
+            refuse_walk_script(os.path.join(LIVE, name))
+
 
 if __name__ == "__main__":
     unittest.main()

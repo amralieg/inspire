@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 const HANDLERS = new Map();
-globalThis.fetch = async (url, init) => HANDLERS.get(new URL(url).host)(url, init);
+process.env.WALK_HOST = 'https://walk.test';
+globalThis.fetch = async (url, init) => HANDLERS.get(JSON.parse(init.body).warehouse_id)(url, init);
 const { walkSqlExecutor } = await import('../walkSql.mjs');
 const { restoreGrants, restoreOwned, snapshotGrants } = await import('../restoreGrants.mjs');
 
@@ -14,7 +15,7 @@ const fake = () => {
     const m = st.match(/^SHOW GRANTS `[^`]*` ON (\w+) (.+)$/);
     return { status: 200, json: async () => ({ status: { state: 'SUCCEEDED' }, result: { data_array: m ? ROWS.filter((r) => r[2] === m[1] && r[3] === m[2]) : [] } }) };
   });
-  const exec = walkSqlExecutor({ warehouse: 'w', host: `https://${host}`, token: 't' });
+  const exec = walkSqlExecutor({ warehouse: host, token: 't' });
   const snap = async (securables = ['SCHEMA c.s']) => { const s = await snapshotGrants(exec.sql, 'sp1', securables); seen.length = 0; return s; };
   return { seen, exec, snap };
 };

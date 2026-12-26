@@ -1,6 +1,6 @@
-import { snapshotGrants, checkSnapshotGrant, issueSnapshotGrant, quoteKey } from './walkSql.mjs';
+import { snapshotGrants, restoreGrants, quoteKey } from './walkSql.mjs';
 
-export { snapshotGrants };
+export { snapshotGrants, restoreGrants };
 
 export function ownerCheck(sql) {
   let me = null;
@@ -10,19 +10,6 @@ export function ownerCheck(sql) {
     const r = await sql(`DESCRIBE ${type} EXTENDED ${quoteKey(key)}`);
     return Boolean(me) && r.rows.some((row) => /^owner$/i.test(row[0]) && row[1] === me);
   };
-}
-
-export async function restoreGrants(snapshot, wanted, { exec, principal, isOwned }) {
-  for (const w of wanted) {
-    checkSnapshotGrant(snapshot, exec, w, principal);
-    if (!(await isOwned(w.securable))) throw new Error(`restoreGrants refuses ${w.securable}: the walk identity does not own it`);
-  }
-  const done = [];
-  for (const w of wanted) {
-    const r = await issueSnapshotGrant(snapshot, exec, w, principal);
-    done.push(`${r.state} ${w.privilege} ${w.securable}${r.error ? ' :: ' + r.error : ''}`);
-  }
-  return done;
 }
 
 export async function restoreOwned(snapshot, { exec, principal, isOwned }) {
