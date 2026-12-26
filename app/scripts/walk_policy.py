@@ -18,3 +18,7 @@ def walk_state(rec):
 
 def chips_answered(chips):
     return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
+
+
+def fixture_fault(missing_privileges):
+    return f"fixture: signed-in user lacks {', '.join(missing_privileges)}" if missing_privileges else None
