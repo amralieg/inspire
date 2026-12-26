@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { restoredRelationshipList, sameLink } from '../src/lib/tableRelationships.js';
+import { mergeSuggestions, removeLink, restoredRelationshipList, sameLink } from '../src/lib/tableRelationships.js';
 
 // REQ-394: A.col -> B.col and B.col -> A.col are one join. A link is the same link in either direction.
 const ORDERS_CUSTOMER = { from: { table: 'main.s.orders', column: 'customer_id' }, to: { table: 'main.s.customers', column: 'customer_id' }, source: 'person' };
@@ -32,7 +32,28 @@ test('a restored list drops entries that are not links and keeps a valid list as
   assert.deepEqual(restoredRelationshipList([ORDERS_CUSTOMER]), [{ from: ORDERS_CUSTOMER.from, to: ORDERS_CUSTOMER.to, source: 'person' }]);
 });
 
+import * as T382 from '../src/lib/tableRelationships.js';
+test('REQ-382: tables with the same name show their schema, others stay short', () => {
+  const links = [{ from: { table: 'c.s1.orders', column: 'id' }, to: { table: 'c.s2.orders', column: 'id' } }, { from: { table: 'c.s1.items', column: 'o' }, to: { table: 'c.s1.orders', column: 'id' } }];
+  const clashes = T382.linkClashes(links);
+  assert.equal(T382.linkLabel(links[0].from, clashes), 's1.orders.id');
+  assert.equal(T382.linkLabel(links[0].to, clashes), 's2.orders.id');
+  assert.equal(T382.linkLabel(links[1].from, clashes), 'items.o');
+  assert.equal(T382.linkLabel(links[1].from), 'items.o');
+});
+
+test('a suggestion that is the reverse of a link already listed is not added a second time (REQ-394)', () => {
+  const merged = mergeSuggestions([ORDERS_CUSTOMER], [{ ...CUSTOMERS_CUSTOMER, source: 'name_match' }, ORDERS_AMOUNT]);
+  assert.equal(merged.length, 2, 'the reverse suggestion is a duplicate, the other column pair is new');
+  assert.deepEqual(merged[0], ORDERS_CUSTOMER, 'the first link keeps its place and direction');
+});
+
+test('removing a link by its reverse removes the one listed link (REQ-394)', () => {
+  assert.deepEqual(removeLink([ORDERS_CUSTOMER, ORDERS_AMOUNT], CUSTOMERS_CUSTOMER), [ORDERS_AMOUNT]);
+});
+
 import * as T376 from '../src/lib/tableRelationships.js';
+import { readFileSync } from 'node:fs';
 test('REQ-376: one click adds a link without resetting the others, and a link taken out comes back', () => {
   const a = { from: { table: 't.a', column: 'id' }, to: { table: 't.b', column: 'id' }, source: 'person' };
   const c = { from: { table: 't.a', column: 'k' }, to: { table: 't.c', column: 'k' }, source: 'person' };
@@ -40,4 +61,9 @@ test('REQ-376: one click adds a link without resetting the others, and a link ta
   assert.deepEqual(list, [a, c]);
   assert.equal(T376.addLink(list, { ...c, from: c.to, to: c.from }), list);
   assert.deepEqual(T376.addLink([{ ...a, removed: true }], a), [a]);
+});
+test('REQ-376: the Link dialog adds its links through addLink', () => {
+  const src = readFileSync(new URL('../src/components/RelationshipsSection.jsx', import.meta.url), 'utf8');
+  assert.match(src, /import \{[^}]*\baddLink\b[^}]*\} from '..\/lib\/tableRelationships'/);
+  assert.match(src, /reduce\(addLink,/);
 });
