@@ -1057,10 +1057,8 @@ async function recordLaunch(host, token, record) {
   }
 }
 
-// The run is already submitted when its record is written, so a write that fails twice must not leave a run nobody can cancel.
-// The write is retried once. If it still fails, the run is stopped (the same credential that submitted it asks Databricks to cancel it)
-// and the launch answers 503. Only when that stop also fails does the run stay, and then the launch carries a warning naming it.
-async function recordLaunchOrStop(host, token, record, cancelToken = token) {
+// The run is already submitted when its record is written. The write is retried once, but a record failure never cancels a build.
+async function recordLaunchOrStop(host, token, record) {
   let launch = await recordLaunch(host, token, record);
   if (launch.recorded || !launch.failed) return launch;
   launch = await recordLaunch(host, token, record);
@@ -1069,14 +1067,7 @@ async function recordLaunchOrStop(host, token, record, cancelToken = token) {
   if (launch.ambiguous && (await launchRecordedFor(host, token, record.runId)) !== false) {
     return { ...launch, warning: `go/inspire started run ${record.runId} but could not confirm its record, so it did not stop the run. Cancel it from the App managers if it is not wanted` };
   }
-  const stopped = await dbFetch(host, cancelToken, '/api/2.1/jobs/runs/cancel', {
-    method: 'POST',
-    body: jsonWithInt64Ids({ run_id: record.runId }, ['run_id']),
-  }).then((r) => r.ok, () => false);
-  if (stopped) {
-    throw Object.assign(new Error(`go/inspire could not record run ${record.runId}, so it asked Databricks to stop the run. Start it again.`), { statusCode: 503 });
-  }
-  return { ...launch, warning: `go/inspire started run ${record.runId} but could not record it, so Cancel and Run again may refuse it` };
+  return { ...launch, warning: `go/inspire started run ${record.runId} but could not record it and did not stop the run, so Cancel and Run again may refuse it` };
 }
 
 // REQ-596: the identity a refused job call ran as (the App's service principal), read with the same token, for the refusal text.
