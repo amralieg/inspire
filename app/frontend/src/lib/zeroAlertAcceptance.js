@@ -1,1 +1,0 @@
-export const acceptanceFor = ({ alerts, stability, min = 0.6 }) => (alerts === 0 ? { applicable: false, publish: true, line: 'No alerts were flagged in this run' } : { applicable: true, publish: stability >= min });
