@@ -235,6 +235,19 @@ console.log('STATUS', r.status);
         self.assertIn("REACH 200", out)
         self.assertTrue(any(h[3] and "SELECT 1" in h[3] and h[0] == f"Bearer {REAL}" for h in self.ws.hits), self.ws.hits)
 
+    def test_the_walk_child_cannot_read_the_parent_environment_or_memory(self):
+        parent = f"""import os, subprocess, sys
+sys.path.insert(0, {LIVE!r})
+from walk_proxy import hide_from_child
+hide_from_child()
+child = "import os\\nfor f in ('environ', 'mem'):\\n    try: print(f, b'{REAL}' in open(f'/proc/{{os.getppid()}}/{{f}}', 'rb').read() if f == 'environ' else open(f'/proc/{{os.getppid()}}/{{f}}', 'rb').read(1))\\n    except Exception as e: print(f, type(e).__name__)"
+print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=True, env={{"PATH": "/usr/bin:/bin"}}).stdout)
+"""
+        out = subprocess.run([sys.executable, "-c", parent], capture_output=True, text=True, timeout=60, env={**os.environ, "PYSPARK_GATEWAY_SECRET": REAL})
+        self.assertIn("environ PermissionError", out.stdout, out.stdout + out.stderr)
+        self.assertNotIn("environ True", out.stdout)
+        self.assertNotIn(REAL, out.stdout)
+
     def test_quote_key_quotes_every_part(self):
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")
         self.assertEqual(quote_key("`a``b`.s"), "`a``b`.`s`")

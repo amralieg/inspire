@@ -1,4 +1,4 @@
-import base64, http.client, http.server, json, posixpath, re, socket, ssl, threading, urllib.parse
+import base64, ctypes, http.client, http.server, json, posixpath, re, socket, ssl, threading, urllib.parse
 
 PLACEHOLDER_TOKEN = "walk-proxy"
 GRANTISH = re.compile(r"\b(?:GRANT|REVOKE|DENY|IMMEDIATE)\b", re.I)
@@ -250,6 +250,11 @@ class WalkProxy:
 
 
 SECRET_NAME = re.compile(r"TOKEN|SECRET|PASSWORD|CLIENT_ID|^DATABRICKS_|^AWS_|^AZURE_|^GOOGLE_|^ARM_", re.I)
+
+
+def hide_from_child():
+    if ctypes.CDLL(None).prctl(4, 0, 0, 0, 0) != 0:
+        raise SystemExit("walk job could not hide its memory and environment from the walk (prctl PR_SET_DUMPABLE)")
 
 
 def start_walk(host, app, token):

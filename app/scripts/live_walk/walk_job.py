@@ -10,10 +10,11 @@ here, script, out, app = sys.argv[1:5]
 sys.path.insert(0, here)
 from walk_token import TokenFile
 from walk_policy import red_reason, refuse_walk_script
-from walk_proxy import child_env, start_walk
+from walk_proxy import child_env, hide_from_child, start_walk
 from walk_teardown import api_for_sdk, run_with_teardown, walk_markers
 
 extra = sys.argv[5:]
+hide_from_child()
 refuse_walk_script(script if os.path.isfile(script) else os.path.join(here, script))
 w = WorkspaceClient()
 cid = w.dbutils.secrets.get("inspire_walk", "client_id")
