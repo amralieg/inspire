@@ -397,7 +397,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .igtile .v { font-size: __F_title__; font-weight: 700; color: #__C_teal__; line-height: 1.1; }
 .igtile .l { font-size: __F_small__; color: #__C_ink__; }
 .igbarrow { display: flex; align-items: center; gap: 6px; font-size: __F_small__; color: #__C_ink__; }
-.igbarrow .nm { width: 34%; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.igbarrow .nm { width: 46%; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .igbarrow > span:last-child { flex: none; white-space: nowrap; }
 .igbar { flex: 1; height: 9px; background: #__C_sand2__; border-radius: 5px; overflow: hidden; }
 .igbar i { display: block; height: 100%; background: #__C_teal__; }
