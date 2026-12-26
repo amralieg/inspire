@@ -17,8 +17,10 @@ const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
   promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
 });
 const shortName = (table) => table.split('.').pop();
-// The name a table shows: its table name, or schema.table when another picked table has the same table name.
-const nameOfIn = (tables) => {
+// The name a table shows: its table name, or schema.table when another picked table has the same table name; the full catalog.schema.table
+// for every table once the picked tables span more than one catalog (REQ-1609).
+export const nameOfIn = (tables) => {
+  if (new Set(tables.map((t) => t.split('.')[0])).size > 1) return (table) => table;
   const count = new Map();
   for (const t of tables) count.set(shortName(t), (count.get(shortName(t)) || 0) + 1);
   return (table) => (count.get(shortName(table)) > 1 ? table.split('.').slice(-2).join('.') : shortName(table));
