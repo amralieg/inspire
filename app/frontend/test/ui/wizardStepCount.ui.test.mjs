@@ -45,3 +45,29 @@ test('the Build wizard step count shows no step labels while the spec and table 
     await ui.close();
   }
 });
+
+test('REQ-166 planted: extra step labels shown while the spec loads are counted by the same probe', async () => {
+  let release;
+  const held = new Promise((done) => { release = done; });
+  const ui = await openUi('wizard', { me: ME }, '', {
+    init: async (page) => {
+      await page.route('**/api/inspire/implement/context?*', async (route) => {
+        await held;
+        await route.continue();
+      });
+    },
+  });
+  const { page } = ui;
+  try {
+    assert.equal(await labelCount(page), 0);
+    await page.evaluate(() => {
+      const ol = document.createElement('ol');
+      for (let i = 0; i < 9; i += 1) ol.appendChild(document.createElement('li'));
+      document.querySelector('[data-wizard-header]').appendChild(ol);
+    });
+    assert.equal(await labelCount(page), 9, 'the planted 9 labels while loading are seen');
+  } finally {
+    release();
+    await ui.close();
+  }
+});

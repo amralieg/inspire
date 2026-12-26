@@ -65,7 +65,7 @@ const LEGACY_ORDER = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'qua
 const BY_ID = Object.fromEntries(COLUMN_GROUPS.flatMap((g) => g.columns.map(([id, label]) => [id, { id, label, group: g.id }])));
 export const EXCEL_COLUMNS = LEGACY_ORDER.map((id) => BY_ID[id]);
 // REQ-656: the default and one-click Excel columns, 17 of them, in sheet order; the strategy level and filter columns come on top, so the sheet stays within 20.
-export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'priority', 'value', 'y1', 'y2', 'y3', 'type', 'sponsor', 'tables', 'statement', 'business_value', 'kpis', 'best_of_best_reason'];
+export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'value', 'y1', 'y2', 'y3', 'type', 'sponsor', 'tables', 'statement', 'business_value', 'kpis'];
 export const EXCEL_GROUPS = COLUMN_GROUPS.map((g) => ({ id: g.id, label: g.label, columns: EXCEL_COLUMNS.filter((c) => c.group === g.id).map((c) => c.id) }));
 // The ticked columns in the sheet order (an unknown id is dropped).
 export const orderedColumns = (ids) => EXCEL_COLUMNS.map((c) => c.id).filter((id) => (ids || []).includes(id));
