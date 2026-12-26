@@ -2334,6 +2334,25 @@ test('the job row in the Job drawer shows the share of records the built version
   }
 });
 
+test('the job row in the Job drawer keeps its text column wide enough to read when its controls are wider than the row (my-gcp 1034016029441665: hidden 0x1260 text, Timeout 30000ms)', async () => {
+  const mvpJob = { job_id: 77, settings: { tags: { dbx_inspire_ai_run_type: 'implement', dbx_inspire_ai_session_id: '42', dbx_inspire_ai_usecase_id: 'N01-U01' },
+    schedule: { quartz_cron_expression: '0 0 6 * * ?', timezone_id: 'UTC', pause_status: 'UNPAUSED' } } };
+  const ui = await openUi('implement', { ...STUDIO_STATE, job: mvpJob, spacesOk: true, alertsOk: true });
+  const { page } = ui;
+  try {
+    await showView(page, 'job');
+    await page.addStyleTag({ content: '[data-control="job"] > div:last-child { width: 510px !important; max-width: none !important; }' });
+    const detail = page.getByRole('region', { name: 'Build and job' }).locator('[data-control="job"] [data-control-detail]');
+    await detail.waitFor({ state: 'attached' });
+    const box = await detail.boundingBox();
+    assert.ok(box && box.width >= 200, `the job text column is ${box?.width}px wide, the controls wrap under it instead of squeezing it`);
+    await detail.getByText('Scheduled: every day at 06:00 (UTC)', { exact: false }).waitFor({ timeout: 5000 });
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('while its status loads, the Build page shows the built version from the rail, never an empty one', async () => {
   let release;
   const held = new Promise((resolve) => { release = resolve; });
