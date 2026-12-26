@@ -44,6 +44,8 @@ NODE_CMD = {
 IMPORT_CAP = 50 * 1024 * 1024
 PART_BYTES = 32 * 1024 * 1024
 NODE_DIR, BROWSERS_DIR = ".ci-node", ".ci-pw"
+OFFICE_DIR = ".ci-office"
+FONTS_CONF = '<?xml version="1.0"?>\n<fontconfig><dir>%s</dir><include ignore_missing="yes">%s</include><dir>/usr/share/fonts</dir></fontconfig>\n'
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
             "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
@@ -195,7 +197,7 @@ def install_bundle(manifest_path, root, work, tools=None):
     local = join_parts(manifest, os.path.dirname(manifest_path), os.path.join(work, "deps.tgz"))
     with tarfile.open(local) as tf:
         members = tf.getmembers()
-        is_tool = lambda m: m.name.split("/")[0] in (NODE_DIR, BROWSERS_DIR)
+        is_tool = lambda m: m.name.split("/")[0] in (NODE_DIR, BROWSERS_DIR, OFFICE_DIR)
         tf.extractall(tools, members=[m for m in members if is_tool(m)])
         tf.extractall(root, members=[m for m in members if not is_tool(m)])
     os.remove(local)
@@ -210,6 +212,15 @@ def install_bundle(manifest_path, root, work, tools=None):
         env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(tools, BROWSERS_DIR)
         if os.path.isdir(os.path.join(tools, BROWSERS_DIR, "lib")):
             env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(tools, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
+    office = os.path.join(tools, OFFICE_DIR)
+    if os.path.isdir(office):
+        env["PATH"] = os.pathsep.join([bin_dir, os.path.join(office, "usr", "bin"), os.environ.get("PATH", "")])
+        libs = glob.glob(os.path.join(office, "usr", "lib", "*-linux-gnu")) + [os.path.join(office, "usr", "lib", "libreoffice", "program")]
+        env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in libs + [env.get("LD_LIBRARY_PATH")] if x)
+        conf = os.path.join(office, "fonts.conf")
+        with open(conf, "w") as f:
+            f.write(FONTS_CONF % (os.path.join(office, "usr", "share", "fonts"), os.path.join(office, "etc", "fonts", "conf.d")))
+        env["FONTCONFIG_FILE"] = conf
     return env
 
 
@@ -508,14 +519,16 @@ def init_git(root):
     return True
 
 
-WHEEL_BUNDLE = "wheels.tgz"
+WHEEL_BUNDLE = "wheels"
 
 
 def install_deps(snapshot, work, root, runner=None):
     runner = runner or run
-    bundle = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE)
-    if not os.path.exists(bundle):
+    manifest_path = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE, "manifest.json")
+    if not os.path.exists(manifest_path):
         return runner([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+    with open(manifest_path) as f:
+        bundle = join_parts(json.load(f), os.path.dirname(manifest_path), os.path.join(work, "wheels.tgz"))
     out = os.path.join(work, "wheels")
     with tarfile.open(bundle) as tf:
         tf.extractall(out, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))

@@ -491,6 +491,20 @@ def test_gate_no_wait_prints_the_submitted_runs_and_exits_zero():
     assert rc == 0 and len(lines) == 1 and lines[0].startswith("SUBMITTED backend run=") and "profile=my-aws" in lines[0]
 
 
+def test_gate_no_wait_prints_each_run_id_before_the_next_submit_and_names_a_refused_submit():
+    events = []
+
+    class Seen(GateApi):
+        def post(self, path, body):
+            events.append("post")
+            if "py" in body["run_name"]:
+                raise RuntimeError("File size imported is (98361829 bytes), exceeded max size (52428800 bytes)")
+            return super().post(path, body)
+    rc = ci.gate(SHA, ".", ["my-aws"], ["py", "backend"], {"my-aws": Seen()}, no_wait=True, poll=0, out=lambda m: events.append(m))
+    assert rc == 1 and events[1].startswith("SUBMITTED py run=None") and "exceeded max size" in events[1]
+    assert events[0::2] == ["post"] * (len(events) // 2) and all(e.startswith("SUBMITTED ") for e in events[1::2]) and events[-1].startswith("SUBMITTED backend run=1")
+
+
 def test_gate_rejects_an_unknown_suite():
     with pytest.raises(ValueError):
         ci.gate_jobs(["py", "installer"])
@@ -787,6 +801,33 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
     assert r.deps_refusal("backend", TREE + ["app/backend/package.json"], bundled=True) is None
     assert r.preflight("frontend", "1/1", TREE + ["app/frontend/test/ui/a.test.mjs"], "", bundled=True) == ["app/frontend/test/ui/a.test.mjs"]
 
+
+
+def test_a_frontend_bundle_ships_soffice_and_poppler_and_the_runner_puts_them_on_path(tmp_path):
+    import json
+    import shutil
+    import tarfile
+    r = _runner()
+    asked = []
+    ci.bundle_office(str(tmp_path / "src" / r.OFFICE_DIR), "amd64", fetch=lambda dest, arch, seeds: asked.append(seeds))
+    assert "libreoffice-writer" in asked[0] and "poppler-utils" in asked[0] and "frontend" in ci.OFFICE_SUITES
+    bin_dir = tmp_path / "src" / r.OFFICE_DIR / "usr" / "bin"
+    prog = tmp_path / "src" / r.OFFICE_DIR / "usr" / "lib" / "libreoffice" / "program"
+    bin_dir.mkdir(parents=True), prog.mkdir(parents=True)
+    for exe in (prog / "soffice", bin_dir / "pdftoppm", bin_dir / "pdftotext"):
+        exe.write_text("#!/bin/sh\n")
+        exe.chmod(0o755)
+    (bin_dir / "soffice").symlink_to("../lib/libreoffice/program/soffice")
+    tgz = tmp_path / "deps.tgz"
+    with tarfile.open(tgz, "w:gz") as tf:
+        tf.add(str(tmp_path / "src"), arcname=".")
+    ws, root, work = tmp_path / "ws", tmp_path / "root", tmp_path / "work"
+    ws.mkdir(), root.mkdir(), work.mkdir()
+    (ws / "manifest.json").write_text(json.dumps(r.split_parts(str(tgz), str(ws))))
+    env = r.install_bundle(str(ws / "manifest.json"), str(root), str(work))
+    for exe in ("soffice", "pdftoppm", "pdftotext"):
+        assert shutil.which(exe, path=env["PATH"]).startswith(str(root / r.OFFICE_DIR))
+    assert str(prog).replace(str(tmp_path / "src"), str(root)) in env["LD_LIBRARY_PATH"] and os.path.exists(env["FONTCONFIG_FILE"])
 
 @pytest.mark.parametrize("machine,cpu,deb,mirror", [("x86_64", "x64", "amd64", "http://archive.ubuntu.com/"), ("aarch64", "arm64", "arm64", "http://ports.ubuntu.com/")])
 def test_req1587_every_machine_gets_its_own_bundle_and_the_runner_picks_the_one_it_runs_on(tmp_path, machine, cpu, deb, mirror):

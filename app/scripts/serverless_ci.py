@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -179,7 +179,7 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-DEPS_FORMAT = 6
+DEPS_FORMAT = 7
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
 
 
@@ -212,6 +212,8 @@ DEB_SKIP = ("libc6", "libgcc-s1", "libstdc++6", "gcc-14-base", "gcc-13-base", "d
 UBUNTU_MIRROR = {"amd64": "http://archive.ubuntu.com/ubuntu", "arm64": "http://ports.ubuntu.com/ubuntu-ports"}
 DEB_SUITES = ("noble", "noble-updates")
 BROWSER_EXES = ("chrome", "headless_shell")
+OFFICE_DEB_SEEDS = ("libreoffice-writer", "poppler-utils")
+OFFICE_SUITES = ("frontend",)
 
 
 def deb_index(arch, opener=None):
@@ -228,11 +230,11 @@ def deb_index(arch, opener=None):
     return index
 
 
-def fetch_deb_libs(dest, arch, opener=None, index=None):
+def fetch_deb_libs(dest, arch, opener=None, index=None, seeds=CHROME_DEB_SEEDS):
     import urllib.request
     opener = opener or (lambda u: urllib.request.urlopen(u, timeout=300).read())
     index = index or deb_index(arch)
-    seen, queue = set(), list(CHROME_DEB_SEEDS)
+    seen, queue = set(), list(seeds)
     while queue:
         name = queue.pop()
         if name in seen or name in DEB_SKIP or name not in index:
@@ -275,6 +277,11 @@ def bundle_browser_libs(browsers, arch, fetch=fetch_deb_libs):
                 queue.append(dst)
 
 
+def bundle_office(dest, arch, fetch=fetch_deb_libs):
+    os.makedirs(dest, exist_ok=True)
+    fetch(dest, arch, seeds=OFFICE_DEB_SEEDS)
+
+
 def build_deps(repo, sha, suite, dest, machine):
     target = node_target(machine)
     with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as td_node:
@@ -290,6 +297,8 @@ def build_deps(repo, sha, suite, dest, machine):
                 env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu24.04-" + target[1])
                 subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
         bundle_browser_libs(os.path.join(td, BROWSERS_DIR), target[2])
+        if suite in OFFICE_SUITES:
+            bundle_office(os.path.join(td, OFFICE_DIR), target[2])
         prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
         pkg = target[0]
         ver = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip().lstrip("v")
@@ -367,16 +376,21 @@ def upload_deps(api, base, repo, sha, suite, machine, builder=build_deps):
     manifest_path = remote + "/manifest.json"
     if api.exists(manifest_path):
         return manifest_path
+    return upload_parts(api, remote, lambda bundle: builder(repo, sha, suite, bundle, machine))
+
+
+def upload_parts(api, remote, build):
+    manifest_path = remote + "/manifest.json"
     api.mkdirs(remote)
     with tempfile.TemporaryDirectory() as td:
-        bundle, parts = os.path.join(td, "deps.tgz"), os.path.join(td, "parts")
+        bundle, parts = os.path.join(td, "bundle.tgz"), os.path.join(td, "parts")
         os.makedirs(parts)
-        builder(repo, sha, suite, bundle, machine)
+        build(bundle)
         manifest = split_parts(bundle, parts)
         for p in manifest["parts"]:
             local = os.path.join(parts, p["name"])
             if os.path.getsize(local) > IMPORT_CAP:
-                raise ValueError("deps part %s is over the %d byte import cap" % (p["name"], IMPORT_CAP))
+                raise ValueError("part %s is over the %d byte import cap" % (p["name"], IMPORT_CAP))
             api.upload("%s/%s" % (remote, p["name"]), local)
         local = os.path.join(td, "manifest.json")
         with open(local, "w") as f:
@@ -409,12 +423,9 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     deps_builder = deps_builder or (lambda repo, sha, suite, dest, machine: cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir))
     deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
     wheels = bool(getattr(args, "wheel_bundle", False)) and args.suite in ("py", "installer")
-    wheel_file = snap_dir + "/" + WHEEL_BUNDLE
-    if wheels and not api.exists(wheel_file):
-        with tempfile.TemporaryDirectory() as td:
-            local = os.path.join(td, WHEEL_BUNDLE)
-            wheeler(local)
-            api.upload(wheel_file, local)
+    wheel_dir = snap_dir + "/" + WHEEL_BUNDLE
+    if wheels and not api.exists(wheel_dir + "/manifest.json"):
+        upload_parts(api, wheel_dir, wheeler)
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     timeout = args.timeout
@@ -510,6 +521,10 @@ def r_verdict(apis, r):
         return "output unreadable: %s" % e
 
 
+def progress(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
 def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False, wheel_bundle=False, results=None, deps_cache=DEPS_CACHE_DEFAULT):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
@@ -531,13 +546,13 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
                 if r["run_id"]:
                     out("KEPT %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
             raise
+        r = runs[-1]
+        (out if no_wait else progress)("SUBMITTED %s run=%s profile=%s shard=%s%s" % (suite, r["run_id"], prof, shard, "" if r["run_id"] else " error=" + r["res"]))
     for r in runs:
         if r["run_id"]:
             created.track("run", r["run_id"], cancel_run(apis[r["profile"]]))
     if no_wait:
         created.items.clear()  # --no-wait hands the runs to the caller on purpose
-        for r in runs:
-            out("SUBMITTED %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
         return 0 if all(r["run_id"] for r in runs) else 1
     while any(r["res"] is None for r in runs):
         for r in runs:
