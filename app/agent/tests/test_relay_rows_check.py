@@ -55,3 +55,8 @@ def test_each_relay_row_with_a_run_id_or_closed_is_kept(tmp_path):
     for rid in ROWS:
         assert run(tmp_path, [row(rid, "OPEN", "walk189o gated on walk189n_start")]).returncode == 0, rid
         assert run(tmp_path, [row(rid, "OUT", "CI <id> the scratch workspace")]).returncode == 0, rid
+
+
+def test_placeholder_only_in_the_ask_with_a_concrete_live_check_is_kept(tmp_path):
+    r = run(tmp_path, ['| REQ-9010 | d | fix report: "DONE head <id>" | BUILDING | L | e | walk9010 dispatched 00:03Z | r | | issue | Medium |\n'])
+    assert r.returncode == 0 and r.stdout == ""

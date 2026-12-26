@@ -67670,7 +67670,7 @@ class JobLauncher:
                 if IMPLEMENT_GENIE_CREDENTIALS_DENIED_RE.search(reason):
                     raise ImplementBlocked(f"the Genie Agent cannot answer because its credentials were refused ({inspire_redact_text(reason, set(), '')}); no Genie round can "
                                            "change that: a space manager must fix the space's credentials, then build again")
-                raise RuntimeError(f"the Genie Agent could not answer {question!r}: {inspire_redact_text(reason, set(), '')}")
+                raise RuntimeError(f"the Genie Agent could not answer {question!r}: {inspire_redact_text(str((message.get('error') or {}).get('error') or status), set(), '')}")
             if time.time() > deadline:
                 raise RuntimeError(f"the Genie Agent did not answer {question!r} within {timeout_s}s (last status {status})")
             time.sleep(poll_s)

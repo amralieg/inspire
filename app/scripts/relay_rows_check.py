@@ -22,7 +22,7 @@ def violations(text):
         if cells[3] not in OPEN_STATES or not RELAY.search(cells[2]):
             continue
         ask, evidence, check = cells[2], cells[5], cells[6]
-        stale = PLACEHOLDER.search(ask) or PLACEHOLDER.search(evidence) or PLACEHOLDER.search(check)
+        stale = PLACEHOLDER.search(evidence) or PLACEHOLDER.search(check)
         unwalked = UNWALKED.search(ask) and "LIVE-PASS" not in evidence
         if stale or unwalked or HOLD.search(check) or not CONCRETE.search(check):
             found.append(cells[0])
