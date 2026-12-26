@@ -61,6 +61,7 @@ def _builder(ns, tmp_path, monkeypatch, hosted=True, asset_status=None, assets=N
         del inst._implement_deploy_app
     context["key"] = (5150, "N01-U01", version)
     _dirs(inst)
+    inst._implement_require_current_shell = lambda *a, **k: None
     folders = dict(listing or {})
 
     def api(method, path, body=None, query=None):
@@ -331,6 +332,7 @@ def _hosted_locked(ns, tmp_path, monkeypatch):
     inst._implement_latest_run_rows = lambda table: list(TRUTH)
     inst._implement_run_query_check = lambda sql, require_rows=False, limit=20: [dict(r) for r in ROWS]
     inst._implement_app_check = lambda work, files, modules, warehouse: setattr(inst, "_implement_app_speeds", {}) or []
+    inst._implement_require_current_shell = lambda *a, **k: None
     inst._implement_app_prompt = lambda *args: "write page.json"
     inst._implement_runner = lambda uc: "genie"
     work = tmp_path / "genie"

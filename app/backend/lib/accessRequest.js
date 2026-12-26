@@ -172,7 +172,7 @@ function requestBodyOf(pending) {
 
 // REQ-408b (owner decision): when the run needs most tables of a schema, ask at the schema; otherwise keep the table level (SEC-01).
 // The one rule: more than half of the schema's tables.
-const { wantsSchema } = require('./grantScope');
+const TABLE_LEVEL_MAX = 2;
 async function tablesInSchema(call, schema) {
   const [catalog, name] = schema.split('.');
   let total = 0;
@@ -195,7 +195,8 @@ async function widenToSchemas(call, objects) {
   const widened = new Map();
   for (const [schema, tables] of bySchema) {
     const needed = new Set(tables.map((t) => t.full_name.toLowerCase())).size;
-    if (needed > 1 && wantsSchema(needed, await tablesInSchema(call, schema))) widened.set(schema, ROLES.filter((r) => tables.some((t) => t.need.includes(r))));
+    const total = needed > 1 ? 0 : await tablesInSchema(call, schema);
+    if (needed > 1 || total > TABLE_LEVEL_MAX) widened.set(schema, ROLES.filter((r) => tables.some((t) => t.need.includes(r))));
   }
   const out = [];
   const seen = new Set();

@@ -180,6 +180,7 @@ def tree_paths(repo, sha):
 
 
 DEPS_FORMAT = 8
+ALWAYS_NODE_DEPS = ("livewalk",)
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
 
 
@@ -426,7 +427,7 @@ def cancel_run(api):
 
 
 def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=None, wheeler=build_wheel_bundle):
-    node_deps = getattr(args, "node_deps", False) and args.suite in DEPS_DIRS
+    node_deps = (getattr(args, "node_deps", False) or args.suite in ALWAYS_NODE_DEPS) and args.suite in DEPS_DIRS
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, node_deps)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
