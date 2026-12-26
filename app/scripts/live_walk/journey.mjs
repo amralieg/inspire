@@ -8,7 +8,7 @@ import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { expandSchema } from './expandSchema.mjs';
-import { appInfoVerdict, barVerdict, toRow } from './wcovVerdicts.mjs';
+import { appInfoVerdict, appUrlFromBuild, barVerdict, buildAppUrlOf, startedRunsOf, toRow, VALUE_READY_SEL, VALUE_LOADING_SEL } from './wcovVerdicts.mjs';
 import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd, secondsToFirstCard } from './walkpick.mjs';
 
 const a = args();
@@ -318,7 +318,7 @@ async function reviewScreens(ctx, uc, writes = true) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 }); const list = Date.now() - t0;
     const btn = page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first(); await btn.waitFor({ timeout: 30000 });
     const t1 = Date.now(); await btn.click();
-    await page.waitForFunction(() => (document.querySelector('[role=dialog]')?.innerText || '').trim().length > 40, null, { timeout: 30000 }); const value = Date.now() - t1;
+    await page.waitForFunction(([ready, loading]) => !!document.querySelector(ready) && !document.querySelector(loading), [VALUE_READY_SEL, VALUE_LOADING_SEL], { timeout: 30000 }); const value = Date.now() - t1;
     await page.keyboard.press('Escape').catch(() => {});
     const l = barVerdict('list bar', list), v = barVerdict('value bar', value);
     return toRow(l.verdict === 'PASS' ? v : l);
@@ -329,8 +329,9 @@ async function reviewScreens(ctx, uc, writes = true) {
 if (phase === 'build') {
   if (!session) throw new Error('--session required');
   const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
+  let buildAppUrl = ''; const started = [];
   ctx.bodies = []; ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
-  ctx.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /implement/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}_${Date.now()}.json`, b.slice(0, 200000)); } } catch (e) { /* body gone */ } });
+  ctx.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /implement/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); started.push(...startedRunsOf(b)); buildAppUrl ||= buildAppUrlOf(b, started); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}_${Date.now()}.json`, b.slice(0, 200000)); } } catch (e) { /* body gone */ } });
   await row(ctx, 'B01_build_mvp', 'Build MVP: wizard defaults to the build start', async () => {
     await openReview(ctx);
     const uc = a.uc || (await ucTitles(ctx.page))[0];
@@ -342,8 +343,8 @@ if (phase === 'build') {
     meta.afterBuild = (await text(ctx.page)).replace(/\n+/g, ' / ').slice(0, 600);
   }, { settle: 3000 });
   await row(ctx, 'B02_app_info', 'REQ-1228: the generated App answers GET /api/app with 200 and JSON', async () => {
-    const base = String(a['app-url'] || (/https:\/\/[\w.-]+\.databricksapps\.com/.exec(meta.afterBuild || '') || [])[0] || '').replace(/\/$/, '');
-    if (!base) return { rag: 'AMBER', detail: 'no generated App URL (pass --app-url)' };
+    const base = appUrlFromBuild({ app_url: buildAppUrl }, a['app-url']);
+    if (!base) return { rag: 'AMBER', detail: 'the build result carries no App URL and --app-url was not passed' };
     const r = await ctx.page.request.get(`${base}/api/app`, { headers: { accept: 'application/json' } }); const body = await r.text(); const head = body.slice(0, 200);
     let isObject = false; try { const j = JSON.parse(body); isObject = !!j && typeof j === 'object' && !Array.isArray(j); } catch { isObject = false; }
     return toRow(appInfoVerdict({ status: r.status(), isObject, head }));
