@@ -4,6 +4,7 @@ import BusyNote from '../BusyNote';
 import { formatDuration } from '../../lib/formatWhen';
 import { aiWording } from '../../lib/aiWording';
 import { stageLabel } from '../../lib/runPhases';
+import { slowSteps } from '../../lib/slowStep';
 
 // REQ-511 Monitor C (F186), REQ-555/REQ-1555: how long each stage worked, from the step ledger's start and end of every step (busy time, overlaps counted once).
 export function stageDurationsOf(stages) {
@@ -15,17 +16,13 @@ export function stageDurationsOf(stages) {
   return [...merged.entries()].map(([name, ms]) => ({ name, ms }));
 }
 
-export default function StageDurationsDialog({ query, apiFetch, elapsed, onClose }) {
-  const [stages, setStages] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    apiFetch(`/api/inspire/stage-durations?${query}`).then((r) => { if (alive) setStages(r.stages || []); }).catch(() => { if (alive) setStages([]); });
-    return () => { alive = false; };
-  }, [apiFetch, query]);
+export function StageDurationsBody({ stages, elapsed }) {
   const rows = useMemo(() => stageDurationsOf(stages), [stages]);
+  const slow = useMemo(() => slowSteps(rows.map((r) => ({ name: r.name, seconds: r.ms / 1000 }))), [rows]);
   return (
-    <ModalDialog titleId="stage-durations-title" title="Stage durations" onClose={onClose} widthClass="max-w-md">
+    <>
       {elapsed && <p className="text-sm text-text-secondary">The whole run: <span className="font-medium text-text-primary tabular-nums">{elapsed}</span></p>}
+      {slow.length > 0 && <p className="text-sm text-text-primary">Far slower than the other stages: {slow.map((n) => aiWording(n)).join(', ')}.</p>}
       {stages === null ? <BusyNote text="Reading the stage times" /> : rows.length === 0 ? <p className="text-sm text-text-secondary">No stage has recorded its work time yet.</p> : (
         <ul role="list" className="divide-y divide-border text-sm">
           {rows.map((r) => (
@@ -36,6 +33,20 @@ export default function StageDurationsDialog({ query, apiFetch, elapsed, onClose
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+export default function StageDurationsDialog({ query, apiFetch, elapsed, onClose }) {
+  const [stages, setStages] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    apiFetch(`/api/inspire/stage-durations?${query}`).then((r) => { if (alive) setStages(r.stages || []); }).catch(() => { if (alive) setStages([]); });
+    return () => { alive = false; };
+  }, [apiFetch, query]);
+  return (
+    <ModalDialog titleId="stage-durations-title" title="Stage durations" onClose={onClose} widthClass="max-w-md">
+      <StageDurationsBody stages={stages} elapsed={elapsed} />
     </ModalDialog>
   );
 }

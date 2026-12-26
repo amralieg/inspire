@@ -6,3 +6,5 @@ export const hasRunTotals = (value) => Boolean(value?.totals?.length);
 export const runValueIn = (reply, sid) => [...(reply?.runs || []), ...(reply?.more_runs || [])].find((r) => String(r.session_id) === String(sid))?.run_value || null;
 export const anyRunValue = (reply) => hasRunTotals(reply?.all) || [...(reply?.runs || []), ...(reply?.more_runs || [])].some((r) => hasRunTotals(r.run_value));
 export const anyValued = (byId) => Object.values(byId || {}).some(valuedLine);
+
+export const canAcceptAndSave = ({ accepted, busy }) => accepted === true && !busy;

@@ -1,10 +1,12 @@
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, Database, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck } from 'lucide-react';
+import { VALUE_STEPS } from '../lib/valueSteps';
 import { PlainMessage } from './TechnicalDetails';
 import { labelOf as currencyLabel } from './CurrencySelect.jsx';
 import { runCurrencyOf } from '../lib/runCurrency';
 import DrawerShell from './DrawerShell';
+import { canAcceptAndSave } from '../lib/valueFooter';
 import BusyNote from './BusyNote';
 import ValueHistory from './ValueHistory';
 import { moneyText } from './ValueBox';
@@ -30,10 +32,13 @@ import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
 import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { singleFlight } from '../lib/singleFlight.js';
 
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 // REQ-1540 (option A, D-C123-1): seven plain steps. Kinds and each kind are one step; the story and the terms are one step.
-const STEPS = ['Your data', 'What it is worth', 'Market factors', 'Outside data', 'Your own items', 'Timing and costs', 'Check and save'];
+const STEPS = VALUE_STEPS;
+const STEP_ICONS = [Database, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck];
+const StepIcon = ({ index }) => { const Icon = STEP_ICONS[index]; return <Icon size={14} aria-hidden="true" className="shrink-0" />; };
 const btn = 'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
 const primary = 'rounded-md bg-primary-solid hover:bg-primary-solid-hover px-3 py-1.5 text-sm font-semibold text-primary-fg disabled:opacity-50';
 // RC6-B-04: the story's data line counts the rows read, so it says records; the use case's own noun (unusual transaction) counts something else.
@@ -189,7 +194,10 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
 
   // The one save: Accept and save. REQ-472 (c): a plan the model review did not approve is saved as an estimate, as its review line says.
   // REQ-442/497: Calculate now is the same save with calculated false (a Provisional estimate), from any page before the Terms step.
-  const save = async (final, accepted = true) => {
+  const saveFlight = useRef(null);
+  if (!saveFlight.current) saveFlight.current = singleFlight((run) => run());
+  const save = (final, accepted = true) => saveFlight.current(() => saveOnce(final, accepted));
+  const saveOnce = async (final, accepted) => {
     setBusy(true); setError('');
     try {
       // RC7W-W4-20: a review that failed (no model) says nothing of a value saved calculated: it keeps its own review (an older save has none).
@@ -311,7 +319,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const story = ready ? storyOf({ useCase: nameOfUseCase(uc), noun: STORY_NOUN, currency: answers.currency, scope: answers.scope, drivers: ticked, projection: yearly?.projection, economics: answers.economics, tuned: yearly?.tuned_from_data === true, adjustments: yearly?.adjustments }) : null;
   const params = ready ? paramsOf(plan, answers, yearly) : null;
   const includeDocs = include ?? answers?.story?.include_in_docs !== false;
-  const acceptAndSave = () => { const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
+  const acceptAndSave = () => { if (!canAcceptAndSave({ accepted, busy })) return; const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
   const body = () => {
     if (page === 'data') {
       if (factsState.status === 'error') {
@@ -419,7 +427,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {rail && createPortal(<ol aria-label="Steps" className="flex flex-wrap gap-x-3 gap-y-1 text-sm md:flex-col md:flex-nowrap md:gap-y-1.5">
           {stepsOn.map((name, k) => (
             <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap rounded-md border-s-4 px-2 py-1 ${k === step ? 'border-primary-solid bg-bg-subtle font-semibold text-text-primary' : k < step ? 'border-ok text-text-secondary' : 'border-transparent text-text-secondary'}`}>
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span>{name}
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span><StepIcon index={STEPS.indexOf(name)} />{name}
             </li>
           ))}
         </ol>, rail)}
@@ -431,7 +439,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           {trail.length > 0 && !(last && busy) && <button data-variant="secondary" type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
             done ? <button data-variant="secondary" type="button" onClick={onClose} className={primary}>Close</button>
-              : <button data-variant="secondary" type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}{busy && <Loader2 size={14} className="ms-1.5 inline animate-spin" aria-hidden />}</button>
+              : <button data-variant="secondary" type="button" disabled={!canAcceptAndSave({ accepted, busy })} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}{busy && <Loader2 size={14} className="ms-1.5 inline animate-spin" aria-hidden />}</button>
           ) : (
             <>
               <button data-variant="secondary" type="button" disabled={calcOff} title={calcWhy} onClick={calculateNow} className={btn}>Calculate now</button>
