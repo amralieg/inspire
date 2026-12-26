@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { THEME_KEY as KEY, applyTheme } from './theme';
 
 const ThemeContext = createContext();
-const KEY = 'inspire_theme';
 
 // REQ-1536: storage can throw (blocked third-party storage in an embedded App, private windows). The theme still flips; only the saving is skipped.
 const readSaved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -13,12 +13,7 @@ export function ThemeProvider({ children }) {
     || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    applyTheme(theme);
   }, [theme]);
 
   // Only a click is a choice worth saving; the system default is read again on the next load.
