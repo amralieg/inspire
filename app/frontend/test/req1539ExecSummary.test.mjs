@@ -13,6 +13,11 @@ const missing = (text) => Object.entries(SECTIONS).filter(([, re]) => !re.test(t
 test('REQ-1539 must-keep: the summary has scope, top domains, top use cases, value and next steps', () => {
   assert.deepEqual(missing(execSummaryParas(MODEL).join('\n')), []);
 });
-test('REQ-1539 must-fail: a summary that only talks about value is caught', () => {
-  assert.deepEqual(missing('The opportunity. Acme can capture $150K a year.'), ['scope', 'domains', 'useCases', 'nextSteps']);
+test('REQ-1539 must-fail: the checker judges the product text, so a model with no value estimates loses only the value section and keeps the rest', () => {
+  const noValue = { ...MODEL, useCases: MODEL.useCases.map(({ value, ...u }) => u) };
+  assert.deepEqual(missing(execSummaryParas(noValue).join('\n')), ['value']);
+  assert.deepEqual(missing(execSummaryParas({ ...MODEL, useCases: [] }).join('\n')), ['scope', 'domains', 'useCases', 'value', 'nextSteps']);
+});
+test('REQ-1539 must-keep: the short form (no statements) keeps scope, domains, use cases and next steps', () => {
+  assert.deepEqual(missing(execSummaryParas(MODEL, { statements: false }).join('\n')), []);
 });
