@@ -3,7 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-528', title: 'Build wizard App step: storage is not a choice', needs: [],
-  route: (a) => (a.session ? `/#/implement/${a.uc || ''}?session=${a.session}` : '/#/implement'),
+  route: (a) => (a.session ? `/#/build/${a.session}${a.uc ? `/${a.uc}` : ''}` : '/#/build'),
   async steps(page) {
     await page.getByRole('button', { name: /App SQL warehouse|Open the App step|Where it lives/i }).first().click({ timeout: 5000 }).catch(() => {});
   },

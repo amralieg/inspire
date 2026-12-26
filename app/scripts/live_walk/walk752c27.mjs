@@ -3,7 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-752-c27', title: 'Built use case header: score box, no value box', needs: ['session', 'uc'],
-  route: (a) => `/#/implement/${a.session}/${a.uc}`,
+  route: (a) => `/#/build/${a.session}/${a.uc}`,
   async steps(page) { await page.locator('header[data-pinned-name]').waitFor({ state: 'visible', timeout: 30000 }); },
   async expect(page) {
     const c = checks();
