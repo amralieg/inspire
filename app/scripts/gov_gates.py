@@ -93,3 +93,11 @@ def classify_ci(failed_checks, drift_checks, flake_checks):
     if set(failed_checks) <= set(flake_checks):
         return "FLAKE"
     return "REAL"
+
+
+def release_walks(needs, ended):
+    return sorted(w for w, deps in needs.items() if set(deps) <= set(ended))
+
+
+def rebase_missing(done):
+    return [s for s in ("ci", "review", "merge", "walk") if s not in done]
