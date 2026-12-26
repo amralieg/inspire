@@ -361,6 +361,16 @@ class T0984(unittest.TestCase):
         self.assertFalse(cc.walk_waits_on_owned_table({"waits_on_sp_table": True, "discover_session_unvalued_row": True}))
         self.assertFalse(cc.walk_waits_on_owned_table({}))
 
+class T0991(unittest.TestCase):
+    def test_late_walk_needs_reason_and_opus_builder_with_both_evidences(self):
+        d = datetime.datetime(2026, 12, 14, 15, 45)
+        late = d + datetime.timedelta(minutes=1)
+        self.assertEqual(cc.escalation_gaps(True, late, d, "", {}), [])
+        self.assertEqual(cc.escalation_gaps(False, d, d, "", {}), [])
+        self.assertEqual(len(cc.escalation_gaps(False, late, d, "", {})), 3)
+        ok = {"model": "opus", "tag": "gate-failed-twice", "evidence": ["a", "b"]}
+        self.assertEqual(cc.escalation_gaps(False, late, d, "why: both walks failed", ok), [])
+
 
 if __name__ == "__main__":
     unittest.main()

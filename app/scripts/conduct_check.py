@@ -525,5 +525,18 @@ def walk_waits_on_owned_table(plan):
     return bool(plan.get("waits_on_sp_table")) and not plan.get("discover_session_unvalued_row")
 
 
+def escalation_gaps(done, now, deadline, state_md, builder):
+    if done or now <= deadline:
+        return []
+    gaps = []
+    if "why" not in state_md.lower():
+        gaps.append("no reason recorded in state.md")
+    if builder.get("model") != "opus" or builder.get("tag") != "gate-failed-twice":
+        gaps.append("no Opus gate-failed-twice builder")
+    if len(builder.get("evidence", [])) < 2:
+        gaps.append("both failed walks' evidence missing")
+    return gaps
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
