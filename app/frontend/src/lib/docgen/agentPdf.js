@@ -407,8 +407,10 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .igstep b { background: #__C_teal__; color: #__C_on_teal__; border-radius: 50%; min-width: 20px; height: 20px; text-align: center; line-height: 20px; }
 `;
 
-const BODY_STACK = 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif';
-const DISPLAY_STACK = 'Fraunces, Georgia, "Times New Roman", serif';
+const BODY_STACK = 'Inter, "Helvetica Neue", Helvetica, Arial, "Inspire Sans Fit", sans-serif';
+const DISPLAY_STACK = 'Fraunces, Georgia, "Times New Roman", "Inspire Serif Fit", serif';
+const fitFace = (family, local, weight, adjust) => `@font-face { font-family: "${family}"; src: local("${local}"); font-weight: ${weight}; size-adjust: ${adjust}%; }`;
+const FIT_FACES = [fitFace('Inspire Sans Fit', 'DejaVu Sans', 400, 90), fitFace('Inspire Sans Fit', 'DejaVu Sans Bold', 700, 90), fitFace('Inspire Serif Fit', 'DejaVu Serif', 400, 90), fitFace('Inspire Serif Fit', 'DejaVu Serif Bold', 700, 90)].join('\n');
 const W = 794;
 const H = 1123;
 const ROOM = 979; // A4 less the 19 mm top and bottom margins, in CSS px
@@ -422,7 +424,7 @@ export function agentPdfCss(m) {
   const [start, end] = m.rtl ? ['right', 'left'] : ['left', 'right'];
   const fonts = m.theme && m.theme.design !== 'original' ? m.theme.fonts : null; // RC3-W4b-01: another design brings its own fonts
   const body = fonts?.body || BODY_STACK; const display = fonts?.display || DISPLAY_STACK;
-  const css = (AGENT_PDF_CSS + PAGE_CSS).replace(/__S__/g, start).replace(/__E__/g, end).replace(/__GDIR__/g, m.rtl ? '270deg' : '90deg')
+  const css = (FIT_FACES + AGENT_PDF_CSS + PAGE_CSS).replace(/__S__/g, start).replace(/__E__/g, end).replace(/__GDIR__/g, m.rtl ? '270deg' : '90deg')
     .replace(/__LCOL__/g, String(LCOL)).replace(/__BODY__/g, body).replace(/__DISPLAY__/g, m.latinDisplay ? display : body);
   return css.replace(/__M_(\w+?)__/g, (_, k) => METRIC_HEX[k].slice(1).toLowerCase()).replace(/__C_(\w+?)__/g, (_, k) => DOC_COLORS[k].toLowerCase()).replace(/__F_(\w+?)__/g, (_, k) => `${F[k].toFixed(1)}px`);
 }
