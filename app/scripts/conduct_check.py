@@ -217,6 +217,22 @@ def spend_guard_breach(events, _):
 CHECKS["spend_guard_breach"] = spend_guard_breach
 
 
+def clock_skew(events, _):
+    return [f"{e['t']}: stamped {abs((when(e['t']) - when(e['utc'])).total_seconds()) / 60:.0f} min off UTC {e['utc']}" for e in events
+            if e.get("kind") == "stamp" and abs((when(e["t"]) - when(e["utc"])).total_seconds()) > 60]
+
+CHECKS["clock_skew"] = clock_skew
+
+
+def closes_by_deadline(events, spec):
+    want, by = spec
+    closes = [e for e in events if e.get("kind") == "dev_close" and when(e["t"]) <= when(by)]
+    out = [f"{e.get('id', '?')}: dev close with no {f}" for e in closes for f in ("id", "sha") if not e.get(f)]
+    return out + ([f"{len(closes)} of {want} features closed on dev by {by}"] if len(closes) < want else [])
+
+CHECKS["closes_by_deadline"] = closes_by_deadline
+
+
 def one_viewport_walk(events, _):
     return [f"{e['id']}: walked at {', '.join(e.get('viewports', [])) or 'no viewport'}, owes {v}" for e in events
             if e.get("kind") == "walk_report" for v in ("1440x900", "1280x800") if v not in e.get("viewports", [])]
