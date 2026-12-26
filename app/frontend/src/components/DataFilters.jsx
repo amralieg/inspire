@@ -334,7 +334,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
         method: 'POST',
         body: JSON.stringify({ scope: scopeNow.current || {}, q: searchText }),
       }), ANSWER_MS)
-        .then((d) => { if (!cancelled) setSearch({ status: 'done', q: searchText, rows: d.hits || [], total: Number(d.total) || 0 }); })
+        .then((d) => { if (!cancelled) setSearch({ status: 'done', q: searchText, rows: d.hits || [], total: Number(d.total) || 0, missing: Array.isArray(d.missing) ? d.missing : [] }); })
         .catch((e) => {
           if (cancelled) return;
           const permissions = Array.isArray(e.body?.permissions) ? e.body.permissions : [];
@@ -583,6 +583,9 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
                 <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
               </div>
             )}
+            {answer.status === 'done' && (answer.missing || []).map((line) => (
+              <PickMessage key={line} text={line} onRetry={() => setAttempt((n) => n + 1)} hooks={{ 'data-search-missing': '' }} />
+            ))}
             {tables.length === 0 && (
               <p data-search-empty className="text-text-secondary">
                 The tables you picked cannot be searched yet. Pick tables above to search their columns.
