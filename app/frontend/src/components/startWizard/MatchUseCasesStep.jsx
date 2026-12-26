@@ -56,9 +56,11 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
     if (!next || runs) return;
     setRunsError('');
     try {
-      const q = new URLSearchParams({ inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId, all: '1' });
-      const got = await apiFetch(`/api/inspire/sessions?${q}`);
+      const scope = { inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId };
+      const every = new URLSearchParams({ ...scope, all: '1' });
+      const got = await apiFetch(`/api/inspire/sessions?${new URLSearchParams(scope)}`);
       setRuns(got.sessions || []);
+      apiFetch(`/api/inspire/sessions?${every}`).then((all) => { if (Array.isArray(all.sessions)) setRuns(all.sessions); }).catch(() => {});
     } catch (err) {
       setRuns([]);
       setRunsError(err && err.message ? err.message : 'go/inspire could not read your runs.');
