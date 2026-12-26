@@ -201,6 +201,25 @@ def idle_open(events, minutes):
 CHECKS["idle_open"] = idle_open
 
 
+def features_unclosed(events, _):
+    out = []
+    for d in (e for e in events if e.get("kind") == "features_due"):
+        need = d.get("need", 2)
+        got = sum(1 for e in events if e.get("kind") == "feature_close" and when(e["t"]) <= when(d["t"]))
+        if got < need and not d.get("reason") and not any(e.get("kind") == "reason" and e.get("id") == "features_due" for e in events):
+            out.append(f"REQ-1002 {got} of {need} features closed by {d['t']} and no reason recorded")
+    return out
+
+CHECKS["features_unclosed"] = features_unclosed
+
+
+def gate_unrun(events, _):
+    ran = {e.get("id") for e in events if e.get("kind") == "gate_run"}
+    return [f"REQ-1005 required gate {e.get('id')} was not run" for e in events if e.get("kind") == "gate_required" and e.get("id") not in ran]
+
+CHECKS["gate_unrun"] = gate_unrun
+
+
 def report_unmerged(events, _):
     merged = {e.get("id") for e in events if e.get("kind") == "merge"}
     return [f"{e['id']}: DONE at {e.get('head', '?')} and not merged" for e in events
