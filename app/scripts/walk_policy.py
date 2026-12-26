@@ -18,3 +18,7 @@ def walk_state(rec):
 
 def chips_answered(chips):
     return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
+
+
+def clips(container_w, content_w):
+    return content_w > container_w
