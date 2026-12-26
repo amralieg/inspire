@@ -36,6 +36,10 @@ class WalkRowCheck(unittest.TestCase):
         self.assertIn("walk-teardown-pending", self.names(ledger("REQ-1391", "next journey rows, then D-33 cleanup")))
         self.assertNotIn("walk-teardown-pending", self.names(ledger("REQ-1391", "cleanup done")))
 
+    def test_rows_not_walked_flagged_and_kept(self):
+        self.assertIn("walk-rows-not-walked", self.names(ledger("REQ-1393", "R03 generated App not walked; next review walk")))
+        self.assertNotIn("walk-rows-not-walked", self.names(ledger("REQ-1393", "R03 walked")))
+
 
 if __name__ == "__main__":
     unittest.main()
