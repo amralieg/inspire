@@ -3,6 +3,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const I = require('../lib/inspireImplement');
 const C = require('../lib/implementControl');
+const S = require('./support/serverApp');
+
+test.after(() => S.stopServer());
 
 const NOW = Date.parse('2026-11-15T04:00:00Z');
 const version = (status, extra = {}) => ({ spec_version: 4, status, implement_run_id: '77', job_id: '9001', use_case_id: 'uc1', updated_at: '2026-11-15T03:00:00.000Z', ...extra });
@@ -64,4 +67,23 @@ test('only the stop actions write a record before the cancel', () => {
   assert.equal(C.isRunStop('job', 'cancel'), true);
   assert.equal(C.isRunStop('app', 'stop'), false, 'an App stop is not a run');
   assert.equal(C.isRunStop('dashboard', 'publish'), false);
+});
+
+test('REQ-231: reading a CANCELED run never cancels anything: no jobs/runs/cancel or cancel-all call goes to Databricks, and the run is not re-submitted', async () => {
+  const person = 'launcher@example.com';
+  const session = '9631';
+  const columns = ['session_id', 'processing_status', 'completed_percent', 'create_at', 'last_updated', 'completed_on', 'inspire_json', 'results_json', 'business_name'];
+  S.reset({ notebookPresent: true, runStates: {}, sessionLaunchers: { [session]: person } });
+  S.state.sqlHook = (sql) => {
+    if (/FROM `main`\.`inspire`\.`__inspire_session`/.test(sql) && /SELECT session_id, processing_status/.test(sql)) return S.sqlResult(columns, [[session, 'ready', '0', null, null, null, null, null, 'Acme']]);
+    if (/run_type NOT IN/.test(sql)) return S.sqlResult(['run_id'], [['7631']]);
+    return null;
+  };
+  S.state.respond = (u) => (u.pathname === '/api/2.1/jobs/runs/get'
+    ? { data: { run_id: 7631, state: { life_cycle_state: 'TERMINATED', result_state: 'CANCELED', state_message: 'Run cancelled by user' } } }
+    : null);
+  const got = await S.request('GET', `/api/inspire/session?inspire_database=${S.APP_DB}&warehouse_id=wh1&session_id=${session}`, { person });
+  assert.equal(got.data.session.results_json.run_failure_kind, 'cancelled');
+  const sent = S.state.calls.filter((c) => /\/jobs\/runs\/cancel|\/jobs\/run-now|\/jobs\/runs\/submit/.test(c.path));
+  assert.deepEqual(sent.map((c) => c.path), [], 'the status read cancels and submits nothing');
 });

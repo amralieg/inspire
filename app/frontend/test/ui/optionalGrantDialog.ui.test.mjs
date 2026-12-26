@@ -102,3 +102,23 @@ test('a required grant still opens Permission Required as a grant the person mus
     await ui.close();
   }
 });
+
+test('D-OPTGRANT: Copy on an optional grant puts its GRANT SQL on the clipboard', async () => {
+  const log = { submits: [] };
+  const ui = await openUi('implement', stateWith([OPTIONAL]), '', { mount: mountFor(log) });
+  const { page } = ui;
+  try {
+    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor({ timeout: 20000 });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+    await page.locator('[data-permission-note]').getByRole('button', { name: 'See the grant', exact: true }).click({ timeout: 15000 });
+    const dialog = page.locator('[data-permission-dialog=""]').first();
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => { el.open = true; });
+    await dialog.getByRole('button', { name: 'Copy', exact: true }).click();
+    await until(async () => (await page.evaluate(() => navigator.clipboard.readText())) === OPTIONAL.statements.join('\n'), 'the optional GRANT SQL is copied');
+    assert.equal(await dialog.getByRole('button', { name: 'Copied', exact: true }).count(), 1, 'Copy says Copied');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});

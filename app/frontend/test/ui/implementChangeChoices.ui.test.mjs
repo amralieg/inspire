@@ -62,3 +62,21 @@ test('REQ-273: a stopped MVP also offers Change choices and build again, and it 
     await ui.close();
   }
 });
+
+test('REQ-273: Change choices and build again reopens the wizard with the last choices (Dashboard and Alert on, as the failed build had them), not the defaults (both off)', async () => {
+  const failed = built({ spec_version: 2, status: 'failed', status_message: 'App not published: Inspire tried 2 times and could not build it' });
+  assert.deepEqual([JSON.parse(failed.spec_json).outputs.dashboard, JSON.parse(failed.spec_json).outputs.alert], [true, true]);
+  const ui = await openUi('implement', { ...STUDIO_STATE, history: [failed, built()] });
+  const { page } = ui;
+  try {
+    await page.getByRole('button', { name: CHANGE, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: /^Start Use Case MVP with Genie/ });
+    await dialog.waitFor({ timeout: 15000 });
+    const box = (name) => dialog.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+    await box('Dashboard').waitFor();
+    assert.deepEqual([await box('Dashboard').isChecked(), await box('Alert').isChecked()], [true, true], 'the last build\'s choices, not the defaults');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});

@@ -57,3 +57,11 @@ test('must-exclude: with no App database configured, nothing is recorded by desi
   assert.equal(got.body.launcher_recorded, false);
   assert.equal(cancels(got.calls).length, 0, 'a missing database is not a failed write');
 });
+
+test('REQ-231: a launch whose record is written submits one run and cancels none (an App-launched build is never cancelled)', async () => {
+  const got = await launch(launchWorkspaceAnswer());
+  assert.equal(got.status, 200, JSON.stringify(got.body));
+  assert.equal(submitted(got.calls), 1);
+  assert.deepEqual(cancels(got.calls), [], 'no cancel call');
+  assert.equal(got.calls.filter((c) => c.path === '/api/2.1/jobs/runs/cancel-all').length, 0, 'no cancel-all call');
+});

@@ -26,3 +26,26 @@ test('REQ-272: a table with no column to group by keeps Load groups disabled and
     await ui.close();
   }
 });
+
+test('REQ-272: a table with columns to group by enables Load groups, and loading a chosen column lists that column\'s groups with their records', async () => {
+  const useCase = { ...HARNESS_USE_CASE, analytics_technique: 'Clustering' };
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, useCase }, '', { init: profileAt([], PROFILE) });
+  try {
+    await nextUntil(ui.page, 'Data groups');
+    await onStep(ui.page, 'Data groups');
+    const grouping = ui.page.getByRole('region', { name: GROUPING_TITLE, exact: true });
+    const load = grouping.getByRole('button', { name: 'Load groups', exact: true });
+    await load.waitFor();
+    assert.equal(await load.isDisabled(), false);
+    assert.equal(await grouping.locator('[data-load-groups-why]').count(), 0);
+    await grouping.getByRole('combobox', { name: 'Column to load groups for', exact: true }).selectOption('region');
+    await load.click();
+    const rows = await grouping.getByRole('list', { name: 'Groups of region', exact: true }).locator('li').allInnerTexts();
+    assert.equal(rows.length, PROFILE.column_groups.region.length);
+    assert.match(rows[0], /^AMER\s+30,110$/);
+    assert.equal(await grouping.getByRole('list', { name: 'Groups of country', exact: true }).count(), 0);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});

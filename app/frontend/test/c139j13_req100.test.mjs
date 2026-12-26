@@ -29,3 +29,18 @@ test('REQ-100 must-fail: a copy that drops the kept columns is caught', async ()
   const r = lines(await load(swap('const cols = scope.columns.length;', 'const cols = 0;')));
   assert.notEqual(r.scoped, '2 columns, rows where status is gold');
 });
+
+test('REQ-100: the Data step gets a column count and a row-filter count for every source, in order, and a source with no scope shows none rather than being skipped', async () => {
+  const m = await load((s) => s);
+  const scope = {
+    'main.s.orders': { columns: ['order_id', 'status'], rows: [{ column: 'status', op: '=', values: ['gold'] }] },
+    'main.s.returns': { columns: ['return_id'], rows: [] },
+  };
+  const sources = ['main.s.orders', 'main.s.returns', 'main.s.items'];
+  assert.deepEqual(m.sourceFilterCounts(sources, scope), [
+    { source: 'main.s.orders', columnTables: 1, rowFilters: 1 },
+    { source: 'main.s.returns', columnTables: 1, rowFilters: 0 },
+    { source: 'main.s.items', columnTables: 0, rowFilters: 0 },
+  ]);
+  assert.deepEqual(m.sourceFilterCounts(sources, {}).map((r) => r.source), sources);
+});
