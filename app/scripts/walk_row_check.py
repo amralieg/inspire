@@ -55,6 +55,16 @@ def rows_not_walked(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"not (walked|run)\b", row["text"], re.I) is not None
 
 
+@rule("walk-viewport-pending")
+def viewport_pending(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"\bnext\b.*\bat \d{3,4}x\d{3,4}", row["text"]) is not None
+
+
+@rule("walk-rows-pending")
+def rows_pending(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"\bR\d+\b.*\bpending\b", row["text"], re.I) is not None
+
+
 @rule("installer-wait-open")
 def installer_wait_open(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"installer", row["text"]) is not None and re.search(r"WAITING", row["text"]) is not None

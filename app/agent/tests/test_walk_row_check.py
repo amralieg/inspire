@@ -47,5 +47,13 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b WAITING: installer for a new scratch App', state="DONE")))
 
 
+    def test_viewport_pending_flagged_and_kept(self):
+        self.assertIn("walk-viewport-pending", self.names(ledger("REQ-1391", "R02 PASS; next infographic rows at 1440x900 and 1280x800")))
+        self.assertNotIn("walk-viewport-pending", self.names(ledger("REQ-1391", "rows walked at 1440x900 and 1280x800")))
+
+    def test_rows_pending_flagged_and_kept(self):
+        self.assertIn("walk-rows-pending", self.names(ledger("REQ-1409", "install SUCCESS; R07 genie and R08 implement pending")))
+        self.assertNotIn("walk-rows-pending", self.names(ledger("REQ-1409", "R07 genie PASS, R08 implement PASS")))
+
 if __name__ == "__main__":
     unittest.main()
