@@ -224,3 +224,34 @@ test('the server builds without an ask go/inspire does not build, names it, and 
     assert.equal(insertedSpec(made).vibe_previous, 'keep');
   });
 });
+
+// REQ-1233: a page added to an App another go/inspire principal built deploys only with CAN_MANAGE on that App. The person's sign-in gives the
+// App's own principal CAN_MANAGE once at submit, before the version row is queued; a refused grant is the refusal, word for word, and no run starts.
+test('a submit that adds its page to another go/inspire App gives the App principal CAN_MANAGE on it with the person\'s sign-in; a refused grant is the refusal (must-fail before)', async () => {
+  const HUB = 'sales-hub';
+  const HUB_APP = { name: HUB, description: 'go/inspire use case N01-U02 (session 42): Forecast demand', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } };
+  const holder = { session_id: '42', use_case_id: 'N01-U02', spec_version: 1, status: 'ready', updated_at: '2026-10-26T00:00:00Z', asset_status: null,
+    spec_json: JSON.stringify({ use_case_id: 'N01-U02', use_case_name: 'Forecast demand', outputs: { app: true, app_access: 'sp' } }), dashboard_id: null, genie_space_id: null, app_name: HUB };
+  const joined = { ...SPEC, outputs: { dashboard: true, app: true, app_name: HUB, app_access: 'sp', merge: { app: HUB, dashboard: '', genie_space: '' } } };
+  const patched = [];
+  const responses = (status, data = {}) => ({
+    [`GET /api/2.0/apps/${HUB}`]: [HUB_APP],
+    [`PATCH /api/2.0/permissions/apps/${HUB}`]: (token) => { patched.push(token); return [data, status]; },
+  });
+  await withApp({ registry: [holder], responses: responses(200), statements: { '.catalogs': () => ({ rows: WRITE_ROWS }) }, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url, joined);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.deepEqual(patched, [PERSON_TOKEN], 'the person’s own sign-in grants it, once');
+    const body = JSON.parse(made.fetches.find((f) => f.path === `/api/2.0/permissions/apps/${HUB}`).opts.body);
+    assert.deepEqual(body, { access_control_list: [{ service_principal_name: 'app-sp-id', permission_level: 'CAN_MANAGE' }] });
+    assert.equal(made.jobs.length, 1, 'the run starts');
+  });
+  patched.length = 0;
+  await withApp({ registry: [holder], responses: responses(403, { error_code: 'PERMISSION_DENIED', message: 'user cannot manage app' }), statements: { '.catalogs': () => ({ rows: WRITE_ROWS }) }, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url, joined);
+    assert.equal(got.status, 403, JSON.stringify(got.data));
+    assert.match(got.data.error, /CAN_MANAGE on the App sales-hub.*user cannot manage app/);
+    assert.equal(made.jobs.length, 0, 'no run starts');
+    assert.ok(!made.sqlCalls.some((c) => /^INSERT/.test(String(c.sql)) && String(c.sql).includes('__inspire_implement')), 'no version row is queued');
+  });
+});
