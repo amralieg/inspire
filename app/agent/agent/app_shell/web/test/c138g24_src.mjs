@@ -10,3 +10,4 @@ export const kinds = () => JSON.parse(readFileSync(join(here, '..', '..', 'kinds
 export const allSources = () => readdirSync(srcDir).filter((f) => /\.jsx?$/.test(f)).map((f) => [f, read(f)]);
 // The words the avatar menu hard-codes (JSX text and string literals), the entries a person can read.
 export const words = (src) => [...src.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)].map((m) => m[1].trim());
+export const railSource = (app = read('App.jsx')) => { const at = app.indexOf('const railOf'); return app.slice(at, app.indexOf('\n};', at) + 3); };

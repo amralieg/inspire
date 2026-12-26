@@ -3,11 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { canonicalHash, SECTIONS } from '../src/links.js';
-import { read } from './c138g24_src.mjs';
+import { read, railSource as railSourceOf } from './c138g24_src.mjs';
 
 const quoted = (text) => [...text.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
 const sectionSource = (layouts = read('Layouts.jsx')) => layouts.slice(layouts.indexOf('export const pageSections'), layouts.indexOf('export const decides'));
-const railSource = (app = read('App.jsx')) => app.split('\n').find((l) => l.startsWith('const railOf'));
+const railSource = railSourceOf;
 // Every section the shell can offer for a page: the page sections plus performance and genie, as the rail line lists them.
 const reachable = (layouts, app) => [...new Set([...quoted(sectionSource(layouts)), ...quoted(railSource(app))])];
 const menuWords = (src) => [...src.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)].map((m) => m[1].trim());
@@ -32,3 +32,9 @@ test('REQ-392 must-keep: no section the shell offers is agent, the avatar menu h
   assert.ok(!SECTIONS.includes('agent'), 'the link code knows no agent section');
 });
 
+
+test('REQ-1626: railOf has its natural multi-line form and the agent plant is still seen in it', () => {
+  const src = railSource();
+  assert.ok(src.split('\n').length >= 3, 'railOf is a block, not one line');
+  assert.ok(!agentFree(quoted(railSource(read('App.jsx').replace("'genie'];", "'genie', 'agent'];")))), 'planted agent in railOf is seen');
+});
