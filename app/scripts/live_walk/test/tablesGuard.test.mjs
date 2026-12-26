@@ -48,3 +48,9 @@ test('--tables with short names (a.b.c,orders,events) is refused by name, not a 
   assert.match(tablesProblem(['c.s.customers', 'orders', 'events']), /full catalog\.schema\.table names; not full: orders, events/);
   assert.equal(tablesProblem(['c.s.a', 'c.s.b']), '');
 });
+
+test('REQ-387: a fixture in an _inspire_* schema is refused before the 20 s schema-row click timeout (c104w19r1)', () => {
+  assert.match(tablesProblem(['c._inspire_fixture_x.a', 'c._inspire_fixture_x.b']), /schema named _inspire_\*/);
+  assert.equal(tablesProblem(['c._inspire.a', 'c._inspire.b']), '');
+  assert.equal(tablesProblem(['c.plain.a', 'c.plain.b']), '');
+});

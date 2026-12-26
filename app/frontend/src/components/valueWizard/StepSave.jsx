@@ -57,7 +57,9 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
           )}
         </div>
       </div>
-      {children}
+      {saved
+        ? <details data-save-extras="" className="rounded-lg border border-border px-3 py-1 text-sm"><summary className="cursor-pointer font-semibold text-text-primary">History and notes</summary><div className="space-y-1.5 pt-1">{children}</div></details>
+        : children}
     </div>
   );
 }

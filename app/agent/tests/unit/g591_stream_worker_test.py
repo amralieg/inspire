@@ -119,8 +119,25 @@ def test_c_sse_error_raises_and_the_row_says_failed(agent_ns, monkeypatch):
     sdk.WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
     with pytest.raises(RuntimeError):
         agent.stream_worker("S", "P", {})
-    assert len(rows) == 1 and rows[0]["status"] == "failed", rows
+    assert [r["status"] for r in rows] == ["failed", "exhausted"] and rows[0]["request_id"] == rows[1]["request_id"], rows
     assert agent._manager.calls == ["ep-test"]
+
+
+def test_e_a_failed_stream_closes_its_request_so_the_ai_log_self_check_terminates(agent_ns, monkeypatch):
+    rows = []
+
+    class _Boom(_Reply):
+        def __iter__(self):
+            raise RuntimeError("sse error")
+            yield
+
+    agent = _agent(agent_ns, monkeypatch, [], rows)
+    sys.modules["databricks.sdk"].WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
+    with pytest.raises(RuntimeError):
+        agent.stream_worker("S", "P", {})
+    check = agent_ns["AILOG_RECORDER"].self_check({})
+    assert check["checks"]["every_request_terminates"], check
+    assert check["requests"] == 1 and check["checks"]["unique_request_attempt"], check
 
 
 def test_d_splitter_releases_each_record_at_its_newline(agent_ns):

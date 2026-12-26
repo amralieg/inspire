@@ -121,3 +121,11 @@ def test_discover_never_counts_a_personal_signal_column_even_when_the_judge_name
     kept, _dropped = inst._check_data_signal([use_case], [])
     assert [u["No"] for u in kept] == ["N02-U01"]
     assert not any("birth_year" in s and "COUNT(DISTINCT" in s for s in spark.statements), spark.statements
+
+
+def test_discover_keeps_a_use_case_whose_named_measure_holds_exactly_two_values(agent_ns):
+    """unt49 REQ-374: the floor is two distinct values, so two is enough and one is not (the boundary of the drop above)."""
+    rows = {"AS reportable_groups": GROUPS_SCOPED, "COUNT(DISTINCT `price`)": {"k": 2}}
+    inst, _agent, _spark = deep_inspire(agent_ns, [{"results": [answer("N02-U01", IMPACT)]}], rows)
+    kept, dropped = inst._check_data_signal([_regression_uc()], [])
+    assert [u["No"] for u in kept] == ["N02-U01"] and dropped == []

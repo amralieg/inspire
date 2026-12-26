@@ -173,6 +173,19 @@ export function pickedTableNames(scopes, { catalogs = [], schemas = [], tables =
   return names;
 }
 
+// The tables Data Filters lists (REQ-305): the picked tables, plus the tables a read-whole schema or catalog really holds. A scoped
+// name under a schema whose listing has loaded and does not hold it is not a table the run reads, so it is not listed.
+export function dataTableNames(scopes, scope, listed = {}) {
+  const picked = new Set((scope.tables || []).map(scopeKeyOf));
+  const loaded = Object.fromEntries(Object.entries(listed).filter(([, l]) => Array.isArray(l.tables) && !l.error).map(([k, l]) => [scopeKeyOf(k), new Set(l.tables.map(scopeKeyOf))]));
+  return pickedTableNames(scopes, scope).filter((t) => {
+    const key = scopeKeyOf(t);
+    if (picked.has(key)) return true;
+    const holds = loaded[key.split('.').slice(0, 2).join('.')];
+    return !holds || holds.has(key);
+  });
+}
+
 // The warehouse query every Unity Catalog browse call carries.
 // REQ-521: showEverything adds include_unreadable=1, which makes every row carry readable: true|false.
 export function tableBrowseQuery(warehouseId, showEverything = false) {
@@ -198,6 +211,14 @@ export const ACCESS_NEED_TEXT = { person: 'You need access', inspire: 'go/inspir
 export const INSPIRE_NEED_TITLE = 'Runs read your data as go/inspire, so go/inspire needs read access too.';
 export const accessNeedText = (need) => (need.length === 2 ? ACCESS_NEED_TEXT.both : need[0] ? ACCESS_NEED_TEXT[need[0]] : '');
 export const MAX_ACCESS_OBJECTS = 50;
+
+export function accessBatches(objects, size = MAX_ACCESS_OBJECTS) {
+  const seen = new Set();
+  const unique = (Array.isArray(objects) ? objects : []).filter((o) => o?.full_name && !seen.has(`${o.type}:${o.full_name}`) && seen.add(`${o.type}:${o.full_name}`));
+  const batches = [];
+  for (let i = 0; i < unique.length; i += size) batches.push(unique.slice(i, i + size));
+  return batches;
+}
 
 // RC7-B-06: with Show everything off the picker lists what the person can use: a row needing access (the person's or Inspire's) waits for
 // Show everything. A partly readable row (`partial`) is usable, so it stays listed with its missing grant. A row already picked stays listed, so a pick never vanishes from its own list. `keyOf` names a row as the picks do.

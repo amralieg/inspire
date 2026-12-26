@@ -856,6 +856,11 @@ def norm_cell(value) -> str:
     return re.sub(r"[^a-z0-9.]+", "", str(value or "").lower().replace("_", ""))
 
 
+def names_word_of(cell, names) -> bool:
+    words = set(re.findall(r"[a-z0-9]+", str(cell or "").lower()))
+    return bool(words) and any(words <= set(re.findall(r"[a-z0-9]+", str(n).lower())) for n in names)
+
+
 def duplicates_rows(head: str, body: list, genie: list) -> bool:
     """A model table that shows the Genie answer again. It duplicates when its header names the Genie columns, or when it has as many
     columns as the Genie answer and the same first-column keys (a value misaligned under the wrong header). A pivot has other columns
@@ -868,6 +873,9 @@ def duplicates_rows(head: str, body: list, genie: list) -> bool:
         if not names or not rows:
             continue
         if head_cells and set(head_cells) <= {norm_cell(n) for n in names}:
+            return True
+        if len(head_cells) < len(names) and body_keys == {norm_cell(r.get(names[0])) for r in rows} and all(
+                names_word_of(c, names) for c in table_cells(head)[1:]):
             return True
         if len(head_cells) == len(names) and body_keys and body_keys == {norm_cell(r.get(names[0])) for r in rows}:
             return True
@@ -964,14 +972,16 @@ def counted_line(genie: list, question: str = "", scope=None) -> str:
     return f"Counted over the whole {label} table." if label else "Counted over the whole table."
 
 
-ONE_ASK = re.compile(r"\b(?:which|what|who)\b[^?.]{0,40}\b(?:is|was|are)\b[^?.]{0,15}\b(?:first|top|best|worst|highest|lowest|biggest|largest|next|most)\b", re.I)
+ONE_ASK = re.compile(r"\b(?:which|what|who)\b[^?.]{0,40}\b(?:is|was|are)\b[^?.]{0,15}\b(?:first|top|best|worst|highest|lowest|biggest|largest|next|most)\b|"
+                     r"\b(?:which|what|who|whom|whose|should|shall|can|could|do|does|would|will)\b[^?.]{0,60}?\b(?:first|best|worst|next)\b", re.I)
+WH_WORD = re.compile(r"\b(?:which|what|who|whom|whose)\b", re.I)
 LIST_ASK = re.compile(r"\b(?:list|table|tables|rank(?:s|ed|ing)?|compare|comparison|versus|vs|breakdown|each|every|all|top\s*\d+|\d+|two|three|four|five|six|ten)\b", re.I)
 
 
 def asks_one(question) -> bool:
     """REQ-1233 REQ-028: a question for the one first, best or top record (which is first) is answered in a line, never with a table of rows."""
     q = str(question or "")
-    return bool(ONE_ASK.search(q)) and not LIST_ASK.search(ONE_ASK.sub(" ", q))
+    return bool(ONE_ASK.search(q)) and len(WH_WORD.findall(q)) == 1 and not LIST_ASK.search(ONE_ASK.sub(" ", q))
 
 
 SQL_FENCE = re.compile(r"```[^`]*```")
