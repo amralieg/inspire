@@ -15,6 +15,8 @@ LIB = os.path.join(HERE, "inspire_lib.py")
 FULL_NOTEBOOK = os.path.join(HERE, "dbx_inspire_ai_agent.ipynb")
 ROOT_COPY = os.path.join(HERE, "..", "..", "dbx_inspire_ai_agent.ipynb")  # REQ-146 byte-identical copy
 CELL = 1
+sys.path.insert(0, os.path.join(HERE, "..", "..", "scripts"))
+from runtime_install_check import offenders  # noqa: E402
 
 LOADER = '''import hashlib
 import os
@@ -99,10 +101,20 @@ def expected():
     return out
 
 
+def installers(files):
+    return [f"{os.path.relpath(path, HERE)}: cell {i} installs packages at run time"
+            for path, text in files.items() for i in offenders(json.loads(text))]
+
+
 def main(argv):
     write = bool(argv) and argv[0] == "write"
     stale = []
-    for path, text in expected().items():
+    files = expected()
+    bad = installers(files)
+    if bad:
+        print("\n".join(bad))
+        return 1
+    for path, text in files.items():
         have = ""
         if os.path.isfile(path):
             with open(path, encoding="utf-8", newline="") as handle:
