@@ -401,6 +401,15 @@ def junit_failures(path):
     return len(cases), bad
 
 
+def failing_from_output(out):
+    seen = []
+    for line in out.splitlines():
+        m = re.match(r"^(?:FAILED|ERROR)\s+(\S+::\S+)", line) or re.match(r"^(\S+::\S+)\s+(?:FAILED|ERROR)\b", line)
+        if m and m.group(1) not in seen:
+            seen.append(m.group(1))
+    return seen
+
+
 def summarize(code, out, junit_path=None):
     """The text a failed (or finished) run must surface: exit status, counts, failing tests, last TAIL_LINES lines."""
     why = "rc=%d" % code
@@ -410,6 +419,8 @@ def summarize(code, out, junit_path=None):
         except ValueError:
             pass
     ran, bad = junit_failures(junit_path) if junit_path else (0, node_failures(out))
+    if junit_path and not bad:
+        bad = failing_from_output(out)
     lines = ["SUMMARY %s counts=%s junit_tests=%d junit_failing=%d" % (why, counts_from(out), ran, len(bad))]
     lines += ["FAILING " + b for b in bad[:100]]
     lines += ["--- last %d lines of pytest output ---" % TAIL_LINES] + out.splitlines()[-TAIL_LINES:]

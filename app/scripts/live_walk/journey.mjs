@@ -7,6 +7,7 @@ import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from '.
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { expandSchema } from './expandSchema.mjs';
 import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd, secondsToFirstCard } from './walkpick.mjs';
 
 const a = args();
@@ -93,7 +94,7 @@ async function wizard(ctx, launchRun) {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: expandSchemaName(SCH) }).click(); await settle(page, 3000);
+    await expandSchema(page, CAT, SCH); await settle(page, 3000);
     for (const sc of expansions(TABLES).schemas.filter((x) => x !== `${CAT}.${SCH}`)) { // REQ-669: every other schema among --tables is collapsed too
       const [c2, s2] = sc.split('.');
       if (c2 !== CAT) { await page.getByRole('button', { name: `Expand ${c2}`, exact: true }).click(); await settle(page, 3000); }
