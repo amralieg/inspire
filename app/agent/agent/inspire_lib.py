@@ -29095,6 +29095,18 @@ IMPLEMENT_APP_ENV_ENTRY = re.compile(r"^[ ]*-[ ]*name:[ ]*([A-Za-z_][A-Za-z0-9_]
 def implement_app_yaml_env(text) -> list:
     return [{"name": name, kind: value.strip("'\"")} for name, kind, value in IMPLEMENT_APP_ENV_ENTRY.findall(str(text or ""))]
 
+IMPLEMENT_APP_COMMAND_MISSING = re.compile(r'command "([\w./-]{1,80})" not found')
+IMPLEMENT_APP_SERVER_REQUIREMENTS = "fastapi\nuvicorn\n"
+
+
+def implement_app_file_text(relative, text):
+    return IMPLEMENT_APP_SERVER_REQUIREMENTS if relative == "requirements.txt" and isinstance(text, str) and not text.strip() else text
+
+
+def implement_app_message_command(message) -> str:
+    return IMPLEMENT_APP_COMMAND_MISSING.sub(lambda m: f"command {m.group(1)} not found", str(message))
+
+
 def implement_app_yaml(text, lakebase: bool) -> str:
     text = str(text or "")
     if not lakebase or IMPLEMENT_LAKEBASE_APP_ENV in implement_app_yaml_env(text):
@@ -70737,7 +70749,7 @@ class JobLauncher:
             if folder not in made:
                 self.w_client.workspace.mkdirs(folder)
                 made.add(folder)
-            data = text if isinstance(text, bytes) else text.encode("utf-8")
+            data = text if isinstance(text, bytes) else implement_app_file_text(relative, text).encode("utf-8")
             self._implement_api("POST", "/api/2.0/workspace/import", {"path": target, "format": "RAW", "overwrite": True,
                                                                       "content": base64.b64encode(data).decode()})
 
@@ -70933,7 +70945,7 @@ class JobLauncher:
                 return deployment_id
             if state in ("FAILED", "CANCELLED"):
                 raise RuntimeError(f"the App deployment {state}: "
-                                   f"{inspire_redact_text(str((deployment.get('status') or {}).get('message')), set(), '')}")
+                                   f"{inspire_redact_text(implement_app_message_command((deployment.get('status') or {}).get('message')), set(), '')}")
             if time.time() > deadline:
                 raise RuntimeError(f"the App deployment did not finish within {timeout_s}s (state {state})")
             time.sleep(poll_s)
