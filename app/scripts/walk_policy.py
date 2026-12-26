@@ -113,7 +113,7 @@ CHILD_PROCESS = re.compile(r"""['"`](?:node:)?child_process['"`]""")
 CHILD_NAMES = re.compile(r"""\{([^{}]*)\}\s*(?:=\s*(?:await\s+import|require)\s*\(|from)\s*['"`](?:node:)?child_process['"`]""")
 CHILD_ALLOWED = ("python3", "node", "npm")
 CHILD_CALLS = ("spawn", "spawnSync", "execFile", "execFileSync", "fork")
-LOW_LEVEL = re.compile(r"\bgetBuiltinModule\b|\bprocess\s*\.\s*(?:_linked)?[bB]inding\b|\.createConnection\s*\(|\bnew\s+(?:https?\.)?Agent\s*\(|\bshell\s*:\s*true\b|\bissueSnapshotGrant\b|\bRAW_FETCH\b|\bOWN_BODIES\b")
+LOW_LEVEL = re.compile(r"\bgetBuiltinModule\b|\bprocess\s*\.\s*(?:_linked)?[bB]inding\b|\.createConnection\s*\(|\bnew\s+(?:https?\.)?Agent\s*\(|\bshell\s*:\s*true\b|\bissueSnapshotGrant\b|\bRAW_FETCH\b|\bOWN_BODIES\b|\bexecve\b|\bdlopen\b|\bcreateRequire\b|\bWorker\s*\(|\.\s*prototype\b|__proto__|\b(?:set|get)PrototypeOf\b|\bdefineProperty\b|\bReflect\s*\.\s*set\b")
 
 
 def joined_strings(src):

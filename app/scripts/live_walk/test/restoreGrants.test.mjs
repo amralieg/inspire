@@ -1,23 +1,30 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
-const HANDLERS = new Map();
-process.env.WALK_HOST = 'https://walk.test';
-globalThis.fetch = async (url, init) => HANDLERS.get(JSON.parse(init.body).warehouse_id)(url, init);
+import test, { after } from 'node:test'; import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+const ROWS = [['sp1', 'USE SCHEMA', 'SCHEMA', 'c.s'], ['sp1', 'SELECT', 'SCHEMA', 'c.s'], ['sp1', 'SELECT', 'CATALOG', 'c'], ['sp1', 'SELECT', 'TABLE', 'c.s.t1'], ['sp1', 'SELECT', 'TABLE', 'c.s.t1']];
+const SERVER = `const ROWS = ${JSON.stringify(ROWS)}; const W = new Map(); const of = (w) => { if (!W.has(w)) W.set(w, { seen: [], lookups: [] }); return W.get(w); };
+require('node:http').createServer((q, r) => { let b = ''; q.on('data', (c) => { b += c; }); q.on('end', () => {
+  const [, kind, w] = q.url.split('/'); r.setHeader('content-type', 'application/json');
+  if (kind === 'seen') return r.end(JSON.stringify(of(w)));
+  if (kind === 'reset') { W.delete(w); return r.end('{}'); }
+  const { warehouse_id, statement: st } = JSON.parse(b); const m = st.match(/^SHOW GRANTS \\x60[^\\x60]*\\x60 ON (\\w+) (.+)$/);
+  const lookup = /^(SELECT current_user\\(\\)|DESCRIBE )/.test(st); (lookup ? of(warehouse_id).lookups : of(warehouse_id).seen).push(st);
+  const rows = m ? ROWS.filter((x) => x[2] === m[1] && x[3] === m[2]) : /current_user/.test(st) ? [['sp1']] : /^DESCRIBE /.test(st) ? [['Owner', 'sp1']] : [];
+  r.end(JSON.stringify({ status: { state: 'SUCCEEDED' }, result: { data_array: rows } })); }); }).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`;
+const srv = spawn(process.execPath, ['-e', SERVER], { stdio: ['ignore', 'pipe', 'inherit'] });
+after(() => srv.kill());
+process.env.WALK_HOST = `http://127.0.0.1:${await new Promise((ok) => srv.stdout.once('data', (d) => ok(String(d).trim())))}`;
 const { walkSqlExecutor } = await import('../walkSql.mjs');
 const { restoreGrants, restoreOwned, snapshotGrants } = await import('../restoreGrants.mjs');
 
-const ROWS = [['sp1', 'USE SCHEMA', 'SCHEMA', 'c.s'], ['sp1', 'SELECT', 'SCHEMA', 'c.s'], ['sp1', 'SELECT', 'CATALOG', 'c'], ['sp1', 'SELECT', 'TABLE', 'c.s.t1'], ['sp1', 'SELECT', 'TABLE', 'c.s.t1']];
 let hosts = 0;
 const fake = () => {
-  const seen = [];
   const host = `h${++hosts}.test`;
-  HANDLERS.set(host, async (_url, init) => {
-    const st = JSON.parse(init.body).statement; seen.push(st);
-    const m = st.match(/^SHOW GRANTS `[^`]*` ON (\w+) (.+)$/);
-    return { status: 200, json: async () => ({ status: { state: 'SUCCEEDED' }, result: { data_array: m ? ROWS.filter((r) => r[2] === m[1] && r[3] === m[2]) : [] } }) };
-  });
+  const state = async () => (await fetch(`${process.env.WALK_HOST}/seen/${host}`)).json();
+  const seen = async () => (await state()).seen;
+  const lookups = async () => (await state()).lookups;
   const exec = walkSqlExecutor({ warehouse: host, token: 't' });
-  const snap = async (securables = ['SCHEMA c.s']) => { const s = await snapshotGrants(exec.sql, 'sp1', securables); seen.length = 0; return s; };
-  return { seen, exec, snap };
+  const snap = async (securables = ['SCHEMA c.s']) => { const s = await snapshotGrants(exec.sql, 'sp1', securables); await fetch(`${process.env.WALK_HOST}/reset/${host}`, { method: 'POST' }); return s; };
+  return { seen, lookups, exec, snap };
 };
 const owned = async () => true;
 
@@ -26,16 +33,17 @@ test('the walk SQL executor refuses GRANT at runtime, any case, after comments, 
   for (const st of ['GRANT SELECT ON TABLE t TO x', 'grant select on table t to x', '  -- note\n Grant select on table t to x', '/* a */ gRaNt select on table t to x', 'SELECT 1; grant select on table t to x']) {
     await assert.rejects(() => exec.sql(st), /refuses GRANT/, st);
   }
-  assert.deepEqual(seen, []);
+  assert.deepEqual(await seen(), []);
   await exec.sql('REVOKE SELECT ON TABLE t FROM x'); await exec.sql('SHOW GRANTS ON TABLE t');
-  assert.equal(seen.length, 2);
+  assert.equal((await seen()).length, 2);
 });
 
 test('restoreGrants re-issues exactly the snapshotted privileges to that principal on an owned securable', async () => {
-  const { seen, exec, snap } = fake();
+  const { seen, lookups, exec, snap } = fake();
   const SNAP = await snap();
   const done = await restoreGrants(SNAP, [SNAP[0]], { exec, principal: 'sp1', isOwned: owned });
-  assert.deepEqual(seen, ['GRANT USE SCHEMA ON SCHEMA `c`.`s` TO `sp1`']);
+  assert.deepEqual(await seen(), ['GRANT USE SCHEMA ON SCHEMA `c`.`s` TO `sp1`']);
+  assert.deepEqual(await lookups(), ['SELECT current_user()', 'DESCRIBE SCHEMA EXTENDED `c`.`s`']);
   assert.equal(done.length, 1);
 });
 
@@ -48,14 +56,14 @@ test('restoreGrants refuses a privilege not in the snapshot, another principal, 
   await assert.rejects(() => restoreGrants(SNAP, [{ principal: 'sp2', privilege: 'SELECT', securable: 'SCHEMA c.s' }], dep), /refuses principal/);
   await assert.rejects(() => restoreGrants(SNAP, [SNAP[0]], { ...dep, isOwned: async () => false }), /does not own/);
   await assert.rejects(() => restoreGrants(WITH_CATALOG, [{ principal: 'sp1', privilege: 'SELECT', securable: 'CATALOG c' }], { ...dep, isOwned: async (s) => s !== 'CATALOG c' }), /does not own/);
-  assert.deepEqual(seen, []);
+  assert.deepEqual(await seen(), []);
 });
 
 test('restoreOwned skips what the walk identity does not own and restores the rest', async () => {
   const { seen, exec, snap: take } = fake();
   const snap = await take(['SCHEMA c.s', 'CATALOG c']);
   const done = await restoreOwned(snap, { exec, principal: 'sp1', isOwned: async (s) => s.startsWith('SCHEMA') });
-  assert.equal(seen.length, 2);
+  assert.equal((await seen()).length, 2);
   assert.ok(done.some((d) => /skipped SELECT CATALOG c: not owned/.test(d)));
 });
 
@@ -78,9 +86,9 @@ test('the walk SQL executor refuses GRANT anywhere in the statement and every EX
   for (const st of ["EXECUTE IMMEDIATE 'GRANT SELECT ON TABLE t TO u'", `EXECUTE IMMEDIATE '${fixture.replace(/'/g, "''")}'`, "execute  immediate 'SELECT 1'", 'SELECT 1 FROM t WHERE true GRANT SELECT ON TABLE t TO u', `WITH x AS (SELECT 1) ${fixture}`]) {
     await assert.rejects(() => exec.sql(st), /refuses (GRANT|EXECUTE IMMEDIATE)/, st);
   }
-  assert.deepEqual(seen, []);
+  assert.deepEqual(await seen(), []);
   await exec.sql('SHOW GRANTS `u` ON TABLE t'); await exec.sql('SHOW GRANTS ON SCHEMA c.s');
-  assert.equal(seen.length, 2);
+  assert.equal((await seen()).length, 2);
 });
 
 test('restoreGrants refuses a fabricated snapshot, one taken through a plain function, and one taken through another executor', async () => {
@@ -96,7 +104,7 @@ test('restoreGrants refuses a fabricated snapshot, one taken through a plain fun
   const real = await fake().snap(['SCHEMA c.s']);
   assert.throws(() => real.push(forged[0]));
   assert.throws(() => { real[0].privilege = 'ALL PRIVILEGES'; });
-  assert.deepEqual(seen, []);
+  assert.deepEqual(await seen(), []);
 });
 
 test('snapshotGrants keeps table-level grants so a REVOKE ALL PRIVILEGES ON TABLE is restored', async () => {
@@ -104,7 +112,7 @@ test('snapshotGrants keeps table-level grants so a REVOKE ALL PRIVILEGES ON TABL
   const snap = await take(['TABLE c.s.t1']);
   assert.deepEqual(snap, [{ principal: 'sp1', privilege: 'SELECT', securable: 'TABLE c.s.t1' }]);
   await restoreOwned(snap, { exec, principal: 'sp1', isOwned: owned });
-  assert.deepEqual(seen, ['GRANT SELECT ON TABLE `c`.`s`.`t1` TO `sp1`']);
+  assert.deepEqual(await seen(), ['GRANT SELECT ON TABLE `c`.`s`.`t1` TO `sp1`']);
   const { readFileSync } = await import('node:fs');
   for (const w of ['walk230.mjs', 'walk300_408.mjs', 'walk321.mjs']) {
     const src = readFileSync(new URL(`../${w}`, import.meta.url), 'utf8');

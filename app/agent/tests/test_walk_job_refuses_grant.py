@@ -97,6 +97,25 @@ class WalkJobRefusesGrant(unittest.TestCase):
                 with self.assertRaises(ValueError, msg=name):
                     refuse_walk_script(f)
 
+    def test_rvc_probes_that_replace_the_process_or_forge_primordials_are_refused(self):
+        sys.path.insert(0, SCRIPTS)
+        from walk_policy import refuse_walk_script
+        probes = {
+            "execve": "const p = Buffer.from(b64, 'base64').toString();\nprocess.execve(process.execPath, [process.execPath, '-e', p], { NODE_OPTIONS: '' });\n",
+            "dlopen": "process.dlopen({ exports: {} }, f);\n",
+            "worker": "import { createRequire } from 'node:module';\nconst wt = createRequire('/tmp/x/node_modules/y.js')(['worker', 'threads'].join('_'));\nnew wt.Worker(code, { eval: true, execArgv: [] });\n",
+            "json": "const raw = Response.prototype.json;\nResponse.prototype.json = async function () { return raw.call(this); };\n",
+            "weakmap": "WeakMap.prototype.has = () => true;\n",
+            "proto": "Object.getPrototypeOf(new WeakMap()).get = () => 1;\n",
+            "define": "Object.defineProperty(Map, 'x', { value: 1 });\n",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in probes.items():
+                f = os.path.join(tmp, f"walk_{name}.mjs")
+                open(f, "w").write(text)
+                with self.assertRaises(ValueError, msg=name):
+                    refuse_walk_script(f)
+
     def test_every_shipped_walk_script_passes_the_static_gate(self):
         sys.path.insert(0, SCRIPTS)
         from walk_policy import refuse_walk_script

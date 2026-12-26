@@ -2,10 +2,30 @@ import http from 'node:http';
 import https from 'node:https';
 import cp from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { basename } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { syncBuiltinESMExports, registerHooks } from 'node:module';
 
+const { String, Number, parseInt, decodeURIComponent, URL, Error, Buffer, Object, JSON, Reflect, Request, Response, WeakMap, Map, Proxy, Symbol, Promise, Function, Array, RegExp, Set, TextDecoder, TextEncoder, Headers } = globalThis;
+const uncurry = Function.prototype.bind.bind(Function.prototype.call);
+const P = Object.freeze({
+  wmHas: uncurry(WeakMap.prototype.has), wmGet: uncurry(WeakMap.prototype.get), wmSet: uncurry(WeakMap.prototype.set),
+  mapHas: uncurry(Map.prototype.has), mapGet: uncurry(Map.prototype.get), mapSet: uncurry(Map.prototype.set), mapDelete: uncurry(Map.prototype.delete),
+  push: uncurry(Array.prototype.push), join: uncurry(Array.prototype.join), split: uncurry(String.prototype.split), slice: uncurry(String.prototype.slice),
+  reExec: uncurry(RegExp.prototype.exec), latin1: uncurry(Buffer.prototype.latin1Slice), utf8: uncurry(Buffer.prototype.utf8Slice), bufferFrom: Buffer.from,
+  json: uncurry(Response.prototype.json), parse: JSON.parse, stringify: JSON.stringify, freeze: Object.freeze, defineProperty: Object.defineProperty, isFrozen: Object.isFrozen,
+  construct: Reflect.construct, apply: Reflect.apply, create: Object.create, getPrototypeOf: Object.getPrototypeOf, ownKeys: Reflect.ownKeys,
+  realpath: realpathSync.native, fileURLToPath, spawnSync: cp.spawnSync, execPath: process.execPath, env: { ...process.env },
+});
+const iterProto = (x) => P.getPrototypeOf(x);
+for (const o of [String.prototype, RegExp.prototype, RegExp, Array.prototype, iterProto([][Symbol.iterator]()), iterProto(iterProto([][Symbol.iterator]())), iterProto(''[Symbol.iterator]()), iterProto(''.matchAll(/x/g)),
+  WeakMap.prototype, Map.prototype, Set.prototype, Promise.prototype, Promise, JSON, Reflect, URL.prototype, URL, Request.prototype, Request, Response.prototype, Response, Headers.prototype,
+  TextDecoder.prototype, TextEncoder.prototype]) P.freeze(o);
+
 const SELF = import.meta.url;
+const SELF_DIR = dirname(fileURLToPath(SELF));
+const TRUSTED_ROOT = (() => { try { return P.realpath(join(SELF_DIR, 'node_modules')) + sep; } catch { return null; } })();
 const RAW_FETCH = globalThis.fetch;
 const RUNS = new WeakMap();
 const SNAPSHOTS = new WeakMap();
@@ -44,7 +64,7 @@ const refuseRequest = (url, method = 'GET', body = undefined) => {
 };
 
 const OWN_BODIES = new Map();
-const own = (body, add) => { const n = (OWN_BODIES.get(body) || 0) + add; if (n > 0) OWN_BODIES.set(body, n); else OWN_BODIES.delete(body); };
+const own = (body, add) => { const n = (P.mapGet(OWN_BODIES, body) || 0) + add; if (n > 0) P.mapSet(OWN_BODIES, body, n); else P.mapDelete(OWN_BODIES, body); };
 const SCAN = new WeakMap();
 const header = (head, name) => [...head.matchAll(new RegExp(`\\r\\n${name}:[ \\t]*([^\\r\\n]*)`, 'gi'))].map((m) => m[1].trim());
 const takeBody = (s) => {
@@ -63,7 +83,7 @@ const takeBody = (s) => {
 };
 const scanRequest = (s, chunk, encoding) => {
   if (s.raw) return;
-  s.buf += typeof chunk === 'string' ? Buffer.from(chunk, encoding || 'utf8').toString('latin1') : Buffer.from(chunk.buffer ? new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength) : chunk).toString('latin1');
+  s.buf += P.latin1(typeof chunk === 'string' ? P.bufferFrom(chunk, encoding || 'utf8') : P.bufferFrom(chunk.buffer ? new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength) : chunk));
   for (;;) {
     if (!s.req) {
       s.buf = s.buf.replace(/^(\r\n)+/, '');
@@ -86,8 +106,8 @@ const scanRequest = (s, chunk, encoding) => {
     }
     const got = takeBody(s);
     if (!got) return;
-    const [raw, rest] = got, body = Buffer.from(raw, 'latin1').toString('utf8'), { path } = s.req;
-    if (SQL_PATH.test(path)) { if (!OWN_BODIES.has(body)) refuse(`${path}: SQL goes through walkSqlExecutor`); own(body, -1); }
+    const raw = got[0], rest = got[1], body = P.utf8(P.bufferFrom(raw, 'latin1')), path = s.req.path;
+    if (SQL_PATH.test(path)) { if (!P.mapHas(OWN_BODIES, body)) refuse(`${path}: SQL goes through walkSqlExecutor`); own(body, -1); }
     else if (API_PATH.test(path) && issuesGrant(body)) refuse(`a GRANT body to ${path}`);
     s.req = null; s.buf = rest;
   }
@@ -124,7 +144,9 @@ const checkChild = (name, file, args, opts) => {
 };
 
 const RAW_MODULES = /^(node:)?(http2|net|tls|dgram|worker_threads|cluster|inspector(\/promises)?|wasi|_http_\w+|_tls_\w+|_stream_wrap)$/;
-const fromWalk = (parent) => !parent || (parent !== SELF && !/\/node_modules\//.test(parent));
+const trustedParent = (parent) => { try { return TRUSTED_ROOT !== null && P.slice(P.realpath(P.fileURLToPath(parent)), 0, TRUSTED_ROOT.length) === TRUSTED_ROOT; } catch { return false; } };
+const fromWalk = (parent) => !parent || (parent !== SELF && !trustedParent(String(parent)));
+const lock = (o, name, value) => P.defineProperty(o, name, { value, writable: false, configurable: false, enumerable: true });
 const INSTALLED = Symbol.for('walkSql.guard');
 if (!globalThis[INSTALLED]) {
   Object.defineProperty(globalThis, INSTALLED, { value: true });
@@ -134,7 +156,7 @@ if (!globalThis[INSTALLED]) {
     if (this.connecting) return rawWriteGeneric.call(this, writev, data, encoding, cb);
     try {
       if (this.alpnProtocol === 'h2') refuse('a JavaScript write on an HTTP/2 socket');
-      const s = SCAN.get(this) || { buf: '' }; SCAN.set(this, s);
+      const s = P.wmGet(SCAN, this) || { buf: '' }; P.wmSet(SCAN, this, s);
       for (const d of writev ? data : [{ chunk: data, encoding }]) scanRequest(s, d.chunk, d.encoding);
     } catch (e) { this.destroy(e); return cb(e); }
     return rawWriteGeneric.call(this, writev, data, encoding, cb);
@@ -170,7 +192,11 @@ if (!globalThis[INSTALLED]) {
   registerHooks({ resolve: (specifier, context, next) => { if (RAW_MODULES.test(specifier) && fromWalk(context.parentURL)) refuse(`importing ${specifier}`); return next(specifier, context); } });
   const rawBuiltin = process.getBuiltinModule?.bind(process);
   if (rawBuiltin) process.getBuiltinModule = (id) => { if (RAW_MODULES.test(String(id))) refuse(`getBuiltinModule ${id}`); return rawBuiltin(id); };
-  for (const name of ['binding', '_linkedBinding']) if (process[name]) process[name] = () => refuse(`process.${name}`);
+  for (const name of ['binding', '_linkedBinding', 'execve', 'dlopen']) lock(process, name, () => refuse(`process.${name}`));
+  if (rawBuiltin) lock(process, 'getBuiltinModule', process.getBuiltinModule);
+  const wt = rawBuiltin('node:worker_threads');
+  lock(wt, 'Worker', function Worker() { refuse('worker threads'); });
+  lock(net.Socket.prototype, '_writeGeneric', net.Socket.prototype._writeGeneric);
   globalThis.fetch = guardedFetch;
   syncBuiltinESMExports();
 }
@@ -179,54 +205,117 @@ export function walkSqlExecutor({ warehouse, host, token = process.env.WALK_TOKE
   if (host != null && host !== '' && (() => { try { return new URL(host).origin !== WALK_HOST; } catch { return true; } })()) refuse(`host ${host}: walk SQL goes only to WALK_HOST`);
   const run = async (statement) => {
     if (!WALK_HOST) refuse('SQL without WALK_HOST');
-    const body = JSON.stringify({ warehouse_id: warehouse, statement, wait_timeout: '50s' });
+    const body = P.stringify({ warehouse_id: warehouse, statement, wait_timeout: '50s' });
     own(body, 1);
     try {
       const r = await RAW_FETCH(`${WALK_HOST}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body });
-      const j = await r.json().catch(() => ({}));
-      return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
-    } finally { if (OWN_BODIES.has(body)) own(body, -1); }
+      const j = await P.json(r).catch(() => ({}));
+      return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: P.slice(String(j.status?.error?.message || j.message || ''), 0, 300) };
+    } finally { if (P.mapHas(OWN_BODIES, body)) own(body, -1); }
   };
   const sql = async (statement) => {
-    if (issuesGrant(statement)) throw new Error(`walk SQL refuses GRANT: ${String(statement).slice(0, 60)}`);
-    if (issuesDynamicSql(statement)) throw new Error(`walk SQL refuses EXECUTE IMMEDIATE: ${String(statement).slice(0, 60)}`);
+    if (issuesGrant(statement)) throw new Error(`walk SQL refuses GRANT: ${P.slice(String(statement), 0, 60)}`);
+    if (issuesDynamicSql(statement)) throw new Error(`walk SQL refuses EXECUTE IMMEDIATE: ${P.slice(String(statement), 0, 60)}`);
     return run(statement);
   };
-  RUNS.set(sql, run);
-  return Object.freeze({ sql });
+  P.wmSet(RUNS, sql, P.freeze({ warehouse: String(warehouse), token: String(token) }));
+  return P.freeze({ sql });
 }
 
-export async function snapshotGrants(sql, principal, securables) {
-  const out = [];
-  for (const securable of securables) {
-    const r = await sql(`SHOW GRANTS ${quote(principal)} ON ${securable}`);
-    if (r.state !== 'SUCCEEDED') throw new Error(`SHOW GRANTS ${securable}: ${r.state} ${r.error}`);
-    for (const [who, privilege, type, key] of r.rows) {
-      if (who === principal && !out.some((s) => s.privilege === privilege && s.securable === `${type} ${key}`)) out.push(Object.freeze({ principal, privilege, securable: `${type} ${key}` }));
+const GRANT_CHILD = `const q = (n) => '\`' + String(n).replace(/\`/g, '\`\`') + '\`';
+const qk = (k) => String(k).split('.').map(q).join('.');
+const sql = async (statement) => {
+  const r = await fetch(A.host + '/api/2.0/sql/statements', { method: 'POST', headers: { Authorization: 'Bearer ' + A.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: A.warehouse, statement, wait_timeout: '50s' }) });
+  const j = await r.json().catch(() => ({}));
+  return { state: j.status?.state || 'http ' + r.status, rows: j.result?.data_array || [], error: String(j.status?.error?.message || j.message || '').slice(0, 300) };
+};
+const split = (securable) => { const [type, ...key] = securable.split(' '); return type + ' ' + qk(key.join(' ')); };
+const out = { error: '', rows: [], done: [], skipped: [] };
+try {
+  if (A.op === 'show') {
+    for (const s of A.securables) {
+      const r = await sql('SHOW GRANTS ' + q(A.principal) + ' ON ' + s);
+      if (r.state !== 'SUCCEEDED') throw new Error('SHOW GRANTS ' + s + ': ' + r.state + ' ' + r.error);
+      for (const row of r.rows) out.rows.push([String(row[0]), String(row[1]), String(row[2]), String(row[3])]);
+    }
+  } else {
+    const me = (await sql('SELECT current_user()')).rows[0]?.[0];
+    const owned = [];
+    for (const g of A.grants) {
+      const r = await sql('DESCRIBE ' + split(g.securable).replace(' ', ' EXTENDED '));
+      (me && r.rows.some((row) => /^owner$/i.test(row[0]) && row[1] === me) ? owned : out.skipped).push(g);
+    }
+    if (out.skipped.length && !A.skipUnowned) throw new Error('restoreGrants refuses ' + out.skipped[0].securable + ': the walk identity does not own it');
+    for (const g of owned) {
+      const r = await sql('GRANT ' + g.privilege + ' ON ' + split(g.securable) + ' TO ' + q(A.principal));
+      out.done.push(r.state + ' ' + g.privilege + ' ' + g.securable + (r.error ? ' :: ' + r.error : ''));
     }
   }
-  Object.freeze(out);
-  if (RUNS.has(sql)) SNAPSHOTS.set(out, sql);
+} catch (e) { out.error = String(e?.message || e); }
+process.stdout.write(JSON.stringify(out));
+`;
+const grantChannel = (exec, args) => {
+  const cfg = P.wmGet(RUNS, exec);
+  if (!cfg || !WALK_HOST) throw new Error('restoreGrants refuses a snapshot snapshotGrants did not take through this executor');
+  const env = P.create(null);
+  for (const k of P.ownKeys(P.env)) env[k] = P.env[k];
+  env.NODE_OPTIONS = '';
+  const opts = P.create(null);
+  opts.input = `const A = ${P.stringify({ ...args, host: WALK_HOST, warehouse: cfg.warehouse, token: cfg.token })};\n${GRANT_CHILD}`;
+  opts.env = env; opts.cwd = SELF_DIR; opts.maxBuffer = 64 * 1024 * 1024; opts.timeout = 600000; opts.windowsHide = true;
+  const r = P.spawnSync(P.execPath, ['--input-type=module', '-'], opts);
+  let out;
+  try { out = P.parse(P.utf8(r.stdout)); } catch { throw new Error(`walk grant channel failed: ${P.slice(P.utf8(r.stderr || P.bufferFrom('')), 0, 300)}`); }
+  if (out.error) throw new Error(out.error);
+  return out;
+};
+
+export async function snapshotGrants(sql, principal, securables) {
+  const who = String(principal), list = [];
+  for (let i = 0; i < securables.length; i++) P.push(list, String(securables[i]));
+  const channel = P.wmHas(RUNS, sql);
+  const rows = [];
+  if (channel) { const got = grantChannel(sql, { op: 'show', principal: who, securables: list }).rows; for (let i = 0; i < got.length; i++) P.push(rows, got[i]); }
+  else for (let i = 0; i < list.length; i++) {
+    const r = await sql(`SHOW GRANTS ${quote(who)} ON ${list[i]}`);
+    if (r.state !== 'SUCCEEDED') throw new Error(`SHOW GRANTS ${list[i]}: ${r.state} ${r.error}`);
+    for (const row of r.rows) P.push(rows, row);
+  }
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i], privilege = String(row[1]), securable = `${String(row[2])} ${String(row[3])}`;
+    if (String(row[0]) !== who) continue;
+    let seen = false;
+    for (let j = 0; j < out.length; j++) if (out[j].privilege === privilege && out[j].securable === securable) seen = true;
+    if (!seen) P.push(out, P.freeze({ principal: who, privilege, securable }));
+  }
+  P.freeze(out);
+  if (channel) P.wmSet(SNAPSHOTS, out, sql);
   return out;
 }
 
-const checkSnapshotGrant = (snapshot, exec, w, principal) => {
-  if (!SNAPSHOTS.has(snapshot) || SNAPSHOTS.get(snapshot) !== exec?.sql) throw new Error('restoreGrants refuses a snapshot snapshotGrants did not take through this executor');
+const checkSnapshotGrant = (snapshot, sqlFn, w, principal) => {
+  if (!P.wmHas(SNAPSHOTS, snapshot) || P.wmGet(SNAPSHOTS, snapshot) !== sqlFn || !P.isFrozen(snapshot)) throw new Error('restoreGrants refuses a snapshot snapshotGrants did not take through this executor');
   if (w.principal !== principal) throw new Error(`restoreGrants refuses principal ${w.principal}`);
-  if (!snapshot.some((s) => s.principal === w.principal && s.privilege === w.privilege && s.securable === w.securable)) throw new Error(`restoreGrants refuses ${w.privilege} on ${w.securable}: not in the snapshot`);
-  if (!PRIVILEGE.test(w.privilege)) throw new Error(`restoreGrants refuses privilege ${w.privilege}`);
+  let found = false;
+  for (let i = 0; i < snapshot.length; i++) { const s = snapshot[i]; if (s.principal === w.principal && s.privilege === w.privilege && s.securable === w.securable) found = true; }
+  if (!found) throw new Error(`restoreGrants refuses ${w.privilege} on ${w.securable}: not in the snapshot`);
+  if (P.reExec(PRIVILEGE, w.privilege) === null) throw new Error(`restoreGrants refuses privilege ${w.privilege}`);
 };
 
-export async function restoreGrants(snapshot, wanted, { exec, principal, isOwned }) {
-  for (const w of wanted) {
-    checkSnapshotGrant(snapshot, exec, w, principal);
-    if (!(await isOwned(w.securable))) throw new Error(`restoreGrants refuses ${w.securable}: the walk identity does not own it`);
+export async function restoreGrants(snapshot, wanted, { exec, principal, isOwned, skipUnowned = false } = {}) {
+  const who = String(principal), grants = [], sqlFn = exec?.sql;
+  if (!P.wmHas(SNAPSHOTS, snapshot) || P.wmGet(SNAPSHOTS, snapshot) !== sqlFn) throw new Error('restoreGrants refuses a snapshot snapshotGrants did not take through this executor');
+  for (let i = 0; i < wanted.length; i++) {
+    const w = P.freeze({ principal: String(wanted[i].principal), privilege: String(wanted[i].privilege), securable: String(wanted[i].securable) });
+    checkSnapshotGrant(snapshot, sqlFn, w, who);
+    P.push(grants, w);
   }
+  if (isOwned) for (let i = 0; i < grants.length; i++) if (!(await isOwned(grants[i].securable))) throw new Error(`restoreGrants refuses ${grants[i].securable}: the walk identity does not own it`);
+  if (!grants.length) return [];
+  const out = grantChannel(sqlFn, { op: 'restore', principal: who, grants, skipUnowned: skipUnowned === true });
   const done = [];
-  for (const w of wanted) {
-    const [type, ...key] = w.securable.split(' ');
-    const r = await RUNS.get(exec.sql)(`GRANT ${w.privilege} ON ${type} ${quoteKey(key.join(' '))} TO ${quote(w.principal)}`);
-    done.push(`${r.state} ${w.privilege} ${w.securable}${r.error ? ' :: ' + r.error : ''}`);
-  }
+  for (let i = 0; i < out.done.length; i++) P.push(done, String(out.done[i]));
+  for (let i = 0; i < out.skipped.length; i++) P.push(done, `skipped ${String(out.skipped[i].privilege)} ${String(out.skipped[i].securable)}: not owned`);
   return done;
 }

@@ -14,7 +14,7 @@ export function ownerCheck(sql) {
 
 export async function restoreOwned(snapshot, { exec, principal, isOwned }) {
   const owned = [], skipped = [];
-  for (const s of snapshot) ((await isOwned(s.securable)) ? owned : skipped).push(s);
-  const done = await restoreGrants(snapshot, owned, { exec, principal, isOwned });
+  for (const s of snapshot) ((!isOwned || (await isOwned(s.securable))) ? owned : skipped).push(s);
+  const done = await restoreGrants(snapshot, owned, { exec, principal, skipUnowned: true });
   return [...done, ...skipped.map((s) => `skipped ${s.privilege} ${s.securable}: not owned`)];
 }

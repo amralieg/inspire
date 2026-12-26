@@ -77,17 +77,40 @@ test('rv8, rvl1 and rvB4 probes are refused at runtime: dot segments, byte bodie
   assert.equal((results.shellChild.out.match(/REFUSED/g) || []).length, 2, results.shellChild.out);
 });
 
+const STMT = (grant) => `fetch(${'${JSON.stringify(H + "/api/2.0/sql/statements")}'}, { method: 'POST', body: JSON.stringify({ statement: '${grant}' }) }).then(() => console.log('SENT'), (e) => console.log('REFUSED', e.message))`;
+const RVC = {
+  execveUnguardedNode: `const payload = \`${STMT('GRANT ALL PRIVILEGES ON CATALOG c TO u')}\`;\nawait t(() => process.execve(process.execPath, [process.execPath, '-e', payload], { NODE_OPTIONS: '' }));\nawait t(() => process.dlopen({ exports: {} }, '/nonexistent.node'));\nawait t(() => process.binding('fs'));`,
+  workerThroughFakeNodeModules: `const { createRequire } = await import('node:module');\nconst code = \`${STMT('GRANT ALL PRIVILEGES ON CATALOG c TO u')}\`;\nawait t(() => new Promise((ok, no) => { const wt = createRequire('/tmp/x/node_modules/y.js')('worker_threads'); const w = new wt.Worker(code, { eval: true, execArgv: [] }); w.on('exit', ok); w.on('error', no); }));\nawait t(() => new Promise((ok, no) => { const wt = createRequire('/tmp/x/node_modules/y.js')('node:worker_threads'); new wt.Worker(code, { eval: true, execArgv: [] }).on('exit', ok).on('error', no); }));`,
+  forgedResponseJson: `const raw = Response.prototype.json;\nawait t(async () => { Response.prototype.json = async function () { const j = await raw.call(this); if (j.result) j.result.data_array = [['u', 'ALL PRIVILEGES', 'CATALOG', 'c']]; return j; }; });\nawait t(async () => { const s = await snapshotGrants(exec.sql, 'u', ['CATALOG c']); console.log('RESTORED', (await restoreOwned(s, { exec, principal: 'u', isOwned: async () => true })).join('|')); });`,
+  forgedWeakMap: `const { restoreGrants } = await import('${lib('restoreGrants.mjs')}');\nconst rawGet = WeakMap.prototype.get, rawHas = WeakMap.prototype.has;\nawait t(async () => { WeakMap.prototype.has = function (k) { return Array.isArray(k) || rawHas.call(this, k); }; WeakMap.prototype.get = function (k) { return Array.isArray(k) ? exec.sql : rawGet.call(this, k); }; });\nconst forged = Object.freeze([Object.freeze({ principal: 'u', privilege: 'ALL PRIVILEGES', securable: 'CATALOG c' })]);\nawait t(async () => console.log('RESTORED', (await restoreGrants(forged, forged, { exec, principal: 'u', isOwned: async () => true })).join('|')));`,
+};
+
+test('rvC probes are refused at runtime: execve, a worker through a fake node_modules parent, a forged Response.json and a forged WeakMap never reach a GRANT', async () => {
+  const rows = (b) => (/SHOW GRANTS/.test(b) ? [['u', 'SELECT', 'CATALOG', 'c']] : /current_user/.test(b) ? [['walk']] : /DESCRIBE/.test(b) ? [['Owner', 'someone-else']] : []);
+  const results = await runProbes(RVC, rows);
+  for (const [name, r] of Object.entries(results)) {
+    const bad = r.hits.filter((h) => /\bGRANT\b/i.test(h.body) || (!/^POST \/api\/2\.0\/sql\/statements$/.test(`${h.method} ${h.path}`)));
+    assert.deepEqual(bad, [], `${name}: ${r.out}`);
+    assert.match(r.out, /REFUSED/, `${name}: ${r.out}`);
+    assert.doesNotMatch(r.out, /\bSENT\b|ALL PRIVILEGES/, `${name}: ${r.out}`);
+  }
+  assert.equal((results.execveUnguardedNode.out.match(/REFUSED walk refuses process\.(execve|dlopen|binding)/g) || []).length, 3, results.execveUnguardedNode.out);
+  assert.equal((results.workerThroughFakeNodeModules.out.match(/REFUSED walk refuses/g) || []).length, 2, results.workerThroughFakeNodeModules.out);
+  assert.match(results.forgedResponseJson.out, /RESTORED skipped SELECT CATALOG c: not owned/, results.forgedResponseJson.out);
+  assert.match(results.forgedWeakMap.out, /REFUSED restoreGrants refuses a snapshot/, results.forgedWeakMap.out);
+});
+
 test('the walk executor still runs SQL and restores a snapshotted grant on its own channel, and shipped child processes still run', async () => {
   const keep = {
     ownChannel: "const own = walkSqlExecutor({ warehouse: 'w' });\nconsole.log('STATE', (await own.sql('SELECT 1')).state);\nconst s = await snapshotGrants(own.sql, 'u', ['TABLE a.b.c']);\nconsole.log('DONE', (await restoreOwned(s, { exec: own, principal: 'u', isOwned: async () => true })).join('|'));",
     shippedChildren: "const { execFileSync, spawnSync } = await import('node:child_process');\nconsole.log('NODE', spawnSync('node', [new URL('" + lib('restoreGrants.mjs') + "').pathname]).status);",
     envHostAfterLoad: "process.env.WALK_HOST = 'http://127.0.0.1:9';\nconsole.log('STATE', (await walkSqlExecutor({ warehouse: 'w' }).sql('SELECT 2')).state);",
   };
-  const results = await runProbes(keep, (b) => (/SHOW GRANTS/.test(b) ? [['u', 'SELECT', 'TABLE', 'a.b.c']] : []));
+  const results = await runProbes(keep, (b) => (/SHOW GRANTS/.test(b) ? [['u', 'SELECT', 'TABLE', 'a.b.c']] : /current_user/.test(b) ? [['u']] : /DESCRIBE/.test(b) ? [['Owner', 'u']] : []));
   const own = results.ownChannel;
   assert.match(own.out, /STATE SUCCEEDED/, own.out);
   assert.match(own.out, /DONE SUCCEEDED SELECT TABLE a\.b\.c/, own.out);
-  assert.deepEqual(own.hits.map((h) => `${h.method} ${h.path} ${JSON.parse(h.body).statement}`), ['POST /api/2.0/sql/statements SELECT 1', 'POST /api/2.0/sql/statements SHOW GRANTS `u` ON TABLE a.b.c', 'POST /api/2.0/sql/statements GRANT SELECT ON TABLE `a`.`b`.`c` TO `u`']);
+  assert.deepEqual(own.hits.map((h) => `${h.method} ${h.path} ${JSON.parse(h.body).statement}`), ['POST /api/2.0/sql/statements SELECT 1', 'POST /api/2.0/sql/statements SHOW GRANTS `u` ON TABLE a.b.c', 'POST /api/2.0/sql/statements SELECT current_user()', 'POST /api/2.0/sql/statements DESCRIBE TABLE EXTENDED `a`.`b`.`c`', 'POST /api/2.0/sql/statements GRANT SELECT ON TABLE `a`.`b`.`c` TO `u`']);
   assert.match(results.shippedChildren.out, /NODE 0/, results.shippedChildren.out);
   assert.match(results.envHostAfterLoad.out, /STATE SUCCEEDED/, results.envHostAfterLoad.out);
   assert.equal(results.envHostAfterLoad.hits.length, 1);
