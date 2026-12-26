@@ -8,6 +8,7 @@ import { notUsedPhrases } from '../../lib/matchPhrases';
 import { formatWhen } from '../../lib/formatWhen';
 import BusyNote from '../BusyNote';
 import { PlainMessage } from '../TechnicalDetails';
+import { readSessionsShortThenFull } from '../../lib/sessionsRead';
 
 const field = 'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary';
 const button = 'rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary hover:border-db-red';
@@ -56,11 +57,14 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
     if (!next || runs) return;
     setRunsError('');
     try {
-      const scope = { inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId };
-      const every = new URLSearchParams({ ...scope, all: '1' });
-      const got = await apiFetch(`/api/inspire/sessions?${new URLSearchParams(scope)}`);
-      setRuns(got.sessions || []);
-      apiFetch(`/api/inspire/sessions?${every}`).then((all) => { if (Array.isArray(all.sessions)) setRuns(all.sessions); }).catch(() => {});
+      await readSessionsShortThenFull(async (url, all) => {
+        try {
+          const got = await apiFetch(url);
+          if (!all || Array.isArray(got.sessions)) setRuns(got.sessions || []);
+        } catch (err) {
+          if (!all) throw err;
+        }
+      }, { inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId });
     } catch (err) {
       setRuns([]);
       setRunsError(err && err.message ? err.message : 'go/inspire could not read your runs.');

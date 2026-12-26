@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (file) => readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8');
 
 test('REQ-444-contract: the Match use cases run list asks for every run, as Start and Review do', () => {
-  const source = read('components/startWizard/MatchUseCasesStep.jsx');
+  const source = read('lib/sessionsRead.js');
   const at = source.indexOf('/api/inspire/sessions');
   assert.match(source.slice(Math.max(0, at - 250), at), /all: '1'/);
 });
