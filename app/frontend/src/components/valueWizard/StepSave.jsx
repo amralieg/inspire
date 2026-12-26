@@ -11,11 +11,11 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
   const unit = yearly?.total?.unit;
   return (
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-0.5">
-      <StepQuestion question="Accept this as a first estimate?" explainer="You can change it later." example="accept now, adjust later." />
+      <StepQuestion compact question="Accept this as a first estimate?" explainer="You can change it later." example="accept now, adjust later." />
       <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-0.5">
         <div className="flex items-baseline gap-2"><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
-        <p className="text-sm text-text-secondary">Per year<br /><span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
+        <p className="text-sm text-text-secondary">Per year <span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
         <DataShare plan={plan} answers={answers} yearly={yearly} className="ms-auto" />
       </div>
       <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} />
