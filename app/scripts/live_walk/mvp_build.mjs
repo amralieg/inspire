@@ -1,8 +1,8 @@
 // REQ-329 / REQ-199 / REQ-330 / REQ-331 (Critical): MVP App build journey on one use case, one phase per run (a build takes minutes).
 // Usage: mvp_build.mjs <name> -- [--session ID] [--uc "<use case title>"] --phase build|rebuild [--grouping <column>] [--wait-min N]
-//   build:   Build MVP with a Grouping other than the recommended one (or --grouping <column>), wait for Open MVP, read the built App's /api/filters grouping (REQ-329),
+//   build:   Build MVP with a Grouping other than the recommended one (or --grouping <column>), wait for a new finished build in the build record (spec_version or run id), read the built App's /api/filters grouping (REQ-329),
 //            ask Genie a table question through walkask330.mjs (REQ-330), scan the build page for a repair round (REQ-331).
-//   rebuild: Add or change features, vibe "Use Global grouping: fit one model for all groups", Rebuild, wait, read the built App's grouping (REQ-199).
+//   rebuild: Add or change features, vibe "Use Global grouping: fit one model for all groups", Rebuild, wait for a new finished build; PROVEN only when the App had column grouping before, has none after, and the build group_by setting is all (REQ-199).
 // Writes ${out}/rows.txt: ROW <REQ> PROVEN|FAIL|NOT-TRIGGERED <evidence>.
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -18,18 +18,40 @@ export function groupLabels(json) {
   return (json?.grouping?.group_by || []).map((g) => String(g.label || g.name || g.column || '').toLowerCase()).filter(Boolean);
 }
 export const norm = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-export const GLOBAL_LABELS = ['all', 'global', 'globalgrouping'];
 export function verdict329(labels, chosen) {
   const want = norm(chosen);
   if (!want) return { ok: false, evidence: 'no chosen grouping recorded' };
-  const hit = labels.some((g) => norm(g) === want);
-  return { ok: hit && !/^(all|global)/.test(labels[0] || ''), evidence: `chosen "${chosen}", built App grouping [${labels.join(', ')}]` };
+  return { ok: labels.some((g) => norm(g) === want), evidence: `chosen "${chosen}", built App grouping [${labels.join(', ')}]` };
 }
-export function verdict199(labels) {
-  const global = labels.length > 0 && labels.every((g) => GLOBAL_LABELS.includes(norm(g)));
-  return { ok: global, evidence: `built App grouping [${labels.join(', ') || 'none'}] after the Global grouping vibe` };
+export function groupingMode(text) {
+  const parts = String(text ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (parts.includes('custom')) return 'custom';
+  if (parts.includes('all') && parts.length > 1) return 'mixed';
+  return !parts.length || (parts.length === 1 && parts[0] === 'all') ? 'all' : 'columns';
 }
-export const acceptOpen = ({ isOpen, hadOpen, seenNotOpen }) => !!isOpen && (!hadOpen || !!seenNotOpen);
+export function groupBySetting(row) {
+  let st = row?.asset_status;
+  if (typeof st === 'string') { try { st = JSON.parse(st); } catch { st = null; } }
+  const item = (Array.isArray(st?.settings) ? st.settings : []).find((x) => x && x.name === 'group_by' && x.source === 'widget');
+  return item ? String(item.default ?? '') : null;
+}
+export function verdict199({ before, after, setting }) {
+  const ok = before.length > 0 && after.length === 0 && setting != null && groupingMode(setting) === 'all';
+  return { ok, evidence: `grouping before [${before.join(', ') || 'none'}], after [${after.join(', ') || 'none'}], build group_by setting "${setting ?? 'missing'}"` };
+}
+export function buildMark(body) {
+  const l = body?.latest || null;
+  return l ? { version: Number(l.spec_version || 0), run: String(l.implement_run_id || ''), status: String(l.status || '').toLowerCase(), at: String(l.updated_at || l.created_at || '') } : null;
+}
+export const BUILT = ['ready', 'ready_with_warnings'];
+export function isNewBuild(before, after) {
+  if (!after || !BUILT.includes(after.status)) return false;
+  if (!before) return true;
+  return after.version > before.version || (!!after.run && after.run !== before.run);
+}
+export function pickGrouping(ids, asked) {
+  return (asked && ids.find((x) => x.id === asked)) || ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(','));
+}
 export function repairLine(text) {
   const m = String(text).match(/[^/\n]*(GENIE-RULE-METHODS FIRED|a repair tried to change it|repair round)[^/\n]*/i);
   return m ? trim(m[0], 240) : '';
@@ -58,19 +80,28 @@ export async function run(argv = process.argv.slice(2)) {
   const buildUrl = `${APP}/#/review/${a.session}`;
   const ucRow = () => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${a.uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
 
-  async function waitOpenMvp(hadOpen) {
-    let seenNotOpen = false;
+  let dbq = '';
+  async function useCaseQuery() {
+    const d = (await appGet(APP, '/api/defaults')).json || {};
+    const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(a.session)}`;
+    const u = (await appGet(APP, `/api/inspire/usecases?${q}`)).json;
+    const list = Array.isArray(u) ? u : u?.usecases || u?.use_cases || [];
+    const hit = list.find((x) => norm(x.name || x.Name || x.title || x.use_case_name) === norm(a.uc));
+    if (!hit) throw new Error(`use case "${a.uc}" not found in session ${a.session}`);
+    return `${q}&use_case_id=${encodeURIComponent(hit.id || hit.use_case_id)}`;
+  }
+  const status = async () => (await appGet(APP, `/api/inspire/implement/status?${dbq}`)).json || {};
+  async function waitNewBuild(before) {
     const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000;
     while (Date.now() - t0 < limit) {
-      await page.keyboard.press('Escape').catch(() => {});
-      await page.goto(buildUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
-      const isOpen = (await ucRow().getByRole('button', { name: /Open MVP/ }).count()) > 0;
-      if (acceptOpen({ isOpen, hadOpen, seenNotOpen })) return true;
-      if (!isOpen) seenNotOpen = true;
-      await page.waitForTimeout(60000);
+      const body = await status(); const now = buildMark(body);
+      if (isNewBuild(before, now)) return body;
+      if (now && (now.version > (before?.version ?? -1)) && /fail|vibe_not_met/.test(now.status)) return null;
+      await new Promise((r) => setTimeout(r, 60000));
     }
-    return false;
+    return null;
   }
+  const filtersOf = async (url) => (url ? await appGet(String(url).replace(/#.*$/, '').replace(/\/$/, ''), '/api/filters') : { status: 0, json: null });
   async function builtApp() {
     await ucRow().getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
     await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
@@ -80,12 +111,13 @@ export async function run(argv = process.argv.slice(2)) {
     return { href: String(href || '').replace(/#.*$/, '').replace(/\/$/, ''), body };
   }
 
-  let hadOpen = false;
   try {
     await page.goto(buildUrl, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
     if (!a.uc) a.uc = (await page.getByRole('checkbox', { name: /^Select / }).first().getAttribute('aria-label')).replace(/^Select /, '');
-    hadOpen = (await ucRow().getByRole('button', { name: /Open MVP/ }).count()) > 0;
+    dbq = await useCaseQuery();
+    const prior = await status(); const before = buildMark(prior);
+    const beforeLabels = groupLabels((await filtersOf(prior.latest?.app_url)).json);
     if (phase === 'build') {
       await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
       await dlg.waitFor({ state: 'visible', timeout: 30000 });
@@ -96,7 +128,7 @@ export async function run(argv = process.argv.slice(2)) {
         const g = dlg.locator('[data-grouping-choice]');
         if (await g.count() && !chosen.startsWith('@picked:')) {
           const ids = await g.evaluateAll((rows) => rows.map((r) => ({ id: r.dataset.groupingChoice, rec: r.hasAttribute('data-recommended') || !!r.querySelector('[data-recommended]') })));
-          const pick = (a.grouping && ids.find((x) => x.id === a.grouping)) || ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(',')) || ids.find((x) => x.id !== 'all' && !x.rec);
+          const pick = pickGrouping(ids, a.grouping);
           if (pick) { await dlg.locator(`[data-grouping-choice="${pick.id}"] input`).first().check(); chosen = `@picked:${pick.id}`; await page.waitForTimeout(1000); }
         }
         for (let w = 0; w < 40 && wizardLoading(await dlg.innerText().catch(() => '')); w++) await page.waitForTimeout(3000);
@@ -120,16 +152,17 @@ export async function run(argv = process.argv.slice(2)) {
       await d.locator('[data-rebuild]').click(); await page.waitForTimeout(6000);
       await shot('REQ-199_vibe');
     }
-    const ready = await waitOpenMvp(hadOpen);
-    const { href, body } = ready ? await builtApp() : { href: '', body: '' };
+    const done = await waitNewBuild(before);
     const req = phase === 'build' ? 'REQ-329' : 'REQ-199';
-    if (!ready || !href) rowLine(req, 'FAIL', `build did not reach Open MVP${ready ? ' with an Open App link' : ''} in ${a['wait-min'] || 25} min`);
+    const ui = done ? await (page.goto(buildUrl, { waitUntil: 'domcontentloaded' }).then(() => settle(page, 4000)).then(builtApp)).catch(() => ({ href: '', body: '' })) : { href: '', body: '' };
+    const href = String(done?.latest?.app_url || ui.href || '').replace(/#.*$/, '').replace(/\/$/, ''); const body = ui.body;
+    if (!done || !href) rowLine(req, 'FAIL', `no new finished build (before ${JSON.stringify(before)}, now ${JSON.stringify(buildMark(done || await status()))})${done ? ' with an App URL' : ''} in ${a['wait-min'] || 25} min`);
     else {
-      const f = await appGet(href, '/api/filters');
+      const f = await filtersOf(href);
       const labels = groupLabels(f.json);
-      const v = phase === 'build' ? verdict329(labels, chosen.replace(/^@picked:/, '')) : verdict199(labels);
+      const v = phase === 'build' ? verdict329(labels, chosen.replace(/^@picked:/, '')) : verdict199({ before: beforeLabels, after: labels, setting: groupBySetting(done.latest) });
       await shot(`${req}_built`);
-      rowLine(req, f.status === 200 && v.ok ? 'PROVEN' : 'FAIL', `HTTP ${f.status} ${v.evidence} shot=shots/${req}_built.png`);
+      rowLine(req, f.status === 200 && v.ok ? 'PROVEN' : 'FAIL', `HTTP ${f.status} build v${buildMark(done).version} ${v.evidence} shot=shots/${req}_built.png`);
       if (phase === 'build') {
         const rl = repairLine(body);
         rowLine('REQ-331', rl ? (labels.length && verdict329(labels, chosen.replace(/^@picked:/, '')).ok ? 'PROVEN' : 'FAIL') : 'NOT-TRIGGERED', rl || 'no repair round or GENIE-RULE-METHODS line on the build page');
