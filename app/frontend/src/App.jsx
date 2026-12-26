@@ -5,6 +5,7 @@ import { useBuildRows } from './components/BuildNext';
 import { buildNextOf } from './lib/buildNext';
 import LandingPage from './pages/LandingPage';
 import SetupWizard from './pages/SetupWizard';
+import { ROUTE_ENTER, ROUTE_EXIT } from './theme';
 import ChoosePage from './pages/ChoosePage';
 import {
   BUILD_TAB, HOME_PAGE, showsBuildNext, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
@@ -586,7 +587,7 @@ export default function App() {
         <ShowcaseBar showcase={demo.showcase} showcases={showcases} onSwitch={openDemo} onGetStarted={() => nav('choose', { leaveDemo: true })} onLeave={() => nav('landing')} />
       )}
 
-      <main className={transitioning ? 'page-exit' : 'page-enter'} key={page}>
+      <main className={transitioning ? ROUTE_EXIT : ROUTE_ENTER} data-route-view={page} key={page}>
         <ErrorBoundary key={page}>
         <Suspense fallback={<PageSpinner text="Opening the page..." />}>
         {page === 'loading' && (bootError
