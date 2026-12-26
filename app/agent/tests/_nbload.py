@@ -209,7 +209,7 @@ def install_stubs():
             setattr(ws, n, types.SimpleNamespace(SOURCE="SOURCE", JUPYTER="JUPYTER", AUTO="AUTO", PYTHON="PYTHON"))
     jobs = _ensure_module("databricks.sdk.service.jobs")
     for n in ("JobSettings", "Task", "NotebookTask", "SubmitTask", "QueueSettings",
-              "TaskDependency"):
+              "TaskDependency", "JobEnvironment"):
         if n not in vars(jobs):
             def _mk(_n):
                 def _init(self, **kw):
