@@ -190,6 +190,17 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
 """
 
 
+def missing_browser_libs(browsers, ld_path="", ldd=None):
+    ldd = ldd or (lambda exe, env: subprocess.run(["ldd", exe], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env).stdout)
+    env = dict(os.environ, LD_LIBRARY_PATH=ld_path)
+    missing = {}
+    for exe in glob.glob(os.path.join(browsers, "*", "*", "*")):
+        if os.path.basename(exe).startswith(("chrome", "headless_shell")) and os.access(exe, os.X_OK) and not os.path.isdir(exe):
+            for lib in re.findall(r"^\s*(\S+) => not found", ldd(exe, env), re.M):
+                missing.setdefault(lib, os.path.basename(exe))
+    return missing
+
+
 def install_bundle(manifest_path, root, work, tools=None):
     tools = tools or root
     with open(manifest_path) as f:
@@ -212,6 +223,9 @@ def install_bundle(manifest_path, root, work, tools=None):
         env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(tools, BROWSERS_DIR)
         if os.path.isdir(os.path.join(tools, BROWSERS_DIR, "lib")):
             env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(tools, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
+        missing = missing_browser_libs(os.path.join(tools, BROWSERS_DIR), env.get("LD_LIBRARY_PATH", ""))
+        if missing:
+            raise RuntimeError("REQ-1587: the browser needs system libraries this machine and the bundle both lack: " + ", ".join(sorted(missing)) + " (rebuild the deps bundle with the browser libs for this machine's architecture)")
     office = os.path.join(tools, OFFICE_DIR)
     if os.path.isdir(office):
         env["PATH"] = os.pathsep.join([bin_dir, os.path.join(office, "usr", "bin"), os.environ.get("PATH", "")])
