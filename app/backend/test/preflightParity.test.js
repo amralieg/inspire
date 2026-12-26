@@ -201,3 +201,16 @@ test('REQ-1260: the output stage is not slowed by a builder or warehouse read ru
   const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: LAT, fetchLatencyMs: LAT }));
   assert.ok(got.data.timings.output <= LAT * 4.5, `output stage took ${got.data.timings.output} ms with ${LAT} ms per call`);
 });
+
+test('REQ-1260: the preflight reads the use case row once, the output check shares the use case stage read (must fail before the fix)', async () => {
+  const { app, sqlCalls } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] } }));
+  const srv = await listen(app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}`);
+    assert.equal((await resp.json()).checks.sources.ok, true);
+  } finally {
+    await srv.close();
+  }
+  const useCaseReads = sqlCalls.filter((c) => c.sql.includes('__inspire_usecases') && c.sql.startsWith('SELECT *'));
+  assert.equal(useCaseReads.length, 1);
+});

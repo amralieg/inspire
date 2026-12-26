@@ -27,3 +27,9 @@ test('REQ-296: the Permission Required why-line is built by opensAppSentence and
     assert.doesNotMatch(s, new RegExp(`^${g} opens`));
   }
 });
+
+test('REQ-296: no principal never reads as "People in  open" (must-fail before)', () => {
+  assert.equal(I.opensAppSentence('', 'riverside-assets'),
+    'People who open the App riverside-assets read its data with their own access, so they need these grants.');
+  assert.doesNotMatch(I.opensAppSentence('  '), /People in\s+open/);
+});
