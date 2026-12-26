@@ -586,7 +586,8 @@ def event_gate(folder):
         return []
     events = [json.loads(l) for l in text.splitlines() if l.strip()]
     extra = {**{k: None for k in CHECKS if arg_free(k)}, **cfg.get("check", {})}
-    return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
+    dues = [tuple(d) for d in cfg.get("due", [])]
+    return violations(events, dues, cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra) + [l for l in [strike_line(events, dues)] if l]
 
 
 def state_gates(s, now):
