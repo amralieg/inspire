@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
 import { PLAN, calcNowFrom, openCard, openWizard } from './valueWizardSupport.mjs';
 import { mountReq507 } from './req507Support.mjs';
+import { VALUE_STEPS } from '../../src/lib/valueSteps.js';
 
 test.after(closeBrowser);
 
-const STEPS = ['Your data', 'What it is worth', 'Your own items', 'Timing and costs', 'Check and save']; // REQ-782: PLAN has no factors or public data, so no 'Market and public data'
+const STEPS = VALUE_STEPS.filter((n) => n !== 'Market factors'); // PLAN has no economic factors, so no Market factors step
 const yearlyOf = (amount) => ({ verb: 'REDUCE COST', period: 'Per Year', estimated: true, entries: [{ kind: 'money', unit: 'USD', amount }], total: { unit: 'USD', amount } });
 const HISTORY = [
   { version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@example.com', note: '', answers: {}, yearly: yearlyOf(777000) },
