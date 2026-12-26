@@ -309,7 +309,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
           ) }))} />}
 
         {/* Step content */}
-        <div className="glass rounded-2xl p-8 shadow-xl page-enter" key={step}>
+        <div className="glass rounded-2xl p-8 shadow-xl route-enter" data-route-view="setup-step" key={step}>
           <h2 className="text-lg font-bold text-text-primary mb-1">{STEPS[step].desc}</h2>
           {healthKnown && <p className="text-xs text-text-tertiary mb-6">Step {position + 1} of {shown.length}</p>}
 
