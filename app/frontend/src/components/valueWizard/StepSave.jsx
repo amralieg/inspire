@@ -7,7 +7,7 @@ import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
 
 // REQ-544, step 5: the terms, a read-only line per ticked kind with the total, the Accept tick and "Accept and save" (the one PUT). After the
 // save the same page shows the total and its status, and the children (range note, history with undo). Numbers are edited on the earlier steps.
-export default function StepSave({ useCase, plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, children }) {
+export default function StepSave({ useCase, plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, notice, children }) {
   const unit = yearly?.total?.unit;
   return (
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-0.5">
@@ -57,6 +57,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
           )}
         </div>
       </div>
+      {notice}
       {saved
         ? <details data-save-extras="" className="rounded-lg border border-border px-3 py-1 text-sm"><summary className="cursor-pointer font-semibold text-text-primary">History and notes</summary><div className="space-y-1.5 pt-1">{children}</div></details>
         : children}
