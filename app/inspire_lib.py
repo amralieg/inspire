@@ -32748,7 +32748,7 @@ def implement_app_audience(current) -> list:
     named = lambda item: IMPLEMENT_ALL_USERS if item["type"] == "group" and item["name"].lower() == "users" else item["name"]
     return [{"type": item["type"], "name": named(item)} for item in implement_acl_levels(current).values()
             if item["type"] in ("user", "group") and rank.get(item["best"], -1) >= rank["CAN_USE"]
-            and not (item["type"] == "group" and item["name"].lower() == "admins")]
+            and not (item["type"] == "group" and (item["name"].lower() == "admins" or not item["direct"]))]
 
 def implement_scope_grant_needs(view: str, principal: str) -> list:
     # Every grant a principal needs to read one App object (a Data Filters view, the reasons view, a source table): the one needs
