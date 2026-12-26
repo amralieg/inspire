@@ -1407,6 +1407,25 @@ def _wait_progress(what, poll, state):
         print(f"  Still waiting for {what} ({elapsed // 60} min, {state})")
 
 
+def _wait_app_running(api_get, app_name, data, app_url):
+    said = ""
+    for poll in range(_wait_polls(DEPLOY_WAIT_MINUTES)):
+        status = data.get("app_status") or {}
+        state = status.get("state") or "RUNNING"
+        app_url = _noted_app_url(app_url, data)
+        if state == "RUNNING":
+            return app_url
+        if state in ("CRASHED", "ERROR", "FAILED"):
+            raise RuntimeError(f"The App {app_name} is {state} after deploying: {status.get('message', '')}")
+        if state != said:
+            print(f"  App: {state}")
+            said = state
+        _wait_progress("the App to run", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
+        data = api_get(f"/api/2.0/apps/{app_name}")
+    raise RuntimeError(f"The App {app_name} was deployed but still not RUNNING after {DEPLOY_WAIT_MINUTES} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
+
+
 def _deploy_once(api, api_get, app_name, source_folder, app_url):
     resp = api("POST", f"/api/2.0/apps/{app_name}/deployments", {"source_code_path": source_folder})
     if resp.status_code not in (200, 201):
@@ -1427,7 +1446,7 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
             said = state
         app_url = _noted_app_url(app_url, data)
         if state == "SUCCEEDED":
-            return deploy_id, app_url
+            return deploy_id, _wait_app_running(api_get, app_name, data, app_url)
         if state in ("FAILED", "CANCELLED"):
             raise RuntimeError(f"Deploy {state}: {deployment.get('status', {}).get('message', '')}")
         _wait_progress("the deployment", poll, state)

@@ -3521,6 +3521,19 @@ function sampleCopyTarget(resultTable, sample) {
   return `${out.catalog}.${out.schema}.${from.schema}_${from.table}`;
 }
 
+function sampleCopyCollision(resultTable, samples) {
+  const seen = new Map();
+  for (const sample of samples || []) {
+    const target = sampleCopyTarget(resultTable, sample);
+    const key = target.toLowerCase();
+    if (seen.has(key) && seen.get(key).toLowerCase() !== String(sample).toLowerCase()) {
+      return `${seen.get(key)} and ${sample} would both be copied to ${target}, so go/inspire cannot copy both. Pick only one of them, or pick another results location.`;
+    }
+    seen.set(key, sample);
+  }
+  return '';
+}
+
 function builtInSampleMessage(tables) {
   const one = tables.length === 1;
   const subject = one ? tables[0] : `${tables.length} source tables`;
@@ -4404,6 +4417,7 @@ module.exports = {
   IMPLEMENT_SOURCE_NEEDS,
   builtInSampleTable,
   builtInSampleMessage,
+  sampleCopyCollision,
   sampleCopyTarget,
   abacUnreadableSentence,
   ownerLabel,

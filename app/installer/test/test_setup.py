@@ -1354,6 +1354,37 @@ WANTED_YAML = 'env:\n  - name: "INSPIRE_DATABASE"\n    value: "main._inspire"\n 
 ZIP_YAML = 'env:\n  - name: "NODE_ENV"\n    value: "production"\n'
 
 
+class DeployReturnsOnlyWhenRunningTest(unittest.TestCase):
+    def run_deploy(self, states):
+        reads = {"n": 0}
+
+        def api(method, path, body=None):
+            return Resp(200, {"deployment_id": "d1"})
+
+        def api_get(path):
+            state = states[min(reads["n"], len(states) - 1)]
+            reads["n"] += 1
+            return {"url": APP_URL, "active_deployment": {"deployment_id": "d1", "status": {"state": "SUCCEEDED"}}, "app_status": {"state": state}}
+
+        saved = setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return setup._deploy_once(api, api_get, "inspire-ai", "/src", ""), reads["n"]
+        finally:
+            setup.time = saved
+
+    def test_deploy_returns_before_the_app_is_running_is_a_wait_not_a_return(self):
+        (deploy_id, url), reads = self.run_deploy(["DEPLOYING", "DEPLOYING", "DEPLOYING", "RUNNING"])
+        self.assertEqual(deploy_id, "d1")
+        self.assertGreaterEqual(reads, 4)
+
+    def test_a_crashed_app_after_deploy_is_an_error(self):
+        with self.assertRaises(RuntimeError) as caught:
+            self.run_deploy(["DEPLOYING", "CRASHED"])
+        self.assertIn("CRASHED", str(caught.exception))
+
+
 class DeployedSettingsTest(unittest.TestCase):
     def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True):
         calls, deployed, polls = [], [], {"n": 0}

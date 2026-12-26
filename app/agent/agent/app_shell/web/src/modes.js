@@ -10,6 +10,7 @@ export const SECTION_TITLES = { dashboard: 'Dashboard', inbox: 'Inbox', work: 'W
   impact: 'Impact', settings: 'Settings', agent: 'Agent' };
 
 export const AGENT_PAGE_SHOWN = false;
+export const menuPlaces = (sections) => ['dashboard', 'plan'].filter((s) => sections.includes(s) && (s !== 'dashboard' || sections.includes('work')));
 export const shownSections = (sections) => navSections(sections).filter((s) => s !== 'agent' || AGENT_PAGE_SHOWN);
 
 export const MODES = Object.freeze({

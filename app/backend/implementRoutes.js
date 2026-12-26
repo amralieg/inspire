@@ -1512,6 +1512,8 @@ function registerImplementRoutes(app, deps) {
         checks.alerts = { ok: features.alerts, detail: features.alerts ? 'the App can create SQL alerts' : 'the App cannot create SQL alerts in this workspace' };
       }
       const [builder, capabilities] = await Promise.all([builderStage, capabilitiesStage]);
+      const copyCollision = I.sampleCopyCollision(checkSpec.config.result_table, verdict.sample_copies);
+      if (copyCollision) throw I.badRequest(copyCollision);
       res.json({
         ok: Object.values(checks).every((c) => c.ok),
         // The App's principal is the identity a build runs as; a service principal has no user name, so the label falls back to the App's name.
