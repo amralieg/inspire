@@ -1,5 +1,6 @@
 """Start Use Case MVP with Genie: the __inspire_implement spec contract, change classes, artifact checkers, the Databricks AI runner
 and the Implement Use Cases operation flow, offline."""
+import tempfile
 import ast
 import base64
 import copy
@@ -172,6 +173,18 @@ def test_plan_never_deletes_an_unticked_output_unless_asked(agent_ns):
     asked = validate(dict(VALID, outputs=after["outputs"], removed_outputs={"dashboard": "delete"}))[0]
     plan = plan_fn(before, asked, assets, has_built_notebook=True)
     assert plan["delete"] == ["dashboard"] and plan["keep_unmanaged"] == []
+
+
+def test_halert2_a_first_build_with_alert_ticked_plans_the_alert_step(agent_ns):
+    # REQ-1457: the wizard's Alert tick (with a recipient) survives validation and is in the build list of a first MVP build.
+    validate = agent_ns["validate_implement_spec"]
+    ticked = dict(VALID["outputs"], alert=True, alert_recipients=["owner@example.com"])
+    spec, errors = validate(dict(VALID, outputs=ticked))
+    assert errors == [] and spec["outputs"]["alert"] is True
+    plan = agent_ns["implement_plan"](None, spec, {}, has_built_notebook=False)
+    assert "alert" in plan["build"] and plan["build"][-1] == "alert"
+    # an Alert tick with nobody to email is refused up front, never silently dropped
+    assert any("recipient" in e for e in validate(dict(VALID, outputs=dict(ticked, alert_recipients=[])))[1])
 
 
 def test_outputs_only_edit_builds_the_new_output_without_rebuilding(agent_ns):
@@ -1070,7 +1083,7 @@ _NB_SPEC = {"family": "F", "decision_basis": "measured", "result_table": "main.i
 
 def _flow_inspire(ns, previews):
     inst = _inspire(ns, FakeSpark())
-    inst.local_log_output_dir = "/tmp/inspire_test_implement"
+    inst.local_log_output_dir = tempfile.mkdtemp(prefix="inspire_test_")
     inst._sanitize_name = lambda s: str(s).replace(" ", "_")
     inst._genie_notebook_spec = lambda uc: dict(_NB_SPEC)
     inst.updates = []
@@ -2994,6 +3007,7 @@ def test_not_found_errors_are_recognised_and_others_are_not(agent_ns):
     coded = RuntimeError("boom")
     coded.error_code = "NOT_FOUND"
     assert found(coded)
+    assert found(RuntimeError("Path (/Users/x/app_source) doesn't exist."))  # REQ-330 REQ-331: workspace file read of a missing App source dir
     assert not found(RuntimeError("PERMISSION_DENIED")) and not found(RuntimeError("QUOTA_EXCEEDED: 50 apps"))
 
 
