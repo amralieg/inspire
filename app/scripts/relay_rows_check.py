@@ -5,7 +5,7 @@ import sys
 from conduct_common import sha
 
 LEDGER = pathlib.Path(__file__).resolve().parent.parent / "docs" / "requirements" / "ledger.md"
-RELAY = re.compile(r"\b(DONE report|WAITING|partial report)\b|\breport: \"|\bbuilder: \"|\bGovernor \d")
+RELAY = re.compile(r"\b((DONE|partial) (report|relay)|WAITING)\b|\breport: \"|\bbuilder: \"|\bGovernor \d")
 UNWALKED = re.compile(r"ALREADY-DONE|no live walk|Not live-walked", re.IGNORECASE)
 HOLD = re.compile(r"^holds until \d\d:\d\dZ", re.IGNORECASE)
 OPEN_STATES = {"OPEN", "BUILDING"}
