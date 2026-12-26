@@ -863,6 +863,16 @@ def test_req1587_every_package_a_node_suite_imports_is_in_its_deps_bundle():
         assert not missing, "%s imports %s, absent from DEPS_DIRS[%r]" % (suite, missing, suite)
 
 
+def test_req1137_livewalk_suite_ships_the_frontend_packages_its_tests_load_playwright_from():
+    import glob as g
+    import serverless_ci_runner as r
+    repo = os.path.dirname(os.path.dirname(SCRIPTS))
+    root, pats = r.SUITE_ROOT["livewalk"]
+    needs = [f for f in g.glob(os.path.join(repo, root, "*" + pats[0][1:])) if "('playwright')" in open(f, encoding="utf-8").read()]
+    assert needs and "app/frontend" in r.DEPS_DIRS.get("livewalk", ())
+    assert r.node_refusal("livewalk", lambda name: name) is None
+
+
 def test_req1587_frontend_deps_bundle_includes_backend_modules():
     import serverless_ci_runner as r
     assert "app/backend" in r.DEPS_DIRS["frontend"]
