@@ -112,6 +112,25 @@ def close_if_resolved(review):
     return bool(review.get("resolved_on")) and not review.get("product_change")
 
 
+BURN_CAP_USD_H = 16
+
+
+def burn_ok(spend_usd, hours):
+    return float(spend_usd) <= BURN_CAP_USD_H * float(hours)
+
+
+def bundled(merges):
+    return [m["sha"] for m in merges if len(set(m.get("lanes") or [])) > 1]
+
+
+def past_due(done_at, due, now):
+    return not done_at and str(now) > str(due)
+
+
+def due_line(req, due, now):
+    return f"{req} due {due}: " + ("OVERDUE" if str(now) > str(due) else "on time")
+
+
 def report(data, now):
     out = []
     if not isinstance(data, dict):
