@@ -83,7 +83,7 @@ test('D23 (C23): the footer stays in view and does not overlap the body at every
       await next(dialog);
     }
     assert.deepEqual(boxes.map((b) => b.page), ['data', 'kinds', 'driver:risk_avoided', 'driver:time_saved', 'driver:revenue_uplift',
-      'adjustments', 'economics:ramp', 'story:draft', 'terms'], 'walked every step');
+      'adjustments', 'story:draft', 'terms'], 'walked every step');
     const vh = page.viewportSize().height;
     for (const b of boxes) {
       assert.equal(b.w, boxes[0].w, `dialog width at ${b.page}`);
@@ -93,6 +93,19 @@ test('D23 (C23): the footer stays in view and does not overlap the body at every
       assert.ok(b.ny >= b.bottom - 1, `footer does not overlap the body at ${b.page}`);
       assert.ok(b.ny + b.nh <= vh, `Next in view at ${b.page}`);
     }
+    const back = dialog.getByRole('button', { name: 'Back', exact: true });
+    await back.click();
+    await dialog.locator('[data-wizard-page="story:draft"]').waitFor({ timeout: 15000 });
+    await dialog.locator('[data-story-fold]').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
+    await dialog.locator('[data-wizard-page="economics:cost"]').waitFor({ timeout: 15000 });
+    for (let k = 0, last = ''; k < 20; k += 1) { const now = JSON.stringify(await dialog.boundingBox()); if (now === last) break; last = now; await new Promise((r) => setTimeout(r, 150)); }
+    const open = await dialog.boundingBox();
+    const openBtn = await nextBtn.boundingBox();
+    const openBody = await dialog.locator('[data-wizard-body]').boundingBox();
+    assert.equal(open.width, boxes[0].w, 'dialog width at story:draft with every fold open');
+    assert.ok(open.y >= 0 && open.y + open.height <= vh, 'dialog in view at story:draft with every fold open');
+    assert.ok(openBtn.y >= openBody.y + openBody.height - 1, 'footer does not overlap the body at story:draft with every fold open');
+    assert.ok(openBtn.y + openBtn.height <= vh, 'Next in view at story:draft with every fold open');
   } finally { await ui.close(); }
 });
 
