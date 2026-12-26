@@ -108,6 +108,10 @@ def post_line(post, now_iso):
     return due_line(post["req"], post["due"], now_iso)
 
 
+def close_if_resolved(review):
+    return bool(review.get("resolved_on")) and not review.get("product_change")
+
+
 def report(data, now):
     out = []
     if not isinstance(data, dict):
@@ -124,6 +128,7 @@ def report(data, now):
             out.extend(m for m in (relay(b, now, data["relay_to"]) for b in data["builders"]) if m)
     if "beat" in data:
         out.append(beat_line(data["beat"]))
+    out.extend(f"close: {r['issue']} resolved on {r['resolved_on']}, no product change" for r in data.get("reviews", []) if close_if_resolved(r))
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
     return out

@@ -144,3 +144,19 @@ def test_resolve_counts_the_table_for_records_mode_and_the_text_follows_the_coun
     assert resolved["available"] == 583
     assert any(s.startswith("SELECT COUNT(*) AS n FROM") for s in spark.statements)
     assert agent_ns["inspire_scope_text"](resolved).startswith(f"583 records of {TABLE} ")
+
+
+def test_unt31_the_fold_count_is_exact_at_the_two_cycle_boundary_and_refuses_an_empty_series(agent_ns):
+    # unt31 REQ-292: 21 periods is exactly two cycles plus one horizon (one fold); an empty series is refused, never a bare 0
+    origins = agent_ns["inspire_backtest_origins"]
+    assert origins(periods=21, horizon=7, season=7) == [14]
+    assert origins(periods=28, horizon=7, season=7, folds=2) == [21, 14]
+    import pytest
+    with pytest.raises(ValueError, match="takes periods, horizon, season and folds of 1 or more"):
+        origins(periods=0, horizon=7, season=7)
+
+
+def test_unt31_one_whole_group_of_one_record_reads_in_the_singular(agent_ns):
+    one = dict(WHOLE_GROUPS, values=["amex"], group_records={"amex": 1})
+    assert agent_ns["inspire_scope_text"](one) == (
+        f"1 record of {TABLE}, in 1 whole group so no group is cut: paymentMethod = amex, 1 record")
