@@ -34,7 +34,6 @@ import { MvpBadge, MvpDialog } from './MvpNotice.jsx';
 import { helpAllowsTour, onboardDue } from './onboarding.js';
 import { HelpContext } from './SectionHelp.jsx';
 import { styleOfPage } from './kinds.js';
-import { genieClosed, holdGenie } from './genieHold.js';
 import './styles/mission.css';
 
 const Tour = lazy(() => import('./Tour.jsx'));
