@@ -46,19 +46,20 @@ test('REQ-408: 3 of 4 tables of one schema ask SELECT once on the schema in the 
   assert.ok(listed.length > 0 && listed.every((t) => t === PERSON), `the schema is counted with the person's sign-in: ${JSON.stringify(listed)}`);
 });
 
-test('REQ-408 with SEC-01: 2 of 10 tables of one schema stay two table-level grants', async () => {
+test('REQ-408 with D-GRAIN-3A (D-C166-12): 2 of 10 tables of one schema ask SELECT once on the schema', async () => {
   const { sa } = sourceAccessFor(10);
   const got = await sa.sourceAccess(REQ(), 'wh', ['main.s.t0', 'main.s.t1'], 'discover');
   const statements = got.app_unreadable.permissions[0].statements;
-  assert.equal(reads(statements, 'SCHEMA').length, 0, JSON.stringify(statements));
-  assert.equal(reads(statements, 'TABLE').length, 2, JSON.stringify(statements));
+  assert.equal(reads(statements, 'SCHEMA').length, 1, JSON.stringify(statements));
+  assert.equal(reads(statements, 'TABLE').length, 0, JSON.stringify(statements));
 });
 
-test('REQ-408: the majority rule keeps write grants, other schemas and an unknown schema size exactly as named', () => {
+test('REQ-408: the grain rule (D-C166-12) keeps write grants, other schemas and an unknown schema size exactly as named', () => {
   const T = (s, t, p = 'SELECT') => `GRANT ${p} ON TABLE \`c\`.\`${s}\`.\`${t}\` TO \`sp\``;
   const input = [T('a', 'x'), T('a', 'y'), T('a', 'x', 'MODIFY'), T('b', 'x'), T('b', 'y'), T('a', 'x', 'READ METADATA'), T('a', 'y', 'READ METADATA')];
-  assert.deepEqual(majorityGrants(input, { 'c.a': 3 }), ['GRANT SELECT ON SCHEMA `c`.`a` TO `sp`', T('a', 'x', 'MODIFY'), T('b', 'x'), T('b', 'y'),
-    'GRANT READ METADATA ON SCHEMA `c`.`a` TO `sp`']);
-  assert.deepEqual(majorityGrants(input, {}), input);
+  const asked = ['GRANT SELECT ON SCHEMA `c`.`a` TO `sp`', T('a', 'x', 'MODIFY'), 'GRANT SELECT ON SCHEMA `c`.`b` TO `sp`',
+    'GRANT READ METADATA ON SCHEMA `c`.`a` TO `sp`'];
+  assert.deepEqual(majorityGrants(input, { 'c.a': 3 }), asked);
+  assert.deepEqual(majorityGrants(input, {}), asked);
   assert.deepEqual(majorityGrants([T('a', 'x')], { 'c.a': 1 }), [T('a', 'x')]);
 });
