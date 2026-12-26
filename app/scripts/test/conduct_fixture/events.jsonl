@@ -1,0 +1,3 @@
+{"t": "2026-12-15T01:06Z", "kind": "blocked", "id": "walk1"}
+{"t": "2026-12-15T01:10Z", "kind": "walk_start", "id": "walk2"}
+{"t": "2026-12-15T01:11Z", "kind": "fixture_revoked", "id": "walk2"}
