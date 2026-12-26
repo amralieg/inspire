@@ -79,6 +79,7 @@ test('R544: the dialog walks Data, Kinds, one page per kind, Value story, Terms 
     const again = await openWizard(page, card); // reopen the same value; Calculate now saves and keeps it open on the saved page, where the history is
     await settle(again);
     await calcNowFrom(again);
+    await again.getByText('History and notes', { exact: true }).click();
     await again.locator('[data-history-row]').first().waitFor({ timeout: 15000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

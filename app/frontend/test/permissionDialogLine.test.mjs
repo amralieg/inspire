@@ -23,7 +23,8 @@ test('Permission Required can be closed: onClose reaches the modal and the modal
 });
 
 test('the modal keeps its header in the viewport, scrolls its body, and closes on Escape', () => {
-  assert.match(MODAL, /max-h-\[calc\(100dvh-2rem\)\]/);
+  assert.match(MODAL, /className=\{`modal-panel /);
+  assert.match(/\.modal-panel\s*\{([^}]*)\}/.exec(fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8'))?.[1] || '', /max-height: calc\(100dvh - 2rem\)/);
   assert.match(MODAL, /overflow-y-auto/);
   assert.match(USE_MODAL, /e\.key === 'Escape'/);
 });

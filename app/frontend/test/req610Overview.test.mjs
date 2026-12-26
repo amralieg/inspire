@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import { buildAgentModel } from '../src/lib/docgen/agentModel.js';
 import { buildUseCasesXlsx, buildXlsx } from '../src/lib/docgen/xlsxDoc.js';
 import { buildDocModel } from '../src/lib/docgen/docModel.js';
-import { defaultDocOptions, EXCEL_COLUMNS } from '../src/lib/docgen/docOptions.js';
+import { DEFAULT_EXCEL_COLUMNS, defaultDocOptions, EXCEL_COLUMNS } from '../src/lib/docgen/docOptions.js';
 
 const UCS = [
   { No: 'AI1-UC2', Name: 'Second', 'Business Domain': 'Sales', zz_extra: 'extra-two', nested: { a: { b: 'deep' } }, tags: ['t1', 't2'], rows: [{ k: 1 }] },
@@ -25,8 +25,9 @@ const book = async (blob) => {
   };
   return { names, header, shared };
 };
-const USEFUL = ['ID', 'Use case', 'Domain', 'Subdomain', 'Score', 'Priority', 'Value (USD)', 'Statement', 'Tables'];
-const USELESS = ['Open', 'Quality', 'Tables (count)', 'Foundations', 'Priority alignment', 'Strategic alignment'];
+const USEFUL = ['ID', 'Use case', 'Domain', 'Subdomain', 'Score', 'Value (USD)', 'Statement', 'Tables'];
+const withBobReason = (ucs, format = 'xlsx') => buildXlsx(buildDocModel({ businessName: '', useCases: ucs, values: {}, options: { languages: ['English'] } }), [...DEFAULT_EXCEL_COLUMNS, 'best_of_best_reason'], null, ucs, [], [], format);
+const USELESS = ['Priority', 'Open', 'Quality', 'Tables (count)', 'Foundations', 'Priority alignment', 'Strategic alignment'];
 
 test('REQ-656: the Use cases tab Excel has 15-20 useful columns, no raw keys, and keeps the 4 sheets', async () => {
   const b = await book(await buildUseCasesXlsx(UCS, {}, ''));
@@ -85,11 +86,11 @@ test('C38-C03br3-05: the best-of-best reason column equals the Review text, in E
     { No: 'AI1-UC2', Name: 'Not starred', best_of_best: 'N', best_of_best_reason: 'Lower value than the picks' },
     { No: 'AI1-UC3', Name: 'Old run row' },
   ];
-  const b = await book(await buildUseCasesXlsx(ucs, {}, ''));
+  const b = await book(await withBobReason(ucs));
   const h = await b.header('Use cases');
   assert.ok(h.includes('Best of Best / below bar reason'), h.join(' | '));
   assert.ok(b.shared.includes('Highest value with ready data') && b.shared.includes('Lower value than the picks'));
-  const csv = (await (await buildUseCasesXlsx(ucs, {}, '', null, 'csv')).text()).trim().split(/\r?\n/);
+  const csv = (await (await withBobReason(ucs, 'csv')).text()).trim().split(/\r?\n/);
   assert.ok(csv[1].includes('Highest value with ready data') && csv[2].includes('Lower value than the picks'));
   assert.equal(csv[3].split(',').length, csv[0].split(',').length, 'the old row still has every column');
 });

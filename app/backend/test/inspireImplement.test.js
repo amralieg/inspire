@@ -1364,12 +1364,12 @@ test('C94-REVIEW-CONSOLE-ERRS: a DELTA_TABLE_NOT_FOUND probe counts as a lost ta
 test('REQ-478: the Build step names the App by its name, never the raw app-<hex> identity or an application id', () => {
   assert.equal(I.builderLabel({ displayName: 'app-3f9a1c Inspire Showcase', applicationId: '1234' }), 'Inspire Showcase');
   assert.equal(I.builderLabel({ displayName: 'Ada Lovelace' }), 'Ada Lovelace');
-  assert.equal(I.builderLabel({ applicationId: '0b1c-22' }), 'Inspire');
+  assert.equal(I.builderLabel({ applicationId: '0b1c-22' }), 'go/inspire');
   assert.equal(I.builderLabel({}), '');
 });
 
 test('REQ-478: a non-hex app id is stripped from the Build step name, and a bare id never shows', () => {
   assert.equal(I.builderLabel({ displayName: 'app-40zbx9 Inspire Showcase' }), 'Inspire Showcase');
-  assert.equal(I.builderLabel({ displayName: 'app-40zbx9', applicationId: '1234' }), 'Inspire');
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9', applicationId: '1234' }), 'go/inspire');
   assert.equal(I.builderLabel({ displayName: 'app-40zbx9' }), '');
 });
