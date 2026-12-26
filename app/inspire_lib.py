@@ -2488,7 +2488,6 @@ MATCH_PHASES = ("match", "accept")
 MATCH_PHASE_DEFAULT = "match"
 INSPIRE_OPERATIONS = ("Discover Use Cases", MATCH_OPERATION, IMPLEMENT_OPERATION)
 # REQ-587 G3: the one run type label shown in the run facts and on every card (a Match run and a Discover run differ only in this and in
-# where a candidate's text came from), and the ordered stages every candidate goes through: grounding, measurement, scoring, value, selection.
 INSPIRE_RUN_TYPE_DISCOVER = "Discover Run"
 INSPIRE_RUN_TYPE_MATCH = "Match Run"
 INSPIRE_RUN_TYPES = (INSPIRE_RUN_TYPE_DISCOVER, INSPIRE_RUN_TYPE_MATCH)
@@ -5005,7 +5004,6 @@ class SparkWorkTimeout(TimeoutError):
 
 TABLE_SCOPE_OP_VALUES = {"=": 1, "!=": 1, "in": None, "not in": None, "between": 2, ">=": 1, "<=": 1, ">": 1, "<": 1, "is null": 0}
 SCOPE_BYPASSES = []
-# REQ-593d/593e: the tables the signed-in person can read (the App listed and probed them with the person's token at launch). None = no list
 # was handed over, so nothing is held back; a list keeps DeepEvidence from reading any other table's rows (metadata only).
 READABLE_TABLES = {"names": None}
 
@@ -5021,7 +5019,6 @@ def parse_readable_tables(text):
         raise ValueError("Readable Tables must be a list of catalog.schema.table names")
     return {str(name).replace("`", "").strip().lower() for name in parsed}
 
-# REQ-593a: the metadata of the run's scope, read by the App as the signed-in person at launch (job-only param 21_metadata_snapshot: gzip JSON
 # lines, one object per information_schema view row, {"view": name, <the view's columns>}). The job reads no metadata as its own principal.
 PERSON_READS = {"snapshot": None}
 SNAPSHOT_VIEWS = {  # view -> (catalog column, columns); the columns DataLoader reads
@@ -12747,7 +12744,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "760e59c940daa7f7d1091181306fece0990979049ba03bb117b2da18732ffbc3", "size": 2060228}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "9f6f8af3a69e48808e6d9ced454cce55a0b52412ce275dcdeed116428db7f9e3", "size": 269915}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "2aee1167df1a95912abc78ff05ae4345bc11c12566f03673c5f53bbdacdd4d33", "size": 2060224}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "9f6f8af3a69e48808e6d9ced454cce55a0b52412ce275dcdeed116428db7f9e3", "size": 269915}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -13746,7 +13743,6 @@ def genie_grouping_rule(grouping) -> str:
                else ""))
 
 GENIE_RUN_CONTROLS_TEMPLATE = '''# Run controls (go/inspire, do not edit; keep this the last cell). inspire_main() runs run_use_case(), which Databricks AI builds in
-# the cells above: Execution "As job" runs this notebook as a tagged Databricks job and waits for it; "Here" runs it in this session, untagged.
 @@REDACT@@
 @@JOB_LAUNCHER@@
 @@SHELL_FACTS@@
@@ -14008,7 +14004,6 @@ GENIE_PINNED_API_RULE = (f"Serverless environment {GENIE_NOTEBOOK_ENV_VERSION} s
 
 INSPIRE_MODEL_FAMILIES = ("A", "B", "C", "D")
 # Per-group fits that need one registered model per group, which Inspire does not register. ONE_MODEL_REGISTRY (kinds.json one_model) is
-# the one source. Only segmentation is proven to fail per group (seen in a live build); anomaly runs per group live, so its Grouping applies.
 def inspire_grouping_fits_one_model(technique, kind=""):
     """True when a per-group fit needs one registered model per group. The use case's kind decides (ONE_MODEL_REGISTRY["kinds"]), so a
     segmentation kind fits one model whatever its technique (Clustering, K-Means, RFM). A family C technique decides for the other kinds
@@ -21904,7 +21899,6 @@ def implement_widget_problems(widgets, values) -> list:
     return problems + genie_widget_set_problems(merged)
 
 def implement_hidden_text(text) -> str:
-    # The redactor shows a value it hides as the placeholder; Genie reads feedback as text, so the placeholder is named, never sent as a value.
     text = str(text or "")
     return INSPIRE_REDACTED_PATTERN.sub("a value go/inspire hid (not a real value)", text)
 
@@ -21931,7 +21925,6 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
         widget["default"] = implement_placeholder_default(name, planned.get(name), core.get(name) or widget.get("allowed"))
         print(f"[PLACEHOLDER-DEFAULT FIRED] widget {name} held the redacted placeholder as its default; go/inspire set it to "
               f"{widget['default'] or 'empty'}", flush=True)
-    # REQ-251: three passes, so no widget reads another's default before it is repaired and no default is chosen from a range not yet read:
     # (1) a placeholder default becomes a value, (2) a bound that names another widget ("whole number, at least k_min") is read as that
     # widget's default, so the range is a readable form and the repair does not loop on it (REQ-295), (3) a default still empty gets the
     # lowest value of its now-readable range (k_max "a data value" with range "at least k_min" had become empty, outside "at least 2").
@@ -21999,7 +21992,6 @@ IMPLEMENT_RESTORABLE_CHOICES = (INSPIRE_GROUP_BY, "run_scope", "currency")
 
 def implement_widget_default_fixes(result, core_widgets, pinned=None) -> list:
     # REQ-349 / REQ-331: a Grouping, scope or measure default that Genie wrote away from the planned choice is set back to the plan, so
-    # the guard refuses only a drift Inspire cannot put back. The plan is the pinned choices (the Run page's scope, the Grouping, the measure).
     core = {str(w.get("name") or ""): w.get("default") for w in core_widgets or [] if isinstance(w, dict)}
     planned_choice = pinned if pinned is not None else core
     fixes = []
@@ -22471,7 +22463,6 @@ def _implement_binds_at_module(tree, name: str) -> bool:
                for part in ast.walk(node))
 
 def _implement_widget_read(node) -> bool:
-    # REQ-329: the only value the group_by variable may hold is the widget's own: dbutils.widgets.get("group_by") or inspire_widget("group_by"),
     # inside str() or .strip(), so the Grouping the person asked for is the Grouping the run uses.
     if not isinstance(node, ast.Call):
         return False
@@ -23380,7 +23371,6 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
 
 IMPLEMENT_FORMULA_CHECK = "value formula"
 IMPLEMENT_OUTCOME_MISSING_MARK = "InspireOutcomeMissing"
-# REQ-1477: the settings guard (inspire_check_settings_read) names the settings no step reads; that failure is as deterministic as a missing outcome.
 IMPLEMENT_SETTINGS_UNREAD_MARK = "no step of this notebook reads"
 IMPLEMENT_REPEAT_STOP_MARKS = (IMPLEMENT_OUTCOME_MISSING_MARK, IMPLEMENT_SETTINGS_UNREAD_MARK)
 
@@ -28614,7 +28604,6 @@ def implement_app_page_problems(page: dict, shell_sql, allowed, event_date: bool
                 + implement_driver_problems(page, shell_sql))
     problems += implement_page_fanout_problems(page, result, many, real, shell_sql.RECORDS_DATASET) if result and many else []
     texts = [str(d.get("sql") or "") for d in page["datasets"]]
-    # REQ-250: the result table's companions (and their live, candidate and versioned forms) are the use case's, via implement_use_case_table.
     # FX-71 (REQ-264): with written_only, contract companions count once the run wrote them.
     reads = implement_written_reads(allowed, result) if written_only else implement_use_case_reads(allowed, result)
     unknown = _implement_unknown_tables(texts, reads)
@@ -29198,7 +29187,6 @@ def implement_audience_grant_why(name: str) -> str:
             "reads with each person's own access.")
 
 # REQ-408: the one rule for the read grants a Permission Required dialog names (the Python mirror of backend/lib/grantScope.js, the same
-# fixture). A read grant on a table collapses to its schema; USE CATALOG and USE SCHEMA are named once; a whole-catalog pick asks at catalog
 # level. Write grants, warehouse steps and Lakebase (double-quoted Postgres) statements pass through exactly.
 INSPIRE_GRANT_LINE = re.compile(r"^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE)\s+(.+?)\s+TO\s+(.+?);?$", re.I)
 INSPIRE_UC_NAME_PART = re.compile(r"^(?:`[^`.]+`|[A-Za-z0-9_-]+)$")
@@ -29252,7 +29240,6 @@ def implement_permission_entry(principal: str, statements, why: str, exact: bool
     return {"statements": named if exact else inspire_coarse_grants(named), "instructions": [], "principal": principal, "why": why}
 
 def implement_list_permission(permissions: list, principal: str, denied, why: str, exact: bool = False) -> None:
-    # One Permission Required entry per principal and reason. A pass replaces the entry an earlier pass wrote for it, and drops it when this
     # pass runs clean, so the list shows only the refusals that still stand (REQ-268).
     permissions[:] = [p for p in permissions if (p.get("principal"), p.get("why")) != (principal, why)]
     if denied:
@@ -33296,7 +33283,6 @@ def implement_app_mark_sources(files: dict, read_tables, skip=()) -> dict:
     if IMPLEMENT_APP_SETTINGS_FILE not in files:
         return files
     settings = json.loads(files[IMPLEMENT_APP_SETTINGS_FILE])
-    # RC6-APP-01: a page that reads only its own result table still names the scope tables, so the viewer gate does not refuse every route.
     sources = sorted({str(t) for t in [*(read_tables or ()), *(s.get("table") for s in settings.get("scope_sources") or [])] if t and t not in (skip or ())})
     if not sources:
         return files
@@ -33397,7 +33383,6 @@ def implement_use_case_reads(allowed, result_table) -> list:
     return implement_distinct_tables(list(allowed or ()) + implement_app_result_reads(_implement_plain_table(result_table or "")))
 
 def implement_written_reads(allowed, result_table) -> list:
-    # FX-71 (REQ-264, REQ-250): the one list the page, dashboard and alert checks read from: the allowed tables (with the layout's companions
     # once the run wrote them) and the result's base companions. A contract companion the run has not
     # written is not in it, so no page, dashboard or alert reads a table that is not there.
     return implement_distinct_tables(list(allowed or ()) + implement_companion_tables(_implement_plain_table(result_table or "")))
@@ -38703,8 +38688,6 @@ class DatabricksInspire:
             try:
                 kept = self._discover_kept_app_docs(path) if path == self.session_output_dir else set()
                 if kept:
-                    # C66-DOCS-EXPORT404: the go/inspire App saves each run's documents into docs_<session id> beside this Discover output;
-                    # a later Discover of the same business must not delete another run's documents (View answered 404 for a "Saved" deck).
                     for child in self.w_client.workspace.list(path):
                         if child.path not in kept:
                             self.w_client.workspace.delete(child.path, recursive=True)
@@ -52539,7 +52522,6 @@ Only include entries for subdomains that need renaming. Start your response with
             except Exception as e:
                 self.logger.warning(f"  ✗ {placeholder}: no name from the rename call ({redact_error(e)}); keeping placeholder")
             return None
-        # REQ-1535: the placeholder domains are independent, so their naming calls run together; the results keep group order for the collision guard
         names = inspire_run_bounded(list(groups.items()), rename_one, "Placeholder domain rename", logger=self.logger)
         rename_map = {entry[0]: name for entry, name in zip(groups.items(), names) if isinstance(name, str)}
         # Collision guard: if two placeholders map to same name, first keeps it, others retain placeholder
@@ -62822,7 +62804,6 @@ class JobLauncher:
             return self._implement_uninstall(key, carried, asset_status)
         if spec["outputs"].get("notebook"):
             return self._implement_genie_notebook_only(key, carried, asset_status)
-        # The Data step's choice: the backend puts it in the job's 17_table_scope, so the session's scope is already that choice here. A saved
         # Databricks AI instruction was written for the Discover scope, so a build that carries a choice writes the instruction again.
         scope_chosen = isinstance((spec.get("data") or {}).get("table_scope"), dict)
         apply_chosen_table_scope(spec.get("data"), self.inspire_database)
@@ -64228,8 +64209,6 @@ class JobLauncher:
                                          {"spec_version": key[2], "round": round_no, "widgets": len(fill.get("widgets") or [])},
                                          step_id=step)
             unrunnable = [p for p in problems if p.startswith(IMPLEMENT_UNRUNNABLE_CHECKS)] if refill else []
-            # REQ-1470: the cell check above is skipped when Genie stopped and never runs for a re-preview of a stored notebook (no refill), so a
-            # notebook with no usable VALUE_AT_STAKE_FORMULA reached a preview run and stopped with InspireOutcomeMissing; check it on every route.
             unrunnable = unrunnable or self._implement_formula_problems(notebook_path)
             if unrunnable:
                 error = "go/inspire did not run the notebook, because its check found: " + "; ".join(unrunnable)
@@ -65014,13 +64993,11 @@ class JobLauncher:
         return outcome, result["job_id"], result["run_id"]
 
     def _implement_preview_overran(self, run_id, waited: dict, own_run_id=None, record=None) -> dict:
-        # Only the preview run this call launched is ever stopped, never the build's own run, and never a run whose state could not be read.
         if own_run_id is not None and str(run_id) == str(own_run_id):
             return {"status": "failed", "error": f"go/inspire did not stop run {run_id}, because it is the build's own run, not the preview it launched"}
         if waited.get("status") == "UNREADABLE" or waited.get("note"):
             return {"status": "failed", "error": f"go/inspire could not read the state of the preview run {run_id} ({waited.get('note') or 'unreadable'}), "
                                                   "so it did not stop the run. The run may still be running: check it in Databricks."}
-        # The stopper and the reason reach the implement row before the cancel, so no read ever sees a CANCELED run with no Inspire reason.
         reason = (f"Stopped by go/inspire because the preview run {run_id} was still running after {IMPLEMENT_PREVIEW_WAIT_S // 60} minutes, twice the "
                   f"{IMPLEMENT_PREVIEW_BUDGET_MINUTES}-minute preview budget")
         if record is not None:
@@ -67294,7 +67271,6 @@ class JobLauncher:
             context["genie_proofs"] = proofs
             self._implement_checks_passed(context, "genie_space")
             live_scopes = self._genie_scopes(context["use_case"])
-            # REQ-259: the stored space is the grounded space with its candidate view names put back to the base tables, so a replay of a held
             # candidate makes the views it names. Stored with the versioned names, its replay checks views no publish has created yet.
             held_space = genie_sorted_tables(scope_publish_rename(json.loads(json.dumps(space)), scope_held_pairs(live_scopes)))
             space = scope_publish_rename(space, scope_publish_pairs(live_scopes, self._implement_view_suffix(context, "genie_space")))
@@ -69736,7 +69712,6 @@ class JobLauncher:
             page = self._implement_app_focus(context, page) if name == "app" else page
             page = self._implement_app_tour(context, page) if name == "app" else page
             saved = json.loads(json.dumps(page))
-            # REQ-259 class sweep: the held copy and the snapshot keep the base-table form, so a replay makes the candidate views it names.
             stored = scope_publish_rename(json.loads(json.dumps(saved)), scope_held_pairs(self._implement_build_scopes(context)))
             context.setdefault("candidate_artifacts", {})[name] = stored
             fields = deploy(work, page, lambda: self._implement_output_vibes_gate(context, name, page, not_done))
@@ -71305,7 +71280,6 @@ class JobLauncher:
             for statement in inspire_shell_facts.ledger_grant_sqls(table, client_id):
                 self._implement_sql_retried(statement)
                 if ran is not None:
-                    # ledger_grant_sqls writes "GRANT <privilege> ON TABLE <table> TO <principal>", so the word after GRANT is the privilege.
                     ran.append({"privilege": statement.split()[1], "level": "table", "object": table, "table": table})
         except Exception as error:
             raise ImplementBlocked(f"the App could not get MODIFY on the value ledger {table}, so the App cannot "
@@ -71592,7 +71566,6 @@ class JobLauncher:
     def _implement_app_audience_unread(self, views, audience) -> dict:
         # The read grants an audience still lacks on the App-owned views, read after the grant step from each view's privileges. A grant
         # that just ran or a privilege held through a group counts as held. The card and the App's settings list only these, never every
-        # grant the audience could need. A view whose privileges cannot be read lists every grant, since Inspire cannot show they are held.
         unread = {}
         for view in views:
             rows, needs = self._implement_access_rows(view), []
@@ -71629,7 +71602,6 @@ class JobLauncher:
 
     def _implement_app_audience_after_share(self, context: dict, app_name: str, asset_status: dict) -> list:
         # The build's last grant step for a user-authorization App: after _implement_share has shared it, the audience gets the grants
-        # on the App-owned views. The statements that ran are recorded under grants.app_audience, and a refusal becomes Permission Required.
         views = self._implement_app_read_views(context)
         views = views + [v for v in self._implement_siblings_view() if v not in views] if views else views
         ran, problems = [], []
@@ -71691,7 +71663,6 @@ class JobLauncher:
         return made
 
     def _implement_drop_versioned(self, context: dict, name: str) -> list:
-        # A side output (vibe keep) that failed before its publish wrote drops the versioned views it created: nothing reads them. Once its
         # output is written (or its App is written), its versioned views are the ones it serves, so they stay.
         views = list(dict.fromkeys((context.get("versioned_views") or {}).pop(name, None) or []))
         if not views or name in (context.get("published") or ()) or (name == "app" and context.get("app_written")):
@@ -71721,7 +71692,6 @@ class JobLauncher:
 
     def _implement_restore_live_views(self, context: dict, name: str) -> list:
         # A build that does not publish its App leaves the App's live views as they were. Each attempt before publish rewrote the
-        # App-owned scope views with the candidate's definitions; create_scope_views saved every definition first, in context["live_views"].
         # Put the saved definitions back, then grant the App's readers again: CREATE OR REPLACE VIEW can drop grants. Once the App is
         # written in this build its new views are the live ones, so nothing is put back. Returns the notes for the build.
         drops = self._implement_drop_candidates(context) + self._implement_drop_versioned(context, name)
