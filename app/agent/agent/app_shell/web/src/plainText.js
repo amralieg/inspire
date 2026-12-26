@@ -142,6 +142,7 @@ export function splitTechnical(text, { securable = '' } = {}) {
 // The owner of an App-owned view is Inspire itself, so its page names no person to ask: the App owner presses Check again after a
 // rebuild, or Inspire grants it on the next build. A service principal id is never named.
 export const INSPIRE_OWNER = 'go/inspire';
+export const accessPrimary = (access) => (access?.you_can_grant ? 'grant' : access?.sql ? 'copy' : 'check');
 export const WAITING_INSPIRE_ACTION = 'Its owner can press Check again after a rebuild, or go/inspire grants it on the next build.';
 const PRINCIPAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
