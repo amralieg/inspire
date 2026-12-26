@@ -154,8 +154,12 @@ export function domLayout(doc = globalThis.document) {
         let fill = rgba(cs.backgroundColor, op);
         if (!(fill && fill.a > 0) && /gradient/.test(cs.backgroundImage)) fill = rgba(cs.backgroundImage.slice(cs.backgroundImage.indexOf('(')), op);
         const radius = Math.min(px(cs.borderTopLeftRadius), r.w / 2, r.h / 2);
-        const drawn = noBorder ? [null, null, null, null] : ['Top', 'Right', 'Bottom', 'Left'].map((s) => ({ w: px(cs[`border${s}Width`]), style: cs[`border${s}Style`], color: rgba(cs[`border${s}Color`], op) }))
-          .map((s) => (s.w > 0 && s.style !== 'none' && s.color && s.color.a > 0 ? s : null));
+        const drawn = noBorder ? [null, null, null, null] : ['Top', 'Right', 'Bottom', 'Left'].map((s) => {
+          const w = px(cs[`border${s}Width`]);
+          if (!(w > 0) || cs[`border${s}Style`] === 'none') return null;
+          const color = rgba(cs[`border${s}Color`], op);
+          return color && color.a > 0 ? { w, style: cs[`border${s}Style`], color } : null;
+        });
         const same = drawn.every((s) => s && s.w === drawn[0].w && s.color.r === drawn[0].color.r && s.color.g === drawn[0].color.g && s.color.b === drawn[0].color.b);
         const hasFill = fill && fill.a > 0;
         if (hasFill || same) ops.push({ t: 'rect', ...r, r: radius, fill: hasFill ? fill : null, stroke: same ? { w: drawn[0].w, color: drawn[0].color } : null });
@@ -174,7 +178,7 @@ export function domLayout(doc = globalThis.document) {
         if (styleOf.has(el)) return styleOf.get(el);
         const cs = win.getComputedStyle(el);
         let st = null;
-        const color = cs.display === 'none' || cs.visibility === 'hidden' ? null : rgba(cs.color, opacity(el));
+        const color = cs.visibility === 'hidden' ? null : rgba(cs.color, opacity(el));
         if (color && color.a > 0) {
           const css = Number.parseFloat(cs.fontSize) || 13;
           const bold = (parseInt(cs.fontWeight, 10) || 400) >= 600 || cs.fontWeight === 'bold';
@@ -191,6 +195,11 @@ export function domLayout(doc = globalThis.document) {
         return st;
       };
       const range = fd.createRange();
+      const rectsOf = () => {
+        const list = range.getClientRects();
+        if (list.length === 1) return list[0].width > 0 && list[0].height > 0 ? list : [];
+        return [...list].filter((q) => q.width > 0 && q.height > 0);
+      };
       const textOf = (node) => {
         // Perf (REQ-806): the text's boxes are read first (a text with none is not drawn, whatever its style), then its element's style, once per element.
         const words = [];
@@ -200,11 +209,11 @@ export function domLayout(doc = globalThis.document) {
         const first = data.length - data.trimStart().length;
         // Perf (W86): a text that sits on one line is read with one range, not one range per word (about 300 words a page, each a forced layout read).
         range.setStart(node, first); range.setEnd(node, lastEnd);
-        const whole = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
+        const whole = rectsOf();
         if (whole.length === 1) words.push({ s: data.slice(first, lastEnd).replace(/\s+/g, ' '), r: whole[0] });
         else for (const m of data.matchAll(/\S+/g)) {
           range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
-          const rects = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
+          const rects = rectsOf();
           if (rects.length <= 1) { if (rects[0]) words.push({ s: m[0], r: rects[0] }); continue; }
           // a word the browser broke across lines: read it one letter at a time
           for (let i = 0; i < m[0].length; i += 1) {
