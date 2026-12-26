@@ -95,7 +95,7 @@ function failureStatus(err, fallback = 500) {
 // Body for a failed response. Carries structured grants only when the message (or the warehouse's own refusal text, when a route words
 // its refusal in plain text) is a permission refusal.
 const INTERNAL_TABLE = /(?:`[^`]+`\.){0,2}`?__inspire_[a-z_]+`?/g;
-const plainTables = (message) => (typeof message === 'string' ? message.replace(INTERNAL_TABLE, 'the Inspire run history') : message);
+const plainTables = (message) => (typeof message === 'string' ? message.replace(INTERNAL_TABLE, 'the go/inspire run history') : message);
 
 const plainErrors = (req, res, next) => {
   const json = res.json.bind(res);
