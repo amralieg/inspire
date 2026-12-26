@@ -37,3 +37,18 @@ def test_req1007_a_merged_forbidden_sha_and_a_missing_issue_row_are_flagged(tmp_
     assert cc.main(["forbidden", str(f)]) == 1
     f.write_text('{"forbidden": ["4b60"], "merged": [], "issue_rows": ["4b60"]}')
     assert cc.main(["forbidden", str(f)]) == 0
+
+
+def test_req1282_flags_dev_ff_without_full_ci_beat_gap_and_unlogged_403(tmp_path):
+    import json
+    state = {
+        "merge4green": [{"branch": "a", "ff_dev": True, "full_ci": False}, {"branch": "b", "ff_dev": True, "full_ci": True}],
+        "beat_times": ["2026-12-15T10:00:00", "2026-12-15T10:20:00", "2026-12-15T11:00:00"],
+        "non_admin_403s": [{"path": "/x", "logged": False}, {"path": "/y", "logged": True}],
+    }
+    assert len(cc.governor_07_violations(state)) == 3
+    f = tmp_path / "s.json"
+    f.write_text(json.dumps(state))
+    assert cc.main(["governor07", str(f)]) == 1
+    f.write_text(json.dumps({"beat_times": ["2026-12-15T10:00:00", "2026-12-15T10:30:00"]}))
+    assert cc.main(["governor07", str(f)]) == 0
