@@ -4,5 +4,3 @@ REQ-9005 walk pass
 10:00Z run started
 10:05Z revoke done
 layout walk pass 1440x900
-
-wscale2 fixed X, Classify 504 open High
