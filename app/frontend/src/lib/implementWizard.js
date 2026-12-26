@@ -38,7 +38,7 @@ export const WIZARD_LINE = 'From your data to people using it';
 // REQ-514: an MVP is the App with its Genie Agent, always built; Dashboard and Alert are the only options.
 export const APP_CARD = { id: 'app', label: 'App with Genie', blurb: 'A Databricks App with the decision list, row detail and Ask, and the Genie Agent that answers Ask. Always built.' };
 export const OPTIONAL_OUTPUTS = ['dashboard', 'alert'];
-export const withFixedApp = (spec, blocked = {}) => (!spec?.outputs || blocked.app ? spec : { ...spec, outputs: { ...spec.outputs, app: true, genie_space: true } });
+export const withFixedApp = (spec, blocked = {}) => (!spec || blocked.app ? spec : { ...spec, outputs: { ...spec.outputs, app: true, genie_space: true } });
 export const RUN_IT_TITLE = 'How often should it run?';
 export const APP_ACCESS_QUESTION = 'Who sees which rows?';
 export const USE_CASE_DETAILS_LABEL = 'Details';
@@ -3156,13 +3156,14 @@ export function grantFailurePermissions(got) {
     const sql = String(line).split(': ')[0];
     const hit = /TO `([^`]+)`\s*$/.exec(sql);
     const who = hit ? hit[1] : 'the App';
+    if (who.toLowerCase() === 'admins') continue;
     byWho.set(who, [...(byWho.get(who) || []), sql]);
   }
   return [...byWho].map(([principal, statements]) => ({
     statements,
     instructions: [],
     principal,
-    why: 'go/inspire could not run these grants with your sign-in.',
+    why: `go/inspire could not run these grants for ${principal === 'the App' ? principal : `the App identity ${principal}`} with your sign-in.`,
   }));
 }
 

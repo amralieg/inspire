@@ -1540,6 +1540,22 @@ function mergeTargetPath(name, id) {
   return { app: `/api/2.0/apps/${enc}`, dashboard: `/api/2.0/lakeview/dashboards/${enc}`, genie_space: `/api/2.0/genie/spaces/${enc}` }[name];
 }
 
+// REQ-1233: the build adds its page to an asset another go/inspire principal made, which it changes only with CAN_MANAGE on it.
+function mergeManagePath(name, id) {
+  const enc = encodeURIComponent(id);
+  return { app: `/api/2.0/permissions/apps/${enc}`, dashboard: `/api/2.0/permissions/dashboards/${enc}`, genie_space: `/api/2.0/permissions/genie/${enc}` }[name];
+}
+
+function mergeManageGrants(spec, builder) {
+  const merge = (spec && spec.outputs && isPlainObject(spec.outputs.merge)) ? spec.outputs.merge : {};
+  const who = builder && builder.applicationId ? { service_principal_name: builder.applicationId } : builder && builder.userName ? { user_name: builder.userName } : null;
+  if (!who) return [];
+  return IMPLEMENT_MERGE_OUTPUTS.filter((name) => spec.outputs[name] && str(merge[name])).map((name) => ({
+    name, id: str(merge[name]), path: mergeManagePath(name, str(merge[name])),
+    body: { access_control_list: [{ ...who, permission_level: 'CAN_MANAGE' }] },
+  }));
+}
+
 function appMergeBlock(target, access) {
   return access === 'user' && target && target.access === 'sp'
     ? `${target.name} shows everyone the same rows, so a per-user (sensitive) use case cannot join it: `
@@ -3610,7 +3626,7 @@ function appIdentityReadPermission(left, appId, appName, wholeCatalogs = []) {
   const statements = [...new Set((left || []).flatMap((t) => t.grants || []))].filter((g) => appReadGrantFor(g, appId));
   const name = str(appName).trim();
   const tables = (left || []).filter((t) => (t.grants || []).some((g) => appReadGrantFor(g, appId))).map((t) => t.table);
-  return require('./permissions').permissionRequired({ statements, principal: name || str(appId), wholeCatalogs,
+  return require('./permissions').permissionRequired({ statements, principal: name || str(appId), grantee: str(appId), name, wholeCatalogs,
     why: `The App${name ? ` ${name}` : ''} (its own App identity, not a group) cannot read ${require('./permissions').tablesText(tables)}, so the build cannot show that data. `
       + 'The data owner or a workspace admin runs the grant.' });
 }
@@ -3623,22 +3639,33 @@ function appReadsGrantable(left, app) {
 // Who may open an App: the users and groups the App is shared with at CAN_USE or higher. Its service principal is never one.
 const PERMISSION_RANK = ['CAN_VIEW', 'CAN_READ', 'CAN_USE', 'CAN_RUN', 'CAN_MONITOR', 'CAN_MANAGE_RUN', 'CAN_EDIT', 'CAN_MANAGE', 'IS_OWNER'];
 
-function appAudience(acl) {
+function aclLevels(acl) {
   const people = new Map();
   for (const entry of Array.isArray(acl && acl.access_control_list) ? acl.access_control_list : []) {
     const name = str(entry && (entry.user_name || entry.group_name)).trim();
     if (!name || (!entry.user_name && !entry.group_name)) continue;
-    const shared = (entry.all_permissions || []).some((p) => PERMISSION_RANK.indexOf(str(p && p.permission_level).toUpperCase()) >= PERMISSION_RANK.indexOf('CAN_USE'));
-    if (shared) people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name });
+    const levels = (entry.all_permissions || []).map((p) => [PERMISSION_RANK.indexOf(str(p && p.permission_level).toUpperCase()), Boolean(p && p.inherited)]);
+    const seen = people.get(name.toLowerCase()) || { rank: -1, direct: -1 };
+    people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name, rank: Math.max(seen.rank, ...levels.map(([r]) => r)),
+      direct: Math.max(seen.direct, ...levels.filter(([, inherited]) => !inherited).map(([r]) => r)) });
   }
   return [...people.values()];
 }
 
+function appAudience(acl) {
+  return aclLevels(acl).filter((p) => p.rank >= PERMISSION_RANK.indexOf('CAN_USE')).map(({ type, name }) => ({ type, name }));
+}
+
+function appOwnerGroups(acl) {
+  return aclLevels(acl).filter((p) => p.type === 'group' && p.rank >= 0 && p.direct < 0).map((p) => p.name);
+}
+
 // The grantees Unity Catalog knows among the people an App is shared with. users is every account user, and admins is a workspace group
-// no grant can name: a new App is always shared with it (CAN_MANAGE), so asking for grants for it left every non-admin person reading
-// "the App cannot read part of its data" (REQ-483). The notebook reads the audience the same way (implement_app_audience).
-function appGrantees(audience) {
-  const names = (audience || []).filter((p) => !(p.type === 'group' && str(p.name).toLowerCase() === 'admins'))
+// no grant can name: a new App is always shared with it (CAN_MANAGE). A group that holds the App only through inheritance (appOwnerGroups)
+// was never shared on it and is no grantee either (REQ-226). The notebook reads the audience the same way (implement_app_audience).
+function appGrantees(audience, owners = []) {
+  const owner = new Set((owners || []).map((n) => str(n).trim().toLowerCase()));
+  const names = (audience || []).filter((p) => !(p.type === 'group' && (str(p.name).toLowerCase() === 'admins' || owner.has(str(p.name).trim().toLowerCase()))))
     .map((p) => (p.type === 'group' && str(p.name).toLowerCase() === 'users' ? IMPLEMENT_ALL_USERS : p.name));
   return [...new Set(names)];
 }
@@ -4400,6 +4427,8 @@ module.exports = {
   useCaseUserNamesStatement,
   withUseCaseScope,
   mergeTargetPath,
+  mergeManagePath,
+  mergeManageGrants,
   appSettingsPath,
   mergeTarget,
   appOfOtherInstall,
@@ -4565,6 +4594,7 @@ module.exports = {
   appReadsLeft,
   appReadsGrantable,
   appAudience,
+  appOwnerGroups,
   appGrantees,
   appReadsLeftFor,
   appReadsGrantableFor,

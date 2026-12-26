@@ -3618,7 +3618,8 @@ function killedRunOutcome(run, status) {
   const unwritten = life === 'TERMINATED' && /^SUCCESS/.test(result) && String(status || '').trim().toLowerCase() !== 'ready';
   const ended = life === 'INTERNAL_ERROR' || life === 'SKIPPED' || (life === 'TERMINATED' && !/^SUCCESS/.test(result)) || unwritten;
   if (!ended) return null;
-  const message = String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
+  // REQ-231: the platform words every cancel "cancelled by user", which names no person; a cancel says only that it was cancelled.
+  const message = result === 'CANCELED' ? 'The run was cancelled' : String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
   return { message, canceled: result === 'CANCELED' };
 }
 async function overlayKilledRun(req, session) {
@@ -4484,7 +4485,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     } else {
       // Get the latest completed session this person may see (SEC-02 F4): the newest ones are checked in order.
       const latest = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id,
-        `SELECT session_id FROM ${table} WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') <> 'failed' ORDER BY completed_on DESC LIMIT 20`));
+        `SELECT session_id FROM ${table} WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') NOT IN ('failed', 'cancelled') ORDER BY completed_on DESC LIMIT 20`));
       const visible = await visibleSessionsOf(req, latest);
       if (!visible.length) return res.json({ results: null, found: false, message: 'No completed session found.' });
       sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${String(visible[0].session_id).replace(/\D/g, '')} LIMIT 1`;

@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-import argparse, datetime, re, sys
+import datetime, re
 
 OPEN_STATES = {"OPEN", "BUILDING", "BLOCKED"}
 RULES = []
@@ -56,6 +55,11 @@ def rows_not_walked(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"not (walked|run)\b", row["text"], re.I) is not None
 
 
+@rule("installer-wait-open")
+def installer_wait_open(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"installer", row["text"]) is not None and re.search(r"WAITING", row["text"]) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):
@@ -64,21 +68,3 @@ def check(text, today, max_age=1):
             if fn(row, age, max_age):
                 found.append((row["id"], name))
     return found
-
-
-def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--ledger", required=True)
-    ap.add_argument("--today", default=None)
-    ap.add_argument("--max-age-days", type=int, default=1)
-    a = ap.parse_args(argv)
-    today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-    with open(a.ledger, encoding="utf-8") as fh:
-        found = check(fh.read(), today, a.max_age_days)
-    for rid, name in found:
-        print(f"{rid}\t{name}")
-    return 1 if found else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

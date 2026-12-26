@@ -577,7 +577,7 @@ function registerImplementRoutes(app, deps) {
     // REQ-1260: the builder name and the warehouse checks need nothing from the access rows, so they ride the same round.
     const [rows, useCase, modelRows, holder, builderPrincipal, warehouse, ownRead] = await Promise.all([
       sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
-      loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
+      options.useCase || loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
       elsewhere ? sqlRows(req.dbHost, req.dbToken, warehouseId, I.outputAccessStatement(modelName)) : null,
       loadResultTableHolder(req, warehouseId, catalog, schema, table),
       loadBuilderPrincipal(req),
@@ -720,6 +720,11 @@ function registerImplementRoutes(app, deps) {
       const started = [];
       for (const useCaseId of safeIds) {
         const history = await loadHistory(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sidStr, useCaseId);
+        const live = history[0];
+        if (live && I.IMPLEMENT_ACTIVE_STATUSES.includes(live.status) && /^\d{1,19}$/.test(String(live.implement_run_id || '')) && !(await stalledOf(req, live))) {
+          started.push({ use_case_id: useCaseId, spec_version: live.spec_version, run_id: String(live.implement_run_id), job_run_url: null, joined: true });
+          continue;
+        }
         const plan = I.planNotebookOnly(history, await stalledOf(req, history[0]));
         const spec = I.validateImplementSpec({
           use_case_id: useCaseId,
@@ -1400,7 +1405,9 @@ function registerImplementRoutes(app, deps) {
       if (I.resultTableNameError(resultTable)) throw I.badRequest(I.resultTableNameError(resultTable));
       const seen = (value, fallback) => (value === UNKNOWN ? fallback : value);
       // REQ-1260: reads that need nothing from another stage start now and overlap the identity, features and warehouse reads and the output check.
-      const useCaseStage = probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      const useCaseRow = loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
+      useCaseRow.catch(() => {});
+      const useCaseStage = probe('use_case', () => useCaseRow);
       const historyStage = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
       const builderStage = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
       const capabilitiesStage = q(req, 'capabilities') === '1'
@@ -1424,7 +1431,7 @@ function registerImplementRoutes(app, deps) {
           const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
           const held = await movedResultTable(req, warehouseId, useCaseId, resultTable);
           const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
-            { principals, warehouseName, viewed, appWarehouse }, resultTable);
+            { principals, warehouseName, viewed, appWarehouse, useCase: useCaseRow }, resultTable);
           return { output: checked.output, outputError: '', moved: checked.moved || held };
         } catch (err) {
           return { output: null, outputError: err.message || String(err), moved: null };
@@ -1961,7 +1968,7 @@ function registerImplementRoutes(app, deps) {
     const warnings = [asksWarning, ...readWarnings, empty, appReadsWarning, ...scopeIssues.carried.map((p) => `${I.FIRST_RUN_CARRIED}${p}.`)].filter(Boolean);
     const warningDetails = readDetails || [];
     if (unshared.length) {
-      plan.summary.app_reads = { tables: unshared.map(({ table, owner }) => ({ table, owner })), text: appReadsWarning };
+      plan.summary.app_reads = { tables: unshared.map(({ table, owner, gaps }) => ({ table, owner, grants: I.appAccessPermission(gaps).statements })), text: appReadsWarning };
     }
     return { sid, warehouseId, inspire_database, catalog, schema, spec: plan.spec, useCaseId, useCase, session, history, plan, person, warnings, warningDetails };
   }
@@ -2076,6 +2083,21 @@ function registerImplementRoutes(app, deps) {
     return runPersonGrants(req, token, warehouseId, statements.filter(Boolean));
   }
 
+  // REQ-1233: a page added to another go/inspire App (dashboard, Genie Agent) deploys only when the App's principal holds CAN_MANAGE on it, and the
+  // principal that made it may be another install's. The person's own sign-in gives it once before the version row is queued; a refused grant is
+  // the refusal, word for word, so the build never runs to the last step and fails there.
+  async function grantBuilderManage(req, spec) {
+    if (spec.uninstall) return;
+    const token = P.forwardedTokenOf(req);
+    const grants = I.mergeManageGrants(spec, token ? await loadBuilderPrincipal(req) : null);
+    const refused = [];
+    for (const grant of grants) {
+      const got = await jsonOf(dbFetch, req.dbHost, token, grant.path, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(grant.body) });
+      if (!got.ok) refused.push(`go/inspire needs CAN_MANAGE on the ${I.IMPLEMENT_MERGE_LABELS[grant.name]} ${grant.id} to add this use case to it. Your sign-in could not grant it: ${(got.data && (got.data.message || got.data.error || got.data.raw)) || `HTTP ${got.status}`}`);
+    }
+    if (refused.length) throw I.badRequest(refused.join('; '), 403);
+  }
+
   async function outputBeforeBuild(req, warehouseId, planned, useCaseId) {
     if (!planned.config.result_table) return { spec: planned, warnings: [] };
     let output;
@@ -2136,6 +2158,7 @@ function registerImplementRoutes(app, deps) {
     if (!rebuildAsIs) I.refuseUnchanged(plan);
     const { spec, warnings: outputWarnings, moved } = await outputBeforeBuild(req, warehouseId, planned, useCaseId);
     if (moved) plan.summary.result_table_moved = moved;
+    await grantBuilderManage(req, spec);
     const warnings = [...noted, ...outputWarnings];
     // REQ-389: the build reads the scope the person chose on the Data step, not always the Discover run's scope.
     const sessionParams = withChosenTableScope(notebookParamsFromSessionForGenerateRun(session, sid), spec.data);

@@ -55,9 +55,9 @@ export function CopySendChoice({ text }) {
 }
 
 // securable names the object a refusal is on, as the caller knows it: 'compute' or 'workspace' ask the workspace admin, and omitted means data.
-export function PlainMessage({ text, after = '', as: Tag = 'p', className = '', onRetry = null, copy = false, actions = null, securable = '', open = false, ...rest }) {
+export function PlainMessage({ text, after = '', as: Tag = 'p', className = '', onRetry = null, copy = false, actions = null, securable = '', open = false, extra = null, ...rest }) {
   const split = splitTechnical(text, { securable });
-  const { details } = split;
+  const details = [...split.details, ...(extra || []).filter((line) => !split.details.includes(line))];
   const plain = split.plain && after ? `${split.plain}${/[.!?…]$/.test(split.plain) ? '' : '.'} ${after}` : split.plain;
   if (!plain && !details.length) return null;
   const sendable = copy || Boolean(onRetry && details.length > 0);

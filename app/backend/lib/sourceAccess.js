@@ -338,7 +338,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       err.audienceUnknown = resp.status === 403;
       throw err;
     }
-    return I.appGrantees(I.appAudience(parseExactJson((await resp.text()) || '{}')));
+    const acl = parseExactJson((await resp.text()) || '{}');
+    return I.appGrantees(I.appAudience(acl), I.appOwnerGroups(acl));
   }
 
   // The one derivation the card, Check again and Grant share for the service principal: the live plan of each table for the
