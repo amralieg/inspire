@@ -63,11 +63,18 @@ def close_issue_awaits_ci(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"close the issue when .*CI", row["text"]) is not None
 
 
+def unknown_ids(row, known):
+    return [i for i in re.findall(r"REQ-[\w-]+", row["text"]) if i != row["id"] and i not in known]
+
+
 def check(text, today, max_age=1):
     found = []
+    known = {row["id"] for row in rows(text)}
     for row in rows(text):
         age = age_days(row, today)
         for name, fn in RULES:
             if fn(row, age, max_age):
                 found.append((row["id"], name))
+        if row["state"] in OPEN_STATES and age > max_age and re.search(r"\brelay\b", row["text"], re.I) and unknown_ids(row, known):
+            found.append((row["id"], "relay-names-id-without-row"))
     return found
