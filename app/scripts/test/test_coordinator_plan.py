@@ -1,0 +1,19 @@
+import datetime, os, sys, unittest
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import coordinator_plan as cp
+
+class T1282(unittest.TestCase):
+    def test_beat_every_30_minutes(self):
+        t = datetime.datetime(2026, 12, 15, 19, 0)
+        self.assertFalse(cp.beat_due(t, t + datetime.timedelta(minutes=29)))
+        self.assertTrue(cp.beat_due(t, t + datetime.timedelta(minutes=30)))
+
+    def test_non_admin_403_is_logged_admin_is_not(self):
+        log = []
+        self.assertTrue(cp.non_admin_403(403, False, log))
+        self.assertFalse(cp.non_admin_403(403, True, log))
+        self.assertEqual(len(log), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
