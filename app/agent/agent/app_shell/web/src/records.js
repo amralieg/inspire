@@ -349,8 +349,8 @@ export function splitEstimate(text) {
   return { text: raw.replace(ESTIMATE_PHRASE, '').replace(/\s+/g, ' ').trim(), note: `Estimate, based on ${from}.` };
 }
 
-const PREPOSITION = /\s+(for|of|by|to|in|on|with|at|from|and)\s+/i;
-const singular = (word) => (/ies$/.test(word) ? word.replace(/ies$/, 'y') : /(ss|us|is|ics)$/.test(word) || word.length <= 3 || !/s$/.test(word) ? word : word.slice(0, -1));
+const PREPOSITION = /\s+(for|of|by|to|in|on|with|at|from|and|across|among|between|against|per|before|after|during|through|over|under|into)\s+/i;
+const singular = (word) => (/ies$/.test(word) ? word.replace(/ies$/, 'y') : /(ch|sh|ss|x)es$/.test(word) ? word.slice(0, -2) : /(ss|us|is|ics)$/.test(word) || word.length <= 3 || !/s$/.test(word) ? word : word.slice(0, -1));
 
 /** REQ-302: the use case name as an action in the singular, e.g. "Review Risky Card Payments" reads "Review risky card payment". */
 export function actionPhrase(name) {
@@ -364,7 +364,7 @@ export function actionPhrase(name) {
 }
 
 /** REQ-302: the drawer title, "<action> for <record identifier>". Without a use case name the record name stands alone. */
-export const recordHeading = (phrase, name) => (phrase ? `${phrase} for ${name}` : name);
+export const recordHeading = (phrase, name) => (phrase && name ? `${phrase} for ${name}` : phrase || name);
 
 /** REQ-302: the goal under the title, taken from the use case question. */
 export function goalLine(question, record = '') {
