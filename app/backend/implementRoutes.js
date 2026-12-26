@@ -458,7 +458,7 @@ function registerImplementRoutes(app, deps) {
     const appToken = await appTokenOf(req);
     const involved = await useCasesTables(req, warehouseId, catalog, schema, sid, [useCaseId], appToken).catch((err) => {
       if (!I.isReadDenied(err && err.message)) throw err;
-      throw I.badRequest(`go/inspire cannot read its saved use cases of this session, so it cannot name the source tables to grant. Ask your workspace admin to give the go/inspire App SELECT on \`${catalog}\`.\`${schema}\`.\`__inspire_usecases\`, then click Try again.`, 403);
+      throw Object.assign(I.badRequest(`go/inspire cannot read its saved use cases of this session, so it cannot name the source tables to grant. Ask your workspace admin to give the go/inspire App SELECT on \`${catalog}\`.\`${schema}\`.\`__inspire_usecases\`, then click Try again.`, 403), { details: { named_securable: true } });
     });
     if (!involved.length) throw I.badRequest(`go/inspire has no source tables saved for use case ${useCaseId}, so it grants none.`, 409);
     let spec = asked;
@@ -1413,7 +1413,7 @@ function registerImplementRoutes(app, deps) {
       useCaseRow.catch(() => {});
       const useCaseStage = probe('use_case', () => useCaseRow);
       const historyStage = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
-      const builderStage = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
+      const builderStage = probe('builder_identity', async () => { const me = await loadBuilderPrincipal(req); return (me && me.displayName) || builderLabelOf(me); });
       const capabilitiesStage = q(req, 'capabilities') === '1'
         ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
         : null;
