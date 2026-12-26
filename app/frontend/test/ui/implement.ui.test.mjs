@@ -2246,6 +2246,13 @@ test('a card offers Start Use Case MVP with Genie until an MVP starts, then Open
     assert.equal(await card('no-session').getByRole('button').count(), 0, 'without a session and warehouse the card offers no start and no open');
     await card('no-session').getByText('MVP ready', { exact: true }).waitFor();
     await card('running').getByRole('button').click();
+    const agreement = page.locator('[data-mvp-agreement]');
+    await agreement.waitFor();
+    assert.equal(await page.getByLabel('Clicks').textContent(), '', 'REQ-1581: Open MVP shows the agreement first and opens nothing yet');
+    assert.equal(await agreement.getByRole('button', { name: 'Open app', exact: true }).isDisabled(), true);
+    await agreement.locator('[data-mvp-ack]').check();
+    await agreement.getByRole('button', { name: 'Open app', exact: true }).click();
+    await agreement.waitFor({ state: 'detached' });
     await card('notebook').getByRole('button').click();
     await label.click();
     assert.equal(await page.getByLabel('Clicks').textContent(), 'open:running,start:notebook,card:notebook',

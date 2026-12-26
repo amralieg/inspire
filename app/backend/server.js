@@ -108,6 +108,7 @@ const {
   FEEDBACK_NOT_AVAILABLE,
   isMissingTableError,
   isMissingObjectError,
+  firstRunList,
   validateFeedbackBody,
   feedbackInsertStatement,
   sessionBusinessStatement,
@@ -129,6 +130,7 @@ const { generationFolder } = require('../frontend/src/lib/workspaceLinks.js');
 const { createPlaceSql, quotedIdent } = require('../frontend/src/lib/tableName.js');
 
 const app = express();
+app.use(PM_ERROR.plainErrors);
 app.use(crossSiteGuard);
 app.use(require('./lib/serverTiming').serverTiming);
 const routePolicy = RP.createRoutePolicy({
@@ -2528,7 +2530,13 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const run = parseExactJson(await response.text());
+    let run;
+    try {
+      run = parseExactJson(await response.text());
+    } catch (parseErr) {
+      console.error(`run again: the read of run ${req.params.runId} was not JSON: ${String(parseErr.message).slice(0, 300)}`);
+      return PM_ERROR.sendFailure(res, 502, `go/inspire could not read run ${req.params.runId} to run it again: Databricks did not answer with a run. Try again, and tell an App manager if it repeats.`);
+    }
     const again = LC.runAgainOf(run, req.params.runId, sessionId, await taskValuesOfRun(req, run));
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
@@ -2822,7 +2830,7 @@ const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
-  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
+  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.unprobed ? 'unprobed|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
   if (key && !hidden && forwardedTokenOf(req)) {
@@ -2832,7 +2840,7 @@ async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   return hidden;
 }
 
-async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession, withinScope } = {}) {
+async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession, unprobed, withinScope } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
@@ -2840,7 +2848,7 @@ async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: 
   const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
-  if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
+  if (!unprobed && (!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // REQ-1419: a scope only the person's read called missing was never read by the App: no manager pass. UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
   // REQ-1533: a table the person picked stands in for the run scope only when it is in that scope (the table, its schema or its catalog); any other table is no way into this session.
   if (withinScope && !(Array.isArray(tables) ? tables : []).every((t) => tableInScope(t, scope))) return { status: 403, request: 'person', permissions: [], unreadable: [] };
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
@@ -2951,6 +2959,7 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
   const sid = String(sessionId == null ? '' : sessionId).trim();
   let scope = null;
   let noSession = false;
+  let unprobed = false;
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
   if (isInt64Id(sid) && parsed && warehouseId) {
@@ -2963,9 +2972,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
       try {
         scope = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId, statement))[0] || null;
         failure = null;
+        if (scope) { noSession = false; unprobed = false; }
         break;
       } catch (err) {
-        if (isMissingTableError(err)) { failure = null; noSession = isApp; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
+        if (isMissingTableError(err)) { failure = null; if (isApp) { noSession = true; continue; } unprobed = !noSession; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
         failure = err;
       }
     }
@@ -2973,7 +2983,7 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
   }
-  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, unprobed, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.
@@ -3015,7 +3025,8 @@ async function visibleSessionListUncached(req, warehouse_id, parsedDb, cap) {
     const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, cap);
     return { rows: await visibleSessionsOf(req, sessions), truncated };
   } catch (err) {
-    if (isMissingTableError(err)) return { rows: [], truncated: false, first_run: true };  // a fresh database has no runs yet: the normal first-run state
+    const firstRun = firstRunList(err);
+    if (firstRun) return firstRun;  // a fresh database has no runs yet: the normal first-run state
     throw err;
   }
 }
@@ -3599,7 +3610,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
   } catch (err) {
     // Table might not exist yet — return null session
     if (isMissingTableError(err)) {
-      return res.json({ session: null, message: 'go/inspire is getting ready...' });
+      return res.json({ session: null, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3618,7 +3629,8 @@ function killedRunOutcome(run, status) {
   const unwritten = life === 'TERMINATED' && /^SUCCESS/.test(result) && String(status || '').trim().toLowerCase() !== 'ready';
   const ended = life === 'INTERNAL_ERROR' || life === 'SKIPPED' || (life === 'TERMINATED' && !/^SUCCESS/.test(result)) || unwritten;
   if (!ended) return null;
-  const message = String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
+  // REQ-231: the platform words every cancel "cancelled by user", which names no person; a cancel says only that it was cancelled.
+  const message = result === 'CANCELED' ? 'The run was cancelled' : String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
   return { message, canceled: result === 'CANCELED' };
 }
 async function overlayKilledRun(req, session) {
@@ -3891,7 +3903,7 @@ app.get('/api/inspire/steps', requireToken, async (req, res) => {
     res.json({ steps, count: steps.length });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ steps: [], count: 0, message: 'Step table not yet created.' });
+      return res.json({ steps: [], count: 0, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3973,7 +3985,7 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
     res.json({ results: progressiveResults, session_id });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ results: null, message: 'Step table not yet created.' });
+      return res.json({ results: null, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -4133,7 +4145,7 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
     res.json({ usecases: rows, count: rows.length, all_sessions: listAll });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ usecases: [], count: 0, message: 'Usecases table not found.' });
+      return res.json({ usecases: [], count: 0, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -4484,7 +4496,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     } else {
       // Get the latest completed session this person may see (SEC-02 F4): the newest ones are checked in order.
       const latest = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id,
-        `SELECT session_id FROM ${table} WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') <> 'failed' ORDER BY completed_on DESC LIMIT 20`));
+        `SELECT session_id FROM ${table} WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') NOT IN ('failed', 'cancelled') ORDER BY completed_on DESC LIMIT 20`));
       const visible = await visibleSessionsOf(req, latest);
       if (!visible.length) return res.json({ results: null, found: false, message: 'No completed session found.' });
       sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${String(visible[0].session_id).replace(/\D/g, '')} LIMIT 1`;
