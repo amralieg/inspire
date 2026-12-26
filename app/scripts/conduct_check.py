@@ -45,6 +45,12 @@ def missed_deadlines(events, dues):
     return out
 
 
+def deadline_breach(deadline, now, run_ids, profiles):
+    if now <= deadline or run_ids:
+        return None
+    return "split the walks across two profiles" if len(set(profiles)) < 2 else "run ids missing past the deadline"
+
+
 def underfilled(events, want):
     return [f"{e['t']}: {e.get('live', 0)} builders live with {e['queued']} queued, want {want}" for e in events
             if e.get("kind") == "builders" and e.get("queued", 0) > 0 and e.get("live", 0) < want]

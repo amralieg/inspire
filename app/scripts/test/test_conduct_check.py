@@ -1,6 +1,7 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import conduct_check as C
+from datetime import datetime, timedelta
 
 
 class ConductCheck(unittest.TestCase):
@@ -354,6 +355,14 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_REQ_1123_fixture_revoked_before_walk_start(self):
         events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
+
+    def test_must_fail_REQ_0983_walk_past_deadline_needs_run_ids_or_a_split(self):
+        d = datetime(2026, 12, 14, 15, 15)
+        late = d + timedelta(minutes=1)
+        self.assertIsNone(C.deadline_breach(d, d, [], ["my-aws"]))
+        self.assertIsNone(C.deadline_breach(d, late, ["r1"], ["my-aws"]))
+        self.assertEqual(C.deadline_breach(d, late, [], ["my-aws"]), "split the walks across two profiles")
+        self.assertEqual(C.deadline_breach(d, late, [], ["my-aws", "my-gcp"]), "run ids missing past the deadline")
 
 
 if __name__ == "__main__":
