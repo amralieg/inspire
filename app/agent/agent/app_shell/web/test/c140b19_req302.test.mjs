@@ -35,6 +35,6 @@ test('REQ-302 must-keep: the rendered record panel titles itself with the use ca
 });
 
 test('REQ-302 must-fail: a panel whose title is only the record name, or that has no goal line, is caught', async () => {
-  assert.ok(!titled(panel(await load((s) => s.replace('export const recordHeading = (phrase, name) => (phrase ? `${phrase} for ${name}` : name);', 'export const recordHeading = (phrase, name) => name;')))));
+  assert.ok(!titled(panel(await load((s) => s.replace('export const recordHeading = (phrase, name) => (phrase && name ? `${phrase} for ${name}` : phrase || name);', 'export const recordHeading = (phrase, name) => name;')))));
   assert.ok(!goaled(panel(await load((s) => s.replace('return text ? `Your job', 'return false ? `Your job')))));
 });
