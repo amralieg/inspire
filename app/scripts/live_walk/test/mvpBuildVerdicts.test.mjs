@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping } from '../mvp_build.mjs';
+
+const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
+test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
+  assert.equal(verdict199({ before: ['payment method'], after: [], setting: groupBySetting(row('all')) }).ok, true);
+  assert.equal(verdict199({ before: ['payment method'], after: [], setting: groupBySetting({ asset_status: { settings: [{ name: 'group_by', source: 'widget', default: '' }] } }) }).ok, true);
+  assert.equal(verdict199({ before: ['payment method'], after: ['payment method'], setting: 'all' }).ok, false);
+  assert.equal(verdict199({ before: [], after: [], setting: 'all' }).ok, false);
+  assert.equal(verdict199({ before: ['payment method'], after: [], setting: groupBySetting(row('payment_method')) }).ok, false);
+  assert.equal(verdict199({ before: ['payment method'], after: [], setting: groupBySetting({}) }).ok, false);
+  assert.equal(groupingMode('all, region'), 'mixed');
+});
+test('a new build is read from the build record, not from a visible Open MVP', () => {
+  const before = buildMark({ latest: { spec_version: 3, implement_run_id: 11, status: 'ready' } });
+  assert.equal(isNewBuild(before, buildMark({ latest: { spec_version: 3, implement_run_id: 11, status: 'ready' } })), false);
+  assert.equal(isNewBuild(before, buildMark({ latest: { spec_version: 4, implement_run_id: 12, status: 'building' } })), false);
+  assert.equal(isNewBuild(before, buildMark({ latest: { spec_version: 4, implement_run_id: 12, status: 'ready' } })), true);
+  assert.equal(isNewBuild(before, buildMark({ latest: { spec_version: 3, implement_run_id: 13, status: 'ready_with_warnings' } })), true);
+  assert.equal(isNewBuild(null, buildMark({ latest: { spec_version: 1, status: 'ready' } })), true);
+  assert.equal(isNewBuild(null, buildMark({})), false);
+});
+test('verdict329 matches the exact label, not a substring', () => {
+  assert.equal(verdict329(['plan tier'], 'plan_tier').ok, true);
+  assert.equal(verdict329(['plan tier extra'], 'plan_tier').ok, false);
+});
+test('verdict329 accepts a real column whose name starts with all or global', () => {
+  assert.equal(verdict329(['allocation'], 'allocation').ok, true);
+  assert.equal(verdict329(['global region'], 'global_region').ok, true);
+  assert.equal(verdict329([], 'allocation').ok, false);
+});
+test('the walk never picks a multi-column or recommended grouping', () => {
+  assert.equal(pickGrouping([{ id: 'all' }, { id: 'region', rec: true }, { id: 'region,store' }], ''), undefined);
+  assert.equal(pickGrouping([{ id: 'all' }, { id: 'region', rec: true }, { id: 'store' }], '').id, 'store');
+  assert.equal(pickGrouping([{ id: 'region' }, { id: 'store' }], 'region').id, 'region');
+});
