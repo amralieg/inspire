@@ -132,3 +132,7 @@ def report(data, now):
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
     return out
+
+
+def close_plan(session, ci):
+    return {"close": session, "ci": ci or "unknown", "fast_forward_at": ":03"}
