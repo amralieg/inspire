@@ -60,3 +60,14 @@ test('the same refusal with no securable, or a data securable, still asks your d
   assert.equal(splitTechnical(WAREHOUSE_LIST, { securable: 'data' }).plain,
     'User is not allowed to list SQL warehouses, so ask your data owner or a workspace admin to give you access.');
 });
+
+test('REQ-041: the refusal sentence carries no grant, error code or email; each stays under Details', () => {
+  const MACHINE = /GRANT|REVOKE|PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|SQLSTATE|@/;
+  for (const raw of [DENIED_OBJECT, DENIED_NO_OBJECT, DENIED_GRANT]) {
+    const { plain, details } = splitTechnical(raw);
+    assert.doesNotMatch(plain, MACHINE, plain);
+    assert.ok(details.length > 0, `nothing under Details for: ${raw}`);
+  }
+  assert.ok(splitTechnical(DENIED_GRANT).details.some((d) => d.startsWith('GRANT ')), 'the GRANT statement is under Details');
+  assert.ok(splitTechnical(DENIED_GRANT).details.includes('PERMISSION_DENIED'), 'the code is under Details');
+});
