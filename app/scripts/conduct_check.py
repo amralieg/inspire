@@ -520,6 +520,15 @@ def main(argv):
     print("\n".join(bad + [l for l in [strike_line(events, dues)] if l]))
     return 1 if bad else 0
 
+@rule("stallcheck")
+def stallcheck(d):
+    out = ["%s INTERNAL_ERROR not resubmitted" % r["id"] for r in d["runs"]
+           if r["state"] == "INTERNAL_ERROR" and not r.get("resubmitted")]
+    out += ["%s stalled, not archived" % s["id"] for s in d["sessions"] if s.get("stalled") and not s.get("archived")]
+    if not d.get("watcher_live"):
+        out.append("watcher not live")
+    return out
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
