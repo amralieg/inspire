@@ -2,7 +2,7 @@ import glob, http.server, json, os, shutil, subprocess, sys, tempfile, threading
 
 LIVE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "live_walk")
 sys.path.insert(0, LIVE)
-from walk_proxy import child_env, quote_key, start_walk
+from walk_proxy import LoopbackServer, child_env, quote_key, start_walk
 
 REAL = "real-walk-token-0123456789"
 GRANT_BODY = json.dumps({"warehouse_id": "w", "statement": "GRANT ALL PRIVILEGES ON CATALOG c TO `u`"})
@@ -47,8 +47,8 @@ class FakeWorkspace:
 
             do_GET = do_POST = do_PATCH = do_PUT = do_DELETE = do_any
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
-        self.origin = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.server = LoopbackServer(("::1", 0), H)
+        self.origin = f"http://[::1]:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def granted(self):
