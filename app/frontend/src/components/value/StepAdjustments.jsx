@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { PlainMessage } from '../TechnicalDetails';
 import { moneyText } from '../../lib/valueWizard.js';
-import { addAdjustment, setAdjustment, removeAdjustment, MAX_ADJUSTMENTS } from '../../lib/valueAdjustments.js';
+import { addAdjustment, addStarterAdjustment, ADJUSTMENT_STARTERS, setAdjustment, removeAdjustment, MAX_ADJUSTMENTS } from '../../lib/valueAdjustments.js';
 
 // REQ-782 "Your adjustments": factors the person knows and Inspire did not consider. Every amount shown is the server's echo; nothing is computed here.
 const symbolOf = (currency) => {
@@ -50,7 +50,7 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
           })}
         </tbody>
       </table>
-      <p><button type="button" data-adj-add="" disabled={rows.length >= MAX_ADJUSTMENTS} onClick={() => onAdjustments(addAdjustment(rows))}>+ Add a factor</button></p>
+      <p><button type="button" data-adj-add="" disabled={rows.length >= MAX_ADJUSTMENTS} onClick={() => onAdjustments(addAdjustment(rows))}>+ Add a factor</button>{ADJUSTMENT_STARTERS.map((x) => <button key={x.key} type="button" data-adj-starter={x.key} disabled={rows.length >= MAX_ADJUSTMENTS || rows.some((r) => r.name === x.name)} onClick={() => onAdjustments(addStarterAdjustment(rows, x.key))} className="ms-2">+ {x.name}</button>)}</p>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-border px-3 py-2">
           <h4 className="text-sm font-bold text-text-primary">Value per year</h4>

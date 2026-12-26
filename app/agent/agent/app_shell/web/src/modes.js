@@ -1,3 +1,4 @@
+import { navSections } from './links.js';
 export const DEFAULT_LAYOUT = 'decision_queue';
 export const layoutOf = (page) => page?.layout?.id || DEFAULT_LAYOUT;
 export const isLaidOut = (page) => layoutOf(page) !== DEFAULT_LAYOUT;
@@ -9,7 +10,7 @@ export const SECTION_TITLES = { dashboard: 'Dashboard', inbox: 'Inbox', work: 'W
   impact: 'Impact', settings: 'Settings', agent: 'Agent' };
 
 export const AGENT_PAGE_SHOWN = false;
-export const shownSections = (sections) => sections.filter((s) => s !== 'agent' || AGENT_PAGE_SHOWN);
+export const shownSections = (sections) => navSections(sections).filter((s) => s !== 'agent' || AGENT_PAGE_SHOWN);
 
 export const MODES = Object.freeze({
   queue: Object.freeze({ id: 'queue', work: 'Work', performance: 'Performance', queue: true }),

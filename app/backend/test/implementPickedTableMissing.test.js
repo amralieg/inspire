@@ -103,3 +103,18 @@ test('the describe-focus column read names the picked table when its catalog is 
     srv.close?.();
   }
 });
+
+// REQ-180 sweep (c61 vb08c): every read of a per-catalog information_schema view in the routes answers a missing catalog with the picked
+// table's name, never the view's. A call is safe when it sits inside readPickedTable, or when its error never reaches the person (a .catch).
+test('every information_schema columns or owner read in the routes is inside readPickedTable or swallowed, so no route names the view (REQ-180)', () => {
+  const lines = require('node:fs').readFileSync(path.resolve(__dirname, '..', 'implementRoutes.js'), 'utf8').split('\n');
+  const unsafe = [];
+  lines.forEach((line, i) => {
+    if (!/\b(?:columnsStatement|controlLogOwnerSql)\(/.test(line)) return;
+    const near = lines.slice(Math.max(0, i - 3), i + 4).join('\n');
+    const after = lines.slice(i, i + 6).join('\n');
+    if (!/readPickedTable\(/.test(near) && !/\.catch\(/.test(after)) unsafe.push(`implementRoutes.js:${i + 1}`);
+  });
+  assert.deepEqual(unsafe, [], `reads that could name the information_schema view: ${unsafe.join(', ')}`);
+  assert.ok(lines.filter((l) => /\b(?:columnsStatement|controlLogOwnerSql)\(/.test(l)).length >= 8, 'the sweep still finds the known read sites');
+});

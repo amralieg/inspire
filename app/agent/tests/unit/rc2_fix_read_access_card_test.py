@@ -61,6 +61,14 @@ def test_a_group_that_holds_the_grant_counts_as_held(agent_ns):
     assert obj._implement_app_audience_unread([VIEW], AUDIENCE) == {}
 
 
+def test_a_partial_hold_lists_only_the_missing_grants(agent_ns):
+    obj = _obj(agent_ns, HELD_ROWS[:2] + HELD_ROWS[4:])
+    unread = obj._implement_app_audience_unread([VIEW], AUDIENCE)
+    grants = " ".join(unread[VIEW]["grants"])
+    assert "SELECT" in grants, "REQ-211: the missing table grant is listed"
+    assert "USE CATALOG" not in grants and "USE SCHEMA" not in grants, "REQ-211: held grants are not listed"
+
+
 def test_the_user_path_records_the_real_gaps_not_every_grant(agent_ns):
     """Closing grep (the defect class): no user-authorization read record is built from every grant an audience could need."""
     import json
