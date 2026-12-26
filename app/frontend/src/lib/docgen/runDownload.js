@@ -18,6 +18,7 @@ const MIME = { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetm
 // The run's use cases are read here, when the item is clicked, with the same read the Review page uses.
 export async function runDownload({ kind, sessionId, session, settings, apiFetch, apiPostJson }) {
   const { inspireDatabase, warehouseId } = settings;
+  if (!/^\d+$/.test(String(sessionId ?? '').trim())) throw new Error('Pick the run to download first.');
   const where = { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId) };
   const { results } = await apiFetch(`/api/inspire/results?${new URLSearchParams(where)}`);
   const useCases = buildUseCaseList(results, null);
