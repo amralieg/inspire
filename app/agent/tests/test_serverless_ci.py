@@ -1049,6 +1049,14 @@ def test_req1227_browser_suites_bound_file_concurrency_and_keep_the_300s_per_tes
     assert "--test-timeout=%d" % r.NODE_TEST_TIMEOUT_MS in r.NODE_CMD["shell"][2] and r.NODE_TEST_TIMEOUT_MS == 300000
 
 
+def test_req328_browser_suites_cap_each_test_and_exit_when_a_timed_out_test_leaves_handles_open():
+    import serverless_ci_runner as r
+    for suite in ("shell", "frontend"):
+        cmd = r.NODE_CMD[suite][2]
+        assert "--test-timeout=%d" % r.NODE_TEST_TIMEOUT_MS in cmd, suite
+        assert "--test-force-exit" in cmd, suite
+
+
 def test_req1561_the_loader_sdk_stub_carries_the_enums_the_startup_probe_imports():
     import _nbload
     _nbload.install_stubs()
@@ -1099,3 +1107,21 @@ def test_req1426_every_node_test_folder_under_app_scripts_is_collected_by_a_serv
                 uncovered.add(rel)
     assert not uncovered, "no serverless suite collects %s" % sorted(uncovered)
     assert r.select_paths(["app/scripts/live_walk/test/tablesGuard.test.mjs"], "livewalk") == ["app/scripts/live_walk/test/tablesGuard.test.mjs"]
+
+
+def test_req328_node_suite_progress_is_written_while_the_suite_still_runs_and_names_the_live_file(tmp_path, monkeypatch):
+    import sys as _sys
+    import threading as _th
+    import time as _t
+    import serverless_ci_runner as r
+    monkeypatch.setattr(r, "PROGRESS_EVERY_S", 0.2)
+    log = str(tmp_path / "progress" / "p.log")
+    box = {}
+    cmd = [_sys.executable, "-c", "import time; print('ok 1 - first', flush=True); time.sleep(4)", "stuck.test.mjs"]
+    th = _th.Thread(target=lambda: box.update(res=r.run(cmd, str(tmp_path), None, log)))
+    th.start()
+    _t.sleep(2)
+    mid = open(log).read()
+    assert "ok 1 - first" in mid and "stuck.test.mjs" in mid.splitlines()[0]
+    th.join()
+    assert box["res"][0] == 0 and "ok 1 - first" in box["res"][1]

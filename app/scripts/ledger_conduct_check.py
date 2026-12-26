@@ -1,0 +1,122 @@
+import re
+
+from conduct_common import sha
+
+LIVE_FLOOR = 14
+
+
+def live_sessions(count, floor=LIVE_FLOOR):
+    return [f"live sessions {count} below the required {floor}"] if count < floor else []
+
+
+def rows(text):
+    return [[c.strip() for c in l.strip().strip("|").split("|")] for l in text.splitlines() if l.startswith("| REQ-")]
+
+
+def superseded_still_live(text):
+    return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and r[3] in ("BUILDING", "OPEN")]
+
+
+def superseded_without_commit(text):
+    return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and not re.search(r"verified on dev\b", " ".join(r))]
+
+
+def superseded_without_result(text):
+    return [r[0] for r in rows(text) if "Superseded:" in " ".join(r) and not re.search(r"result \S+", " ".join(r))]
+
+
+def done_without_evidence(text):
+    return [r[0] for r in rows(text) if r[3] == "DONE" and not re.search(sha() + r"|run \d+|walk\w+", " ".join(r[4:]))]
+
+
+def relay_without_coordinator(text):
+    return [r[0] for r in rows(text) if "relayed to" in r[2] and not re.search(r"relayed to C\d+", r[2])]
+
+
+def waiting_report_left_open(text):
+    return [r[0] for r in rows(text) if "WAITING" in r[2] and r[3] == "OPEN"]
+
+
+def waiting_without_next_lane(text):
+    return [r[0] for r in rows(text) if "WAITING" in r[2] and "(next)" not in r[4]]
+
+
+def done_report_left_open(text):
+    return [r[0] for r in rows(text) if r[2].find("DONE") >= 0 and r[3] == "OPEN"]
+
+
+def waiting_without_acceptance(text):
+    return [r[0] for r in rows(text) if "WAITING" in r[2] and len(r) > 6 and not r[6]]
+
+
+def already_done_without_walk(text):
+    return [r[0] for r in rows(text) if "ALREADY-DONE" in r[2] and "walked" not in r[6]]
+
+
+def already_done_without_commit(text):
+    return [r[0] for r in rows(text) if "ALREADY-DONE" in r[2] and not re.search(sha(9), r[5])]
+
+
+def merged_without_sha(text):
+    return [r[0] for r in rows(text) if re.search(r"merged dev(?! " + sha() + ")", " ".join(r))]
+
+
+def builder_done_without_sha(text):
+    return [r[0] for r in rows(text) if re.search(r"\(builder \w+\) DONE(?! " + sha() + ")", " ".join(r))]
+
+
+def conditional_merge_without_count(text):
+    return [r[0] for r in rows(text) if re.search(r"merge .* if \S+ shows new=0", " ".join(r)) and not re.search(r"\bnew \d+\b", " ".join(r))]
+
+
+def suite_report_without_fix(text):
+    out = []
+    for r in rows(text):
+        line = " ".join(r)
+        if re.search(r"\d+ (?:failed|failures)|\d+ failure", line) and not re.search(r"SUPERSEDED|\bOUT\b|" + sha(9) + r".*(?:SUCCESS|PASS)|DONE \[", line):
+            out.append(r[0])
+    return out
+
+
+def harness_fix_without_test(text):
+    return [r[0] for r in rows(text) if re.search(r"walk measurement fault|harness-only|selector fixed", " ".join(r)) and not re.search(r"fail-first test \S+|\b\d+/\d+\b", " ".join(r))]
+
+
+def cherry_pick_without_sha(text):
+    return [r[0] for r in rows(text) if "cherry-picked" in " ".join(r) and not re.search(sha(9), " ".join(r))]
+
+
+def merge_report_without_review(text):
+    return [r[0] for r in rows(text) if re.search(r"Merge to dev " + sha(), " ".join(r)) and not re.search(r"APPROVE", " ".join(r))]
+
+
+def readiness_rerun_without_fix(text):
+    out = []
+    for r in rows(text):
+        line = " ".join(r)
+        again = re.search(r"readiness was started (\d+) times", line)
+        if again and int(again.group(1)) >= 3 and not re.search(sha(9) + r"|fix builder \w+ (?:sent|started)|SUPERSEDED", line):
+            out.append(r[0])
+    return out
+
+
+def changes_review_without_followup(text):
+    return [r[0] for r in rows(text) if "CHANGES" in " ".join(r) and not re.search(r"re-review|resolved|fixed in " + sha(), " ".join(r))]
+
+
+def done_report_without_sha_or_ci(text):
+    out = []
+    for r in rows(text):
+        line = " ".join(r)
+        for m in re.finditer(r"\b[a-z][a-z0-9]+ DONE (?!R\d)(\S+)([^;|]*)", line):
+            if not re.fullmatch(sha(), m.group(1)) or (re.search(r"reds|flakes", m.group(2)) and not re.search(r"re-run CI|CI re-run", m.group(2))):
+                out.append(r[0])
+                break
+    return out
+
+
+def walk_pass_without_both_viewports(text):
+    return [r[0] for r in rows(text) if re.search(r"\bwalk\w* DONE.*PASS|\bW\d+\S* PASS", " ".join(r)) and not ("1440x900" in " ".join(r) and "1280x800" in " ".join(r))]
+
+
+CHECKS = (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count, suite_report_without_fix, harness_fix_without_test, cherry_pick_without_sha, merge_report_without_review, readiness_rerun_without_fix, changes_review_without_followup, done_report_without_sha_or_ci, walk_pass_without_both_viewports)

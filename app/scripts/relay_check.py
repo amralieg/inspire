@@ -1,0 +1,47 @@
+import pathlib
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from conduct_common import sha
+
+SHA = sha()
+RULES = {
+    "req1011": {
+        "trigger": r"judged not caused|not caused by|merge",
+        "needs": [("a dev CI run id", r"\brun(?:\s*id)?\s*[:#]?\s*\d{5,}"), ("the failing test line", r"\bline\s*\d+|\.\w+:\d+")],
+        "when": r"judged not caused|not caused by",
+        "forbid": [("moves the 3000 ms bar", r"(?:rais|lower|mov|bump|chang|relax)\w*[^.\n]{0,40}3000\s*ms")],
+    },
+    "req1141": {
+        "trigger": r"no code change",
+        "needs": [("the fix sha", SHA), ("the branch it is on", r"origin/\w+|\bdev\b")],
+        "ancestry": True,
+    },
+    "req1163": {
+        "trigger": r"already[- ]done",
+        "needs": [("the fix sha", SHA), ("the passing test count", r"\b\d+\s+passed")],
+        "ancestry": True,
+    },
+}
+
+
+def ancestor(sha, ref, repo="."):
+    return subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", sha, ref], capture_output=True).returncode == 0
+
+
+def check(kind, text, ref=None, repo="."):
+    if kind not in RULES:
+        raise ValueError("unknown rule %s" % kind)
+    rule = RULES[kind]
+    if not re.search(rule["trigger"], text, re.I):
+        return []
+    out = []
+    if re.search(rule.get("when", rule["trigger"]), text, re.I):
+        out += ["missing " + label for label, rx in rule["needs"] if not re.search(rx, text, re.I)]
+    out += [label for label, rx in rule.get("forbid", []) if re.search(rx, text, re.I)]
+    if ref and rule.get("ancestry"):
+        shas = re.findall(SHA, text)
+        out += ["sha %s is not an ancestor of %s" % (s, ref) for s in shas if not ancestor(s, ref, repo)]
+    return out

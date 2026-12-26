@@ -1,0 +1,360 @@
+import os, sys, unittest
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import conduct_check as C
+
+
+class ConductCheck(unittest.TestCase):
+    # REQ-0943: a beat and a hard-due item must land by their due time.
+    def test_must_fail_a_late_beat_and_a_late_hard_due_are_flagged(self):
+        events = [{"t": "2026-12-14T11:55Z", "kind": "beat"}, {"t": "2026-12-14T12:40Z", "kind": "status", "id": "REQ-800"}]
+        bad = C.violations(events, [("beat", "beat", "2026-12-14T11:50Z"), ("status", "REQ-800", "2026-12-14T12:30Z")])
+        self.assertEqual(len(bad), 2)
+
+    def test_must_keep_on_time_work_passes(self):
+        events = [{"t": "2026-12-14T11:45Z", "kind": "beat"}, {"t": "2026-12-14T12:20Z", "kind": "status", "id": "REQ-800"}]
+        self.assertEqual(C.violations(events, [("beat", "beat", "2026-12-14T11:50Z"), ("status", "REQ-800", "2026-12-14T12:30Z")]), [])
+
+    # REQ-0958: three due items at two times; the strike line says how many were missed of how many were due.
+    def test_must_fail_the_strike_line_counts_missed_due_items(self):
+        events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
+        dues = [("status", "REQ-425", "2026-12-14T13:30Z"), ("status", "REQ-800", "2026-12-14T13:30Z"), ("status", "REQ-608", "2026-12-14T13:15Z")]
+        self.assertEqual(C.strike_line(events, dues), "strike: 2 of 3 due items missed")
+
+    def test_must_keep_no_strike_line_when_all_are_met(self):
+        events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
+        self.assertEqual(C.strike_line(events, [("status", "REQ-425", "2026-12-14T13:30Z")]), "")
+
+    # REQ-0954: six builders stay busy while work is queued.
+    def test_must_fail_fewer_than_six_live_builders_with_work_queued_is_flagged(self):
+        events = [{"t": "2026-12-14T12:35Z", "kind": "builders", "live": 4, "queued": 3}, {"t": "2026-12-14T12:40Z", "kind": "builders", "live": 6, "queued": 3}]
+        self.assertEqual(len(C.violations(events, busy=6)), 1)
+
+    def test_must_keep_an_empty_queue_needs_no_builders(self):
+        self.assertEqual(C.violations([{"t": "2026-12-14T12:35Z", "kind": "builders", "live": 2, "queued": 0}], busy=6), [])
+
+    # REQ-0960: a fix whose CI is clean is landed; a clean CI with no later merge of that fix is flagged.
+    def test_must_fail_a_clean_ci_with_no_merge_is_flagged(self):
+        events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:06Z", "kind": "ci_clean", "id": "upg9"}, {"t": "2026-12-14T13:10Z", "kind": "merge", "id": "upg9"}]
+        self.assertEqual(C.violations(events, merge_ci=True), ["upg8: CI clean at 2026-12-14T13:05Z and not merged"])
+
+    def test_must_keep_a_merged_fix_passes(self):
+        events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:07Z", "kind": "merge", "id": "upg8"}]
+        self.assertEqual(C.violations(events, merge_ci=True), [])
+
+    # REQ-0967: after a merge, the build is reinstalled and each named row is walked again.
+    def test_must_fail_a_merge_without_a_reinstall_and_rewalk_is_flagged(self):
+        events = [{"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}, {"t": "2026-12-14T13:40Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:50Z", "kind": "walk", "id": "REQ-800"}]
+        self.assertEqual(C.violations(events, rewalk=["REQ-800", "REQ-UPG-01"]),
+                         ["REQ-UPG-01: no install after the merge at 2026-12-14T13:30Z", "REQ-UPG-01: no walk after the merge at 2026-12-14T13:30Z"])
+
+    def test_must_keep_a_walk_before_the_merge_does_not_count(self):
+        events = [{"t": "2026-12-14T13:00Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:05Z", "kind": "walk", "id": "REQ-800"}, {"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}]
+        self.assertEqual(len(C.violations(events, rewalk=["REQ-800"])), 2)
+        self.assertEqual(C.violations([{"t": "2026-12-14T13:00Z", "kind": "install", "id": "REQ-800"}], rewalk=["REQ-800"]), [])
+
+    def test_must_fail_REQ_1301(self):
+        events = [{"t": "2026-12-15T19:38Z", "kind": "refill"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "merge6-ci"}]
+        self.assertEqual(C.violations(events, refill_unchecked=["merge6-ci", "mvp-run"]), ["refill at 19:38Z: mvp-run not checked"])
+
+    def test_must_keep_REQ_1301(self):
+        events = [{"t": "2026-12-15T19:38Z", "kind": "refill"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "merge6-ci"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "mvp-run"}]
+        self.assertEqual(C.violations(events, refill_unchecked=["merge6-ci", "mvp-run"]), [])
+
+    def test_must_fail_REQ_1303(self):
+        self.assertEqual(len(C.violations([{"t": "2026-12-15T19:42Z", "kind": "refill", "live": 12}], refill_short=14)), 1)
+
+    def test_must_keep_REQ_1303(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T19:42Z", "kind": "refill", "live": 14}], refill_short=14), [])
+
+    def test_must_fail_REQ_1307(self):
+        events = [{"t": "2026-12-15T19:42Z", "kind": "refill"}, {"t": "2026-12-15T19:57Z", "kind": "refill"}]
+        self.assertEqual(C.violations(events, refill_gaps=7), ["refill cron missed: 15 min between 19:42Z and 19:57Z"])
+
+    def test_must_keep_REQ_1307(self):
+        events = [{"t": "2026-12-15T19:42Z", "kind": "refill"}, {"t": "2026-12-15T19:47Z", "kind": "refill"}]
+        self.assertEqual(C.violations(events, refill_gaps=7), [])
+
+    def test_must_fail_REQ_1310(self):
+        events = [{"t": "2026-12-15T20:00Z", "kind": "refill", "builders": [{"id": "b1", "state": "DONE"}, {"id": "b2", "state": "RUNNING"}]}]
+        self.assertEqual(C.violations(events, finished_live=True), ["refill at 2026-12-15T20:00Z: builder b1 is DONE and still live (close finished builders)"])
+
+    def test_must_keep_REQ_1310(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T20:00Z", "kind": "refill", "builders": [{"id": "b2", "state": "RUNNING"}]}], finished_live=True), [])
+
+    def test_must_fail_REQ_1314(self):
+        events = [{"t": "2026-12-15T20:30Z", "kind": "heartbeat"}, {"t": "2026-12-15T21:00Z", "kind": "refill"}]
+        self.assertEqual(C.violations(events, fire_incomplete=5), ["heartbeat at 2026-12-15T20:30Z has no refill within 5 min"])
+
+    def test_must_keep_REQ_1314(self):
+        events = [{"t": "2026-12-15T20:30Z", "kind": "heartbeat"}, {"t": "2026-12-15T20:31Z", "kind": "refill"}]
+        self.assertEqual(C.violations(events, fire_incomplete=5), [])
+
+    def test_must_fail_REQ_1316(self):
+        events = [{"t": "2026-12-15T20:10Z", "kind": "refill", "builders": [{"id": "b1", "state": "BLOCKED"}, {"id": "b2", "state": "WAITING"}, {"id": "b3", "state": "DONE"}]}]
+        self.assertEqual(len(C.violations(events, stuck_live=True)), 2)
+
+    def test_must_keep_REQ_1316(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T20:10Z", "kind": "refill", "builders": [{"id": "b3", "state": "RUNNING"}]}], stuck_live=True), [])
+
+    def test_must_fail_REQ_1318(self):
+        events = [{"t": "2026-12-15T20:15Z", "kind": "go", "live": 12, "slots": 2, "land": "fixmerge6"}]
+        self.assertEqual(C.violations(events, go_unmet=True), ["go at 2026-12-15T20:15Z: 2 open slots not refilled", "go at 2026-12-15T20:15Z: fixmerge6 not landed", "go at 2026-12-15T20:15Z: dev not fast-forwarded"])
+
+    def test_must_keep_REQ_1318(self):
+        events = [{"t": "2026-12-15T20:15Z", "kind": "go", "live": 12, "slots": 2, "land": "fixmerge6"}, {"t": "2026-12-15T20:20Z", "kind": "refill", "live": 14},
+                  {"t": "2026-12-15T20:25Z", "kind": "land", "id": "fixmerge6"}, {"t": "2026-12-15T20:26Z", "kind": "ff", "id": "dev"}]
+        self.assertEqual(C.violations(events, go_unmet=True), [])
+
+    def test_must_fail_REQ_1321(self):
+        events = [{"t": "2026-12-15T21:00Z", "kind": "check", "id": "mvp-run", "state_age_min": 95}, {"t": "2026-12-15T21:00Z", "kind": "check", "id": "ci", "state_age_min": 3}]
+        self.assertEqual(C.violations(events, stale_state=30), ["mvp-run state file is 95 min old, over 30"])
+
+    def test_must_keep_REQ_1321(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T21:00Z", "kind": "check", "id": "ci", "state_age_min": 3}], stale_state=30), [])
+
+    def test_must_fail_REQ_1324(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T20:35Z", "kind": "received", "id": "C87"}], unsent_go=True), ["C87: RECEIVED at 2026-12-15T20:35Z and no GO sent"])
+
+    def test_must_keep_REQ_1324(self):
+        events = [{"t": "2026-12-15T20:35Z", "kind": "received", "id": "C87"}, {"t": "2026-12-15T20:35Z", "kind": "handover_go", "id": "C87"}]
+        self.assertEqual(C.violations(events, unsent_go=True), [])
+
+    def test_must_fail_REQ_1325(self):
+        events = [{"t": "2026-12-15T20:35Z", "kind": "handover_go", "id": "C87"}, {"t": "2026-12-15T20:36Z", "kind": "go_ack", "id": "C87"}]
+        self.assertEqual(C.violations(events, unfinished_handover=True), ["C87: GO at 2026-12-15T20:35Z has no handover_complete"])
+
+    def test_must_keep_REQ_1325(self):
+        events = [{"t": "2026-12-15T20:35Z", "kind": "handover_go", "id": "C87"}, {"t": "2026-12-15T20:36Z", "kind": "go_ack", "id": "C87"}, {"t": "2026-12-15T20:37Z", "kind": "handover_complete", "id": "C87"}]
+        self.assertEqual(C.violations(events, unfinished_handover=True), [])
+
+    def test_must_fail_REQ_1326(self):
+        events = [{"t": "2026-12-15T20:30Z", "kind": "go", "live": 11, "slots": 3}, {"t": "2026-12-15T20:34Z", "kind": "report", "id": "merge8-ci"}, {"t": "2026-12-15T20:32Z", "kind": "report", "id": "fixmerge6"}]
+        self.assertEqual(C.violations(events, late_report=["merge8-ci", "fixmerge6"]), ["go at 2026-12-15T20:30Z: merge8-ci not reported by 20:33Z", "go at 2026-12-15T20:30Z: 3 slots not refilled by 20:33Z"])
+
+    def test_must_keep_REQ_1326(self):
+        events = [{"t": "2026-12-15T20:30Z", "kind": "go", "live": 11, "slots": 3}, {"t": "2026-12-15T20:32Z", "kind": "refill", "live": 14}, {"t": "2026-12-15T20:33Z", "kind": "report", "id": "merge8-ci"}]
+        self.assertEqual(C.violations(events, late_report=["merge8-ci"]), [])
+
+    def test_must_fail_REQ_1337(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "sweep"}]
+        self.assertEqual(C.violations(events, missing_sweep=["2026-12-15T21:45Z"]), ["no sweep within 5 min of 2026-12-15T21:45Z"])
+
+    def test_must_keep_REQ_1337(self):
+        self.assertEqual(C.violations([{"t": "2026-12-15T21:46Z", "kind": "sweep"}], missing_sweep=["2026-12-15T21:45Z"]), [])
+
+    def test_must_fail_REQ_1132(self):
+        events = [{"t": "2026-12-06T00:45Z", "kind": "idle", "id": "walkmvp3", "idle_min": 18}]
+        self.assertEqual(C.violations(events, idle_open=15), ["walkmvp3: idle 18 min and not closed"])
+
+    def test_must_keep_REQ_1132(self):
+        events = [{"t": "2026-12-06T00:45Z", "kind": "idle", "id": "walkmvp3", "idle_min": 18}, {"t": "2026-12-06T00:46Z", "kind": "close", "id": "walkmvp3"}]
+        self.assertEqual(C.violations(events, idle_open=15), [])
+
+    def test_must_fail_REQ_1133(self):
+        events = [{"t": "2026-12-15T05:00Z", "kind": "report", "id": "fix574c", "state": "DONE", "head": "0056e5c94"}]
+        self.assertEqual(C.violations(events, report_unmerged=True), ["fix574c: DONE at 0056e5c94 and not merged"])
+
+    def test_must_keep_REQ_1133(self):
+        events = [{"t": "2026-12-15T05:00Z", "kind": "report", "id": "fix574c", "state": "DONE", "head": "0056e5c94"}, {"t": "2026-12-15T05:10Z", "kind": "merge", "id": "fix574c"}]
+        self.assertEqual(C.violations(events, report_unmerged=True), [])
+
+    def test_must_fail_REQ_1136(self):
+        events = [{"t": "2026-12-06T00:53Z", "kind": "spend_guard", "until": "2026-12-06T01:00Z"}, {"t": "2026-12-06T00:55Z", "kind": "create"}]
+        self.assertEqual(C.violations(events, spend_guard_breach=True), ["2026-12-06T00:55Z: builder created under spend guard"])
+
+    def test_must_keep_REQ_1136(self):
+        events = [{"t": "2026-12-06T00:53Z", "kind": "spend_guard", "until": "2026-12-06T01:00Z"}, {"t": "2026-12-06T01:01Z", "kind": "create"}]
+        self.assertEqual(C.violations(events, spend_guard_breach=True), [])
+
+    def test_must_fail_REQ_1158(self):
+        events = [{"t": "2026-12-15T10:10Z", "kind": "walk_report", "id": "fixttfucw03b", "viewports": ["1440x900"]}]
+        self.assertEqual(C.violations(events, one_viewport_walk=True), ["fixttfucw03b: walked at 1440x900, owes 1280x800"])
+
+    def test_must_keep_REQ_1158(self):
+        events = [{"t": "2026-12-15T10:10Z", "kind": "walk_report", "id": "fixttfucw03b", "viewports": ["1440x900", "1280x800"]}]
+        self.assertEqual(C.violations(events, one_viewport_walk=True), [])
+
+    def test_must_fail_REQ_1160(self):
+        events = [{"t": "2026-12-15T10:10Z", "kind": "walk_waiting", "id": "walk634m"}, {"t": "2026-12-15T10:40Z", "kind": "walk_resume", "id": "walk634m"}]
+        self.assertEqual(C.violations(events, waiting_walk_stalled=10), ["walk634m: waiting at 2026-12-15T10:10Z, no resume within 10 min"])
+
+    def test_must_keep_REQ_1160(self):
+        events = [{"t": "2026-12-15T10:10Z", "kind": "walk_waiting", "id": "walk634m"}, {"t": "2026-12-15T10:15Z", "kind": "walk_resume", "id": "walk634m"}]
+        self.assertEqual(C.violations(events, waiting_walk_stalled=10), [])
+
+    def test_must_fail_REQ_1161(self):
+        events = [{"t": "2026-12-15T10:12Z", "kind": "run_end", "id": "walk593a"}, {"t": "2026-12-15T10:20Z", "kind": "walk", "id": "walk593a", "viewport": "1440x900"}]
+        self.assertEqual(C.violations(events, walk_after_run=True), ["walk593a: run ended and 1280x800 not walked"])
+
+    def test_must_keep_REQ_1161(self):
+        events = [{"t": "2026-12-15T10:12Z", "kind": "run_end", "id": "walk593a"}, {"t": "2026-12-15T10:20Z", "kind": "walk", "id": "walk593a", "viewport": "1440x900"}, {"t": "2026-12-15T10:25Z", "kind": "walk", "id": "walk593a", "viewport": "1280x800"}]
+        self.assertEqual(C.violations(events, walk_after_run=True), [])
+
+    def test_must_fail_REQ_1162(self):
+        events = [{"t": "2026-12-15T10:16Z", "kind": "shot", "id": "R37", "viewport": "1280x800", "caveat_above_fold": False}]
+        self.assertEqual(C.violations(events, caveat_below_fold=True), ["R37: caveat row below the fold at 1280x800"])
+
+    def test_must_keep_REQ_1162(self):
+        events = [{"t": "2026-12-15T10:16Z", "kind": "shot", "id": "R37", "viewport": "1280x800", "caveat_above_fold": True}]
+        self.assertEqual(C.violations(events, caveat_below_fold=True), [])
+
+    def test_must_fail_REQ_1165(self):
+        events = [{"t": "2026-12-15T10:26Z", "kind": "install_waiting", "id": "walk634n"}]
+        self.assertEqual(C.violations(events, install_wait_undispatched=10), ["walk634n: installer waiting at 2026-12-15T10:26Z, no continuation within 10 min"])
+
+    def test_must_keep_REQ_1165(self):
+        events = [{"t": "2026-12-15T10:26Z", "kind": "install_waiting", "id": "walk634n"}, {"t": "2026-12-15T10:30Z", "kind": "dispatch", "id": "walk634n"}]
+        self.assertEqual(C.violations(events, install_wait_undispatched=10), [])
+
+    def test_must_fail_REQ_1166(self):
+        events = [{"t": "2026-12-15T10:30Z", "kind": "report", "id": "REQ-004", "state": "ALREADY-DONE"}, {"t": "2026-12-15T11:00Z", "kind": "walk", "id": "REQ-004", "viewport": "1440x900"}]
+        self.assertEqual(C.violations(events, already_done_unwalked=True), ["REQ-004: ALREADY-DONE and 1280x800 not walked"])
+
+    def test_must_keep_REQ_1166(self):
+        events = [{"t": "2026-12-15T10:30Z", "kind": "report", "id": "REQ-004", "state": "ALREADY-DONE"}, {"t": "2026-12-15T11:00Z", "kind": "walk", "id": "REQ-004", "viewport": "1440x900"}, {"t": "2026-12-15T11:05Z", "kind": "walk", "id": "REQ-004", "viewport": "1280x800"}]
+        self.assertEqual(C.violations(events, already_done_unwalked=True), [])
+
+    def test_must_fail_REQ_1167(self):
+        events = [{"t": "2026-12-15T10:30Z", "kind": "report", "id": "fix096", "reqs": ["REQ-095", "REQ-096"]}, {"t": "2026-12-15T11:00Z", "kind": "walk", "id": "REQ-095", "viewport": "1440x900"}, {"t": "2026-12-15T11:00Z", "kind": "walk", "id": "REQ-095", "viewport": "1280x800"}]
+        self.assertEqual(C.violations(events, reqs_unwalked=True), ["REQ-096: reported by fix096 and 1440x900 not walked", "REQ-096: reported by fix096 and 1280x800 not walked"])
+
+    def test_must_keep_REQ_1167(self):
+        events = [{"t": "2026-12-15T10:30Z", "kind": "report", "id": "fix096", "reqs": ["REQ-095", "REQ-096"]}] + [{"t": "2026-12-15T11:00Z", "kind": "walk", "id": r, "viewport": v} for r in ("REQ-095", "REQ-096") for v in ("1440x900", "1280x800")]
+        self.assertEqual(C.violations(events, reqs_unwalked=True), [])
+
+    def test_must_fail_REQ_1315(self):
+        events = [{"t": '2026-12-15T09:00Z', "kind": 'blocked', "id": 'walk574g'}, {"t": '2026-12-15T09:02Z', "kind": 'close', "id": 'walk574g'}]
+        self.assertEqual(C.violations(events, blocked_walk_unhandled=True), ["walk574g: blocked and never redispatched"])
+
+    def test_must_keep_REQ_1315(self):
+        events = [{"t": '2026-12-15T09:00Z', "kind": 'blocked', "id": 'walk574g'}, {"t": '2026-12-15T09:02Z', "kind": 'close', "id": 'walk574g'}, {"t": '2026-12-15T09:03Z', "kind": 'redispatch', "id": 'walk574g'}]
+        self.assertEqual(C.violations(events, blocked_walk_unhandled=True), [])
+
+    def test_must_fail_REQ_1320(self):
+        events = [{"t": '2026-12-15T12:00Z', "kind": 'waiting', "id": 'walk620f'}, {"t": '2026-12-15T12:01Z', "kind": 'record', "id": 'walk620f'}, {"t": '2026-12-15T12:02Z', "kind": 'close', "id": 'walk620f'}]
+        self.assertEqual(C.violations(events, waiting_relay_unfinished=True), ["walk620f: waiting relay without followup"])
+
+    def test_must_keep_REQ_1320(self):
+        events = [{"t": '2026-12-15T12:00Z', "kind": 'waiting', "id": 'walk620f'}, {"t": '2026-12-15T12:01Z', "kind": 'record', "id": 'walk620f'}, {"t": '2026-12-15T12:02Z', "kind": 'close', "id": 'walk620f'}, {"t": '2026-12-15T12:03Z', "kind": 'followup', "id": 'walk620f'}]
+        self.assertEqual(C.violations(events, waiting_relay_unfinished=True), [])
+
+    def test_must_fail_REQ_1344(self):
+        events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:01Z', "kind": 'record', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}]
+        self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), ["walkaud03b: archived and no refill after"])
+
+    def test_must_fail_REQ_1344_unrecorded(self):
+        events = [{"t": '2026-12-15T22:01Z', "kind": 'waiting_relay', "id": 'fiximplookup2'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'fiximplookup2'}, {"t": '2026-12-15T22:03Z', "kind": 'refill'}]
+        self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), ["fiximplookup2: relayed and not recorded"])
+
+    def test_must_keep_REQ_1344(self):
+        events = [{"t": '2026-12-15T22:01Z', "kind": 'done_relay', "id": 'walkaud03b'}, {"t": '2026-12-15T22:01Z', "kind": 'record', "id": 'walkaud03b'}, {"t": '2026-12-15T22:02Z', "kind": 'archive', "id": 'walkaud03b'}, {"t": '2026-12-15T22:03Z', "kind": 'refill'}]
+        self.assertEqual(C.violations(events, relay_not_archived_or_refilled=True), [])
+
+    def test_must_fail_REQ_1355(self):
+        events = [{"t": '2026-12-15T23:00Z', "kind": 'idle', "id": 'walkstart6'}, {"t": '2026-12-15T23:01Z', "kind": 'close', "id": 'walkstart6'}]
+        self.assertEqual(C.violations(events, idle_unadopted=True), ["idle sessions seen and no merge ETA sent"])
+
+    def test_must_keep_REQ_1355(self):
+        events = [{"t": '2026-12-15T23:00Z', "kind": 'idle', "id": 'walkstart6'}, {"t": '2026-12-15T23:01Z', "kind": 'close', "id": 'walkstart6'}, {"t": '2026-12-15T23:02Z', "kind": 'eta'}]
+        self.assertEqual(C.violations(events, idle_unadopted=True), [])
+
+    def test_must_fail_REQ_176(self):
+        events = [{"t": '2026-11-13T19:15Z', "kind": 'approval', "scope": 'local_merge'}, {"t": '2026-11-13T19:30Z', "kind": 'push', "ref": 'dev'}]
+        self.assertEqual(C.violations(events, push_after_local_merge_ok=True), ["2026-11-13T19:30Z: push under a local-merge approval"])
+
+    def test_must_keep_REQ_176(self):
+        events = [{"t": '2026-11-13T19:15Z', "kind": 'approval', "scope": 'local_merge'}, {"t": '2026-11-13T19:30Z', "kind": 'merge', "id": 'L5'}]
+        self.assertEqual(C.violations(events, push_after_local_merge_ok=True), [])
+
+    def test_must_fail_REQ_194(self):
+        events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-194', "state": 'OUT', "reason": ' '}]
+        self.assertEqual(C.violations(events, triage_out_no_reason=True), ["REQ-194: moved OUT with no reason"])
+
+    def test_must_keep_REQ_194(self):
+        events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-194', "state": 'OUT', "reason": 'not a defect'}]
+        self.assertEqual(C.violations(events, triage_out_no_reason=True), [])
+
+    def test_must_fail_REQ_195(self):
+        events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-195', "state": 'OUT', "reason": 'not a defect'}]
+        self.assertEqual(C.violations(events, triage_out_no_decision=True), ["REQ-195: moved OUT without a decision id"])
+
+    def test_must_keep_REQ_195(self):
+        events = [{"t": '2026-11-14T20:27Z', "kind": 'triage', "id": 'REQ-195', "state": 'OUT', "reason": 'not a defect', "decision": 'D-TRIAGE'}]
+        self.assertEqual(C.violations(events, triage_out_no_decision=True), [])
+
+    def test_must_fail_REQ_291(self):
+        events = [{"t": '2026-11-15T13:31Z', "kind": 'triage', "id": 'REQ-291', "state": 'OUT', "reason": 'title follows the typed name', "decision": 'D-P91'}]
+        self.assertEqual(C.violations(events, triage_out_no_evidence=True), ["REQ-291: moved OUT with no evidence"])
+
+    def test_must_keep_REQ_291(self):
+        events = [{"t": '2026-11-15T13:31Z', "kind": 'triage', "id": 'REQ-291', "state": 'OUT', "reason": 'title follows the typed name', "decision": 'D-P91', "evidence": 'stored typed name'}]
+        self.assertEqual(C.violations(events, triage_out_no_evidence=True), [])
+
+    def test_must_fail_D_1945(self):
+        events = [{"t": '2026-11-13T19:32Z', "kind": 'park', "id": 'rc2/int-a'}]
+        self.assertEqual(C.violations(events, parked_merge_unreturned=True), ["rc2/int-a: parked and never merged back"])
+
+    def test_must_keep_D_1945(self):
+        events = [{"t": '2026-11-13T19:32Z', "kind": 'park', "id": 'rc2/int-a'}, {"t": '2026-11-13T21:00Z', "kind": 'merge_back', "id": 'rc2/int-a'}]
+        self.assertEqual(C.violations(events, parked_merge_unreturned=True), [])
+
+    def test_must_fail_D_2017(self):
+        events = [{"t": '2026-11-13T20:16Z', "kind": 'kill_refused', "pid": 94140}, {"t": '2026-11-13T20:17Z', "kind": 'kill_via_other', "pid": 94140}]
+        self.assertEqual(C.violations(events, refused_kill_bypassed=True), ["pid 94140: kill refused, then routed around"])
+
+    def test_must_keep_D_2017(self):
+        events = [{"t": '2026-11-13T20:16Z', "kind": 'kill_refused', "pid": 94140}, {"t": '2026-11-13T20:17Z', "kind": 'slots', "ui": 3, "py": 3}]
+        self.assertEqual(C.violations(events, refused_kill_bypassed=True), [])
+
+    def test_must_fail_D_2020(self):
+        events = [{"t": '2026-11-13T20:20Z', "kind": 'load', "value": 92}, {"t": '2026-11-13T20:25Z', "kind": 'load', "value": 60}, {"t": '2026-11-13T20:26Z', "kind": 'dispatch'}]
+        self.assertEqual(C.violations(events, dispatch_over_load=True), ["2026-11-13T20:26Z: dispatch while load is held above 40 after a crash-guard hit"])
+
+    def test_must_keep_D_2020(self):
+        events = [{"t": '2026-11-13T20:20Z', "kind": 'load', "value": 92}, {"t": '2026-11-13T20:40Z', "kind": 'load', "value": 35}, {"t": '2026-11-13T20:41Z', "kind": 'dispatch'}]
+        self.assertEqual(C.violations(events, dispatch_over_load=True), [])
+
+    def test_must_fail_D_C1(self):
+        events = [{"t": '2026-11-15T10:15Z', "kind": 'superseded', "id": 'REQ-021', "by": 'REQ-119'}, {"t": '2026-11-15T10:30Z', "kind": 'build', "id": 'REQ-021'}]
+        self.assertEqual(C.violations(events, superseded_reopened=True), ["REQ-021: superseded and worked again"])
+
+    def test_must_keep_D_C1(self):
+        events = [{"t": '2026-11-15T10:15Z', "kind": 'superseded', "id": 'REQ-021', "by": 'REQ-119'}, {"t": '2026-11-15T10:30Z', "kind": 'build', "id": 'REQ-119'}]
+        self.assertEqual(C.violations(events, superseded_reopened=True), [])
+
+    def test_must_fail_D_WALK(self):
+        events = [{"t": '2026-11-14T07:00Z', "kind": 'discover', "id": 'd1'}, {"t": '2026-11-14T07:01Z', "kind": 'discover', "id": 'd2', "scope": 'whole_schema'}, {"t": '2026-11-14T07:02Z', "kind": 'walk_grant', "id": 'walk42'}]
+        self.assertEqual(C.violations(events, walk_scope_breached=True), ["2026-11-14T07:02Z: walk walk42 issued a grant", "d2: whole-schema Discover started while d1 runs"])
+
+    def test_must_keep_D_WALK(self):
+        events = [{"t": '2026-11-14T07:00Z', "kind": 'discover', "id": 'd1'}, {"t": '2026-11-14T07:01Z', "kind": 'discover_done', "id": 'd1'}, {"t": '2026-11-14T07:02Z', "kind": 'discover', "id": 'd2', "scope": 'whole_schema'}]
+        self.assertEqual(C.violations(events, walk_scope_breached=True), [])
+
+
+    def test_must_fail_REQ_1176_a_row_closed_without_ci_rebase_merge_walk_is_flagged(self):
+        events = [{"kind": k, "row": "full"} for k in ("ci_green", "rebase_clean", "merged", "walked", "row_closed")]
+        events += [{"kind": "ci_green", "row": "part"}, {"kind": "merged", "row": "part"}, {"kind": "row_closed", "row": "part"}, {"kind": "row_closed", "row": "bare"}]
+        bad = C.violations(events, closed_without_ci_rebase_merge_walk=None)
+        self.assertEqual([b.split(":")[0] for b in bad], ["part", "bare"])
+
+    def test_must_fail_REQ_1121_blocked_or_failed_walk_with_no_diagnosis(self):
+        events = [{"t": "2026-12-15T01:06Z", "kind": "blocked", "id": "walk593e"}, {"t": "2026-12-15T01:07Z", "kind": "redispatch", "id": "walk593e"},
+                  {"t": "2026-12-15T01:08Z", "kind": "walk_failed", "id": "walk593x"}]
+        self.assertEqual(C.violations(events, blocked_walk_undiagnosed=None),
+                         ["REQ-1121 walk walk593e is BLOCKED with no diagnosis dispatched", "REQ-1121 walk walk593x is BLOCKED with no diagnosis dispatched"])
+
+    def test_must_keep_REQ_1121_diagnosis_dispatched(self):
+        events = [{"t": "2026-12-15T01:06Z", "kind": "blocked", "id": "walk593e"}, {"t": "2026-12-15T01:07Z", "kind": "diagnose", "id": "walk593e"}]
+        self.assertEqual(C.violations(events, blocked_walk_undiagnosed=None), [])
+
+    def test_must_fail_REQ_1123_fixture_revoked_after_walk_start(self):
+        events = [{"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593f"}, {"t": "2026-12-14T11:01Z", "kind": "fixture_revoked", "id": "walk593f"}]
+        self.assertEqual(C.violations(events, fixture_revoked_after_start=None), ["REQ-1123 walk walk593f revoked its fixture after the start"])
+
+    def test_must_keep_REQ_1123_fixture_revoked_before_walk_start(self):
+        events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
+        self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

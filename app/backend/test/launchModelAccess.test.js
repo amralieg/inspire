@@ -80,3 +80,15 @@ test('L1-5: an output schema where the App service principal lacks CREATE TABLE 
   S.reset({ notebookPresent: true, modelDenied: false, respond: answer({ status: 403, data: {} }) });
   assert.equal(kindOf(await S.request('POST', '/api/run/check', { body: { params: body().params } }), 'output_schema').ok, null);
 });
+
+// REQ-405: "the person who installed inspire IS NOT the person who got the error". The model check is the App's own identity, never the
+// signed-in person's, so one person's grant (or lack of it) cannot decide another person's launch.
+test('the model probe runs as the App service principal, never as the signed-in person', async () => {
+  S.reset({ notebookPresent: true, modelDenied: false });
+  S.state.modelProbeTokens = [];
+  const got = await S.request('POST', '/api/run', { body: body(), userToken: true });
+  assert.equal(got.status, 200, got.text);
+  assert.ok(S.state.modelProbeTokens.length > 0, 'the launch probed a chat model');
+  assert.deepEqual([...new Set(S.state.modelProbeTokens)], [S.APP_TOKEN], 'every probe used the App token');
+  assert.ok(!S.state.modelProbeTokens.includes(S.PERSON_TOKEN), 'no probe used the person token');
+});
