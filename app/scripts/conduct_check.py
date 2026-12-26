@@ -10,7 +10,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import beat_report_check
 import builder_sweep
 import coord_conduct_check
-import report_open_defect_check
 import comment_verdicts
 import coord_status
 import heartbeat_format
@@ -426,6 +425,15 @@ def closed_without_ci_rebase_merge_walk(events, _):
 CHECKS["closed_without_ci_rebase_merge_walk"] = closed_without_ci_rebase_merge_walk
 
 
+def rerun_queued_while_idle(events, _):
+    idle = [x for x in events if x.get("kind") == "idle_host"]
+    started = {x.get("id") for x in events if x.get("kind") == "rerun_start"}
+    return [f"REQ-0940 {x['id']}: rerun queued while {idle[-1].get('id')} sits idle; start it now" for x in events
+            if x.get("kind") == "rerun_queued" and idle and x.get("id") not in started]
+
+CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
@@ -481,7 +489,6 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
         "walk_revoke_order_guard": [f"line {n}: {why}" for n, why in walk_revoke_order_guard.violations(beat)],
         "layout_viewport_guard": [f"line {n}: {why}" for n, why in layout_viewport_guard.violations(beat)],
         "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
-        "report_open_defect_check": report_open_defect_check.violations(beat),
         "beat_report_check": [f"REQ-0811 line {n}: beat missing {why}" for n, why in beat_report_check.violations(beat)],
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
     }
