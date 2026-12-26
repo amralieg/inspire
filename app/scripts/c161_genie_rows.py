@@ -36,6 +36,13 @@ def fetch(url, dest):
     with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
         f.write(r.read())
 
+def config_toml(host, model):
+    auth = "printf '{\\\"access_token\\\":\\\"%s\\\",\\\"token_type\\\":\\\"Bearer\\\"}' \\\"$DATABRICKS_TOKEN\\\""
+    return (f'model_provider = "databricks"\nmodel = "{model}"\nweb_search = "disabled"\n\n[features]\nshell_snapshot = false\n\n[model_providers.databricks]\n'
+            f'name = "Unity Gateway"\nbase_url = "{host}/ai-gateway/codex/v1"\nwire_api = "responses"\n'
+            f'request_max_retries = 4\nstream_max_retries = 4\n\n[model_providers.databricks.auth]\n'
+            f'command = "sh"\nargs = ["-c", "{auth}"]\ntimeout_ms = 60000\nrefresh_interval_ms = 900000\n')
+
 def install():
     target = f"{MACHINE}-unknown-linux-musl"
     tgz = os.path.join(ROOT, "genie.tgz")
@@ -51,12 +58,8 @@ def install():
     os.chmod(os.path.join(ROOT, "cli", "databricks"), 0o755)
     home = os.path.join(ROOT, "home")
     os.makedirs(home, exist_ok=True)
-    auth = "printf '{\\\"access_token\\\":\\\"%s\\\",\\\"token_type\\\":\\\"Bearer\\\"}' \\\"$DATABRICKS_TOKEN\\\""
     with open(os.path.join(home, "config.toml"), "w") as f:
-        f.write(f'model_provider = "databricks"\nmodel = "{MODEL}"\nweb_search = "disabled"\n\n[model_providers.databricks]\n'
-                f'name = "Unity Gateway"\nbase_url = "{HOST}/ai-gateway/codex/v1"\nwire_api = "responses"\n'
-                f'request_max_retries = 4\nstream_max_retries = 4\n\n[model_providers.databricks.auth]\n'
-                f'command = "sh"\nargs = ["-c", "{auth}"]\ntimeout_ms = 60000\nrefresh_interval_ms = 900000\n')
+        f.write(config_toml(HOST, MODEL))
     return genie
 
 def env():
