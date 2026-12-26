@@ -215,7 +215,7 @@ def install_bundle(manifest_path, root, work, tools=None):
     office = os.path.join(tools, OFFICE_DIR)
     if os.path.isdir(office):
         env["PATH"] = os.pathsep.join([bin_dir, os.path.join(office, "usr", "bin"), os.environ.get("PATH", "")])
-        libs = glob.glob(os.path.join(office, "usr", "lib", "*-linux-gnu")) + [os.path.join(office, "usr", "lib", "libreoffice", "program")]
+        libs = [os.path.join(office, "usr", "lib", "libreoffice", "program")] + glob.glob(os.path.join(office, "usr", "lib", "*-linux-gnu"))
         env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in libs + [env.get("LD_LIBRARY_PATH")] if x)
         conf = os.path.join(office, "fonts.conf")
         with open(conf, "w") as f:
@@ -519,7 +519,7 @@ def init_git(root):
     return True
 
 
-WHEEL_BUNDLE = "wheels"
+WHEEL_BUNDLE = "wheels-x86_64-aarch64"
 
 
 def install_deps(snapshot, work, root, runner=None):
