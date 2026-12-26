@@ -74,8 +74,7 @@
   {
    "id": "ai_native",
    "label": "AI native",
-   "color": "#be185d",
-   "app_style": "agent"
+   "color": "#be185d"
   }
  ],
  "app_styles": [
