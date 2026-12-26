@@ -13,7 +13,7 @@ test('REQ-1559 every value page step has its own icon, imported and rendered in 
   assert.match(dialog, /STEP_ICONS\[/);
 });
 
-test('REQ-1559 a hidden step does not shift the icons: each rail row takes its icon by its place in VALUE_STEPS', () => {
+test('REQ-1559 the rail icon follows the step name, not its position among the visible steps', () => {
   assert.match(dialog, /<StepIcon index=\{STEPS\.indexOf\(name\)\} \/>/);
   assert.doesNotMatch(dialog, /<StepIcon index=\{k\} \/>/);
 });

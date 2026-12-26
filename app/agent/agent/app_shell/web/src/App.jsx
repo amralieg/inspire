@@ -8,7 +8,7 @@ import { ACCESS_CHECKED, NoAccessScope, PlainNote, RetryProvider, ToastProvider,
 import Page, { readKey, readSorts } from './Page.jsx';
 import WaitingForAccess from './WaitingForAccess.jsx';
 import { isQueue, pageSections } from './Layouts.jsx';
-import { hasPlan, pageMode, performanceOn, sectionTitle } from './modes.js';
+import { hasPlan, pageMode, performanceOn, sectionTitle, shownSections } from './modes.js';
 import ModeView from './ModeView.jsx';
 import { asideNotice } from './setAside.js';
 import SetAside from './SetAside.jsx';
@@ -32,6 +32,7 @@ import { MvpBadge, MvpDialog } from './MvpNotice.jsx';
 import { autoTourOpens, onboardDue } from './onboarding.js';
 import { HelpContext } from './SectionHelp.jsx';
 import { styleOfPage } from './kinds.js';
+import { genieClosed, holdGenie } from './genieHold.js';
 import './styles/mission.css';
 
 const Tour = lazy(() => import('./Tour.jsx'));
@@ -80,10 +81,8 @@ function useHub(pages, asked) {
 }
 
 // REQ-506: no side rail. The sections a person can reach by link or from the avatar menu; Work is home and Genie is its own screen.
-const railOf = (app, page) => [...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie'];
+const railOf = (app, page) => shownSections([...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie']);
 // REQ-092: the App opens in Genie mode; a session with the closed flag (the test harness sets it) lands on Screen. Screen goes to the page's Work queue, or its dashboard when it has none.
-const genieClosed = () => { try { return window.sessionStorage.getItem('inspire-genie-closed') === '1'; } catch { return false; } };
-const holdGenie = (closed) => { try { if (closed) window.sessionStorage.setItem('inspire-genie-closed', '1'); else window.sessionStorage.removeItem('inspire-genie-closed'); } catch { } };
 const screenSection = (app, page) => (railOf(app, page).includes('work') ? 'work' : 'dashboard');
 const HOME_ROUTES = ['', 'home', 'overview'];
 const OLD_SECTION = /^(#\/[^/?]+)\/(?:inbox|agent)(?=[?]|$)/;

@@ -17,7 +17,7 @@ const LB = require('./launchBoard');
 const { replyContent } = require('./appFeedback');
 const { personTokenOf } = require('./requestPerson');
 const RP = require('./routePolicy');
-const { isInspireOwnName } = require('../../frontend/src/lib/inspireOwnObjects.js');
+const { isInspireOwnName, notInspireOwnSql } = require('../../frontend/src/lib/inspireOwnObjects.js');
 const { looksDev } = require('../../frontend/src/lib/devNames.js');
 const { parseExactJson } = require('./exactJson');
 const { isMissingTableError } = require('./inspireFeedback');
@@ -68,9 +68,9 @@ async function readMetadata(deps, req, warehouseId, catalogs) {
     if (!NAME_PART.test(catalog)) throw fail(400, `"${catalog}" is not a catalog name.`);
     try {
       const tableRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
-        `SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(catalog)}.information_schema.tables WHERE table_schema <> 'information_schema'`));
+        `SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(catalog)}.information_schema.tables WHERE table_schema <> 'information_schema' AND ${notInspireOwnSql('table_name', 'table_schema')}`));
       const columnRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
-        `SELECT table_catalog, table_schema, table_name, column_name, data_type, comment FROM ${bt(catalog)}.information_schema.columns WHERE table_schema <> 'information_schema'`));
+        `SELECT table_catalog, table_schema, table_name, column_name, data_type, comment FROM ${bt(catalog)}.information_schema.columns WHERE table_schema <> 'information_schema' AND ${notInspireOwnSql('table_name', 'table_schema')}`));
       for (const r of tableRows) {
         const name = `${r.table_catalog || catalog}.${r.table_schema}.${r.table_name}`;
         if (isInspireOwnName(name)) continue;

@@ -48,3 +48,22 @@ test('without the agreement only the asked use case is uninstalled', async () =>
   assert.deepEqual(got.inserts.map((s) => s.use_case_id), ['N01-U01']);
   assert.equal(got.jobs.length, 1);
 });
+
+// REQ-460 (unt46): agreeing to uninstall the sharers touches only the use cases on the same App, never one on another App.
+test('with the agreement, a use case on a different App is left alone', async () => {
+  const unrelated = { ...built('N01-U03', 'Rank leads'), app_name: 'leads-desk' };
+  const made = makeApp({ history: [OWN, OTHER, unrelated], registry: [OWN, OTHER, unrelated], useCases: [...USE_CASES, { id: 'N01-U03', use_case: 'Rank leads' }],
+    appsByName: { 'churn-desk': { name: 'churn-desk', url: 'https://churn-desk.example.com' }, 'leads-desk': { name: 'leads-desk', url: 'https://leads-desk.example.com' } } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/implement/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': OWNER },
+      body: JSON.stringify({ ...DB, uninstall_shared: true, spec: { ...specFor('N01-U01', 'Predict churn'), based_on_version: 1, uninstall: true } }) });
+    assert.equal(resp.status, 200, JSON.stringify(await resp.json()));
+    const ids = made.sqlCalls.filter((c) => String(c.sql).includes('INSERT INTO') && (c.parameters || []).some((p) => p.name === 'spec'))
+      .map((c) => JSON.parse(c.parameters.find((p) => p.name === 'spec').value).use_case_id);
+    assert.deepEqual(ids, ['N01-U01', 'N01-U02']);
+    assert.equal(made.jobs.length, 2);
+  } finally {
+    await srv.close();
+  }
+});

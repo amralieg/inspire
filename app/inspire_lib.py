@@ -50,9 +50,10 @@ def inspire_identity_tags(business, session_id, launcher_source: str) -> dict:
 
 def inspire_usecase_name_tag(name, limit=None) -> str:
     """The use case NAME tag value: the full name in lower snake_case. Python mirror of useCaseNameTag in app/backend/lib/inspireJobParams.js."""
+    import html
     import unicodedata
     limit = int(limit or JobLauncher.tag_value_max())
-    folded = "".join(" " if ord(ch) >= 128 else ch for ch in unicodedata.normalize("NFKD", str(name or ""))
+    folded = "".join(" " if ord(ch) >= 128 else ch for ch in unicodedata.normalize("NFKD", html.unescape(str(name or "")))
                      if not 0x300 <= ord(ch) <= 0x36F)
     slug = re.sub(r"[^a-z0-9]+", "_", folded.lower()).strip("_")
     if len(slug) <= limit:
@@ -3715,7 +3716,7 @@ USE_CASE_NAME_RULES = (
     "process control, peer benchmarking, network analysis, controls testing, trend analysis, predictive modeling or optimization. "
     "The technique goes in the subtitle, which the system writes from `Analytics Technique`.\n"
     "    *   Never the word \"using\", never the word \"with\" (a name is a verb and an object only, so no \"with [deliverable]\" tail), and no value lever such as \"to grow revenue\".\n"
-    "    *   Do not put a brand, company or scope label in the Name; the scope label goes in the subtitle.\n"
+    "    *   Do not put a brand or company in the Name. A scope label goes in the subtitle, unless the user instructions give a USE CASE LABEL: then the Name carries that label exactly as they say.\n"
     "    *   Title Case: capitalize every main word; keep small words (a, an, and, at, by, for, in, of, on, or, the, to, with) lower case.\n"
     "    *   No industry jargon or acronyms that a CEO in any industry would not know (ROI, SLA and KPI are fine).\n"
     "    *   If this guidance conflicts with an explicit user directive, the user directive wins without exception.\n"
@@ -6063,7 +6064,7 @@ def apply_chosen_table_scope(data, database="") -> None:
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(json.dumps(chosen), database or ""))
 
-TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
+TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
 USER_INSTRUCTIONS_HEADER = ("USER INSTRUCTIONS: MUST BE FOLLOWED AT ALL TIMES WHEN YOU DISCOVER THE USE CASES. "
                            "A use case that breaks them is wrong and must not be produced or kept.")
 STRUCTURED_DIRECTIVES_HEADING = "**Structured user directives (parsed from the user's Generation Instructions):**"
@@ -9044,6 +9045,11 @@ def analysis_minimum_rows(technique, family):
         return TECHNIQUE_MIN_ROWS[named]
     return (GENIE_READINESS_THRESHOLDS.get(family) or {}).get("min_rows")
 
+def forecast_minimum_refusal(periods, minimum):
+    if periods < minimum:
+        return f"Stopped by Inspire because the data has {periods} usable periods and a forecast needs {minimum}"
+    return None
+
 def deep_signal_verdict(family, measures, names=None, thresholds=None, check=None, technique=None):
     th = dict(GENIE_READINESS_THRESHOLDS.get(family) or {})
     th["min_rows"] = analysis_minimum_rows(technique, family)
@@ -9056,6 +9062,8 @@ def deep_signal_verdict(family, measures, names=None, thresholds=None, check=Non
         if required is None:
             continue
         if not (observed >= required if op == ">=" else observed <= required):
+            if family == "E" and th_key == "min_rows":
+                return False, forecast_minimum_refusal(observed, required)
             return False, message.format(observed=observed, required=required)
     values = {"group": "group", **(names or {}), **measures, "top_items": DEEP_SIGNAL_TOP_ITEMS,
               "pair_baskets": DEEP_SIGNAL_PAIR_BASKETS}
@@ -12739,7 +12747,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "3af6d0cfd11206f26a2489c464ee29295496474636a2b5580f202654f5327051", "size": 2058940}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "825ff81c7f4319494f0741621c784c9878964f5595c629f3093ec3ebcbab466a", "size": 2059836}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "9f6f8af3a69e48808e6d9ced454cce55a0b52412ce275dcdeed116428db7f9e3", "size": 269915}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -15550,7 +15558,7 @@ class AIAgent:
         except Exception as e:
             if ailog is not None:
                 ailog.settle(ailog_status_for_error(e), redact_error(e, max_chars=300))
-                e.ailog_open = (ailog.request, prompt)
+                AILOG_RECORDER.record_exhausted(ailog.request, prompt, e, endpoint_hint=endpoint)
             self._end_attempt(worker_prompt_path, step_name, "ended_warning", f"{worker_prompt_path} stream failed; standard call follows",
                               {"step_name": step_name, "error": redact_error(e, max_chars=300)})
             raise
@@ -29095,6 +29103,18 @@ IMPLEMENT_APP_ENV_ENTRY = re.compile(r"^[ ]*-[ ]*name:[ ]*([A-Za-z_][A-Za-z0-9_]
 def implement_app_yaml_env(text) -> list:
     return [{"name": name, kind: value.strip("'\"")} for name, kind, value in IMPLEMENT_APP_ENV_ENTRY.findall(str(text or ""))]
 
+IMPLEMENT_APP_COMMAND_MISSING = re.compile(r'command "([\w./-]{1,80})" not found')
+IMPLEMENT_APP_SERVER_REQUIREMENTS = "fastapi\nuvicorn\n"
+
+
+def implement_app_file_text(relative, text):
+    return IMPLEMENT_APP_SERVER_REQUIREMENTS if relative == "requirements.txt" and isinstance(text, str) and not text.strip() else text
+
+
+def implement_app_message_command(message) -> str:
+    return IMPLEMENT_APP_COMMAND_MISSING.sub(lambda m: f"command {m.group(1)} not found", str(message))
+
+
 def implement_app_yaml(text, lakebase: bool) -> str:
     text = str(text or "")
     if not lakebase or IMPLEMENT_LAKEBASE_APP_ENV in implement_app_yaml_env(text):
@@ -29832,7 +29852,7 @@ IMPLEMENT_TITLE_ASK = re.compile(r"""(?:words?|text|phrase|name)\s+["'\u201c]?(.
 
 def implement_asked_title_words(vibes) -> list:
     """REQ-189: the words a vibe asks to put in the App title ("Add the word QUOKKA to the title of the App" gives QUOKKA)."""
-    text = vibes if isinstance(vibes, str) else ""
+    text = " ".join(map(str, vibes.values())) if isinstance(vibes, dict) else vibes if isinstance(vibes, str) else ""
     return [" ".join(m.group(1).split()) for m in IMPLEMENT_TITLE_ASK.finditer(text) if m.group(1).strip()]
 
 
@@ -58116,9 +58136,6 @@ Only include entries for subdomains that need renaming. Start your response with
                 raise ValueError(f"streamed reply is cut ({state['rows']} of {implement_number_text(len(full))} use cases closed)")
             return text
         except Exception as e:
-            opened = getattr(e, "ailog_open", None)
-            if opened:
-                AILOG_RECORDER.record_exhausted(opened[0], opened[1], e)
             self.logger.warning(f"{log_prefix} Streaming the use case reply did not complete ({redact_error(e)}); using the standard call")
             return self.ai_agent.run_worker(
                 step_name=step_name, worker_prompt_path=prompt_path, prompt_vars=prompt_vars,
@@ -69221,7 +69238,7 @@ class JobLauncher:
 
     def _implement_app_settings(self, context: dict, modules: dict, page: dict, genie, note: str, outputs: dict) -> dict:
         title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages"))
-        title = implement_app_title(page.get("title"), title, " ".join(map(str, implement_vibed_assets(outputs, "app").values())))
+        title = implement_app_title(page.get("title"), title, implement_vibed_assets(outputs, "app"))
         self.logger.info(f"[IMPLEMENT-APP] {context['uc_id']}: App title written: {title!r}")
         scope_sources = implement_app_scope_sources(self._genie_involved_tables(context["use_case"]), self._implement_scope_columns,
                                                     getattr(self, "logger", None))
@@ -69739,7 +69756,7 @@ class JobLauncher:
                                                   (context.get("untargeted_prior") or {}).pop(name, None))
                 context["page_spec_vibes"] = vibes
                 title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages")) if name == "app" else ""
-                asked_title = implement_app_title(page.get("title"), title, vibes) if title else title
+                asked_title = implement_app_title(page.get("title"), title, vibed) if title else title
                 self.logger.info(f"[IMPLEMENT-APP] {context['uc_id']}: page title written {page.get('title')!r}, use case name {title!r}, kept {asked_title!r}")
                 title = asked_title
                 page = dict(page, title=title) if title else page
@@ -70762,7 +70779,7 @@ class JobLauncher:
             if folder not in made:
                 self.w_client.workspace.mkdirs(folder)
                 made.add(folder)
-            data = text if isinstance(text, bytes) else text.encode("utf-8")
+            data = text if isinstance(text, bytes) else implement_app_file_text(relative, text).encode("utf-8")
             self._implement_api("POST", "/api/2.0/workspace/import", {"path": target, "format": "RAW", "overwrite": True,
                                                                       "content": base64.b64encode(data).decode()})
 
@@ -70958,7 +70975,7 @@ class JobLauncher:
                 return deployment_id
             if state in ("FAILED", "CANCELLED"):
                 raise RuntimeError(f"the App deployment {state}: "
-                                   f"{inspire_redact_text(str((deployment.get('status') or {}).get('message')), set(), '')}")
+                                   f"{inspire_redact_text(implement_app_message_command((deployment.get('status') or {}).get('message')), set(), '')}")
             if time.time() > deadline:
                 raise RuntimeError(f"the App deployment did not finish within {timeout_s}s (state {state})")
             time.sleep(poll_s)

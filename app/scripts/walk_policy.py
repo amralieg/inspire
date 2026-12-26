@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import re
 
 
 VIEWPORTS = ("1440x900", "1280x800")
@@ -16,9 +17,58 @@ def walk_state(rec):
     return "DONE" if walk_pass(rec.get("results", {})) and not evidence_gaps(rec) else "DEV"
 
 
+class InFlight:
+    def __init__(self):
+        self.keys = set()
+
+    def begin(self, key):
+        if key in self.keys:
+            return 409
+        self.keys.add(key)
+        return 200
+
+    def end(self, key):
+        self.keys.discard(key)
+
+
+def clean_walk(w):
+    return walk_pass(w.get("results", {})) and w.get("console_errors", 1) == 0 and w.get("http_errors", 1) == 0
+
+
 def chips_answered(chips):
     return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
 
 
+def merge_target(apps, install_id):
+    return [a["name"] for a in apps if a.get("created_by_install") == install_id]
+
+
+def foreign_page_tables(tables, principal):
+    return [t["name"] for t in tables if t.get("owner") not in (None, principal)]
+
+
+def unclean(walks):
+    gate, out = InFlight(), []
+    for w in walks:
+        code = gate.begin(w["key"])
+        if code != 200 or not clean_walk(w):
+            out.append(f"{w['key']} {code} {walk_state(w) if code == 200 else 'DUPLICATE'} not clean")
+    return out
+
+
 def fixture_fault(missing_privileges):
     return f"fixture: signed-in user lacks {', '.join(missing_privileges)}" if missing_privileges else None
+
+
+def missing_privileges(text):
+    seen = []
+    for m in re.finditer(r"does not have ([A-Z][A-Z_ ]*[A-Z]) on\b", text):
+        if m.group(1) not in seen:
+            seen.append(m.group(1))
+    return seen
+
+
+def red_reason(script, rc, lines):
+    base = f"walk {script} red rc={rc}"
+    fault = fixture_fault(missing_privileges("".join(lines)))
+    return f"{base}; {fault}" if fault else base

@@ -1,3 +1,4 @@
+import { navSections } from './links.js';
 export const DEFAULT_LAYOUT = 'decision_queue';
 export const layoutOf = (page) => page?.layout?.id || DEFAULT_LAYOUT;
 export const isLaidOut = (page) => layoutOf(page) !== DEFAULT_LAYOUT;
@@ -8,6 +9,9 @@ export const isQueue = (page) => !!page?.records && workOf(page) === WORK_QUEUE;
 export const SECTION_TITLES = { dashboard: 'Dashboard', inbox: 'Inbox', work: 'Work', plan: 'Plan', performance: 'Performance', runs: 'Runs', alerts: 'Alerts',
   impact: 'Impact', settings: 'Settings', agent: 'Agent' };
 
+export const AGENT_PAGE_SHOWN = false;
+export const shownSections = (sections) => navSections(sections).filter((s) => s !== 'agent' || AGENT_PAGE_SHOWN);
+
 export const MODES = Object.freeze({
   queue: Object.freeze({ id: 'queue', work: 'Work', performance: 'Performance', queue: true }),
   plan: Object.freeze({ id: 'plan', work: 'Plan', performance: 'Performance', queue: false }),
@@ -17,6 +21,7 @@ export const MODES = Object.freeze({
   ask: Object.freeze({ id: 'ask', work: 'Ask', performance: 'Answer quality', queue: false }),
 });
 export const DEFAULT_MODE = 'queue';
+export const todoCountShown = ({ decided, loaded, waiting, planCard, planDecided }) => !!decided && !!loaded && waiting != null && !(planCard && planDecided);
 export const performanceOn = (app) => app?.screens?.performance !== false;
 
 const LAYOUT_MODES = { dashboard: 'explore', agent_chat: 'ask' };

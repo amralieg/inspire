@@ -37,3 +37,9 @@ test('REQ-059: the discovery mode name never reaches a label, with or without it
   assert.equal(plainWords('AI Enhanced Discovery coverage'), 'Discovery coverage');
   assert.equal(plainWords('Revenue by region'), 'Revenue by region');
 });
+
+test('REQ-059: the discovery mode name never reaches a label, with or without its parenthesis', () => {
+  assert.equal(plainWords('Revenue (AI Enhanced Discovery reads it)'), 'Revenue');
+  assert.equal(plainWords('AI Enhanced Discovery coverage'), 'Discovery coverage');
+  assert.equal(plainWords('Revenue by region'), 'Revenue by region');
+});

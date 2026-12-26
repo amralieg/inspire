@@ -5,7 +5,7 @@ const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]))
 
 test('must keep: the shipped plan is complete and covers install, discovery, goals, jobs, vibe change, app works, uninstall', () => {
   assert.deepEqual(planProblems(STEPS), []);
-  assert.equal(REQUIRED.length, 7);
+  assert.equal(REQUIRED.length, 9);
 });
 for (const id of REQUIRED) {
   test(`must fail: a plan missing ${id} is caught`, () => {
@@ -26,7 +26,7 @@ test('runPlan: all green is PASS on every step', async () => {
 });
 test('runPlan: a red step blocks every later step; a throw and a missing handler are FAIL', async () => {
   const rows = await runPlan(STEPS, { ...handlers, 'L03-goals': async () => ({ failures: ['no use cases'] }) });
-  assert.deepEqual(rows.map((r) => r.rag), ['PASS', 'PASS', 'FAIL', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED']);
+  assert.deepEqual(rows.map((r) => r.rag), ['PASS', 'PASS', 'FAIL', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED']);
   const thrown = await runPlan(STEPS, { ...handlers, 'L02-discovery': async () => { throw new Error('boom'); } });
   assert.match(thrown[1].failures[0], /threw: boom/);
   const { 'L05-vibe': _gone, ...rest } = handlers;

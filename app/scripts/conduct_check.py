@@ -1,0 +1,522 @@
+#!/usr/bin/env python3
+import inspect
+import json
+import pathlib
+import sys
+import time
+from datetime import date, datetime, timedelta
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import builder_sweep
+import coord_conduct_check
+import comment_verdicts
+import coord_status
+import heartbeat_format
+import coordinator_conduct_check
+import gov_gates
+import ledger_conduct_check
+import queued_run_check
+import relay_check
+import req_test_presence_check
+import relay_rows_check
+import walk_policy
+import walk_revoke_order_guard
+import walk_result_guard
+import layout_viewport_guard
+import walk_row_check
+
+
+def when(text):
+    s = str(text).rstrip("Z")
+    for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            pass
+    raise ValueError(f"unreadable time {text!r}")
+
+
+def missed_deadlines(events, dues):
+    out = []
+    for kind, key, by in dues:
+        if not any(e.get("kind") == kind and e.get("id", key) == key and when(e["t"]) <= when(by) for e in events):
+            out.append(f"{kind} {key} not done by {by}")
+    return out
+
+
+def underfilled(events, want):
+    return [f"{e['t']}: {e.get('live', 0)} builders live with {e['queued']} queued, want {want}" for e in events
+            if e.get("kind") == "builders" and e.get("queued", 0) > 0 and e.get("live", 0) < want]
+
+
+def unmerged_after_ci(events):
+    merges = [(e.get("id"), when(e["t"])) for e in events if e.get("kind") == "merge"]
+    return [f"{e['id']}: CI clean at {e['t']} and not merged" for e in events
+            if e.get("kind") == "ci_clean" and not any(i == e["id"] and t >= when(e["t"]) for i, t in merges)]
+
+
+def unwalked_after_merge(events, ids):
+    merged = [when(e["t"]) for e in events if e.get("kind") == "merge"]
+    if not merged:
+        return []
+    last = max(merged)
+    out = []
+    for step in ("install", "walk"):
+        for i in ids:
+            if not any(e.get("kind") == step and e.get("id") == i and when(e["t"]) > last for e in events):
+                out.append(f"{i}: no {step} after the merge at {last.strftime('%Y-%m-%dT%H:%MZ')}")
+    return out
+
+
+CHECKS = {}
+
+
+def refill_unchecked(events, keys):
+    fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
+    out = []
+    for i, start in enumerate(fires):
+        end = fires[i + 1] if i + 1 < len(fires) else datetime.max
+        for key in keys:
+            if not any(e.get("kind") == "check" and e.get("id") == key and start <= when(e["t"]) < end for e in events):
+                out.append(f"refill at {start:%H:%MZ}: {key} not checked")
+    return out
+
+
+CHECKS["refill_unchecked"] = refill_unchecked
+
+
+def refill_short(events, want):
+    return [f"refill at {e['t']} left {e.get('live', 0)} live, want {want}" for e in events if e.get("kind") == "refill" and e.get("live", 0) < want]
+
+
+CHECKS["refill_short"] = refill_short
+
+
+def refill_gaps(events, minutes):
+    fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
+    return [f"refill cron missed: {int((b - a).total_seconds() // 60)} min between {a:%H:%MZ} and {b:%H:%MZ}" for a, b in zip(fires, fires[1:]) if (b - a).total_seconds() > minutes * 60]
+
+
+CHECKS["refill_gaps"] = refill_gaps
+
+
+def live_in_states(events, states, why):
+    return [f"refill at {e['t']}: builder {b['id']} is {b['state']} and still live ({why})" for e in events if e.get("kind") == "refill" for b in e.get("builders", []) if b.get("state") in states]
+
+
+def finished_live(events, _):
+    return live_in_states(events, {"DONE"}, "close finished builders")
+
+
+CHECKS["finished_live"] = finished_live
+
+
+def fire_incomplete(events, minutes):
+    refills = [when(e["t"]) for e in events if e.get("kind") == "refill"]
+    return [f"heartbeat at {e['t']} has no refill within {minutes} min" for e in events if e.get("kind") == "heartbeat" and not any(abs((when(e["t"]) - r).total_seconds()) <= minutes * 60 for r in refills)]
+
+
+CHECKS["fire_incomplete"] = fire_incomplete
+
+
+def stuck_live(events, _):
+    return live_in_states(events, {"BLOCKED", "WAITING"}, "close blocked and waiting builders")
+
+
+CHECKS["stuck_live"] = stuck_live
+
+
+def go_unmet(events, _):
+    out = []
+    for g in (e for e in events if e.get("kind") == "go"):
+        after = [e for e in events if when(e["t"]) > when(g["t"])]
+        if not any(e.get("kind") == "refill" and e.get("live", 0) >= g.get("live", 0) + g.get("slots", 0) for e in after):
+            out.append(f"go at {g['t']}: {g.get('slots', 0)} open slots not refilled")
+        if g.get("land") and not any(e.get("kind") == "land" and e.get("id") == g["land"] for e in after):
+            out.append(f"go at {g['t']}: {g['land']} not landed")
+        if g.get("land") and not any(e.get("kind") == "ff" and e.get("id") == "dev" for e in after):
+            out.append(f"go at {g['t']}: dev not fast-forwarded")
+    return out
+
+
+CHECKS["go_unmet"] = go_unmet
+
+
+def stale_state(events, minutes):
+    return [f"{e['id']} state file is {e['state_age_min']} min old, over {minutes}" for e in events if e.get("kind") == "check" and e.get("state_age_min", 0) > minutes]
+
+
+CHECKS["stale_state"] = stale_state
+
+
+def unsent_go(events, _):
+    return [f"{e['id']}: RECEIVED at {e['t']} and no GO sent" for e in events if e.get("kind") == "received" and not any(x.get("kind") == "handover_go" and x.get("id") == e["id"] and when(x["t"]) >= when(e["t"]) for x in events)]
+
+
+CHECKS["unsent_go"] = unsent_go
+
+
+def unfinished_handover(events, _):
+    out = []
+    for g in (e for e in events if e.get("kind") == "handover_go"):
+        for step in ("go_ack", "handover_complete"):
+            if not any(x.get("kind") == step and x.get("id") == g["id"] and when(x["t"]) >= when(g["t"]) for x in events):
+                out.append(f"{g['id']}: GO at {g['t']} has no {step}")
+    return out
+
+
+CHECKS["unfinished_handover"] = unfinished_handover
+
+
+def late_report(events, keys):
+    out = []
+    for g in (e for e in events if e.get("kind") == "go"):
+        at = when(g["t"])
+        due = (at if at.minute < 33 else at + timedelta(hours=1)).replace(minute=33, second=0)
+        for key in keys:
+            if not any(e.get("kind") == "report" and e.get("id") == key and at <= when(e["t"]) <= due for e in events):
+                out.append(f"go at {g['t']}: {key} not reported by {due:%H:%MZ}")
+        if not any(e.get("kind") == "refill" and e.get("live", 0) >= g.get("live", 0) + g.get("slots", 0) and at <= when(e["t"]) <= due for e in events):
+            out.append(f"go at {g['t']}: {g.get('slots', 0)} slots not refilled by {due:%H:%MZ}")
+    return out
+
+
+CHECKS["late_report"] = late_report
+
+
+def missing_sweep(events, slots):
+    sweeps = [when(e["t"]) for e in events if e.get("kind") == "sweep"]
+    return [f"no sweep within 5 min of {s}" for s in slots if not any(abs((when(s) - w).total_seconds()) <= 300 for w in sweeps)]
+
+
+CHECKS["missing_sweep"] = missing_sweep
+
+
+def idle_open(events, minutes):
+    closed = {e.get("id") for e in events if e.get("kind") == "close"}
+    return [f"{e['id']}: idle {e['idle_min']} min and not closed" for e in events
+            if e.get("kind") == "idle" and e.get("idle_min", 0) >= minutes and e.get("id") not in closed]
+
+CHECKS["idle_open"] = idle_open
+
+
+def report_unmerged(events, _):
+    merged = {e.get("id") for e in events if e.get("kind") == "merge"}
+    return [f"{e['id']}: DONE at {e.get('head', '?')} and not merged" for e in events
+            if e.get("kind") == "report" and e.get("state") == "DONE" and e.get("id") not in merged]
+
+CHECKS["report_unmerged"] = report_unmerged
+
+
+def spend_guard_breach(events, _):
+    guards = [(when(e["t"]), when(e["until"])) for e in events if e.get("kind") == "spend_guard"]
+    return [f"{e['t']}: builder created under spend guard" for e in events
+            if e.get("kind") == "create" and any(a <= when(e["t"]) < b for a, b in guards)]
+
+CHECKS["spend_guard_breach"] = spend_guard_breach
+
+
+def one_viewport_walk(events, _):
+    return [f"{e['id']}: walked at {', '.join(e.get('viewports', [])) or 'no viewport'}, owes {v}" for e in events
+            if e.get("kind") == "walk_report" for v in ("1440x900", "1280x800") if v not in e.get("viewports", [])]
+
+CHECKS["one_viewport_walk"] = one_viewport_walk
+
+
+def waiting_walk_stalled(events, minutes):
+    return [f"{e['id']}: waiting at {e['t']}, no resume within {minutes} min" for e in events if e.get("kind") == "walk_waiting"
+            and not any(r.get("kind") == "walk_resume" and r.get("id") == e["id"] and when(e["t"]) <= when(r["t"]) <= when(e["t"]) + timedelta(minutes=minutes) for r in events)]
+
+CHECKS["waiting_walk_stalled"] = waiting_walk_stalled
+
+
+def walk_after_run(events, _):
+    out = []
+    for e in (x for x in events if x.get("kind") == "run_end"):
+        seen = {w.get("viewport") for w in events if w.get("kind") == "walk" and w.get("id") == e["id"] and when(w["t"]) >= when(e["t"])}
+        out += [f"{e['id']}: run ended and {v} not walked" for v in ("1440x900", "1280x800") if v not in seen]
+    return out
+
+CHECKS["walk_after_run"] = walk_after_run
+
+
+def caveat_below_fold(events, _):
+    return [f"{e['id']}: caveat row below the fold at {e.get('viewport', '?')}" for e in events
+            if e.get("kind") == "shot" and e.get("caveat_above_fold") is False]
+
+CHECKS["caveat_below_fold"] = caveat_below_fold
+
+
+def install_wait_undispatched(events, minutes):
+    return [f"{e['id']}: installer waiting at {e['t']}, no continuation within {minutes} min" for e in events if e.get("kind") == "install_waiting"
+            and not any(d.get("kind") == "dispatch" and d.get("id") == e["id"] and when(e["t"]) <= when(d["t"]) <= when(e["t"]) + timedelta(minutes=minutes) for d in events)]
+
+CHECKS["install_wait_undispatched"] = install_wait_undispatched
+
+
+def already_done_unwalked(events, _):
+    out = []
+    for e in (x for x in events if x.get("kind") == "report" and x.get("state") == "ALREADY-DONE"):
+        seen = {w.get("viewport") for w in events if w.get("kind") == "walk" and w.get("id") == e["id"]}
+        out += [f"{e['id']}: ALREADY-DONE and {v} not walked" for v in ("1440x900", "1280x800") if v not in seen]
+    return out
+
+CHECKS["already_done_unwalked"] = already_done_unwalked
+
+
+def reqs_unwalked(events, _):
+    out = []
+    for e in (x for x in events if x.get("kind") == "report" and x.get("reqs")):
+        for req in e["reqs"]:
+            seen = {w.get("viewport") for w in events if w.get("kind") == "walk" and w.get("id") == req}
+            out += [f"{req}: reported by {e['id']} and {v} not walked" for v in ("1440x900", "1280x800") if v not in seen]
+    return out
+
+CHECKS["reqs_unwalked"] = reqs_unwalked
+
+
+def blocked_walk_unhandled(events, _):
+    out = []
+    for b in (x for x in events if x.get("kind") == "blocked"):
+        for need in ("close", "redispatch"):
+            if not any(x.get("kind") == need and x.get("id") == b["id"] for x in events):
+                out.append(f"{b['id']}: blocked and never {need}d" if need == "close" else f"{b['id']}: blocked and never redispatched")
+    return out
+
+CHECKS["blocked_walk_unhandled"] = blocked_walk_unhandled
+
+
+def blocked_walk_undiagnosed(events, _):
+    seen = {x.get("id") for x in events if x.get("kind") == "diagnose"}
+    return [f"REQ-1121 walk {x['id']} is BLOCKED with no diagnosis dispatched" for x in events if x.get("kind") in ("blocked", "walk_failed") and x.get("id") not in seen]
+
+CHECKS["blocked_walk_undiagnosed"] = blocked_walk_undiagnosed
+
+
+def fixture_revoked_after_start(events, _):
+    start = {x["id"]: when(x["t"]) for x in events if x.get("kind") == "walk_start"}
+    return [f"REQ-1123 walk {x['id']} revoked its fixture after the start" for x in events
+            if x.get("kind") == "fixture_revoked" and x.get("id") in start and when(x["t"]) > start[x["id"]]]
+
+CHECKS["fixture_revoked_after_start"] = fixture_revoked_after_start
+
+
+def waiting_relay_unfinished(events, _):
+    return [f"{w['id']}: waiting relay without {need}" for w in events if w.get("kind") == "waiting" for need in ("record", "close", "followup")
+            if not any(x.get("kind") == need and x.get("id") == w["id"] for x in events)]
+
+CHECKS["waiting_relay_unfinished"] = waiting_relay_unfinished
+
+
+def relay_not_archived_or_refilled(events, _):
+    out = []
+    for r in (x for x in events if x.get("kind") in ("done_relay", "waiting_relay")):
+        archived = [x for x in events if x.get("kind") == "archive" and x.get("id") == r["id"]]
+        if not any(x.get("kind") == "record" and x.get("id") == r["id"] for x in events):
+            out.append(f"{r['id']}: relayed and not recorded")
+        if not archived:
+            out.append(f"{r['id']}: relayed and not archived")
+        elif not any(x.get("kind") == "refill" and when(x["t"]) >= when(archived[0]["t"]) for x in events):
+            out.append(f"{r['id']}: archived and no refill after")
+    return out
+
+CHECKS["relay_not_archived_or_refilled"] = relay_not_archived_or_refilled
+
+
+def idle_unadopted(events, _):
+    out = []
+    for i in (x for x in events if x.get("kind") == "idle"):
+        if not any(x.get("kind") in ("adopt", "close") and x.get("id") == i["id"] for x in events):
+            out.append(f"{i['id']}: idle and neither adopted nor closed")
+    if any(x.get("kind") == "idle" for x in events) and not any(x.get("kind") == "eta" for x in events):
+        out.append("idle sessions seen and no merge ETA sent")
+    return out
+
+CHECKS["idle_unadopted"] = idle_unadopted
+
+
+def push_after_local_merge_ok(events, _):
+    approved = [when(x["t"]) for x in events if x.get("kind") == "approval" and x.get("scope") == "local_merge"]
+    return [f"{x['t']}: push under a local-merge approval" for x in events if x.get("kind") == "push" and any(a <= when(x["t"]) for a in approved)]
+
+CHECKS["push_after_local_merge_ok"] = push_after_local_merge_ok
+
+
+def triage_out_no_reason(events, _):
+    return [f"{x['id']}: moved OUT with no reason" for x in events if x.get("kind") == "triage" and x.get("state") == "OUT" and not str(x.get("reason") or "").strip()]
+
+CHECKS["triage_out_no_reason"] = triage_out_no_reason
+
+
+def triage_out_no_decision(events, _):
+    return [f"{x['id']}: moved OUT without a decision id" for x in events if x.get("kind") == "triage" and x.get("state") == "OUT"
+            and not str(x.get("decision") or "").startswith("D-")]
+
+CHECKS["triage_out_no_decision"] = triage_out_no_decision
+
+
+def triage_out_no_evidence(events, _):
+    return [f"{x['id']}: moved OUT with no evidence" for x in events if x.get("kind") == "triage" and x.get("state") == "OUT" and not x.get("evidence")]
+
+CHECKS["triage_out_no_evidence"] = triage_out_no_evidence
+
+
+def parked_merge_unreturned(events, _):
+    return [f"{p['id']}: parked and never merged back" for p in events if p.get("kind") == "park"
+            and not any(x.get("kind") == "merge_back" and x.get("id") == p["id"] for x in events)]
+
+CHECKS["parked_merge_unreturned"] = parked_merge_unreturned
+
+
+def refused_kill_bypassed(events, _):
+    refused = {x.get("pid") for x in events if x.get("kind") == "kill_refused"}
+    return [f"pid {x['pid']}: kill refused, then routed around" for x in events if x.get("kind") in ("kill", "kill_via_other") and x.get("pid") in refused]
+
+CHECKS["refused_kill_bypassed"] = refused_kill_bypassed
+
+
+def dispatch_over_load(events, _):
+    out, held = [], False
+    for x in sorted((x for x in events if x.get("kind") in ("load", "dispatch")), key=lambda x: when(x["t"])):
+        if x["kind"] == "load":
+            held = x["value"] > 90 or (held and x["value"] >= 40)
+        elif held:
+            out.append(f"{x['t']}: dispatch while load is held above 40 after a crash-guard hit")
+    return out
+
+CHECKS["dispatch_over_load"] = dispatch_over_load
+
+
+def superseded_reopened(events, _):
+    old = {x.get("id") for x in events if x.get("kind") == "superseded"}
+    return [f"{x['id']}: superseded and worked again" for x in events if x.get("kind") == "build" and x.get("id") in old]
+
+CHECKS["superseded_reopened"] = superseded_reopened
+
+
+def walk_scope_breached(events, _):
+    out = [f"{x['t']}: walk {x.get('id')} issued a grant" for x in events if x.get("kind") == "walk_grant"]
+    running = set()
+    for x in sorted((x for x in events if x.get("kind") in ("discover", "discover_done")), key=lambda x: when(x["t"])):
+        if x["kind"] == "discover_done":
+            running.discard(x["id"])
+        else:
+            if x.get("scope") == "whole_schema" and running:
+                out.append(f"{x['id']}: whole-schema Discover started while {sorted(running)[0]} runs")
+            running.add(x["id"])
+    return out
+
+CHECKS["walk_scope_breached"] = walk_scope_breached
+
+
+def closed_without_ci_rebase_merge_walk(events, _):
+    need = {"ci_green", "rebase_clean", "merged", "walked"}
+    seen, out = {}, []
+    for x in events:
+        k = x.get("kind")
+        if k in need:
+            seen.setdefault(x.get("row"), set()).add(k)
+        elif k == "row_closed" and not need <= seen.get(x.get("row"), set()):
+            out.append(f"{x.get('row')}: closed without ci, rebase, merge and walk")
+    return out
+
+CHECKS["closed_without_ci_rebase_merge_walk"] = closed_without_ci_rebase_merge_walk
+
+
+def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
+    base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
+            + unwalked_after_merge(events, rewalk))
+    return base + [v for key, arg in extra.items() for v in CHECKS[key](events, arg)]
+
+
+def strike_line(events, dues):
+    missed = missed_deadlines(events, dues)
+    return f"strike: {len(missed)} of {len(dues)} due items missed" if missed else ""
+
+
+def arg_free(name):
+    return list(inspect.signature(CHECKS[name]).parameters)[1] == "_"
+
+
+def read(folder, name):
+    p = folder / name
+    return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
+
+
+def event_gate(folder):
+    text, cfg = read(folder, "events.jsonl"), json.loads(read(folder, "conduct.json") or "{}")
+    if text is None:
+        return []
+    events = [json.loads(l) for l in text.splitlines() if l.strip()]
+    extra = {**{k: None for k in CHECKS if arg_free(k)}, **cfg.get("check", {})}
+    return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
+
+
+def state_gates(s, now):
+    ci = s.get("ci", {})
+    real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
+    return {
+        "coord_conduct_check": coord_conduct_check.violations(s) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
+        "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])],
+        "walk_policy": walk_policy.unclean(s.get("walks", [])),
+        "queued_run_check": queued_run_check.check(s.get("queue", [])),
+        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
+    }
+
+
+def text_gates(ledger, beat, ref, today, verdicts=()):
+    return {
+        "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
+        "comment_verdicts": comment_verdicts.unwalked(list(verdicts), beat),
+        "ledger_conduct_check": [f"{c.__name__}: {r}" for c in ledger_conduct_check.CHECKS for r in c(ledger)],
+        "relay_rows_check": [f"{r}: relay row open with no concrete run or dispatch id" for r in relay_rows_check.violations(ledger)],
+        "coordinator_conduct_check": coordinator_conduct_check.merge_claims_without_sha(beat.splitlines()),
+        "relay_check": [f"{k}: {v}" for k in relay_check.RULES for v in relay_check.check(k, beat, ref)],
+        "walk_result_guard": [f"line {n}: {why}" for n, why in walk_result_guard.violations(beat)],
+        "walk_revoke_order_guard": [f"line {n}: {why}" for n, why in walk_revoke_order_guard.violations(beat)],
+        "layout_viewport_guard": [f"line {n}: {why}" for n, why in layout_viewport_guard.violations(beat)],
+        "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
+    }
+
+
+def gates(folder, now=None):
+    folder = pathlib.Path(folder)
+    state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
+    spec = json.loads(read(folder, "req_tests.json") or '{"reqs": [], "test_dirs": []}')
+    out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
+           "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
+    return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
+                             json.loads(read(folder, "comment_verdicts.json") or "[]"))}
+
+
+def info(folder):
+    state = json.loads(read(pathlib.Path(folder), "state.json") or "{}")
+    if not state:
+        return []
+    now = time.time()
+    return ["info: " + l for l in [builder_sweep.summary(state.get("builders", []), now)] + builder_sweep.report(state, now) if l]
+
+
+def main(argv):
+    if argv[1:2] == ["gates"] and len(argv) > 2:
+        found = gates(argv[2])
+        if "--self-test" in argv:
+            silent = [g for g, v in found.items() if not v]
+            print(f"{len(found) - len(silent)} of {len(found)} gates fire" + (": silent " + ", ".join(silent) if silent else ""))
+            return 1 if silent else 0
+        bad = [f"{g}: {v}" for g, vs in found.items() for v in vs]
+        print("\n".join(bad + info(argv[2])))
+        return 1 if bad else 0
+    events = [json.loads(l) for l in open(argv[1]) if l.strip()]
+    dues = [tuple(a[6:].split(",")) for a in argv[2:] if a.startswith("--due=")]
+    busy = next((int(a[7:]) for a in argv[2:] if a.startswith("--busy=")), 0)
+    rewalk = [a[10:] for a in argv[2:] if a.startswith("--rewalk=")]
+    extra = {a[8:].split("=", 2)[0]: json.loads(a[8:].split("=", 2)[1]) for a in argv[2:] if a.startswith("--check=")}
+    bad = violations(events, dues, busy, "--merge-ci" in argv, rewalk, **extra)
+    print("\n".join(bad + [l for l in [strike_line(events, dues)] if l]))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

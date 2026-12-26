@@ -321,7 +321,7 @@ async function stubFetch(url, opts = {}) {
   if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: state.oidcExpiresIn || 3600 });
   // REQ-597: respond(url, method, token) => { status, data } answers one probe a test shapes; null falls through to the defaults.
   const shaped = state.respond && state.respond(u, method, token);
-  if (shaped) return json(shaped.data, shaped.status || 200);
+  if (shaped) return shaped.raw === undefined ? json(shaped.data, shaped.status || 200) : { ...json(null, shaped.status || 200), text: async () => shaped.raw };
   // REQ-420: the App's own listing of the catalogs it can read; state.spCatalogs overrides the default.
   if ((token === APP_TOKEN || token === PERSON_TOKEN) && u.pathname === '/api/2.1/unity-catalog/catalogs') {
     return json({ catalogs: (state.spCatalogs || ['main', 'samples', 'inspire_kinds_rc7']).map((name) => ({ name })) });
@@ -365,6 +365,7 @@ async function stubFetch(url, opts = {}) {
   // c33: modelReply(body, endpoint) gives the chat model's answer text for a test (null falls through to the plain 'OK').
   const modelText = state.modelReply && /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname) ? state.modelReply(body, u.pathname.split('/')[2]) : null;
   if (modelText != null) return json({ choices: [{ message: { content: modelText } }] });
+  if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) (state.modelProbeTokens ||= []).push(token); // REQ-405: which identity each model probe ran as
   if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) return state.modelDenied ? json({ error_code: 'PERMISSION_DENIED', message: 'the App cannot query this endpoint' }, 403) : json({ choices: [{ message: { content: 'OK' } }] });
   // REQ-593a: the launch's metadata snapshot (read as the person) is saved in the run folder; the stub reads nothing and takes the file.
   if (u.pathname === '/api/2.0/workspace/import') return state.importOk || /\.inspire_snapshots\//.test(String(body && body.path)) ? json({}) : json({ message: 'stubbed import refused' }, 400);

@@ -216,7 +216,7 @@ import {
   vibesProblem,
   vibePreviousProblem,
   vibePreviousChoices,
-  builtVersion, liveVersionForVibes,
+  builtVersion, liveVersionForVibes, liveAppVersion,
   VIBES_STEP_TITLE,
   VIBES_STEP_NOTE,
   vibesSkippedText,
@@ -696,7 +696,8 @@ export default function ImplementWizard({
   const carriedScope = context?.table_scope || {};
   const dataScope = chosenTableScopes(spec.data, carriedScope);
   const setDataScope = (scopes) => setSpec((prev) => withChosenScope(prev, scopes));
-  const scopeNow = readinessScope(spec, ucRow, dataScope);
+  const forecastDateFallback = /forecast/i.test(fieldOf(ucRow, 'Analytics Technique', 'analytics_technique')) ? String(scopeProfile.profile?.time_column || '').trim() : '';
+  const scopeNow = readinessScope(spec, ucRow, dataScope, forecastDateFallback);
   const scopeKey = JSON.stringify(scopeNow);
   const readCounted = countedFor(readiness, scopeNow);
   const scopeCounted = Boolean(readCounted);
@@ -1037,7 +1038,7 @@ export default function ImplementWizard({
   }, [scopeKey, stepId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const countDataScope = async () => {
-    const scope = readinessScope(spec, ucRow, dataScope);
+    const scope = readinessScope(spec, ucRow, dataScope, forecastDateFallback);
     if (scope.table) {
       // busy-ok: the Next button draws a spinning icon beside the checking text
       setChecking('Checking the data');
@@ -2302,7 +2303,7 @@ export default function ImplementWizard({
                   profile={scopeProfile.profile} moneyApi={moneyApi.current} kpiOptions={kpiOptions} trackedKpi={trackedKpi} best={best}
                   before={context?.latest ? kpiTargetOf(context.latest.spec_json) : null} /></> }} />
             {shows('vibes') && (
-              <VibesPanel spec={spec} built={built} live={liveFor} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
+              <VibesPanel spec={spec} built={built} live={liveFor} isLive={liveAppVersion(context?.history) != null} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
                 onPrevious={(choice) => patch('vibe_previous', choice)} />
             )}
             <section aria-label="What go/inspire picked" data-picked-summary="" className="bg-bg border border-border rounded-lg p-4 space-y-3">
@@ -2352,7 +2353,10 @@ export default function ImplementWizard({
             )}
 
             {folderWarning && <p role="note" aria-label="Where go/inspire saves the MVP" className="text-xs text-warning-fg">{folderWarning}</p>}
-            {plan?.summary?.app_reads?.text && <p role="note" aria-label="Data the new App cannot read" data-app-reads-warning="" className="text-xs text-warning-fg">{plan.summary.app_reads.text}</p>}
+            {plan?.summary?.app_reads?.text && (
+              <PlainMessage as="p" role="note" aria-label="Data the new App cannot read" data-app-reads-warning="" className="text-xs text-warning-fg" copy
+                text={plan.summary.app_reads.text} extra={[...new Set((plan.summary.app_reads.tables || []).flatMap((t) => t.grants || []))]} />
+            )}
             {generalChecks.some(([, v]) => !v.ok || v.warn) && (
               <section className="space-y-1" aria-label="Access checks">
                 {generalChecks.filter(([, v]) => !v.ok || v.warn).map(([k, v]) => <CheckLine key={k} check={v} label={PREFLIGHT_LABELS[k] || k.replace(/_/g, ' ')} />)}
@@ -2496,9 +2500,9 @@ export default function ImplementWizard({
             {footerErrors.map((e, i) => <PlainMessage key={`${i}-${e}`} text={e} onRetry={footerRetry.get(e) || null} copy={footerRetry.has(e)} className="text-xs text-error-fg" />)}
           </div>
         )}
-        {missingSourcePick(missingTables) && (
+        {missingSourcePick(missingTables, steps) && (
           <button data-variant="secondary" type="button" data-pick-replacement="" className="self-start text-xs font-semibold text-primary underline"
-            onClick={() => { changeStep(missingSourcePick(missingTables).step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables).label}</button>
+            onClick={() => { const pick = missingSourcePick(missingTables, steps); if (pick.build) chooseBuild(pick.build); changeStep(pick.step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables, steps).label}</button>
         )}
         <div className="flex items-center justify-between gap-3">
           <button data-variant="secondary"
@@ -2590,9 +2594,9 @@ function SegmentButton({ on, disabled = false, onClick, option, children }) {
   );
 }
 
-function VibesPanel({ spec, built, live, next, blocks, onChange, onPrevious }) {
+function VibesPanel({ spec, built, live, isLive = true, next, blocks, onChange, onPrevious }) {
   const asked = String(spec.vibes ?? '').trim() !== '';
-  const choices = built != null && asked ? vibePreviousChoices(live ?? built, next, Boolean(spec.outputs?.alert)) : [];
+  const choices = built != null && asked ? vibePreviousChoices(live ?? built, next, Boolean(spec.outputs?.alert), isLive) : [];
   const skipped = vibesSkippedText(spec, blocks);
   const skippedAsks = skippedAsksText(spec);
   return (

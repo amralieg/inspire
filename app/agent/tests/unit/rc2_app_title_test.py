@@ -198,3 +198,8 @@ def test_req_189_the_asked_words_are_read_from_the_vibe(agent_ns):
     words, title = agent_ns["implement_asked_title_words"], agent_ns["implement_app_title"]
     assert words(ASK) == ["QUOKKA"] and words('Put the word "ZEBRAQ" in the App title') == ["ZEBRAQ"] and words("Make it easier to read") == []
     assert title("Other", NAME, ASK) == f"{NAME} QUOKKA" and title("Other", NAME, "Make it easier to read") == NAME
+
+
+def test_req_189_a_quoted_asked_word_reaches_the_page_title_without_escape_debris(agent_ns, tmp_path):
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=GENIE_TITLE, vibes='Add the word "QUOKKA" to the title of the App')
+    assert built["title"] == f"{NAME} QUOKKA"

@@ -60,3 +60,22 @@ test('one helper: both value routes use it, and no second extrapolation exists i
   }
   assert.deepEqual(defined, ['backend/lib/valueYearly.js']);
 });
+
+// REQ-432 (unt42): the verb phrase fallbacks and the period a table with no date column is scaled over.
+test('valueVerb: maintain protects, a KPI without direction is just its name, a count unit names the movement, nothing known says VALUE AT STAKE', () => {
+  const { valueVerb } = load();
+  assert.equal(valueVerb({ kind: 'money', direction: 'maintain', name: 'uptime' }), 'PROTECT UPTIME');
+  assert.equal(valueVerb({ kind: 'money', name: 'seat occupancy' }), 'SEAT OCCUPANCY');
+  assert.equal(valueVerb({ kind: 'count', unit: 'late_orders', direction: 'decrease' }), 'REDUCE LATE ORDERS');
+  assert.equal(valueVerb({ kind: 'money', rule: 'net' }), 'NET VALUE');
+  assert.equal(valueVerb({}), 'VALUE AT STAKE');
+  assert.equal(valueVerb(), 'VALUE AT STAKE');
+});
+
+test('periodOf: a given period of 1..36500 days is used; anything else assumes one year and says so', () => {
+  const { periodOf, ASSUMED_DAYS } = load();
+  assert.deepEqual(periodOf(90), { days: 90, assumed: false });
+  assert.deepEqual(periodOf('36500'), { days: 36500, assumed: false });
+  for (const bad of [0, -5, 36501, 'abc', null, undefined, '']) assert.deepEqual(periodOf(bad), { days: ASSUMED_DAYS, assumed: true }, String(bad));
+  assert.equal(ASSUMED_DAYS, 365);
+});
