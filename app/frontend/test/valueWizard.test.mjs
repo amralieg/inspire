@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { factorsOf } from '../src/lib/valueFormula.js';
-import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf, recordsOf } from '../src/lib/valueWizard.js';
+import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf, recordsOf, keptPlanOf } from '../src/lib/valueWizard.js';
 
 test('slider ranges: pct 0-100 step 1; hours max(8, 3x) step 0.25; count max(10, 3x) step 1; money 3x rounded', () => {
   assert.deepEqual(sliderRange('pct', 60), { min: 0, max: 100, step: 1 });
@@ -96,4 +96,14 @@ test('REQ-472: the dialog title reads without a dangling "for" when the use case
 test('REQ-474: a likely value of zero is no estimate, so no likely line is shown', () => {
   assert.equal(likelyLineOf({ amount: 0, currency: 'USD' }), '');
   assert.equal(likelyLineOf({ amount: 150000, currency: 'USD' }).startsWith('Likely value (AI): '), true);
+});
+
+// REQ-472/REQ-474 (c85 walkdevE2): Recalculate on a value saved before the AI likely value asks for a new plan; a current plan is kept so the total does not move.
+test('a saved plan without the AI likely value is not reopened: Recalculate asks for a new plan', () => {
+  const old = { calculated: true, plan: { drivers: [{ id: 'a' }], groups: [{}] } };
+  assert.equal(keptPlanOf(old), null);
+  const current = { calculated: true, plan: { drivers: [{ id: 'a' }], groups: [{}], likely_value: { amount: 1, currency: 'USD' } } };
+  assert.equal(keptPlanOf(current), current.plan);
+  assert.equal(keptPlanOf({ ...current, calculated: false }), null);
+  assert.equal(keptPlanOf(null), null);
 });
