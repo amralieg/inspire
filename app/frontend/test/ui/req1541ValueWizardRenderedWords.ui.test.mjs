@@ -13,8 +13,9 @@ const FACTORS = [
 ];
 const FACTOR_PLAN = { ...PLAN, economic_factors: FACTORS };
 const BASE = { data: 50, kinds: 42, market: 43, outside: 43, adjustments: 46, economics: 51, story: 42, save: 39 };
-const WALK = [['data', 'scope:facts'], ['kinds', 'kinds'], ['market', 'factors'], ['outside', 'macro:offer'],
-  ['adjustments', 'adjustments'], ['economics', 'economics:ramp'], ['story', 'story:draft'], ['save', 'terms']];
+const WALK = [['data', 'scope:facts'], ['kinds', 'kinds'], ['market', 'factors'], ['adjustments', 'adjustments'], ['story', 'story:draft'], ['save', 'terms']];
+const FOLDS = { outside: 'market-data', economics: 'ramp-cost' };
+const foldWords = (dialog, id) => dialog.locator(`[data-story-fold="${id}"]`).evaluate((d) => { d.open = true; return [d.querySelector('summary').innerText, d.querySelector('p')?.innerText || ''].join(' ').split(/\s+/).filter(Boolean).length; });
 
 const mount = (app) => {
   app.post('/api/inspire/value/case-plan', (_req, res) => res.json({ plan: FACTOR_PLAN }));
@@ -31,7 +32,10 @@ test('REQ-1541 rendered: every wizard step shows at most half the words it showe
     for (const [step, marker] of WALK) {
       await goTo(dialog, marker);
       seen[step] = await renderedWords(dialog);
+      if (step === 'story') for (const [k, id] of Object.entries(FOLDS)) seen[k] = await foldWords(dialog, id);
     }
+    const ordered = {}; for (const k of Object.keys(BASE)) ordered[k] = seen[k];
+    Object.keys(seen).forEach((k) => delete seen[k]); Object.assign(seen, ordered);
     assert.deepEqual(Object.keys(seen), Object.keys(BASE));
     for (const [step, base] of Object.entries(BASE)) assert.ok(seen[step] > 0 && seen[step] * 2 <= base, `${step}: ${seen[step]} words rendered, ${base} before`);
   } finally { await run.ui.close(); }
