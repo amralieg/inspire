@@ -52,10 +52,15 @@ function dataFilterRangeText(op, values) {
 // The picked values of one filtered column: comma-joined, the first ten and a count for the rest; a table with its own values is named.
 function dataFilterCell(filters, column, limit = DATA_FILTER_VALUE_LIMIT) {
   const parts = filters.filter((f) => f.column.toLowerCase() === column.toLowerCase()).map((f) => {
-    if (DATA_FILTER_RANGES.includes(f.op)) return { table: f.table, text: dataFilterRangeText(f.op, f.values) };
+    if (DATA_FILTER_RANGES.includes(f.op)) return { table: f.table, text: dataFilterRangeText(f.op, f.values), bound: true };
     const shown = f.values.slice(0, limit).join(', ') + (f.values.length > limit ? ` and ${f.values.length - limit} more` : '');
-    return { table: f.table, text: DATA_FILTER_EXCEPTS.includes(f.op) ? `all except ${shown}` : shown };
-  });
+    return { table: f.table, text: DATA_FILTER_EXCEPTS.includes(f.op) ? `all except ${shown}` : shown, bound: false };
+  }).reduce((acc, p) => {
+    const last = acc[acc.length - 1];
+    if (last && p.bound && last.bound && last.table === p.table) last.text += ` and ${p.text}`;
+    else acc.push({ ...p });
+    return acc;
+  }, []);
   if (parts.length > 1) return parts.map((p) => `${p.table}: ${p.text}`).join('; ');
   return parts.length ? parts[0].text : '';
 }
