@@ -41,6 +41,11 @@ def cleanup_owed(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"cleanup (owed|waits)", row["text"], re.I) is not None
 
 
+@rule("stuck-run-not-cancelled")
+def stuck_run(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"stuck", row["text"], re.I) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     for row in rows(text):
