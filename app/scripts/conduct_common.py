@@ -18,6 +18,10 @@ def flagged(text, start, end, bad):
     return out
 
 
+def sha(n=7):
+    return rf"\b(?=[0-9a-f]*[a-f])[0-9a-f]{{{n},40}}\b"
+
+
 VIEWPORTS = ("1440x900", "1280x800")
 
 

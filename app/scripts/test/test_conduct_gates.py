@@ -1,0 +1,44 @@
+import pathlib
+import re
+import subprocess
+import sys
+
+SCRIPTS = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SCRIPTS))
+import conduct_check as C  # noqa: E402
+
+FIXTURE = SCRIPTS / "test" / "conduct_fixture"
+GATE = re.compile(r"^(def violations\(|def check\(|CHECKS\b|RULES\b|def merge_claims_without_sha\(|def route_walk_cmds\(|def classify_ci\(|def unclean\(|def action\()", re.M)
+
+
+def gate_modules():
+    return sorted(p.stem for p in SCRIPTS.glob("*.py") if GATE.search(p.read_text(encoding="utf-8")) and p.stem not in ("conduct_check", "conduct_common", "secret_scan"))
+
+
+def test_must_fail_every_gate_module_is_called_by_the_entry_and_fires_on_the_fixture():
+    found = C.gates(FIXTURE, now=2_000_000_000)
+    assert set(gate_modules()) | {"conduct_check"} <= set(found)
+    assert [g for g, v in found.items() if not v] == []
+    assert C.main(["conduct_check.py", "gates", str(FIXTURE), "--self-test"]) == 0
+
+
+def test_must_fail_an_unwired_gate_breaks_the_self_test(monkeypatch, capsys):
+    monkeypatch.setattr(C.relay_rows_check, "violations", lambda text: [])
+    assert C.main(["conduct_check.py", "gates", str(FIXTURE), "--self-test"]) == 1
+    assert "silent relay_rows_check" in capsys.readouterr().out
+
+
+def test_must_fail_REQ_1121_and_REQ_1123_rules_run_through_the_entry():
+    lines = C.gates(FIXTURE)["conduct_check"]
+    assert any(l.startswith("REQ-1121 ") for l in lines) and any(l.startswith("REQ-1123 ") for l in lines)
+
+
+def test_must_keep_an_empty_state_folder_passes(tmp_path):
+    assert C.main(["conduct_check.py", "gates", str(tmp_path)]) == 0
+
+
+def test_must_fail_premerge_runs_the_gate_entry():
+    line = next(l for l in (SCRIPTS / "premerge-check.sh").read_text().splitlines() if "conduct_check.py gates" in l)
+    r = subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert re.search(r"(\d+) of \1 gates fire", r.stdout)

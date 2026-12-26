@@ -28,7 +28,7 @@ function CopyBlock({ name, statements }) {
 const noRequest = (why) => `No request was sent: ${why}`;
 
 // objects: the picked [{type, full_name}]. onSent(fullNames): the objects that went, to be unpicked.
-export default function RequestAccessBar({ objects, onSent }) {
+export default function RequestAccessBar({ objects, onSent, onRetry }) {
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState([]);
   const [failure, setFailure] = useState('');
@@ -63,7 +63,7 @@ export default function RequestAccessBar({ objects, onSent }) {
     setReadNow((had) => new Set([...had, ...(got?.results || []).filter((r) => r.readable).map((r) => r.full_name)]));
   };
   const refused = results.find((r) => !r.sent && r.url);
-  const tryAgain = (picked, primary) => <button data-variant="secondary" type="button" onClick={() => recheck(picked)} disabled={busy} className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${primary ? 'border-db-red bg-db-red-50 text-db-red-fg' : 'border-border hover:border-border-strong'} disabled:opacity-60`}>Try again</button>;
+  const tryAgain = (picked, primary, again) => <button data-variant="secondary" type="button" onClick={() => (again || (() => recheck(picked)))()} disabled={busy} className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${primary ? 'border-db-red bg-db-red-50 text-db-red-fg' : 'border-border hover:border-border-strong'} disabled:opacity-60`}>Try again</button>;
   if (!objects.length && !results.length && !failure) return null;
   return (
     <div className="mb-3 space-y-1">
@@ -81,7 +81,7 @@ export default function RequestAccessBar({ objects, onSent }) {
           {busy ? 'Sending...' : 'Request Access'}
         </button>
       )}
-      {results.length > 0 && tryAgain(results, !refused && results.every((r) => r.sent))}
+      {(results.length > 0 || onRetry) && tryAgain(results, !refused && results.length > 0 && results.every((r) => r.sent), onRetry)}
       </div>
       {refused && <RequestSteps name={refused.full_name} reason={refused.reason} />}
       {failure && <p className="text-xs text-error-fg">{failure}</p>}

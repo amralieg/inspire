@@ -152,7 +152,9 @@ export const RUN_RECORD_WAIT_MS = 120000;
 
 // The policy refusal 'recorded' (the run is not in Inspire's own launch record), as the route answers it.
 export function isUnrecordedRefusal(error) {
-  return error?.status === 403 && error?.body?.policy?.rule === 'recorded';
+  if (error?.status !== 403) return false;
+  const rule = error?.body?.policy?.rule;
+  return rule === 'recorded' || (!rule && /credential was not sent/i.test(String(error?.message || '')));
 }
 
 export function unrecordedWaitOver(firstRefusedAt, now, waitMs = RUN_RECORD_WAIT_MS) {

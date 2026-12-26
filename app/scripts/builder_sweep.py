@@ -1,13 +1,15 @@
-#!/usr/bin/env python3
-import sys
+import time
 
 STALL_AFTER_S = 900
+YOUNG_LAUNCH_S = 300
 
 
 def status(builder, now):
     state = str(builder.get("state") or "").upper()
     if state in ("DONE", "BLOCKED", "WAITING"):
         return state
+    if now - float(builder.get("started") or 0) < YOUNG_LAUNCH_S:
+        return "LIVE"
     return "STALLED" if now - float(builder.get("last_push") or 0) > STALL_AFTER_S else "LIVE"
 
 
@@ -22,7 +24,8 @@ def action(builder, now):
 
 def line(builder, now):
     ago = int(now - float(builder.get("last_push") or 0))
-    return f"{builder.get('id')}: {status(builder, now)}, last push {ago}s ago" + (f", {action(builder, now)}" if action(builder, now) else "")
+    tag = f" [{builder['req']} {builder.get('kind') or 'feature'}]" if builder.get("req") else ""
+    return f"{builder.get('id')}{tag}: {status(builder, now)}, last push {ago}s ago" + (f", {action(builder, now)}" if action(builder, now) else "")
 
 
 def sweep(builders, now):
@@ -40,47 +43,6 @@ def summary(builders, now, limit=1024):
     return "\n".join(out)
 
 
-def main(argv=None):
-    import json
-    import time
-    args = argv if argv is not None else sys.argv[1:]
-    builders = json.load(open(args[0])) if args else json.load(sys.stdin)
-    now = time.time()
-    print(summary(builders, now))
-    return 1 if any(action(b, now) for b in builders) else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-
-
-def finished(builders, now):
-    return [b["id"] for b in builders if status(b, now) in ("DONE", "BLOCKED", "WAITING")]
-
-
-LIVE_TARGET = 14
-
-
-def open_slots(builders, now, target=LIVE_TARGET):
-    return max(0, target - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
-
-
-def refill_plan(builders, now):
-    return {"close": finished(builders, now), "open": open_slots(builders, now), "target": LIVE_TARGET}
-
-
-def checks_line(ci, mvp):
-    return f"CI {ci.get('id', 'unknown')}: {ci.get('state', 'unknown')}; MVP {mvp.get('id', 'unknown')}: {mvp.get('state', 'unknown')}"
-
-
-def fast_forward_command(branch, target="dev"):
-    return ["git", "merge", "--ff-only", branch] if branch and target == "dev" else []
-
-
-def close_plan(session, ci):
-    return {"close": session, "ci": ci or "unknown", "fast_forward_at": ":03"}
-
-
 HANDOFF_COMPACTIONS = 5
 
 
@@ -95,13 +57,78 @@ def relay(builder, now, to):
     return f"relay to {to}: {builder.get('id')} {state}" + (f" (fix {builder['fix'][:9]})" if builder.get("fix") else "")
 
 
-def relay_all(builders, now, to):
-    return [m for m in (relay(b, now, to) for b in builders) if m]
+def waiting_line(builder):
+    return f"{builder.get('id')} WAITING: {builder.get('run') or 'unknown run'}, rows not walked: {', '.join(builder.get('rows') or []) or 'none'}"
 
 
-def restart_needed(app_state, walk_state):
-    return app_state == "STARTING" and walk_state == "WAITING"
+def due_line(req, due, now):
+    return f"{req} due {due}: " + ("OVERDUE" if str(now) > str(due) else "on time")
+
+
+def below_floor(builders, now, floor=6):
+    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
+
+
+def handover_next(h):
+    if not h.get("rolled"):
+        return "rollover" if handoff_now(h.get("compactions")) else None
+    if not h.get("received"):
+        return "wait for RECEIVED"
+    if not h.get("go_sent"):
+        return "send GO"
+    if not h.get("old_cron_deleted"):
+        return "delete old cron"
+    return "handover complete" if h.get("ack") else "wait for GO ACK"
+
+
+def run_post_line(post):
+    missing = [k for k in ("run_id", "state", "due") if not post.get(k)]
+    if missing:
+        return "run post: missing " + ", ".join(missing)
+    return f"run post: {post['run_id']} {post['state']} due {post['due']}"
+
+
+def running_line(builders, now, target=6):
+    live = sum(1 for b in builders if status(b, now) == "LIVE")
+    missing = below_floor(builders, now, target)
+    return f"running {live}/{target}" + (f", missing {missing}" if missing else "")
+
+
+BEAT_FIELDS = ("run_id", "due", "status_608", "sha", "builders")
+
+
+def beat_line(beat):
+    missing = [k for k in BEAT_FIELDS if not beat.get(k)]
+    return "beat: missing " + ", ".join(missing) if missing else "beat: complete, builders " + ", ".join(beat["builders"])
+
+
+def post_line(post, now_iso):
+    if post.get("posted_at"):
+        return f"{post['req']} posted {post['posted_at']}"
+    return due_line(post["req"], post["due"], now_iso)
 
 
 def close_if_resolved(review):
     return bool(review.get("resolved_on")) and not review.get("product_change")
+
+
+def report(data, now):
+    out = []
+    if not isinstance(data, dict):
+        return out
+    step = handover_next(data["handover"]) if "handover" in data else None
+    if step:
+        out.append(f"handover: {step}")
+    if "run_post" in data:
+        out.append(run_post_line(data["run_post"]))
+    if "builders" in data:
+        out.append(running_line(data["builders"], now))
+        out.extend(waiting_line(b) for b in data["builders"] if status(b, now) == "WAITING")
+        if data.get("relay_to"):
+            out.extend(m for m in (relay(b, now, data["relay_to"]) for b in data["builders"]) if m)
+    if "beat" in data:
+        out.append(beat_line(data["beat"]))
+    out.extend(f"close: {r['issue']} resolved on {r['resolved_on']}, no product change" for r in data.get("reviews", []) if close_if_resolved(r))
+    for post in data.get("posts", []):
+        out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
+    return out

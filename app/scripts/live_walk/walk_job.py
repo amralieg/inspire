@@ -9,6 +9,7 @@ here, script, out, app = sys.argv[1:5]
 # The job runs through a notebook wrapper where the file name global is undefined (run 615658122329238); the scripts folder is argv[1].
 sys.path.insert(0, here)
 from walk_token import TokenFile
+from walk_policy import red_reason
 from walk_teardown import api_for_sdk, run_with_teardown, walk_markers
 
 extra = sys.argv[5:]
@@ -59,4 +60,4 @@ with open(os.path.join(out, "walk.log"), "w") as fh:
 print("".join(lines[-200:]))
 print(f"walk {script} rc={rc} in {time.time() - t0:.0f} s; results in {out}")
 if rc != 0:
-    raise SystemExit(f"walk {script} red rc={rc}")
+    raise SystemExit(red_reason(script, rc, lines))
