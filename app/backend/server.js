@@ -2492,27 +2492,26 @@ async function refuseRunAgain(req, res, response) {
   logApiBody(action, response.status, refusalBody);
   if (response.status !== 403) return PM_ERROR.sendFailure(res, response.status, apiRefusalText(action, response.status, refusalBody));
   const jobId = await runJobIdOf(req, runId);
-  // REQ-418: Inspire reads the run as the App's service principal, so the grant is named for the App, never for the person.
-  const app = SP_CLIENT_ID;
+  const person = RP.forwardedPerson(req.headers);
   const job = jobId ? `job ${jobId}` : 'the job of this run';
-  const message = `go/inspire could not read run ${runId} to run it again: the App needs CAN VIEW (or CAN MANAGE RUN) on ${job} in Databricks. `
-    + "Ask an App manager or the job's owner to grant it, then try again.";
+  const message = `go/inspire could not read run ${runId} to run it again: the signed-in person needs CAN VIEW (or CAN MANAGE RUN) on ${job} in Databricks. `
+    + "Ask the job's owner to grant it, then try again.";
   const steps = jobId
-    ? [`In Databricks, open job ${jobId} > Permissions, and add the go/inspire App with Can view`,
-      `databricks api patch /api/2.0/permissions/jobs/${jobId} --json '{"access_control_list":[{"service_principal_name":"${app}","permission_level":"CAN_VIEW"}]}'`]
-    : [`In Databricks, find the job of run ${runId} and give the go/inspire App Can view on it`];
-  const permission = permissionRequired({ steps, principal: app,
-    why: `go/inspire reads run ${runId} as the App, and the App cannot view its job.` });
+    ? [`In Databricks, open job ${jobId} > Permissions, and add ${person} with Can view`,
+      `databricks api patch /api/2.0/permissions/jobs/${jobId} --json '${JSON.stringify({ access_control_list: [{ user_name: person, permission_level: 'CAN_VIEW' }] })}'`]
+    : [`In Databricks, find the job of run ${runId} and give ${person} Can view on it`];
+  const permission = permissionRequired({ steps, principal: person,
+    why: `go/inspire reads run ${runId} with the signed-in person's access, and that person cannot view its job.` });
   return PM_ERROR.sendFailure(res, 403, message, { permissions: [permission] });
 }
 
-async function taskValuesOfRun(req, run) {
+async function taskValuesOfRun(req, run, readToken) {
   const values = {};
   for (const taskKey of LC.referencedTasksOf(run)) {
     const taskRun = (run.tasks || []).find((t) => t && t.task_key === taskKey);
     if (!taskRun || !taskRun.run_id) continue;
     try {
-      const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(taskRun.run_id)}`);
+      const response = await dbFetch(req.dbHost, readToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(taskRun.run_id)}`);
       if (!response.ok) continue;
       const result = parseExactJson(String(((await response.json()).notebook_output || {}).result || ''));
       if (result && typeof result === 'object' && !Array.isArray(result)) values[taskKey] = result;
@@ -2521,15 +2520,16 @@ async function taskValuesOfRun(req, run) {
   return values;
 }
 
-// REQ-418: the old run is read as the App's service principal, the same identity every launch uses, so the run is read and run again the same way for everyone.
 app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   const sessionId = String((req.body || {}).session_id || '').trim();
   if (!isInt64Id(sessionId)) return res.status(400).json({ error: 'session_id must be a numeric go/inspire session id' });
+  const readToken = personTokenOf(req);
+  if (!readToken) return PM_ERROR.sendFailure(res, 401, RP.NO_PERSON_TOKEN);
   try {
-    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
+    const response = await dbFetch(req.dbHost, readToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
     const run = parseExactJson(await response.text());
-    const again = LC.runAgainOf(run, req.params.runId, sessionId, await taskValuesOfRun(req, run));
+    const again = LC.runAgainOf(run, req.params.runId, sessionId, await taskValuesOfRun(req, run, readToken));
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
     const names = profileTableNames();
