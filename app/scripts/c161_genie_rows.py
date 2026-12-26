@@ -6,6 +6,7 @@ dbutils.widgets.text("base", "scratch/c157-rc2")
 dbutils.widgets.text("repo", "amralieg/inspire")
 dbutils.widgets.text("model", "gpt-5.6-sol")
 dbutils.widgets.text("timeout_s", "1500")
+dbutils.widgets.text("probe", "0")
 REQS = [r.strip() for r in dbutils.widgets.get("reqs").split(",") if r.strip()]
 BASE, REPO, MODEL = dbutils.widgets.get("base"), dbutils.widgets.get("repo"), dbutils.widgets.get("model")
 TIMEOUT = int(dbutils.widgets.get("timeout_s"))
@@ -15,11 +16,14 @@ HOST, TOKEN = ctx.apiUrl().get().rstrip("/"), ctx.apiToken().get()
 GH = dbutils.secrets.get("semunity", "github_token")
 AUTH = ["-c", "http.extraheader=Authorization: Basic " + base64.b64encode(f"x-access-token:{GH}".encode()).decode()]
 URL = f"https://github.com/{REPO}.git"
-ROOT = tempfile.mkdtemp(prefix="c161gn_")
+ROOT = tempfile.mkdtemp(prefix="c161gn_", dir=os.path.expanduser("~"))
 MACHINE = {"x86_64": "x86_64", "aarch64": "aarch64"}[os.uname().machine]
 
 def sh(cmd, cwd=None, env=None, timeout=900, check=False):
-    p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+    try:
+        p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as e:
+        p = subprocess.CompletedProcess(cmd, -9, (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""), "TIMEOUT " + ((e.stderr or b"").decode() if isinstance(e.stderr, bytes) else (e.stderr or "")))
     out = (p.stdout or "") + (p.stderr or "")
     for s in (GH, TOKEN):
         out = out.replace(s, "<redacted>")
@@ -109,6 +113,8 @@ def main():
     rc, out = sh([genie, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "danger-full-access", "--json", "-C", work, "-o", last,
                   brief(REQS, texts)], env=env(), timeout=TIMEOUT)
     final = open(last).read() if os.path.exists(last) else ""
+    if dbutils.widgets.get("probe") == "1":
+        return {"reqs": REQS, "genie_rc": rc, "out_tail": out[-1500:], "out_head": out[:1500], "texts": [t[:80] for t in texts]}
     lines = {}
     for ln in final.splitlines():
         m = re.match(r"\s*(REQ-\d+)\s*\|\s*([A-Z_-]+)\s*\|\s*(.*)", ln)
