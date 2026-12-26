@@ -40,22 +40,6 @@ test('REQ-123 guard: copying into a schema that already holds an earlier copy ne
   assert.ok(creates.length >= 2, creates.join(' | '));
   for (const s of creates) assert.match(s, /^CREATE (SCHEMA|TABLE) IF NOT EXISTS /, s);
 });
-
-git diff 90c45f04c0^ 90c45f04c0 -- app/backend/test/req123CopySchema.test.js
-
-grep '^+'
-
-grep -v '^+++'
-
-sed 's/^+//'
-
-git diff ed65d39c17^ ed65d39c17 -- app/backend/test/req123CopySchema.test.js
-
-grep '^+'
-
-grep -v '^+++'
-
-sed 's/^+//'
 
 // REQ-123 (walk finding, rc.7): "Could not copy ... already exists" when an earlier copy is already in the target schema. A second copy must reuse it.
 test('REQ-123: a copy that already exists in the target schema is reused, never a "Could not copy ... already exists" failure', async () => {
