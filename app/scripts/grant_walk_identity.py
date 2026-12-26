@@ -2,6 +2,7 @@
 """REQ-822: print the read grants a walk identity needs on scale-fixture catalogs, so no grant is ever made by hand.
 
 Usage: python3 scripts/grant_walk_identity.py [--app] PRINCIPAL CATALOG [CATALOG...]
+--answers PRINCIPAL TABLE prints SELECT and MODIFY on that one answers table only (REQ-0976).
 --app prints the plan for the App's service principal (REQ-1116): its source check also needs USE CATALOG and READ METADATA.
 --have PRIV[,PRIV...] (REQ-1407) lists the privileges the signed-in user holds; when a needed one is missing it prints the fixture fault and exits 1, so a walk red from a missing privilege is named a fixture fault, not a product failure.
 Prints one GRANT statement per line (run them in a SQL editor as a catalog owner). Offline; touches nothing.
@@ -22,6 +23,10 @@ def app_grant_plan(principal, catalogs):
     return [f"GRANT {', '.join(APP_READ)} ON CATALOG `{c}` TO `{principal}`" for c in catalogs]
 
 
+def answers_grant_plan(principal, table):
+    return [f"GRANT {g} ON TABLE {table} TO `{principal}`" for g in ("SELECT", "MODIFY")]
+
+
 def main(argv):
     if argv[:1] == ["--have"] and len(argv) > 1:
         from walk_policy import fixture_fault
@@ -29,6 +34,12 @@ def main(argv):
         fault = fixture_fault([p for p in READ if p not in held])
         print(fault or "fixture ok")
         return 1 if fault else 0
+    if argv and argv[0] == "--answers":
+        if len(argv) != 3:
+            print(__doc__)
+            return 2
+        print("\n".join(answers_grant_plan(argv[1], argv[2])))
+        return 0
     app = bool(argv) and argv[0] == "--app"
     argv = argv[1:] if app else argv
     if len(argv) < 2:
