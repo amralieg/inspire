@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { SOURCE_TAGS, adjustmentText, polishOk } from '../../lib/valueStory.js';
 import { figureText, unitOf } from '../../lib/valueWizard.js';
+import StepEconomics from './StepEconomics.jsx';
+import StepMacro from './StepMacro.jsx';
 
 const INPUT = 'w-20 rounded-md border border-border px-1.5 py-0.5 text-end text-sm tabular-nums';
 
@@ -38,7 +41,35 @@ function ParamRow({ p, currency, onValue, onOwner }) {
 
 // REQ-544: the Value story page shows the draft and the parameter table (pages 'draft' and 'params'). Controlled: story is storyOf(...), params is
 // paramsOf(...) with the owners in. onValue(id, value) and onOwner(id, text) edit the parameters. The terms and the one save are on the Terms page.
-export default function StepStory({ page, story, polish, params, currency, onValue, onOwner }) {
+const FOLD = 'rounded-lg border border-border px-3 py-1';
+const FOLD_TITLE = 'cursor-pointer text-sm font-semibold text-text-primary';
+function Fold({ id, title, children }) {
+  const [seen, setSeen] = useState(false);
+  return (
+    <details data-story-fold={id} className={FOLD} onToggle={(e) => e.currentTarget.open && setSeen(true)}>
+      <summary className={FOLD_TITLE}>{title}</summary>
+      <div className="mt-2">{seen && children}</div>
+    </details>
+  );
+}
+
+export default function StepStory({ page, story, polish, params, currency, onValue, onOwner, plan, answers, yearly, onPlan, get, post, inspireDatabase, warehouseId, macroPage, onMacroPage, onEconomics, onCredit, onConfidence }) {
+  if (page === 'folds') {
+    const eco = { answers, currency, projection: yearly?.projection, onEconomics, onCredit, onConfidence };
+    return (
+      <div data-wizard-page="story:folds" className="space-y-1">
+        <Fold id="ramp-cost" title="Ramp and cost">
+          <StepEconomics page="ramp" bare {...eco} />
+          <StepEconomics page="cost" bare {...eco} />
+        </Fold>
+        <Fold id="credit" title="Credit"><StepEconomics page="credit" {...eco} /></Fold>
+        <Fold id="confidence" title="Confidence"><StepEconomics page="confidence" {...eco} /></Fold>
+        <Fold id="market-data" title="Market data">
+          <StepMacro plan={plan} onPlan={onPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />
+        </Fold>
+      </div>
+    );
+  }
   const polished = polishOk(story.text, polish) ? polish : null;
   if (page === 'draft') {
     return (
