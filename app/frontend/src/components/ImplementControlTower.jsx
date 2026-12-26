@@ -121,7 +121,7 @@ export function RowControls({ row, active, actionBusy, submitBusy, readOnly = fa
 function StripRow({ row, controls }) {
   return (
     <li data-control={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[12px]">
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+      <div className="flex items-center gap-3 min-w-0 flex-1 basis-64">
         <IconChip icon={ASSET_ICONS[row.id] || Briefcase} tone={TONE_CHIP[row.state.tone] || 'idle'} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
