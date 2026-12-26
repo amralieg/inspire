@@ -233,7 +233,7 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
                         {build.busy ? <><Loader2 size={14} className="animate-spin" aria-hidden data-build-spinner="" /> Building</> : 'Build Now'}
                       </button>
                     )}
-                    <button data-variant="secondary" type="button" data-build-custom={row.id} onClick={() => onBuildCustom(ucOf(row))} className={BUILD_CUSTOM_BUTTON}>
+                    <button data-variant="secondary" type="button" data-build-custom={row.id} disabled={build.busy} onClick={() => onBuildCustom(ucOf(row))} className={BUILD_CUSTOM_BUTTON}>
                       Build custom <ArrowRight size={14} aria-hidden />
                     </button>
                   </div>
