@@ -164,13 +164,16 @@ function page(c, orient, concept, draw, o = {}) {
   return frame(concept, orient, w, h, '', b, { uc: c.no, concept, bg: dark ? P.ink : '#FBF9F6' });
 }
 
+// No step label fits its slot: the process row is one chevron that names how many steps there are, never no process at all.
+const stepCount = (x, y, w, steps, h = 56) => (steps.length ? `<g data-process="flow">${slot(chevron(x, y, Math.min(w, 360), h, P.lava, true), label(x + 24, y + h * 0.64, `${steps.length} steps`, { size: 24, weight: 700, color: '#fff' }))}</g>` : '');
+
 // 1. Journey road: the steps are stops on a winding road; the slowest wait is called out.
 function journey(c, b, land, k) {
-  // A stop whose label does not show goes, disc and number too; the road runs through the stops left, and with none there is no road.
+  // A stop whose label does not show goes, disc and number too; the road runs through the stops left, and with none it names how many steps there are.
   const lwOf = (n) => (land ? Math.min(360, (2 * (b.w - 120)) / Math.max(1, n - 1) - 40) : 568);
   const st = keepShown(c.steps, (x, n) => shows(lwOf(n), x.label, { size: land ? 20 : 24, weight: 600, maxLines: land ? 2 : 3 })); const n = st.length; const cs = cols(); let s = '';
   // The stops are the road's labels: the road with its start flag and end target goes with them.
-  const road = (ends, stops) => (stops ? `<g data-process="road">${slot(ends, stops)}</g>` : '');
+  const road = (ends, stops) => { const t = stops || (c.steps.length ? (land ? label(b.x + b.w - 60, b.y + 110, `${c.steps.length} steps`, { size: 24, weight: 600, color: P.ink, anchor: 'end' }) : label(b.x + 330, b.y + b.h - 182, `${c.steps.length} steps`, { size: 24, weight: 600, color: P.ink })) : ''); return t ? `<g data-process="road">${slot(ends, t)}</g>` : ''; };
   if (land) {
     const sp = (b.w - 120) / Math.max(1, n - 1); const X = (i) => b.x + 60 + i * sp; const Y = (i) => b.y + (i % 2 ? 230 : 110);
     const pts = [[b.x - 30, Y(0) + 60], ...st.map((_, i) => [X(i), Y(i)]), [b.x + b.w + 30, Y(n - 1) + (n % 2 ? 60 : -60)]];
@@ -368,14 +371,14 @@ function timeline(c, b, land, k) {
     const ch = chart(b.x + 30, b.x + b.w - 30, b.y + 26, b.y + 226, 60, 40, 5); s += ch.svg;
     if (tr) { const ty = dir < 0 ? b.y + 136 : b.y + 40; const xr = b.x + b.w - 40;
       s += slot(icon(dir < 0 ? 'trendUp' : 'trendDown', xr - 40, ty, 36, P.lava, 2.4), hero(xr - 50, ty + 32, tr.value, fitSize(tr.value, 40, 160), 'url(#gHot)', 'end') + textBlock(xr, ty + 44, 330, tr.label, { size: 20, color: P.body, anchor: 'end', maxLines: 2 }).svg); }
-    s += inlineFlow(b.x, b.y + 264, b.w, c.steps);
+    s += inlineFlow(b.x, b.y + 264, b.w, c.steps) || stepCount(b.x, b.y + 264, b.w, c.steps);
     return { svg: s };
   }
   s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="560" rx="24" fill="${P.white}" filter="url(#sh)"/>`;
   const ch = chart(b.x + 40, b.x + b.w - 40, b.y + 40, b.y + 520, 150, 90, 7); s += ch.svg;
   if (tr) { const ty = dir < 0 ? b.y + 320 : b.y + 80; const xr = b.x + b.w - 50;
     s += slot(icon(dir < 0 ? 'trendUp' : 'trendDown', xr - 56, ty, 52, P.lava, 2.4), hero(xr - 70, ty + 46, tr.value, fitSize(tr.value, 60, 260), 'url(#gHot)', 'end') + textBlock(xr, ty + 66, 440, tr.label, { size: 26, color: P.body, anchor: 'end', maxLines: 3 }).svg); }
-  s += slot(tagline(b.x, b.y + 612, 'route', 'HOW IT WORKS', P.lava), chevronSteps(b.x, b.y + 636, b.w, 80, c.steps, [P.cyan, P.blue, P.green, P.purple, P.amber], { size: 22, maxLines: 4 }).svg);
+  s += slot(tagline(b.x, b.y + 612, 'route', 'HOW IT WORKS', P.lava), chevronSteps(b.x, b.y + 636, b.w, 80, c.steps, [P.cyan, P.blue, P.green, P.purple, P.amber], { size: 22, maxLines: 4 }).svg || stepCount(b.x, b.y + 636, b.w, c.steps, 80));
   return { svg: s };
 }
 
