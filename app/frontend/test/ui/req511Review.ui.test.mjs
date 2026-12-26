@@ -282,3 +282,25 @@ test('12: the Docs column marks the use cases with generated docs and sorts by i
     assert.match(await list.locator('[data-sort-head="docs"]').innerText(), /[▲▼]/, 'the Docs header shows the direction');
   } finally { await ui.close(); }
 });
+
+test('13: REQ-453 the Rename pencil sits right after the last word of the use case name, at 1440 and 1280', async () => {
+  for (const [width, height] of [[1440, 900], [1280, 800]]) {
+    const { ui, page, row } = await openReview({ width, height });
+    try {
+      const r = row('N01-U02');
+      await r.getByRole('button', { name: 'Rename Score upsell' }).waitFor({ timeout: 10000 });
+      const gap = await r.evaluate((el) => {
+        const name = el.querySelector('[data-row-name]');
+        const pencil = el.querySelector('button[aria-label^="Rename"]');
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        const lines = [...range.getClientRects()];
+        const end = lines.reduce((a, b) => (b.bottom > a.bottom || (b.bottom === a.bottom && b.right > a.right) ? b : a));
+        const p = pencil.getBoundingClientRect();
+        return { dx: p.left - end.right, sameLine: p.top < end.bottom && p.bottom > end.top };
+      });
+      assert.ok(gap.sameLine, `the pencil is on the last line of the name at ${width}`);
+      assert.ok(gap.dx >= 0 && gap.dx <= 16, `the pencil starts ${gap.dx}px after the name text at ${width}, not further than 16px`);
+    } finally { await ui.close(); }
+  }
+});
