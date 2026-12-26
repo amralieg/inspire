@@ -244,6 +244,11 @@ def parse_row(line):
 # Rows without a Walk tag stay valid. --check fails while an RC2 row is walked AMBER or RED without an owner and a re-queue brief.
 WALK = re.compile(r"\bWalk (GREEN|AMBER|RED) (\S+) (\d{4}-\d{2}-\d{2})")
 REQUEUE = re.compile(r"\bRe-queue: *(\S+)")
+INBOX_LINE = re.compile(r"\binbox lines? ([0-9]+(?:\s*[,;+]\s*[0-9]+)*)", re.IGNORECASE)
+DEV_SHA = re.compile(r"\b(?:on dev|dev|origin/dev|merged to dev)\s+(?:[^;|\n]*?\s)?([0-9a-f]{7,40})\b", re.IGNORECASE)
+SCREENSHOT = re.compile(r"\b(?:screenshot|shot):\s*([^;|\n]+)", re.IGNORECASE)
+DEVIATION = re.compile(r"\bDeviation:\s*([^;|\n]+)", re.IGNORECASE)
+DEVIATION_REASON = re.compile(r"\bReason:\s*([^;|\n]+)", re.IGNORECASE)
 
 
 def walk_of(evidence):
@@ -263,6 +268,59 @@ def walk_gate_failures(ledger_text):
         if walk and walk[0] != "GREEN" and not (cells[4].strip(" -\u2014") and REQUEUE.search(cells[5])):
             bad.append(f"{cells[0]}: walk {walk[0]} ({walk[1]}, {walk[2]}) needs a lane owner and 'Re-queue: <brief>' in evidence")
     return bad
+
+
+def handover_gate_failures(ledger_text):
+    bad, in_table = [], False
+    for line in ledger_text.splitlines():
+        if line == "| Inbox line | REQ | SHA on dev | Walk verdict | Screenshot | Deviation |":
+            in_table = True
+            continue
+        if not in_table or line.startswith("|---"):
+            continue
+        if not line.startswith("| "):
+            if in_table:
+                break
+            continue
+        cells = line[2:-2].split(" | ")
+        if len(cells) != 6:
+            break
+        inbox, req, sha, verdict, screenshot, deviation = cells
+        if inbox == "-":
+            bad.append(f"{req}: missing inbox line")
+        if sha == "-":
+            bad.append(f"{req}: missing SHA on dev")
+        if verdict != "GREEN":
+            bad.append(f"{req}: walk verdict is {verdict}")
+        if screenshot == "-":
+            bad.append(f"{req}: missing walk screenshot")
+        if deviation != "-" and "Reason:" not in deviation:
+            bad.append(f"{req}: deviation missing reason")
+    return bad
+
+
+def handover_cells(row):
+    req, cells, _ = row
+    asked, evidence = cells[1], cells[5]
+    inbox = INBOX_LINE.search(f"{asked}; {evidence}")
+    sha = DEV_SHA.search(evidence)
+    walk = walk_of(evidence)
+    screenshot = SCREENSHOT.search(evidence)
+    deviation = DEVIATION.search(evidence)
+    reason = DEVIATION_REASON.search(evidence)
+    deviation_text = "-"
+    if deviation:
+        deviation_text = deviation.group(1).strip()
+        if reason:
+            deviation_text += f" (Reason: {reason.group(1).strip()})"
+    return [
+        inbox.group(1).strip() if inbox else "-",
+        req,
+        sha.group(1) if sha else "-",
+        walk[0] if walk else "MISSING",
+        screenshot.group(1).strip() if screenshot else "-",
+        deviation_text,
+    ]
 
 
 # D-C102-2: every published row carries exactly one state token (CLAUDE.md section 2) in the State column.
@@ -460,6 +518,14 @@ def build(ledger_text, rc2, handoff, kinds=None):
     if kinds is not None:
         out.append(kinds_totals(rows, kinds))
 
+    out.append("## RC hand-over\n")
+    out.append("The coordinator presents this complete proof table before opening the App or handing over the RC. Any missing SHA on dev or non-GREEN walk blocks hand-over.\n")
+    out.append("| Inbox line | REQ | SHA on dev | Walk verdict | Screenshot | Deviation |\n|---|---|---|---|---|---|")
+    for row in rows:
+        if row[2] == RELEASE_RC2:
+            out.append("| " + " | ".join(value.replace("|", "/") for value in handover_cells(row)) + " |")
+    out.append("")
+
     out.append("## Ledger\n")
     out.append("Rows from the working copy, in the order they were recorded. The second block is the coordinator's later section, "
                "which records builder and tester findings. In that block the Asked column holds the source and time that were recorded.\n")
@@ -498,6 +564,7 @@ def main(argv=None):
                 bad.append(f"{rel}: {kind}: {value}")
         published = pathlib.Path(args.out).read_text(encoding="utf-8")
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in handover_gate_failures(published)]
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
         bad += [f"app/docs/requirements/ledger.md: {m}" for m in cell_count_failures(published)]
         for line in bad:
