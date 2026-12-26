@@ -178,7 +178,7 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-DEPS_FORMAT = 5
+DEPS_FORMAT = 6
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
 
 
@@ -206,8 +206,8 @@ GLIBC_LIBS = ("linux-vdso", "ld-linux", "libc.so", "libm.so", "libdl.so", "libpt
 
 
 CHROME_DEB_SEEDS = ("libatk1.0-0t64", "libatk-bridge2.0-0t64", "libatspi2.0-0t64", "libcups2t64", "libxkbcommon0", "libxcomposite1", "libxdamage1", "libxfixes3", "libxrandr2",
-                    "libgbm1", "libpango-1.0-0", "libcairo2", "libasound2t64", "libdrm2", "libnss3", "libnspr4", "libx11-6", "libxcb1", "libxext6", "libdbus-1-3", "libglib2.0-0t64")
-DEB_SKIP = ("libc6", "libgcc-s1", "libstdc++6", "gcc-14-base", "gcc-13-base", "debconf", "dpkg", "perl-base", "zlib1g")
+                    "libgbm1", "libpango-1.0-0", "libcairo2", "libasound2t64", "libdrm2", "libnss3", "libnspr4", "libx11-6", "libxcb1", "libxext6", "libdbus-1-3", "libglib2.0-0t64", "libudev1", "zlib1g")
+DEB_SKIP = ("libc6", "libgcc-s1", "libstdc++6", "gcc-14-base", "gcc-13-base", "debconf", "dpkg", "perl-base")
 UBUNTU_MIRROR = {"amd64": "http://archive.ubuntu.com/ubuntu", "arm64": "http://ports.ubuntu.com/ubuntu-ports"}
 DEB_SUITES = ("noble", "noble-updates")
 BROWSER_EXES = ("chrome", "headless_shell")
