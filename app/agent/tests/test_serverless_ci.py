@@ -1125,3 +1125,88 @@ def test_req328_node_suite_progress_is_written_while_the_suite_still_runs_and_na
     assert "ok 1 - first" in mid and "stuck.test.mjs" in mid.splitlines()[0]
     th.join()
     assert box["res"][0] == 0 and "ok 1 - first" in box["res"][1]
+
+
+def _lock_repo(tmp_path, lock=b'{"lock": 1}'):
+    import subprocess
+    repo = str(tmp_path / "repo")
+    d = os.path.join(repo, "app", "backend")
+    os.makedirs(d)
+    open(os.path.join(d, "package.json"), "wb").write(b"{}")
+    open(os.path.join(d, "package-lock.json"), "wb").write(lock)
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e.x", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e.x")
+    subprocess.run(["git", "-C", repo, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", repo, "add", "-A"], check=True)
+    subprocess.run(["git", "-C", repo, "commit", "-q", "-m", "x"], check=True, env=env)
+    return repo, subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
+
+
+def test_ci_deps_cache_second_call_reuses_bundle(tmp_path, monkeypatch):
+    """CI-DEPS-CACHE: same lockfile bytes, suite and machine build the node deps bundle once."""
+    monkeypatch.setitem(ci.DEPS_DIRS, "backend", ["app/backend"])
+    repo, sha = _lock_repo(tmp_path)
+    built = []
+
+    def builder(r, s, suite, dest, machine):
+        built.append(machine)
+        open(dest, "wb").write(b"bundle")
+
+    cache = str(tmp_path / "cache")
+    for n in (1, 2):
+        dest = str(tmp_path / ("out%d.tgz" % n))
+        ci.cached_deps_bundle(repo, sha, "backend", dest, "x86_64", cache_dir=cache, builder=builder)
+        assert open(dest, "rb").read() == b"bundle"
+    assert built == ["x86_64"]
+    ci.cached_deps_bundle(repo, sha, "backend", str(tmp_path / "o3.tgz"), "aarch64", cache_dir=cache, builder=builder)
+    assert built == ["x86_64", "aarch64"]
+
+
+def test_ci_deps_cache_miss_on_changed_lock_and_failed_build_leaves_nothing(tmp_path, monkeypatch):
+    monkeypatch.setitem(ci.DEPS_DIRS, "backend", ["app/backend"])
+    repo, sha = _lock_repo(tmp_path / "a")
+    repo2, sha2 = _lock_repo(tmp_path / "b", lock=b'{"lock": 2}')
+    built = []
+    cache = str(tmp_path / "cache")
+
+    def builder(r, s, suite, dest, machine):
+        built.append(r)
+        open(dest, "wb").write(b"b")
+
+    ci.cached_deps_bundle(repo, sha, "backend", str(tmp_path / "o1"), "x86_64", cache_dir=cache, builder=builder)
+    ci.cached_deps_bundle(repo2, sha2, "backend", str(tmp_path / "o2"), "x86_64", cache_dir=cache, builder=builder)
+    assert len(built) == 2
+
+    def boom(r, s, suite, dest, machine):
+        open(dest, "wb").write(b"partial")
+        raise RuntimeError("npm ci failed")
+
+    repo3, sha3 = _lock_repo(tmp_path / "c", lock=b'{"lock": 3}')
+    before = sorted(os.listdir(cache))
+    with pytest.raises(RuntimeError):
+        ci.cached_deps_bundle(repo3, sha3, "backend", str(tmp_path / "o3"), "x86_64", cache_dir=cache, builder=boom)
+    assert sorted(os.listdir(cache)) == before
+
+
+def test_ci_deps_cache_keeps_newest_six_and_only_its_own_files(tmp_path):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    for i in range(9):
+        f = cache / ("deps-%024x.tgz" % i)
+        f.write_bytes(b"x")
+        os.utime(f, (1000 + i, 1000 + i))
+    (cache / "keep-me.tgz").write_bytes(b"x")
+    ci.prune_deps_cache(str(cache))
+    left = sorted(os.listdir(cache))
+    assert left == ["deps-%024x.tgz" % i for i in range(3, 9)] + ["keep-me.tgz"]
+
+
+def test_ci_deps_cache_flag_reaches_submit_and_gate(tmp_path, monkeypatch):
+    monkeypatch.setitem(ci.DEPS_DIRS, "backend", ["app/backend"])
+    repo, sha = _lock_repo(tmp_path)
+    a = ci.parse_args(["--profile", "p", "--sha", sha, "--suite", "backend", "--repo", repo, "--deps-cache", str(tmp_path / "c")])
+    assert a.deps_cache == str(tmp_path / "c")
+    seen = []
+    monkeypatch.setattr(ci, "build_deps", lambda r, s, suite, dest, m: (seen.append(m), open(dest, "wb").write(b"b")))
+    ci.upload_deps(FakeApi(), "/base", repo, sha, "backend", "x86_64", lambda *x: ci.cached_deps_bundle(*x, cache_dir=a.deps_cache))
+    ci.upload_deps(FakeApi(), "/base", repo, sha, "backend", "x86_64", lambda *x: ci.cached_deps_bundle(*x, cache_dir=a.deps_cache))
+    assert seen == ["x86_64"]
