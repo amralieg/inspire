@@ -61,5 +61,5 @@ def test_req1006_req1012_a_clean_done_branch_unmerged_past_due_is_flagged(tmp_pa
     f = tmp_path / "state.json"
     f.write_text(json.dumps(s))
     assert cc.main(["state", str(f)]) == 1
-    f.write_text("{}")
+    f.write_text('{"features_closed": 2}')
     assert cc.main(["state", str(f)]) == 0
