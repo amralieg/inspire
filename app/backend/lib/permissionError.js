@@ -110,8 +110,7 @@ function failureBody(res, message, denial) {
 
 function sendFailure(res, code, message, extra, denial) {
   const status = accessDenied(denial || message) ? 403 : code;
-  const body = failureBody(res, message, denial);
-  return res.status(status).json({ ...(extra || {}), ...body, ...(extra && extra.named_securable ? { error: message } : {}) });
+  return res.status(status).json({ ...(extra || {}), ...failureBody(res, message, denial), ...(extra && extra.named_securable ? { error: message } : {}) });
 }
 
 // C74-VALUE-ANSWERS-403: the one line a hidden session is refused with. "You cannot read every table it covers" is true only when a table was found
