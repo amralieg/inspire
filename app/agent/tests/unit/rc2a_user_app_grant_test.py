@@ -243,3 +243,13 @@ def test_a_hold_mode_build_regrants_after_its_second_publish_pass(agent_ns):
     calls = [i for i in range(len(source)) if source.startswith("self._implement_regrant_after_publish(", i)]
     assert any(i < second_pass for i in calls), "a build that is not in hold mode regrants after its first pass"
     assert any(i > second_pass for i in calls), "a hold-mode build regrants after the second pass that publishes its Genie space and dashboard"
+def test_an_owner_group_is_read_from_the_app_permission_list_never_by_name(agent_ns):
+    acl = {"access_control_list": [
+        {"group_name": "data-owners", "all_permissions": [{"permission_level": "CAN_MANAGE", "inherited": True}]},
+        {"group_name": "finance_owners", "all_permissions": [{"permission_level": "IS_OWNER", "inherited": True}]},
+        {"group_name": "analysts", "all_permissions": [{"permission_level": "IS_OWNER"}]},
+        {"group_name": "leads", "all_permissions": [{"permission_level": "CAN_MANAGE", "inherited": True},
+                                                    {"permission_level": "CAN_USE", "inherited": False}]},
+        {"user_name": "maker@example.com", "all_permissions": [{"permission_level": "CAN_MANAGE", "inherited": True}]}]}
+    names = [p["name"] for p in agent_ns["implement_app_audience"](acl)]
+    assert names == ["analysts", "leads", "maker@example.com"], names
