@@ -3050,6 +3050,9 @@ export function appReadsChoices(reads) {
   ];
 }
 
+// REQ-082: the one primary action on the access card fits the person's rights: grant with their own permissions when they can, else show the grant.
+export const appReadsPrimaryId = (reads) => (reads?.canGrant === true ? 'grant' : 'copy');
+
 export const PROTECTION_SQL_LABEL = 'Copy SQL';
 export const PROTECTION_ACCESS_LABEL = 'Change who uses the App';
 
