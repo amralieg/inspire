@@ -146,3 +146,12 @@ test('REQ-241 guard: after a keep-previous publish the Build page names v6 live 
   assert.equal(W.sideAppVersion(rows), 7);
   assert.notEqual(W.liveAppVersion(rows), 7, 'the newest build is never reported as live under keep-previous');
 });
+
+test('the live version stays the kept App version when the kept list also holds another output', async () => {
+  const W = await lib('implementWizard.js');
+  const rows = keepRows();
+  rows[1].asset_status.kept.assets = [{ output: 'alert', id: 'a', url: '', title: '', version: 9, kept_in: 7 }, keptApp(6, 7)];
+  assert.equal(W.liveAppVersion(rows), 6);
+  assert.equal(W.sideAppVersion(rows), 7);
+  assert.deepEqual(W.appVersionLines(rows), { live: 'Live: v6', side: 'Side App: v7 (not live yet)' });
+});
