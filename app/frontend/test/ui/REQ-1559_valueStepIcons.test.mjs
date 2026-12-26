@@ -12,3 +12,8 @@ test('REQ-1559 every value page step has its own icon, imported and rendered in 
   for (const name of VALUE_STEP_ICON_NAMES) assert.match(lucide, new RegExp(`\\b${name}\\b`));
   assert.match(dialog, /STEP_ICONS\[/);
 });
+
+test('REQ-1559 the rail icon follows the step name, not its position among the visible steps', () => {
+  assert.match(dialog, /<StepIcon index=\{STEPS\.indexOf\(name\)\} \/>/);
+  assert.doesNotMatch(dialog, /<StepIcon index=\{k\} \/>/);
+});

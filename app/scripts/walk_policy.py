@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import re
 
 
 VIEWPORTS = ("1440x900", "1280x800")
@@ -22,3 +23,17 @@ def chips_answered(chips):
 
 def fixture_fault(missing_privileges):
     return f"fixture: signed-in user lacks {', '.join(missing_privileges)}" if missing_privileges else None
+
+
+def missing_privileges(text):
+    seen = []
+    for m in re.finditer(r"does not have ([A-Z][A-Z_ ]*[A-Z]) on\b", text):
+        if m.group(1) not in seen:
+            seen.append(m.group(1))
+    return seen
+
+
+def red_reason(script, rc, lines):
+    base = f"walk {script} red rc={rc}"
+    fault = fixture_fault(missing_privileges("".join(lines)))
+    return f"{base}; {fault}" if fault else base
