@@ -95,6 +95,15 @@ def is_test(p):
 def pytest(work, tests):
     return sh([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider"] + tests, cwd=work, env=env(), timeout=900)
 
+def parse_rows(text, reqs):
+    out = {}
+    for ln in text.splitlines():
+        parts = [x.strip() for x in ln.split("|", 2)]
+        key = parts[0].strip("`*- ")
+        if len(parts) == 3 and key in reqs and re.fullmatch(r"[A-Z_-]+", parts[1].strip("`* ")):
+            out[key] = (parts[1].strip("`* "), parts[2][:300])
+    return out
+
 def brief(reqs, texts):
     rows = "\n".join(f"- {r}: {t}" for r, t in zip(reqs, texts))
     return (
@@ -118,11 +127,7 @@ def main():
     final = open(last).read() if os.path.exists(last) else ""
     if dbutils.widgets.get("probe") == "1":
         return {"reqs": REQS, "genie_rc": rc, "out_tail": out[-1500:], "out_head": out[:1500], "texts": [t[:80] for t in texts]}
-    lines = {}
-    for ln in final.splitlines():
-        m = re.match(r"\s*(REQ-\d+)\s*\|\s*([A-Z_-]+)\s*\|\s*(.*)", ln)
-        if m:
-            lines[m.group(1)] = (m.group(2), m.group(3)[:300])
+    lines = parse_rows(final, REQS)
     files = changed(work)
     res = {"reqs": REQS, "genie_rc": rc, "files": files, "rows": {r: {"status": lines.get(r, ("BLOCKED", "no result line"))[0],
            "evidence": lines.get(r, ("", final[-200:] if final else out[-200:]))[1]} for r in REQS}}
