@@ -244,6 +244,11 @@ def parse_row(line):
 # Rows without a Walk tag stay valid. --check fails while an RC2 row is walked AMBER or RED without an owner and a re-queue brief.
 WALK = re.compile(r"\bWalk (GREEN|AMBER|RED) (\S+) (\d{4}-\d{2}-\d{2})")
 REQUEUE = re.compile(r"\bRe-queue: *(\S+)")
+INBOX_LINE = re.compile(r"\binbox lines? ([\d][\d, +&-]*)", re.IGNORECASE)
+DEV_SHA = re.compile(r"\bSHA on dev: *([0-9a-f]{7,40})\b", re.IGNORECASE)
+SCREENSHOT = re.compile(r"\bScreenshot: *([^;|]+)", re.IGNORECASE)
+DEVIATION = re.compile(r"\bDeviation: *([^;|]+)", re.IGNORECASE)
+DEVIATION_REASON = re.compile(r"\bReason: *([^;|]+)", re.IGNORECASE)
 
 
 def walk_of(evidence):
@@ -262,6 +267,62 @@ def walk_gate_failures(ledger_text):
         walk = walk_of(cells[5])
         if walk and walk[0] != "GREEN" and not (cells[4].strip(" -\u2014") and REQUEUE.search(cells[5])):
             bad.append(f"{cells[0]}: walk {walk[0]} ({walk[1]}, {walk[2]}) needs a lane owner and 'Re-queue: <brief>' in evidence")
+    return bad
+
+
+def handover_evidence(asked, evidence):
+    inbox = INBOX_LINE.search(f"{asked}; {evidence}")
+    sha = DEV_SHA.search(evidence)
+    walk = walk_of(evidence)
+    screenshot = SCREENSHOT.search(evidence)
+    deviation = DEVIATION.search(evidence)
+    deviation_value = deviation.group(1).strip() if deviation else ""
+    reason = DEVIATION_REASON.search(evidence)
+    if deviation_value and deviation_value.lower() != "none" and reason:
+        deviation_value = f"{deviation_value}; reason: {reason.group(1).strip()}"
+    return (
+        inbox.group(1).strip(" ,+&-") if inbox else "",
+        sha.group(1) if sha else "",
+        walk[0] if walk else "",
+        screenshot.group(1).strip() if screenshot else "",
+        deviation_value,
+    )
+
+
+def handover_gate_failures(ledger_text):
+    header = "| Inbox line | REQ | SHA on dev | Walk verdict | Screenshot | Deviation |"
+    in_table, bad = False, []
+    for line in ledger_text.splitlines():
+        if line == header:
+            in_table = True
+            continue
+        if not in_table or line.startswith("|---"):
+            continue
+        if not line.startswith("| "):
+            if in_table:
+                break
+            continue
+        cells = line[2:-2].split(" | ")
+        if len(cells) != 6:
+            continue
+        inbox, req, sha, verdict, screenshot, deviation = cells
+        missing = []
+        if not inbox:
+            missing.append("inbox line")
+        if not sha:
+            missing.append("SHA on dev")
+        if verdict != "GREEN":
+            missing.append("GREEN walk verdict")
+        if not screenshot:
+            missing.append("screenshot")
+        if not deviation:
+            missing.append("deviation declaration")
+        elif deviation.lower() != "none" and "; reason: " not in deviation.lower():
+            missing.append("deviation reason")
+        if missing:
+            bad.append(f"{req}: hand-over blocked: missing {', '.join(missing)}")
+    if not in_table:
+        bad.append("hand-over blocked: missing scoped evidence table")
     return bad
 
 
@@ -439,6 +500,16 @@ def build(ledger_text, rc2, handoff, kinds=None):
     out.append("- States: OPEN (not started), BUILDING (lane and worktree), LOCAL (on a branch, tests green, not on the integration branch), DEV (on the integration branch, not live-walked), DONE (live-walked in an rc), BLOCKED (named blocker), OUT, SUPERSEDED.")
     out.append("- Release column: RC2 = in v1.5.3-rc.2 scope; HANDOFF = left for the next person; not in RC2 scope = DONE, SUPERSEDED or OUT, state kept as recorded.\n")
 
+    out.append("## Release hand-over gate\n")
+    out.append("Every RC2 ask must have its source inbox line, integration SHA, GREEN installed-build walk, screenshot, and any deviation with its reason. Any blank or non-GREEN cell blocks opening the App or handing over the RC.\n")
+    out.append("| Inbox line | REQ | SHA on dev | Walk verdict | Screenshot | Deviation |\n|---|---|---|---|---|---|")
+    for req, c, release in rows:
+        if release != RELEASE_RC2:
+            continue
+        inbox, sha, verdict, screenshot, deviation = handover_evidence(c[1], c[5])
+        out.append("| " + " | ".join((inbox, req, sha, verdict, screenshot, deviation)) + " |")
+    out.append("")
+
     handoff_rows = [r for r in rows if r[2] == RELEASE_HANDOFF or (r[2] == RELEASE_RC2 and not r[1][3].upper().startswith("DONE"))]
     out.append("## Hand-off\n")
     out.append(
@@ -480,6 +551,7 @@ def main(argv=None):
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
+    ap.add_argument("--check-handoff", action="store_true", help="block App opening or RC hand-over unless every scoped evidence row is complete and GREEN")
     ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
     args = ap.parse_args(argv)
 
@@ -491,15 +563,18 @@ def main(argv=None):
             print(f"{sha[:9]}: {kind}: {value}")
         return 1 if found else 0
 
-    if args.check:
+    if args.check or args.check_handoff:
         bad = []
-        for rel, p in (("app/docs/requirements/ledger.md", pathlib.Path(args.out)), ("CLAUDE.md", REPO / "CLAUDE.md")):
-            for kind, value in find_leaks(p.read_text(encoding="utf-8")):
-                bad.append(f"{rel}: {kind}: {value}")
         published = pathlib.Path(args.out).read_text(encoding="utf-8")
-        bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
-        bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
-        bad += [f"app/docs/requirements/ledger.md: {m}" for m in cell_count_failures(published)]
+        if args.check:
+            for rel, p in (("app/docs/requirements/ledger.md", pathlib.Path(args.out)), ("CLAUDE.md", REPO / "CLAUDE.md")):
+                for kind, value in find_leaks(p.read_text(encoding="utf-8")):
+                    bad.append(f"{rel}: {kind}: {value}")
+            bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(published)]
+            bad += [f"app/docs/requirements/ledger.md: {m}" for m in state_failures(published)]
+            bad += [f"app/docs/requirements/ledger.md: {m}" for m in cell_count_failures(published)]
+        if args.check_handoff:
+            bad += [f"app/docs/requirements/ledger.md: {m}" for m in handover_gate_failures(published)]
         for line in bad:
             print(line)
         return 1 if bad else 0
