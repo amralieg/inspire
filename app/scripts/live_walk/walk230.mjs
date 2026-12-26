@@ -3,22 +3,25 @@
 // Hook mode (ISS-C85-02, access lost after the picker loaded): add --revoke-app-sp <App SP client id> --warehouse <sql warehouse id>. The tables are then readable by both identities,
 // the walk SP must own the fixture catalog. After the picker shows each table pickable, the hook revokes SELECT from the App SP by SQL (REVOKE, then SHOW GRANTS as proof) and only then ticks the table.
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
+import { snapshotGrants, restoreOwned, ownerCheck } from './restoreGrants.mjs';
 const a = args(); const out = a.out;
 const TABLES = String(a.tables || '').split(',').filter(Boolean);
 const [CAT, SCH] = TABLES[0].split('.');
 const REVOKE_SP = a['revoke-app-sp'] || ''; const WAREHOUSE = a.warehouse || '';
 const res = results(out, { walk: 'walk230', tables: TABLES, hook: !!REVOKE_SP });
 // SQL as the walk identity (WALK_TOKEN, WALK_HOST from the job); returns { state, rows, error }.
-async function sql(statement) {
-  const host = (process.env.WALK_HOST || '').replace(/\/$/, '');
-  const r = await fetch(`${host}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ warehouse_id: WAREHOUSE, statement, wait_timeout: '50s' }) });
-  const j = await r.json().catch(() => ({}));
-  return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
-}
+const exec = walkSqlExecutor({ warehouse: WAREHOUSE });
+const { sql } = exec;
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
 // The installer (and other scratch installs) may also grant the App SP SELECT on the whole catalog; that grant is inherited by every table, so the revoke below takes it off too and this restores it (v1 of this walk: revokeProven false, dialog never opened, run 96739246019977).
-async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); const c = await sql(`GRANT SELECT ON CATALOG ${CAT} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error} | catalog ${c.state} ${c.error}`.trim(); }
+let SNAP = null;
+async function regrant() {
+  if (!REVOKE_SP) return 'no hook';
+  const isOwned = ownerCheck(sql);
+  SNAP ??= await snapshotGrants(sql, REVOKE_SP, [`SCHEMA ${CAT}.${SCH}`, `CATALOG ${CAT}`]);
+  return (await restoreOwned(SNAP, { exec, principal: REVOKE_SP, isOwned })).join(' | ');
+}
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
   const q = '`' + REVOKE_SP + '`';

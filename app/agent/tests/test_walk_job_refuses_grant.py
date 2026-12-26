@@ -33,6 +33,23 @@ class WalkJobRefusesGrant(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         self.assertIn("walk scripts must not GRANT", out)
 
+    def test_lowercase_grant_is_refused(self):
+        rc, out = run_job("walk_lower.mjs", "const r = await sql(`grant use schema on schema c.s to x`);\n")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("walk scripts must not GRANT", out)
+
+    def test_grant_channel_outside_restore_grants_is_refused(self):
+        rc, out = run_job("walk_channel.mjs", "import { GRANT_CHANNEL } from './walkSql.mjs';\nconst r = await exec[GRANT_CHANNEL](stmt);\n")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("grant channel", out)
+
+    def test_restoring_walks_pass_the_policy_through_restore_grants(self):
+        sys.path.insert(0, SCRIPTS)
+        from walk_policy import refuse_walk_script
+        for name in ("walk230.mjs", "walk300_408.mjs", "walk321.mjs"):
+            refuse_walk_script(os.path.join(LIVE, name))
+            self.assertIn("restoreOwned", open(os.path.join(LIVE, name)).read())
+
     def test_clean_walk_passes_the_policy_and_reaches_the_job(self):
         rc, out = run_job("walk_clean.mjs", "const r = await sql(`REVOKE SELECT ON SCHEMA c.s FROM x`);\n")
         self.assertIn("REACHED_SDK", out)

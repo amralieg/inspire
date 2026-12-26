@@ -75,11 +75,13 @@ def red_reason(script, rc, lines):
     return f"{base}; {fault}" if fault else base
 
 
-GRANT_STATEMENT = re.compile(r"""(?:^|[`'"\s(])GRANT\s+[A-Z_ ,]+\s+ON\s""", re.M)
+GRANT_STATEMENT = re.compile(r"""(?:^|[`'"\s(;])GRANT\s+[A-Z_ ,]+\s+ON\s+(?:ANY|CATALOG|SCHEMA|DATABASE|TABLE|VIEW|VOLUME|FUNCTION|EXTERNAL|STORAGE|CONNECTION|METASTORE|SHARE|RECIPIENT|PROVIDER|MATERIALIZED|MODEL|REGISTERED)\b""", re.I | re.M)
+GRANT_ALLOWED = ("restoreGrants.mjs", "walkSql.mjs")
+COMMENTS = re.compile(r"/\*[\s\S]*?\*/|(?<![:\w'\"`])//[^\n]*")
 
 
 def grant_statements(script_text):
-    return [m.group(0).strip(" `'\"(") for m in GRANT_STATEMENT.finditer(script_text)]
+    return [m.group(0).strip(" `'\"(;") for m in GRANT_STATEMENT.finditer(COMMENTS.sub("", script_text))]
 
 
 def refuse_grants(script_text):
@@ -88,18 +90,27 @@ def refuse_grants(script_text):
         raise ValueError(f"walk scripts must not GRANT: {found[0]}")
 
 
-def walk_script_text(path):
-    seen, todo, text = set(), [os.path.abspath(path)], []
+def walk_script_files(path):
+    seen, todo, files = set(), [os.path.abspath(path)], {}
     while todo:
         p = todo.pop()
         if p in seen or not os.path.isfile(p):
             continue
         seen.add(p)
         src = open(p, encoding="utf-8").read()
-        text.append(src)
-        todo += [os.path.join(os.path.dirname(p), m) for m in re.findall(r"from\s+'\./([\w.\-]+\.mjs)'", src)]
-    return "\n".join(text)
+        files[p] = src
+        todo += [os.path.join(os.path.dirname(p), m) for m in re.findall(r"""(?:from\s+|import\s*\(\s*)['"]\./([\w.\-]+\.mjs)['"]""", src)]
+    return files
+
+
+def walk_script_text(path):
+    return "\n".join(walk_script_files(path).values())
 
 
 def refuse_walk_script(path):
-    refuse_grants(walk_script_text(path))
+    for p, src in walk_script_files(path).items():
+        if os.path.basename(p) in GRANT_ALLOWED:
+            continue
+        refuse_grants(src)
+        if "GRANT_CHANNEL" in src:
+            raise ValueError(f"walk scripts must not use the grant channel outside restoreGrants: {os.path.basename(p)}")
