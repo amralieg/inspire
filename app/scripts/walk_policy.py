@@ -154,3 +154,9 @@ def refuse_walk_script(path):
         if LOW_LEVEL.search(src):
             raise ValueError(f"walk scripts must not reach sockets, bindings or the raw SQL channel: {name}")
         refuse_child_process(name, src)
+
+
+def redispatch_name(name):
+    base = name.rstrip("0123456789")
+    n = name[len(base):]
+    return base + str(int(n or 1) + 1)
