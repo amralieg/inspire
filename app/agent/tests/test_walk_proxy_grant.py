@@ -165,7 +165,7 @@ class WalkProxyGrant(unittest.TestCase):
             f.write(head + body)
         p = subprocess.run(["node", f.name], env=self.env, capture_output=True, text=True, timeout=60)
         os.unlink(f.name)
-        return p.stdout + p.stderr
+        return re.sub(r"\x1b\[[0-9;]*m", "", p.stdout + p.stderr)
 
     def test_child_env_holds_no_token(self):
         self.assertNotIn(REAL, json.dumps(self.env))
