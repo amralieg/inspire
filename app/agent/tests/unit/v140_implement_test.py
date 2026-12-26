@@ -5900,6 +5900,7 @@ def test_every_app_source_written_to_the_workspace_installs_the_packages_its_com
     calls = []
     inst.w_client = type("Client", (), {"workspace": type("Ws", (), {"mkdirs": staticmethod(lambda path: None)})()})()
     inst._implement_api = lambda method, path, body=None, **_kw: calls.append(body) or {}
+    inst._implement_require_current_shell = lambda *a, **k: None
     for held in ("", "psycopg[binary]==3.2.1\nfastapi>=0.100\n"):
         calls.clear()
         inst._implement_write_app_files("/W/app", {"app.py": "x", "requirements.txt": held})
