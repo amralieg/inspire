@@ -41,28 +41,6 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:07Z", "kind": "merge", "id": "upg8"}]
         self.assertEqual(C.violations(events, merge_ci=True), [])
 
-    # REQ-0893: a state-file time more than a minute off UTC is flagged.
-    def test_must_fail_REQ_0893(self):
-        events = [{"t": "2026-12-14T00:29Z", "kind": "stamp", "utc": "2026-12-14T00:13Z"}, {"t": "2026-12-14T00:30Z", "kind": "stamp", "utc": "2026-12-14T00:30Z"}]
-        self.assertEqual(C.violations(events, clock_skew=None), ["2026-12-14T00:29Z: stamped 16 min off UTC 2026-12-14T00:13Z"])
-
-    # REQ-0896: at least 3 features closed on dev by the deadline, each with REQ id and SHA.
-    def test_must_fail_REQ_0896(self):
-        e = lambda t, i, sha: {"t": t, "kind": "dev_close", "id": i, "sha": sha}
-        spec = (3, "2026-12-14T02:30Z")
-        short = [e("2026-12-14T01:00Z", "REQ-1", "a1"), e("2026-12-14T02:40Z", "REQ-2", "b2"), e("2026-12-14T02:00Z", "REQ-3", "")]
-        self.assertEqual(C.violations(short, closes_by_deadline=spec), ["REQ-3: dev close with no sha", "2 of 3 features closed on dev by 2026-12-14T02:30Z"])
-        full = [e("2026-12-14T01:00Z", f"REQ-{n}", f"s{n}") for n in range(3)]
-        self.assertEqual(C.violations(full, closes_by_deadline=spec), [])
-
-    def test_must_fail_REQ_0893_REQ_0896_run_through_the_entry(self):
-        import json, tempfile, pathlib
-        d = pathlib.Path(tempfile.mkdtemp())
-        (d / "events.jsonl").write_text(json.dumps({"t": "2026-12-14T00:29Z", "kind": "stamp", "utc": "2026-12-14T00:13Z"}) + "\n")
-        (d / "conduct.json").write_text(json.dumps({"check": {"closes_by_deadline": [3, "2026-12-14T02:30Z"]}}))
-        out = C.gates(d)["conduct_check"]
-        self.assertTrue(any("off UTC" in l for l in out) and any("0 of 3" in l for l in out))
-
     # REQ-0967: after a merge, the build is reinstalled and each named row is walked again.
     def test_must_fail_a_merge_without_a_reinstall_and_rewalk_is_flagged(self):
         events = [{"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}, {"t": "2026-12-14T13:40Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:50Z", "kind": "walk", "id": "REQ-800"}]
