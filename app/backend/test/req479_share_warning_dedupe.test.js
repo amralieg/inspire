@@ -13,3 +13,7 @@ test('REQ-479: a recipient named three ways gets one warning', () => {
 test('REQ-479: two different recipients still get one warning each', () => {
   assert.equal(I.shareWarnings(TABLE, ACCESS, ['bob@x', 'amy@x']).length, 2);
 });
+test('REQ-479: a recipient who already holds the access gets no warning (message only when a gap remains)', () => {
+  const holds = [...ACCESS, row('table', 'SELECT', 'bob@x'), row('catalog', 'USE_CATALOG', 'bob@x'), row('schema', 'USE_SCHEMA', 'bob@x')];
+  assert.equal(I.shareWarnings(TABLE, holds, ['bob@x']).length, 0);
+});

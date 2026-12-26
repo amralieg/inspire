@@ -17,3 +17,11 @@ def test_REQ072_a_report_missing_a_mode_or_its_screenshot_is_flagged():
 
 def test_REQ072_a_report_with_every_mode_and_a_screenshot_passes():
     assert w.missing_modes(MODES, FULL) == []
+
+
+def test_REQ072_the_conduct_gate_runs_the_walk_report_check_on_a_folder_report(tmp_path):
+    import conduct_check as C
+    (tmp_path / "walk_report.md").write_text("## overview\nwalked\n")
+    assert C.gates(tmp_path)["walk_report_check"]
+    (tmp_path / "walk_report.md").write_text(FULL)
+    assert C.gates(tmp_path)["walk_report_check"] == []

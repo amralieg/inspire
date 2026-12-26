@@ -7,6 +7,8 @@ export const STEPS = [
   { id: 'L04-build', title: 'Implement one use case: the build version is built and its jobs succeed', asserts: ['buildBuilt', 'jobsSucceeded'] },
   { id: 'L05-vibe', title: 'A vibe change adds a feature and a UI element: a new version builds and its jobs succeed', asserts: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'] },
   { id: 'L06-app-works', title: 'After the vibe change the App still works: health 200, the new feature is served, the UI opens with no console error', asserts: ['health', 'featureServed', 'uiOpens'] },
+  { id: 'L06a-genie', title: 'Genie in the App: the Genie space is built for the use case and the App links to it', asserts: ['genieBuilt', 'jobsSucceeded'] },
+  { id: 'L06b-value', title: 'Value generated: the value estimate of the use case comes back with a positive yearly amount', asserts: ['valueGenerated'] },
   { id: 'L07-uninstall', title: 'Uninstall leaves nothing: no App, job, dashboard, Genie space or notebook of the use case', asserts: ['assetsGone'] },
 ];
 export const REQUIRED = STEPS.map((s) => s.id);
@@ -149,4 +151,16 @@ export function buildFailureDetail(body) {
   walk(body || {}, '');
   const st = String((body || {}).status || ((body || {}).latest || {}).status || '');
   return found.length ? [...new Set(found)].slice(0, 6).join(' | ') : `no failure message in the status body (status ${st || 'unknown'})`;
+}
+
+/** REQ-445: the Genie step passes only when the use case's live build has a Genie space (the usecase-assets flags). */
+export function genieVerdict(assets, ucId) {
+  const flags = assets?.use_cases?.[ucId];
+  return flags?.genie === true ? [] : [`no Genie space on the built use case ${ucId}`];
+}
+
+/** REQ-445: the value step passes only when the estimate carries a finite positive yearly total. */
+export function valueVerdict(body) {
+  const amount = Number(body?.yearly?.total?.amount);
+  return Number.isFinite(amount) && amount > 0 ? [] : [`no yearly value came back (${body?.yearly?.total?.amount ?? 'none'})`];
 }

@@ -14,13 +14,11 @@ def test_a_merge_claim_must_quote_the_remote_sha(tmp_path):
     assert cc.main(["merges", str(f)]) == 0
 
 
-def test_req828_req072_conduct_check_runs_the_walk_guards_and_premerge_calls_them(tmp_path):
-    f = tmp_path / "w.md"
-    f.write_text("REQ-793 still 504\n")
-    assert cc.main(["walkfail", str(f)]) == 1
-    f.write_text("REQ-793 still 504; fix793 dispatched\n")
-    assert cc.main(["walkfail", str(f)]) == 0
-    f.write_text("# nothing\n")
-    assert cc.main(["walkreport", str(f)]) == 1
-    script = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "premerge-check.sh")).read()
-    assert "coordinator_conduct_check.py walkfail" in script and "coordinator_conduct_check.py walkreport" in script
+def test_req1007_a_merged_forbidden_sha_and_a_missing_issue_row_are_flagged(tmp_path):
+    assert len(cc.forbidden_merge_violations({"forbidden": ["4b60"], "merged": ["4b60"]})) == 2
+    assert cc.forbidden_merge_violations({"forbidden": ["4b60"], "merged": ["aaa"], "issue_rows": ["4b60"]}) == []
+    f = tmp_path / "state.json"
+    f.write_text('{"forbidden": ["4b60"], "merged": ["4b60"]}')
+    assert cc.main(["forbidden", str(f)]) == 1
+    f.write_text('{"forbidden": ["4b60"], "merged": [], "issue_rows": ["4b60"]}')
+    assert cc.main(["forbidden", str(f)]) == 0

@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import { pickerLabel, restoredProfile } from '../lib/profilePicker';
 import { createPortal } from 'react-dom';
 import UcIcon from '../components/UcIcon';
 import { TABLE_ELECTION_DECIDE, TABLE_ELECTION_VALID, canonicalTableElection } from '../lib/tableElection';
@@ -246,6 +247,7 @@ const NOOP = () => {};
 
 const NO_SCOPES = {};
 const NO_SCOPE = { catalogs: [], schemas: [], tables: [] };
+const SAVE_NAME_WHY = 'Name the profile to save it.';
 export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpenResults, step, wiz }) {
   const wizMode = Boolean(step);
   const { databricksHost, token, notebookPath, warehouseId, inspireDatabase, serverEnvHasPat } = settings;
@@ -256,7 +258,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [draftBack, setDraftBack] = useState(Boolean(draft));
   const start = draft || FORM_DEFAULTS;
   // The profile the form was loaded from, with its saved settings (REQ-364). Declared before the draft effect, which saves it.
-  const [loadedProfile, setLoadedProfile] = useState(start.profile || null);
+  const [loadedProfile, setLoadedProfile] = useState(restoredProfile(start.profile));
   const [profileQuery, setProfileQuery] = useState('');
 
   // ── Widget params (must match notebook widget names exactly) ──
@@ -912,7 +914,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const profileCards = [{ id: '', label: 'No profile', icon: User, disabled: profileBusy || launching },
     ...[...(loadedProfile ? [loadedProfile] : []), ...profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id)].map((p) => ({
       id: p.profile_id, icon: Bookmark, disabled: profileBusy || launching, detail: profileDetail(p),
-      label: p.profile_id === loadedProfile?.profile_id && !sameSettings(draftForm, loadedProfile.spec) ? `${p.name} (changed)` : p.name }))];
+      label: pickerLabel(p.name, p.profile_id === loadedProfile?.profile_id, !loadedProfile || sameSettings(draftForm, loadedProfile.spec)) }))];
   const profileNamed = (name) => profiles.find((p) => String(p.name).trim().toLowerCase() === String(name || '').trim().toLowerCase()) || null;
 
   const saveAndRun = async () => {
@@ -1254,7 +1256,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     {/* The loaded profile is its own option, so the picker shows its name even when the list below does not carry it (REQ-390). */}
                     {loadedProfile && (
                       <option value={loadedProfile.profile_id}>
-                        {sameSettings(draftForm, loadedProfile.spec) ? loadedProfile.name : `${loadedProfile.name} (changed)`}
+                        {pickerLabel(loadedProfile.name, true, sameSettings(draftForm, loadedProfile.spec))}
                       </option>
                     )}
                     {profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id && p.name.toLowerCase().includes(profileQuery.trim().toLowerCase())).map((p) => <option key={p.profile_id} value={p.profile_id}>{profileLabel(p)}</option>)}
@@ -2262,7 +2264,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <Button variant="secondary" data-launch-run-unsaved="" onClick={runWithoutSaving} disabled={saving}>
                   Run without saving
                 </Button>
-                <Button data-launch-save-run="" onClick={saveAndRun} disabled={saving || !saveAsk.name.trim()}>
+                <Button data-launch-save-run="" onClick={saveAndRun} disabled={saving || !saveAsk.name.trim()} title={!saving && !saveAsk.name.trim() ? SAVE_NAME_WHY : undefined} aria-describedby={!saving && !saveAsk.name.trim() ? 'launch-save-why' : undefined}>
                   {saving ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Saving…</> : profileNamed(saveAsk.name) && saveAsk.confirmReplace ? 'Replace and run' : 'Save and run'}
                 </Button>
               </>
@@ -2273,6 +2275,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 onChange={(e) => setSaveAsk({ name: e.target.value, confirmReplace: false })}
                 className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary glow-focus" />
             </label>
+            {!saving && !saveAsk.name.trim() && <p id="launch-save-why" data-save-why="" className="text-xs text-text-secondary">{SAVE_NAME_WHY}</p>}
             {profileNamed(saveAsk.name) && !saveAsk.confirmReplace && (
               <p data-launch-profile-replace="" className="text-xs text-warning-fg">
                 A profile named {profileNamed(saveAsk.name).name} already exists. Saving replaces it.

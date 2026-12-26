@@ -37,7 +37,7 @@ async function planWith(...amounts) {
     statements: { 'AS records': (sql) => (sql.includes(' AS g') ? GROUPED : POPULATION) } });
   const srv = await listen(made.app);
   try {
-    const resp = await fetch(`${srv.url}/api/inspire/value/case-plan`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'person@example.com' }, body: JSON.stringify(BODY) });
+    const resp = await fetch(`${srv.url}/api/inspire/value/case-plan`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'person@example.com' }, body: JSON.stringify(planWith.body || BODY) });
     const data = await resp.json();
     const asked = made.fetches.filter((f) => f.path.includes('/invocations')).map((f) => JSON.parse(f.opts.body).messages.map((m) => m.content).join('\n'))
       .filter((text) => !/^You (anchor|review)/.test(text));
@@ -87,4 +87,16 @@ test('FX-51: above 100M is retried too', async () => {
   assert.equal(got.asked.length, 2);
   assert.match(got.asked[1], /above 100000000/);
   assert.equal(got.plan.value_check.amount, 250000000);
+});
+
+// REQ-448 + REQ-451: the range retry names the run's currency on the previous amount and on both ends of the range, never a bare number.
+test('REQ-448 REQ-451: the range retry carries the run currency on the previous amount and the range', async () => {
+  planWith.body = { ...BODY, currency: 'EUR' };
+  try {
+    const got = await planWith(23400, 2400000);
+    assert.equal(got.asked.length, 2);
+    assert.match(got.asked[1], /Your previous plan gave 23400 EUR per year, which is below 100000 EUR/);
+    assert.match(got.asked[1], /between 100000 EUR and 100000000 EUR per year/);
+    assert.match(got.asked[0], /100000-100000000 per year, in EUR/);
+  } finally { delete planWith.body; }
 });

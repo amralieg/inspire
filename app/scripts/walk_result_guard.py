@@ -1,6 +1,6 @@
 import re
 
-from conduct_common import CLOCK, RUN_ID, flagged, run_cli
+from conduct_common import RUN_ID, run_cli
 
 
 def violations(text):
