@@ -37,3 +37,17 @@ def test_req1007_a_merged_forbidden_sha_and_a_missing_issue_row_are_flagged(tmp_
     assert cc.main(["forbidden", str(f)]) == 1
     f.write_text('{"forbidden": ["4b60"], "merged": [], "issue_rows": ["4b60"]}')
     assert cc.main(["forbidden", str(f)]) == 0
+
+
+def test_req0912_an_approved_merge_needs_a_closed_decision_row_naming_its_sha(tmp_path):
+    head = "| id | asked | ask | state | lane | evidence |\n"
+    open_row = head + "| D-C71-1 | 2026-12-14 | allowed | OPEN | C71 | note |"
+    done_row = head + "| D-C71-1 | 2026-12-14 | Amr approved the merge | DONE | C71 | merged 598595de7 |"
+    assert cc.approval_unrecorded(open_row, "D-C71-1", "598595de7") == ["D-C71-1 approval of 598595de7 is not recorded"]
+    assert cc.approval_unrecorded("", "D-C71-1", "598595de7") != []
+    assert cc.approval_unrecorded(done_row, "D-C71-1", "598595de7") == []
+    f = tmp_path / "ledger.md"
+    f.write_text(open_row)
+    assert cc.main(["approval", str(f), "D-C71-1", "598595de7"]) == 1
+    f.write_text(done_row)
+    assert cc.main(["approval", str(f), "D-C71-1", "598595de7"]) == 0

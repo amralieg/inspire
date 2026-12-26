@@ -23,6 +23,11 @@ def forbidden_merge_violations(state):
     return out
 
 
+def approval_unrecorded(text, approval_id, merge_sha):
+    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in text.splitlines() if l.startswith(f"| {approval_id} |")]
+    return [] if any(r[3] not in ("OPEN", "BUILDING") and merge_sha in " ".join(r) for r in rows) else [f"{approval_id} approval of {merge_sha} is not recorded"]
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "merges":
         bad = merge_claims_without_sha(open(argv[1]).read().splitlines())
@@ -36,7 +41,11 @@ def main(argv):
         bad = [f"REQ-1007 {v}" for v in forbidden_merge_violations(json.load(open(argv[1])))]
         print("\n".join(bad))
         return 1 if bad else 0
-    print("usage: coordinator_conduct_check.py merges FILE | checks FILE | forbidden STATE_JSON")
+    if len(argv) == 4 and argv[0] == "approval":
+        bad = approval_unrecorded(open(argv[1]).read(), argv[2], argv[3])
+        print("\n".join(bad))
+        return 1 if bad else 0
+    print("usage: coordinator_conduct_check.py merges FILE | checks FILE | forbidden STATE_JSON | approval LEDGER ID SHA")
     return 2
 
 
