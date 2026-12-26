@@ -1858,13 +1858,14 @@ function registerImplementRoutes(app, deps) {
     const sid = sessionIdOf(req);
     const warehouseId = warehouseOf(req);
     const { inspire_database, catalog, schema } = dbOf(req, splitInspireDatabase);
-    const raw = I.withInspireUrl(I.withMvpApp(req.body?.spec || req.body), appBaseUrl(req));
-    const draftId = I.validateImplementSpec(raw).spec.use_case_id;
+    const sent = req.body?.spec || req.body;
+    const draftId = I.validateImplementSpec(I.withInspireUrl(sent, appBaseUrl(req))).spec.use_case_id;
     const history = draftId && I.IMPLEMENT_USE_CASE_ID_RE.test(draftId)
       ? await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, draftId) : [];
     const legacyAccess = I.legacyAppAccess(history);
     const impact = I.implementNotebookImpact(I.implementCarried(history).status);
     const live = I.previousBuilt(history);
+    const raw = I.withInspireUrl(live ? sent : I.withMvpApp(sent), appBaseUrl(req));
     const { spec: asked, errors } = I.validateImplementSpec(raw, { legacyAccess, impact, appExperience: live ? I.appExperienceOf(live.spec_json) : null });
     if (errors.length) throw I.badRequest(errors.join('; '));
     return { sid, warehouseId, inspire_database, catalog, schema, raw, history, legacyAccess, asked };
@@ -1981,7 +1982,7 @@ function registerImplementRoutes(app, deps) {
     const warnings = [asksWarning, ...readWarnings, empty, appReadsWarning, ...scopeIssues.carried.map((p) => `${I.FIRST_RUN_CARRIED}${p}.`)].filter(Boolean);
     const warningDetails = readDetails || [];
     if (unshared.length) {
-      plan.summary.app_reads = { tables: unshared.map(({ table, owner, gaps }) => ({ table, owner, grants: I.appAccessPermission(gaps).statements })), text: appReadsWarning };
+      plan.summary.app_reads = { tables: unshared.map(({ table, owner }) => ({ table, owner })), grants: [...new Set(unshared.flatMap(({ gaps }) => I.appAccessPermission(gaps).statements))], text: appReadsWarning };
     }
     return { sid, warehouseId, inspire_database, catalog, schema, spec: plan.spec, useCaseId, useCase, session, history, plan, person, warnings, warningDetails };
   }
