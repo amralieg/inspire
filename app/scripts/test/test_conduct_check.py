@@ -356,5 +356,31 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
 
+    def test_must_fail_REQ_1002_fewer_than_two_features_closed_by_the_deadline(self):
+        events = [{"t": "2026-12-14T16:00Z", "kind": "feature_close", "id": "REQ-1"}, {"t": "2026-12-14T16:40Z", "kind": "feature_close", "id": "REQ-2"}, {"t": "2026-12-14T16:30Z", "kind": "features_due"}]
+        self.assertEqual(C.violations(events, features_unclosed=None), ["REQ-1002 1 of 2 features closed by 2026-12-14T16:30Z and no reason recorded"])
+
+    def test_must_keep_REQ_1002_two_closed_or_reason_recorded(self):
+        due = {"t": "2026-12-14T16:30Z", "kind": "features_due"}
+        closes = [{"t": "2026-12-14T16:00Z", "kind": "feature_close", "id": "REQ-1"}, {"t": "2026-12-14T16:10Z", "kind": "feature_close", "id": "REQ-2"}]
+        self.assertEqual(C.violations(closes + [due], features_unclosed=None), [])
+        self.assertEqual(C.violations([dict(due, reason="walk blocked")], features_unclosed=None), [])
+
+    def test_must_fail_REQ_1005_required_gate_not_run(self):
+        events = [{"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "opus800"}, {"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "walk"}, {"t": "2026-12-14T16:05Z", "kind": "gate_run", "id": "walk"}]
+        self.assertEqual(C.violations(events, gate_unrun=None), ["REQ-1005 required gate opus800 was not run"])
+
+    def test_must_keep_REQ_1005_gate_run(self):
+        events = [{"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "opus800"}, {"t": "2026-12-14T16:05Z", "kind": "gate_run", "id": "opus800"}]
+        self.assertEqual(C.violations(events, gate_unrun=None), [])
+
+    def test_must_fail_REQ_1002_and_REQ_1005_run_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        ev = [{"t": "2026-12-14T16:30Z", "kind": "features_due"}, {"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "opus800"}]
+        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+        lines = C.gates(d)["conduct_check"]
+        self.assertTrue(any(l.startswith("REQ-1002 ") for l in lines) and any(l.startswith("REQ-1005 ") for l in lines))
+
 if __name__ == "__main__":
     unittest.main()
