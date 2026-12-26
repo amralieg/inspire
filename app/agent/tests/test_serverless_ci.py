@@ -1350,3 +1350,38 @@ def test_livewalk_ships_node_deps_without_the_flag(tmp_path):
               archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=builder)
     assert seen and set(seen) == {"livewalk"}
     assert api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+
+
+class StoreApi:
+    def __init__(self, on_part=None):
+        self.files, self.on_part, self.fired = {}, on_part, False
+
+    def mkdirs(self, path):
+        pass
+
+    def upload(self, path, local):
+        with open(local, "rb") as f:
+            self.files[path] = f.read()
+        if self.on_part and not self.fired and path.endswith(".bin"):
+            self.fired = True
+            self.on_part()
+
+
+def test_two_submits_sharing_a_deps_key_never_leave_a_part_that_mismatches_the_manifest(tmp_path):
+    import json
+    import serverless_ci_runner as runner
+
+    def build_with(blob):
+        return lambda dest: open(dest, "wb").write(blob)
+
+    api = StoreApi(on_part=lambda: ci.upload_parts(api, "/base/deps/k", build_with(b"second build bytes")))
+    ci.upload_parts(api, "/base/deps/k", build_with(b"first build bytes"))
+    manifest = json.loads(api.files["/base/deps/k/manifest.json"])
+    for p in manifest["parts"]:
+        (tmp_path / p["name"]).write_bytes(api.files["/base/deps/k/" + p["name"]])
+    out = runner.join_parts(manifest, str(tmp_path), str(tmp_path / "joined.tgz"))
+    assert open(out, "rb").read() in (b"first build bytes", b"second build bytes")
+
+
+def test_deps_format_retires_the_folders_whose_parts_were_overwritten_by_a_concurrent_upload():
+    assert ci.DEPS_FORMAT >= 9
