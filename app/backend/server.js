@@ -2460,7 +2460,7 @@ async function launchAnswered(req, res, key, args, join = {}) {
     const out = { status(code) { status = code; return out; }, json(data) { sent = data; return out; } };
     await launchDiscover(req, out, args);
     // C69-DOUBLE-LAUNCH: a press that joins this launch learns the session id the run really uses (the first press's, not its own).
-    if (status < 400 && sent && typeof sent === 'object') sent = { ...sent, session_id: String(args.params['14_session_id'] || '') };
+    if (status < 400 && sent && typeof sent === 'object') sent = { ...sent, session_id: String(entry.tag || '') };
     return { status, body: sent };
   }, join);
   const result = await launchBoard.within(entry, Math.min(LB.answerMs(), RCJ.answerMsOf())); // the same bound as the run check (REQ-793)
