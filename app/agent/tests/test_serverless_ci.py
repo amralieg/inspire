@@ -1335,3 +1335,34 @@ def test_req1613_a_gate_killed_while_submitting_keeps_the_shards_already_submitt
         ci.gate(SHA, ".", ["my-aws"], ["backend", "py", "shell"], {"my-aws": api}, poll=0, out=lines.append)
     assert api.submits == 3 and api.cancelled == []
     assert len([l for l in lines if l.startswith("KEPT ")]) == 2
+
+
+class StoreApi:
+    def __init__(self, on_part=None):
+        self.files, self.on_part, self.fired = {}, on_part, False
+
+    def mkdirs(self, path):
+        pass
+
+    def upload(self, path, local):
+        with open(local, "rb") as f:
+            self.files[path] = f.read()
+        if self.on_part and not self.fired and path.endswith(".bin"):
+            self.fired = True
+            self.on_part()
+
+
+def test_two_submits_sharing_a_deps_key_never_leave_a_part_that_mismatches_the_manifest(tmp_path):
+    import json
+    import serverless_ci_runner as runner
+
+    def build_with(blob):
+        return lambda dest: open(dest, "wb").write(blob)
+
+    api = StoreApi(on_part=lambda: ci.upload_parts(api, "/base/deps/k", build_with(b"second build bytes")))
+    ci.upload_parts(api, "/base/deps/k", build_with(b"first build bytes"))
+    manifest = json.loads(api.files["/base/deps/k/manifest.json"])
+    for p in manifest["parts"]:
+        (tmp_path / p["name"]).write_bytes(api.files["/base/deps/k/" + p["name"]])
+    out = runner.join_parts(manifest, str(tmp_path), str(tmp_path / "joined.tgz"))
+    assert open(out, "rb").read() in (b"first build bytes", b"second build bytes")

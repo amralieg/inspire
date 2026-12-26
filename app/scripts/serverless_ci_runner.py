@@ -140,17 +140,17 @@ def sha256_file(path):
 
 def split_parts(path, out_dir, part_bytes=None):
     part_bytes = part_bytes or PART_BYTES
-    parts = []
+    parts, whole = [], sha256_file(path)
     with open(path, "rb") as f:
         for k in itertools.count():
             block = f.read(part_bytes)
             if not block:
                 break
-            name = "part-%03d.bin" % k
+            name = "part-%s-%03d.bin" % (whole[:16], k)
             with open(os.path.join(out_dir, name), "wb") as out:
                 out.write(block)
             parts.append({"name": name, "size": len(block), "sha256": hashlib.sha256(block).hexdigest()})
-    return {"sha256": sha256_file(path), "size": os.path.getsize(path), "parts": parts}
+    return {"sha256": whole, "size": os.path.getsize(path), "parts": parts}
 
 
 def join_parts(manifest, part_dir, dest):
