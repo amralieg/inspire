@@ -74,12 +74,6 @@ function errorPermission(req, message) {
   return permissionFor(message, principal);
 }
 
-// Body for a failed response. Carries structured grants only when the message is a permission refusal.
-function failureBody(res, message) {
-  const permission = errorPermission((res && res.req) || {}, message);
-  return { error: message, ...(permission ? { permissions: [permission] } : {}) };
-}
-
 // One rule for every route that reads data: a warehouse or Unity Catalog refusal is HTTP 403 with the Permission Required payload,
 // whatever status the route would have given a failure. A route never answers a denial with a 500 (REQ-314).
 const CODED_DENIAL = new Set(['PERMISSION_DENIED', 'INSUFFICIENT_PERMISSIONS']);
@@ -100,9 +94,12 @@ function failureStatus(err, fallback = 500) {
 
 // Body for a failed response. Carries structured grants only when the message (or the warehouse's own refusal text, when a route words
 // its refusal in plain text) is a permission refusal.
+const INTERNAL_TABLE = /(?:`[^`]+`\.){0,2}`?__inspire_[a-z_]+`?/g;
+const plainTables = (message) => (typeof message === 'string' ? message.replace(INTERNAL_TABLE, 'the Inspire run history') : message);
+
 function failureBody(res, message, denial) {
   const permission = errorPermission((res && res.req) || {}, denial || message);
-  return { error: message, ...(permission ? { permissions: [permission] } : {}) };
+  return { error: plainTables(message), ...(permission ? { permissions: [permission] } : {}) };
 }
 
 function sendFailure(res, code, message, extra, denial) {
@@ -120,4 +117,4 @@ function sessionRefusalText(hidden) {
   return h.message || SESSION_UNCHECKED;
 }
 
-module.exports = { SESSION_REFUSAL, sessionRefusalText, deniedObjectOf, permissionFor, errorPermission, failureBody, sendFailure, accessDenied, failureStatus };
+module.exports = { SESSION_REFUSAL, sessionRefusalText, deniedObjectOf, permissionFor, errorPermission, failureBody, plainTables, sendFailure, accessDenied, failureStatus };
