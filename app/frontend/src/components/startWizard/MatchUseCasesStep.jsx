@@ -22,6 +22,8 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const [runsError, setRunsError] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  const runsAbort = useRef(new AbortController());
+  useEffect(() => { runsAbort.current = new AbortController(); return () => runsAbort.current.abort(); }, []);
   const live = useRef({});
   live.current = { setDraft, onReady, draft };
 
@@ -58,10 +60,12 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
     try {
       const scope = { inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId };
       const every = new URLSearchParams({ ...scope, all: '1' });
-      const got = await apiFetch(`/api/inspire/sessions?${new URLSearchParams(scope)}`);
+      const { signal } = runsAbort.current;
+      const got = await apiFetch(`/api/inspire/sessions?${new URLSearchParams(scope)}`, { signal });
       setRuns(got.sessions || []);
-      apiFetch(`/api/inspire/sessions?${every}`).then((all) => { if (Array.isArray(all.sessions)) setRuns(all.sessions); }).catch(() => {});
+      apiFetch(`/api/inspire/sessions?${every}`, { signal }).then((all) => { if (Array.isArray(all.sessions)) setRuns(all.sessions); }).catch(() => {});
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       setRuns([]);
       setRunsError(err && err.message ? err.message : 'go/inspire could not read your runs.');
     }
