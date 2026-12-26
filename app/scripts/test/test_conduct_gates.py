@@ -11,8 +11,8 @@ FIXTURE = SCRIPTS / "test" / "conduct_fixture"
 GATE = re.compile(r"^(def violations\(|def check\(|CHECKS\b|RULES\b|def merge_claims_without_sha\(|def check_reply\(|def walk_checks\(|def route_walk_cmds\(|def classify_ci\(|def unclean\(|def action\()", re.M)
 
 
-def gate_modules():
-    return sorted(p.stem for p in SCRIPTS.glob("*.py") if GATE.search(p.read_text(encoding="utf-8")) and p.stem not in ("conduct_check", "conduct_common", "secret_scan"))
+def gate_modules(scripts=SCRIPTS):
+    return sorted(p.stem for p in scripts.glob("*.py") if GATE.search(p.read_text(encoding="utf-8")) and p.stem not in ("conduct_check", "conduct_common", "secret_scan"))
 
 
 def test_must_fail_every_gate_module_is_called_by_the_entry_and_fires_on_the_fixture():
@@ -61,3 +61,11 @@ def test_must_fail_REQ_702_REQ_750_REQ_759_heartbeat_and_comment_checks_run_thro
 def test_must_fail_REQ_1007_unruled_check_change_and_forbidden_merge_run_through_the_entry():
     lines = C.gates(FIXTURE, now=2_000_000_000)["coordinator_conduct_rulings"]
     assert any("R01 Open App link" in l for l in lines) and any("abc1234 was merged" in l for l in lines)
+
+
+def test_must_fail_REQ_1621_a_planted_gate_module_the_entry_never_calls_is_reported(tmp_path):
+    found = C.gates(FIXTURE, now=2_000_000_000)
+    assert sorted((set(gate_modules()) | {"conduct_check"}) - set(found)) == []
+    for stub in ("def violations(text):\n    return []\n", "def check(state):\n    return []\n", "CHECKS = []\n"):
+        (tmp_path / "planted_gate.py").write_text(stub)
+        assert sorted((set(gate_modules(tmp_path)) | {"conduct_check"}) - set(found)) == ["planted_gate"]
