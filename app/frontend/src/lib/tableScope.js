@@ -230,6 +230,15 @@ export function tableScopeSummary(entry) {
   return `${parts[0]}, rows where ${scope.rows.map(rowFilterText).join(' and ')}`;
 }
 
+export function sourceFilterCounts(sources, scope) {
+  const entries = Object.entries(scope || {}).filter(([name]) => name !== USE_CASE_LABEL_KEY).map(([name, entry]) => [scopeKeyOf(name), normalizeTableScope(entry)]);
+  return (sources || []).map((source) => {
+    const key = scopeKeyOf(source);
+    const inside = entries.filter(([name]) => name === key || name.startsWith(`${key}.`)).map(([, entry]) => entry);
+    return { source, columnTables: inside.filter((e) => e.columns.length).length, rowFilters: inside.reduce((n, e) => n + e.rows.length, 0) };
+  });
+}
+
 // The Table Scope the build reads (REQ-389). With no choice on the Data step (dataSpec.table_scope absent) it reads the scope the
 // Discover run read; a choice replaces it, and an empty choice is whole data.
 export function chosenTableScopes(dataSpec, carried) {
