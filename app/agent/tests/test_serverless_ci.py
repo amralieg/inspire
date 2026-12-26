@@ -1366,3 +1366,7 @@ def test_two_submits_sharing_a_deps_key_never_leave_a_part_that_mismatches_the_m
         (tmp_path / p["name"]).write_bytes(api.files["/base/deps/k/" + p["name"]])
     out = runner.join_parts(manifest, str(tmp_path), str(tmp_path / "joined.tgz"))
     assert open(out, "rb").read() in (b"first build bytes", b"second build bytes")
+
+
+def test_deps_format_retires_the_folders_whose_parts_were_overwritten_by_a_concurrent_upload():
+    assert ci.DEPS_FORMAT >= 9
