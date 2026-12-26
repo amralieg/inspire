@@ -11,9 +11,10 @@ const ICONS = { usecases: Layers, overview: Briefcase, valuemap: BarChart3 };
  * The tabs themselves (REQ-1550): the run header shows them on the row of the run name; ResultsNav shows them across the top when there is no run header.
  */
 export function ResultsTabs({ view, onView, useCaseCount, className = 'justify-center' }) {
+  const mobileRow = 'max-sm:flex-nowrap max-sm:gap-x-1 max-sm:[&_svg]:hidden';
   return (
     <nav aria-label="Results sections" data-results-nav="">
-      <Tabs label="Results sections" idBase={NAV_ID} current={view} onPick={onView} className={className}
+      <Tabs label="Results sections" idBase={NAV_ID} current={view} onPick={onView} className={`${className} ${mobileRow}`}
         tabs={RESULTS_VIEWS.map(({ id, label }) => ({ id, label, icon: ICONS[id], count: id === 'usecases' ? useCaseCount : undefined }))}
         tabAttrs={(t, on) => ({ 'data-results-nav-item': t.id, 'aria-current': on ? 'page' : undefined })} />
     </nav>
