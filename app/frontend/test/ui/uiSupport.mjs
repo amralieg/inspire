@@ -114,6 +114,16 @@ export async function freePort() {
   return port;
 }
 
+function plantPlugins() {
+  if (!process.env.INSPIRE_UI_PLANT) return [];
+  const { file, from, to } = JSON.parse(process.env.INSPIRE_UI_PLANT);
+  return [{ name: 'inspire-ui-plant', enforce: 'pre', transform(code, id) {
+    if (!id.split('?')[0].endsWith(file)) return null;
+    if (!code.includes(from)) throw new Error(`plant: ${from} not found in ${file}`);
+    return code.replace(from, to);
+  } }];
+}
+
 async function startServers() {
   const backend = http.createServer(dispatch);
   await new Promise((resolve) => backend.listen(0, TEST_HOST, resolve));
@@ -121,6 +131,7 @@ async function startServers() {
   try {
     const vite = await createServer({
       ...viteOptions(VITE_CACHE_DIR),
+      plugins: plantPlugins(),
       customLogger: optimizerLogger(),
       server: { host: TEST_HOST, port: await freePort(), proxy: { '/api': url, '/showcase': url, '/run': url }, hmr: false },
     });
