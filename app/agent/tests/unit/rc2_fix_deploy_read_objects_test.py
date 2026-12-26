@@ -66,6 +66,7 @@ def _obj(agent_ns, spark):
     obj._implement_app_undo = lambda *a, **k: None
     obj._implement_undo_save = lambda *a, **k: None
     obj._implement_write_app_files = lambda *a, **k: []
+    obj._implement_require_current_shell = lambda *a, **k: None
     obj._implement_app_alerts_paused = lambda was: ([], [])
     obj._implement_app_alert_access = lambda *a, **k: []
     obj._implement_app_feedback_table = lambda *a, **k: []
