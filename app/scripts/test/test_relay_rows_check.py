@@ -38,6 +38,11 @@ def test_placeholder_in_ask_or_evidence_is_flagged(tmp_path):
     assert "REQ-9005" in r.stdout and "REQ-9006" in r.stdout
 
 
+def test_placeholder_only_in_the_ask_with_a_concrete_live_check_is_kept(tmp_path):
+    r = run(tmp_path, ['| REQ-9010 | d | fix report: "DONE head <id>" | BUILDING | L | e | walk9010 dispatched 00:03Z | r | | issue | Medium |\n'])
+    assert r.returncode == 0 and r.stdout == ""
+
+
 def test_already_done_without_live_pass_is_flagged(tmp_path):
     r = run(tmp_path, [
         '| REQ-9007 | d | fix report: "DONE (ALREADY-DONE) no live walk" | BUILDING | L | In Progress; 1f2ee2a63 | walk9007 | r | | issue | Medium |\n',
