@@ -13,7 +13,7 @@ const Q = 'inspire_database=main.inspire&warehouse_id=wh1&session_id=42&use_case
 const OUT = 'result_table=main.inspire.churn_out';
 const DB = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' };
 const USE_CASE = { id: 'N01-U01', use_case: 'Predict churn', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', genie_instruction: '' };
-const SPEC = { use_case_id: 'N01-U01', use_case_name: 'Predict churn', config: { warehouse_id: 'wh1', result_table: 'main.inspire.churn_out' }, outputs: { dashboard: true } };
+const SPEC = { use_case_id: 'N01-U01', use_case_name: 'Predict churn', config: { warehouse_id: 'wh1', result_table: 'main.inspire.churn_out' }, outputs: { dashboard: true, app: false } };
 const NOT_MINE_SCHEMA = [
   { level: 'catalog', privilege: 'OWNER', principal: 'admins', mine: 'false', me: 'amr@x' },
   { level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' },
