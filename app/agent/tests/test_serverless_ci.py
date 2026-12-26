@@ -919,6 +919,17 @@ def test_req1587_deb_index_and_fetch_resolve_depends_for_arch(tmp_path):
     assert len(got) == 2
 
 
+@pytest.mark.parametrize("machine", ["x86_64", "aarch64"])
+def test_req1587_every_lib_the_browser_and_its_libs_need_is_fetched_for_the_machine(tmp_path, monkeypatch, machine):
+    arch = ci.node_target(machine)[2]
+    idx = {n: {"Package": n, "Filename": "pool/%s.deb" % n} for n in ("libudev1", "zlib1g", "libc6")}
+    got = []
+    monkeypatch.setattr(ci.subprocess, "run", lambda *a, **k: got.append(a[0][-2]))
+    monkeypatch.setattr(ci.os, "remove", lambda p: None)
+    ci.fetch_deb_libs(str(tmp_path), arch, lambda u: b"deb", idx)
+    assert sorted(os.path.basename(g) for g in got) == ["libudev1.deb", "zlib1g.deb"]
+
+
 def test_req1587_runner_refuses_a_node_older_than_the_test_flags_need(tmp_path):
     import stat
     r = _runner()
