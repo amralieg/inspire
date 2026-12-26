@@ -13,7 +13,8 @@ def test_no_walk_row_title_hardcodes_the_number_of_tables():
     sources = {p.name: p.read_text(encoding="utf-8") for p in WALKS.glob("*.mjs")}
     assert sources
     assert hardcoded(sources) == []
-    assert "pickTablesTitle(TABLES" in sources["journey.mjs"]
+    assert "pickTablesTitle(TABLES)" in sources["journey.mjs"]
+    assert "pick ${tables.length} " in (WALKS / "tablesGuard.mjs").read_text(encoding="utf-8")
 
 
 def test_a_hardcoded_pick_n_tables_title_is_caught_and_a_computed_one_passes():
