@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { moneyPartsOf } from '../lib/moneyParts.js';
 import { MEASURE_LABELS as MONEY_PART_LABEL, measureAnswersOf, measureRows, specSeededFromSaved, specWithMeasure } from '../lib/measureSettings.js';
 import BuildChoice from '../components/BuildChoice';
+import SamplesCopyMessage from '../components/SamplesCopyMessage';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { fetchSavedAnswers } from '../lib/calculatedValue';
 import { displayId } from '../../../shared/useCaseId.mjs';
@@ -100,7 +101,7 @@ import {
   stepIndexOf,
   lostTablesText,
   missingSourcePick,
-  SOURCE_REFUSED_REASON, samplesCopyNotice, samplesCopyOffers,
+  SOURCE_REFUSED_REASON,
   sourceRequestObjects,
   ACCESS_CHECKING,
   accessCheckingText, buildNowDefaultsText, dataCheckingText,
@@ -2520,12 +2521,7 @@ export default function ImplementWizard({
             {lastStep && !sourceAccessRefused && (
               <p data-access-progress="" aria-hidden={!checksBusy} className={`whitespace-nowrap text-xs tabular-nums text-text-secondary ${checksBusy ? '' : 'invisible'}`}>{accessCheckingText(checksBusy ? checkSeconds : 0)}</p>
             )}
-            {samplesCopyOffers(sourceTables, step).map((o) => (
-              <p key={o.offer} data-samples-copy-offer="" data-step={o.step} className="text-xs text-text-secondary">{o.offer}</p>
-            ))}
-            {samplesCopyNotice(preflight?.sample_copies) && (
-              <p data-samples-copy-notice="" className="text-xs text-text-secondary">{samplesCopyNotice(preflight.sample_copies)}</p>
-            )}
+            <SamplesCopyMessage tables={sourceTables} step={step} copies={preflight?.sample_copies} />
             {lastStep && (
               <p role="status" data-access-verdict={accessVerdict === 'pending' ? 'pending' : undefined} className="sr-only">
                 {accessVerdict === 'pending' ? ACCESS_CHECKING : ''}
