@@ -1,8 +1,12 @@
+import pathlib
 import re
 import subprocess
 import sys
 
-SHA = r"\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from conduct_common import sha
+
+SHA = sha()
 RULES = {
     "req1011": {
         "trigger": r"judged not caused|not caused by|merge",

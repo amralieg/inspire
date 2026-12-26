@@ -2,13 +2,15 @@ import pathlib
 import re
 import sys
 
+from conduct_common import sha
+
 LEDGER = pathlib.Path(__file__).resolve().parent.parent / "docs" / "requirements" / "ledger.md"
 RELAY = re.compile(r"\b(DONE report|WAITING|partial report)\b|\breport: \"|\bbuilder: \"|\bGovernor \d")
 UNWALKED = re.compile(r"ALREADY-DONE|no live walk|Not live-walked", re.IGNORECASE)
 HOLD = re.compile(r"^holds until \d\d:\d\dZ", re.IGNORECASE)
 OPEN_STATES = {"OPEN", "BUILDING"}
 PLACEHOLDER = re.compile(r"<id>")
-CONCRETE = re.compile(r"\b[0-9a-f]{7,40}\b|\b[a-z]+\d+[a-z]*\b")
+CONCRETE = re.compile(sha() + r"|\b[a-z]+\d+[a-z]*\b")
 
 
 def violations(text):

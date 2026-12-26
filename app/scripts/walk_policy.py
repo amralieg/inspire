@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-
+import json
+import sys
 
 VIEWPORTS = ("1440x900", "1280x800")
 
@@ -14,12 +15,6 @@ def evidence_gaps(rec):
 
 def walk_state(rec):
     return "DONE" if walk_pass(rec.get("results", {})) and not evidence_gaps(rec) else "DEV"
-
-
-def redispatch_name(name):
-    base = name.rstrip("0123456789")
-    n = name[len(base):]
-    return base + str(int(n or 1) + 1)
 
 
 class InFlight:
@@ -38,3 +33,21 @@ class InFlight:
 
 def clean_walk(w):
     return walk_pass(w.get("results", {})) and w.get("console_errors", 1) == 0 and w.get("http_errors", 1) == 0
+
+
+def main(argv=None):
+    args = argv if argv is not None else sys.argv[1:]
+    walks = json.load(open(args[0])) if args else json.load(sys.stdin)
+    gate = InFlight()
+    bad = 0
+    for w in walks:
+        code = gate.begin(w["key"])
+        state = walk_state(w) if code == 200 else "DUPLICATE"
+        ok = code == 200 and clean_walk(w)
+        bad += not ok
+        print(f"{w['key']} {code} {state} {'clean' if ok else 'not clean'}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

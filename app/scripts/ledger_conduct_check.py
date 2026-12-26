@@ -1,6 +1,8 @@
 import re
 import sys
 
+from conduct_common import sha
+
 LIVE_FLOOR = 14
 
 
@@ -25,7 +27,7 @@ def superseded_without_result(text):
 
 
 def done_without_evidence(text):
-    return [r[0] for r in rows(text) if r[3] == "DONE" and not re.search(r"[0-9a-f]{7,40}|run \d+|walk\w+", " ".join(r[4:]))]
+    return [r[0] for r in rows(text) if r[3] == "DONE" and not re.search(sha() + r"|run \d+|walk\w+", " ".join(r[4:]))]
 
 
 def relay_without_coordinator(text):
@@ -53,15 +55,15 @@ def already_done_without_walk(text):
 
 
 def already_done_without_commit(text):
-    return [r[0] for r in rows(text) if "ALREADY-DONE" in r[2] and not re.search(r"[0-9a-f]{9}", r[5])]
+    return [r[0] for r in rows(text) if "ALREADY-DONE" in r[2] and not re.search(sha(9), r[5])]
 
 
 def merged_without_sha(text):
-    return [r[0] for r in rows(text) if re.search(r"merged dev(?! [0-9a-f]{7,})", " ".join(r))]
+    return [r[0] for r in rows(text) if re.search(r"merged dev(?! " + sha() + ")", " ".join(r))]
 
 
 def builder_done_without_sha(text):
-    return [r[0] for r in rows(text) if re.search(r"\(builder \w+\) DONE(?! [0-9a-f]{7,})", " ".join(r))]
+    return [r[0] for r in rows(text) if re.search(r"\(builder \w+\) DONE(?! " + sha() + ")", " ".join(r))]
 
 
 def conditional_merge_without_count(text):
@@ -72,7 +74,7 @@ def suite_report_without_fix(text):
     out = []
     for r in rows(text):
         line = " ".join(r)
-        if re.search(r"\d+ (?:failed|failures)|\d+ failure", line) and not re.search(r"SUPERSEDED|\bOUT\b|\b[0-9a-f]{9,}\b.*(?:SUCCESS|PASS)|DONE \[", line):
+        if re.search(r"\d+ (?:failed|failures)|\d+ failure", line) and not re.search(r"SUPERSEDED|\bOUT\b|" + sha(9) + r".*(?:SUCCESS|PASS)|DONE \[", line):
             out.append(r[0])
     return out
 
@@ -82,11 +84,11 @@ def harness_fix_without_test(text):
 
 
 def cherry_pick_without_sha(text):
-    return [r[0] for r in rows(text) if "cherry-picked" in " ".join(r) and not re.search(r"\b[0-9a-f]{9,}\b", " ".join(r))]
+    return [r[0] for r in rows(text) if "cherry-picked" in " ".join(r) and not re.search(sha(9), " ".join(r))]
 
 
 def merge_report_without_review(text):
-    return [r[0] for r in rows(text) if re.search(r"Merge to dev [0-9a-f]{7,}", " ".join(r)) and not re.search(r"APPROVE", " ".join(r))]
+    return [r[0] for r in rows(text) if re.search(r"Merge to dev " + sha(), " ".join(r)) and not re.search(r"APPROVE", " ".join(r))]
 
 
 def readiness_rerun_without_fix(text):
@@ -94,13 +96,13 @@ def readiness_rerun_without_fix(text):
     for r in rows(text):
         line = " ".join(r)
         again = re.search(r"readiness was started (\d+) times", line)
-        if again and int(again.group(1)) >= 3 and not re.search(r"\b[0-9a-f]{9,}\b|fix builder \w+ (?:sent|started)|SUPERSEDED", line):
+        if again and int(again.group(1)) >= 3 and not re.search(sha(9) + r"|fix builder \w+ (?:sent|started)|SUPERSEDED", line):
             out.append(r[0])
     return out
 
 
 def changes_review_without_followup(text):
-    return [r[0] for r in rows(text) if "CHANGES" in " ".join(r) and not re.search(r"re-review|resolved|fixed in [0-9a-f]{7,}", " ".join(r))]
+    return [r[0] for r in rows(text) if "CHANGES" in " ".join(r) and not re.search(r"re-review|resolved|fixed in " + sha(), " ".join(r))]
 
 
 def done_report_without_sha_or_ci(text):
@@ -108,7 +110,7 @@ def done_report_without_sha_or_ci(text):
     for r in rows(text):
         line = " ".join(r)
         for m in re.finditer(r"\b[a-z][a-z0-9]+ DONE (?!R\d)(\S+)([^;|]*)", line):
-            if not re.fullmatch(r"[0-9a-f]{7,}", m.group(1)) or (re.search(r"reds|flakes", m.group(2)) and not re.search(r"re-run CI|CI re-run", m.group(2))):
+            if not re.fullmatch(sha(), m.group(1)) or (re.search(r"reds|flakes", m.group(2)) and not re.search(r"re-run CI|CI re-run", m.group(2))):
                 out.append(r[0])
                 break
     return out

@@ -32,3 +32,8 @@ test('REQ-188: a 403 that says the credential was not sent, right after a launch
   assert.equal(isUnrecordedRefusal({ status: 403, body: null, message: 'User does not have View permission on job 5.' }), false);
   assert.equal(isUnrecordedRefusal({ status: 401, body: null, message: 'Credential was not sent' }), false);
 });
+
+test('a 403 from a policy rule other than recorded is a real auth failure, not an unrecorded run, even when the message names the credential', () => {
+  assert.equal(isUnrecordedRefusal({ status: 403, body: { policy: { rule: 'launcher' } }, message: 'Credential was not sent or was of an unsupported type for this API.' }), false);
+  assert.equal(isUnrecordedRefusal({ status: 403, body: { policy: { rule: 'recorded' } }, message: 'no record' }), true);
+});

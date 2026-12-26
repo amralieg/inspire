@@ -57,34 +57,6 @@ def main(argv=None):
     return 1 if any(action(b, now) for b in builders) else 0
 
 
-
-def finished(builders, now):
-    return [b["id"] for b in builders if status(b, now) in ("DONE", "BLOCKED", "WAITING")]
-
-
-LIVE_TARGET = 14
-
-
-def open_slots(builders, now, target=LIVE_TARGET):
-    return max(0, target - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
-
-
-def refill_plan(builders, now):
-    return {"close": finished(builders, now), "open": open_slots(builders, now), "target": LIVE_TARGET}
-
-
-def checks_line(ci, mvp):
-    return f"CI {ci.get('id', 'unknown')}: {ci.get('state', 'unknown')}; MVP {mvp.get('id', 'unknown')}: {mvp.get('state', 'unknown')}"
-
-
-def fast_forward_command(branch, target="dev"):
-    return ["git", "merge", "--ff-only", branch] if branch and target == "dev" else []
-
-
-def close_plan(session, ci):
-    return {"close": session, "ci": ci or "unknown", "fast_forward_at": ":03"}
-
-
 HANDOFF_COMPACTIONS = 5
 
 
@@ -99,90 +71,8 @@ def relay(builder, now, to):
     return f"relay to {to}: {builder.get('id')} {state}" + (f" (fix {builder['fix'][:9]})" if builder.get("fix") else "")
 
 
-def relay_all(builders, now, to):
-    return [m for m in (relay(b, now, to) for b in builders) if m]
-
-
-def restart_needed(app_state, walk_state):
-    return app_state == "STARTING" and walk_state == "WAITING"
-
-
-def close_if_resolved(review):
-    return bool(review.get("resolved_on")) and not review.get("product_change")
-
-
 def waiting_line(builder):
     return f"{builder.get('id')} WAITING: {builder.get('run') or 'unknown run'}, rows not walked: {', '.join(builder.get('rows') or []) or 'none'}"
-
-
-CLEANUP_RULE = "delete what you created before you report DONE"
-
-
-def with_cleanup_rule(brief):
-    return brief if CLEANUP_RULE in brief else brief.rstrip("\n") + "\n" + CLEANUP_RULE + "\n"
-
-
-def superseded(branch, resolved_by):
-    return f"{branch}: superseded by {resolved_by}" if resolved_by else f"{branch}: live"
-
-
-def missing_rows(reqs, ledger_ids):
-    return sorted(set(reqs) - set(ledger_ids))
-
-
-def unwalked(rows):
-    return [r["id"] for r in rows if str(r.get("result") or "").upper() not in ("PASS", "FAIL")]
-
-
-def after_walk(results, app, finished):
-    if not finished:
-        return []
-    return [f"read {results}", f"delete app {app}"]
-
-
-def rows_line(rows):
-    return "; ".join(f"{r['id']} {str(r.get('result') or 'WAITING').upper()}" for r in rows)
-
-
-def blocked_on(builder, target):
-    return f"{builder.get('id')} WAITING on {target}" if status(builder, 0) == "WAITING" else None
-
-
-def continuation(steps, done):
-    return [s for s in steps if s not in done]
-
-
-def cleanup_after_rerun(app, folder, rerun_state):
-    return [f"delete app {app}", f"delete folder {folder}"] if str(rerun_state).upper() == "DONE" else []
-
-
-def merge_report(ci_state, sha):
-    return f"merge dev {sha}" if str(ci_state).upper() == "SUCCESS" and sha else None
-
-
-def clock_skew(stamp_epoch, now_epoch, limit_s=60):
-    return abs(float(stamp_epoch) - float(now_epoch)) > limit_s
-
-
-def deadline_report(on_dev, failing_step, fixer):
-    if on_dev:
-        return "on dev"
-    return f"failing step {failing_step or 'unknown'}, fix builder {fixer or 'none'}"
-
-
-BURN_CAP_USD_H = 16
-
-
-def burn_ok(spend_usd, hours):
-    return float(spend_usd) <= BURN_CAP_USD_H * float(hours)
-
-
-def bundled(merges):
-    return [m["sha"] for m in merges if len(set(m.get("lanes") or [])) > 1]
-
-
-def past_due(done_at, due, now):
-    return not done_at and str(now) > str(due)
 
 
 def due_line(req, due, now):
@@ -191,10 +81,6 @@ def due_line(req, due, now):
 
 def below_floor(builders, now, floor=6):
     return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
-
-
-def beat_has_milestones(beat):
-    return bool(beat.get("milestones")) and all(m.get("date") for m in beat["milestones"])
 
 
 def handover_next(h):
@@ -247,6 +133,9 @@ def report(data, now):
         out.append(run_post_line(data["run_post"]))
     if "builders" in data:
         out.append(running_line(data["builders"], now))
+        out.extend(waiting_line(b) for b in data["builders"] if status(b, now) == "WAITING")
+        if data.get("relay_to"):
+            out.extend(m for m in (relay(b, now, data["relay_to"]) for b in data["builders"]) if m)
     if "beat" in data:
         out.append(beat_line(data["beat"]))
     for post in data.get("posts", []):
