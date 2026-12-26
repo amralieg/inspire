@@ -46,7 +46,7 @@ const STORY_NOUN = 'record';
 const withoutChoice = ({ choice, ...rest }) => rest; // eslint-disable-line no-unused-vars
 // A reopened value keeps the scope it was saved with; which card it was is read back from its structure.
 const scopeFromSaved = (s) => (s ? { ...s, choice: s.filters?.length ? 'filter' : s.window ? 'last_12' : 'all' } : null);
-const STEP_OF = { data: STEPS[0], kinds: STEPS[1], market: STEPS[2], outside: STEPS[3], adjustments: STEPS[4], economics: STEPS[5], story: STEPS[6], terms: STEPS[6] };
+const STEP_OF = { data: STEPS[0], kinds: STEPS[1], market: STEPS[2], adjustments: STEPS[3], story: STEPS[4], terms: STEPS[4] };
 const mainStepOf = (page) => (page.startsWith('driver:') ? STEPS[1] : STEP_OF[page]);
 // The Formula bar names a kind page `kind:<id>`; the dialog names it `driver:<id>`.
 // REQ-782-02: the bar shows on every step, so before the plan arrives (the Data step) it shows its boxes empty.
@@ -142,7 +142,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const ready = Boolean(plan && answers);
   const hasMacro = ready && (plan.economic_factors || []).length > 0;
   const factorsOn = ready && showsFactors(plan, answers);
-  const pages = useMemo(() => ['data', 'kinds', ...(ready ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(factorsOn ? ['market'] : []), ...(hasMacro ? ['outside'] : []), 'adjustments', 'economics', 'story', 'terms'] : [])], [plan, answers, ready, hasMacro, factorsOn]);
+  const pages = useMemo(() => ['data', 'kinds', ...(ready ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(factorsOn ? ['market'] : []), 'adjustments', 'story', 'terms'] : [])], [plan, answers, ready, hasMacro, factorsOn]);
   // Edit on a formula box: the first input of the page that made it takes the focus (a slider first, as the page's own control).
   useEffect(() => {
     if (!focusTick) return;
@@ -376,26 +376,15 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
             <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} status={preview.status} error={preview.error} />
           </>
         )}
-        {page === 'outside' && (
-          <>
-            <StepQuestion question="Should we compare with outside data?" explainer="Skip this if you have none." example="a public growth rate" />
-            <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />
-          </>
-        )}
         {page === 'adjustments' && <StepQuestion question="Is there anything else we should know?" explainer="Add what our data cannot show." example="a signed contract: 50,000 a year" />}
         {page === 'adjustments' && <StepAdjustments plan={plan} answers={answers} yearly={yearly} onAdjustments={setAdjustments} status={preview.status} error={preview.error} />}
-        {page === 'economics' && (
-          <>
-            <StepQuestion question="How fast will it pay off?" explainer="Share you win each year, and your costs." example="30%, then 60%, then 100%" />
-            <StepEconomics page="ramp" answers={answers} currency={answers.currency} projection={yearly?.projection} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
-            <StepEconomics page="cost" answers={answers} currency={answers.currency} projection={yearly?.projection} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
-          </>
-        )}
         {page === 'story' && (
           <>
             <StepQuestion question="Does this story sound right?" explainer="Change any number until it reads right." example="records x worth each" />
             <ValueCharts useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
-            <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} />
+            <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} projection={yearly?.projection} />
+            <StepStory page="folds" story={story} params={params} currency={answers.currency} plan={plan} answers={answers} yearly={yearly} onPlan={setPlan} get={get} post={post}
+              inspireDatabase={inspireDatabase} warehouseId={warehouseId} macroPage={macroPage} onMacroPage={onMacroPage} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
             <details data-story-numbers="" className={fold}>
               <summary className={foldTitle}>{`Every number behind the story (${params.length})`}</summary>
               <div className="mt-2"><StepStory page="params" story={story} polish={null} params={params} currency={answers.currency} onValue={setParam} onOwner={setOwner} /></div>
@@ -414,7 +403,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     );
   };
 
-  const stepsOn = STEPS.filter((n) => (n !== STEPS[2] || factorsOn) && (n !== STEPS[3] || hasMacro));
+  const stepsOn = STEPS.filter((n) => (n !== STEPS[2] || factorsOn));
   const step = stepsOn.indexOf(mainStepOf(page));
   const liveTotal = money && ready && anyOn && yearly?.total && Number.isFinite(Number(yearly.total.amount)) ? moneyText(yearly.total.unit, yearly.total.amount) : '';
   return (
