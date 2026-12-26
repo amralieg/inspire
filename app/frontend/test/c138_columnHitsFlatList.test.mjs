@@ -61,3 +61,11 @@ test('REQ-380: loaded groups keep their value and count, a blank value is droppe
   assert.deepEqual(H380.groupRows([{ value: 'a', records: '12' }, { value: '', records: 3 }, { value: null }, { value: 'b' }]), [{ value: 'a', records: 12 }, { value: 'b', records: 0 }]);
   assert.deepEqual(H380.groupRows(undefined), []);
 });
+
+import * as H377 from '../src/lib/columnHits.js';
+test('REQ-377: Filters in use lists only real filters, an empty or column-less entry never counts', () => {
+  const store = { 'c.s.a': [{ column: 'segment', op: '=' }, {}], 'c.s.b': [] };
+  const used = H377.filtersInUse(['c.s.a', 'c.s.b'], (t) => store[t]);
+  assert.deepEqual(used.map((u) => [u.table, u.index]), [['c.s.a', 0]]);
+  assert.deepEqual(H377.filtersInUse(['c.s.b'], (t) => store[t]), []);
+});

@@ -1,6 +1,10 @@
 // The search hits (one row per table and column, from the column search route) as one flat list of matching columns (REQ-384).
 // Exact names come first, then names that start with the text, then names that contain it; then by column name, then by table.
 // `first` marks the first row of a column name, and `sameTables` lists every table that has that name (for Apply to all).
+export function filtersInUse(tables, rowsOf) {
+  return tables.flatMap((table) => rowsOf(table).map((f, index) => ({ table, f, index })).filter(({ f }) => f && f.column));
+}
+
 export const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
 
 const isColumnRow = (row) => typeof row?.column === 'string' && row.column !== '';
