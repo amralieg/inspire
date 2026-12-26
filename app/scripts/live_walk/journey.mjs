@@ -8,6 +8,7 @@ import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { expandSchema } from './expandSchema.mjs';
+import { appInfoVerdict, barVerdict, toRow } from './wcovVerdicts.mjs';
 import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled, discoverEnd, secondsToFirstCard } from './walkpick.mjs';
 
 const a = args();
@@ -302,6 +303,26 @@ async function reviewScreens(ctx, uc, writes = true) {
     await dlg(page).getByRole('button', { name: /^Close$/ }).click();
   }, { settle: 2000 });
   if (!writes) await page.keyboard.press('Escape').catch(() => {});
+  await row(ctx, 'R04_preflight', 'REQ-1260: the Review preflight finishes in 3000 ms (wizard opened, nothing submitted)', async () => {
+    await openReview(ctx);
+    let t0 = 0, ms = NaN; const onReq = (r) => { if (/implement\/preflight/.test(r.url()) && !t0) t0 = Date.now(); }; const onRes = (r) => { if (/implement\/preflight/.test(r.url()) && t0 && Number.isNaN(ms)) ms = Date.now() - t0; };
+    page.on('request', onReq); page.on('response', onRes);
+    await rowOf(page, uc).getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(page), 30000);
+    for (let w = 0; w < 60 && Number.isNaN(ms); w++) await page.waitForTimeout(500);
+    page.off('request', onReq); page.off('response', onRes); await page.keyboard.press('Escape').catch(() => {});
+    return toRow(barVerdict('preflight', ms));
+  });
+  await row(ctx, 'R05_bars', 'REQ-1389: the use case list and the value dialog render in 3000 ms', async () => {
+    await page.goto('about:blank'); const t0 = Date.now();
+    await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 }); const list = Date.now() - t0;
+    const btn = page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first(); await btn.waitFor({ timeout: 30000 });
+    const t1 = Date.now(); await btn.click();
+    await page.waitForFunction(() => (document.querySelector('[role=dialog]')?.innerText || '').trim().length > 40, null, { timeout: 30000 }); const value = Date.now() - t1;
+    await page.keyboard.press('Escape').catch(() => {});
+    const l = barVerdict('list bar', list), v = barVerdict('value bar', value);
+    return toRow(l.verdict === 'PASS' ? v : l);
+  });
 }
 
 // --phase build --session <id> [--uc "title"]: Build MVP of one use case through the wizard defaults, then read the generated App's URL from the build result.
@@ -320,6 +341,13 @@ if (phase === 'build') {
     await fin.click({ timeout: 120000 }); await ctx.page.waitForTimeout(8000);
     meta.afterBuild = (await text(ctx.page)).replace(/\n+/g, ' / ').slice(0, 600);
   }, { settle: 3000 });
+  await row(ctx, 'B02_app_info', 'REQ-1228: the generated App answers GET /api/app with 200 and JSON', async () => {
+    const base = String(a['app-url'] || (/https:\/\/[\w.-]+\.databricksapps\.com/.exec(meta.afterBuild || '') || [])[0] || '').replace(/\/$/, '');
+    if (!base) return { rag: 'AMBER', detail: 'no generated App URL (pass --app-url)' };
+    const r = await ctx.page.request.get(`${base}/api/app`, { headers: { accept: 'application/json' } }); const body = await r.text(); const head = body.slice(0, 200);
+    let isObject = false; try { const j = JSON.parse(body); isObject = !!j && typeof j === 'object' && !Array.isArray(j); } catch { isObject = false; }
+    return toRow(appInfoVerdict({ status: r.status(), isObject, head }));
+  });
   saveMeta();
 }
 

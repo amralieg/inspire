@@ -4,6 +4,7 @@ import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 import { grantAppFolder } from './fixture.mjs';
+import { downloadRunVerdict, toRow } from './wcovVerdicts.mjs';
 
 const a = args();
 const out = a.out;
@@ -179,6 +180,13 @@ if (!a['read-only']) await generate(c1, 'D03_single', 'One use case (infographic
     await rowEl.getByRole('button', { name: /^(Update )?Strategy Docs$/ }).first().click();
   });
 await downloadAll(c1, 'D04');
+await row(c1, 'D04_dlrun', 'REQ-1601: Download asks for the run on screen, not the newest run', async () => {
+  await openOverview(c1);
+  const loc = c1.page.getByRole('button', { name: /^Download / }).first();
+  const urls = []; const onReq = (r) => { if (/download|file|doc/i.test(new URL(r.url()).pathname)) urls.push(r.url()); }; c1.page.on('request', onReq);
+  const [d] = await Promise.all([c1.page.waitForEvent('download', { timeout: 90000 }), loc.click()]); urls.push(d.url()); c1.page.off('request', onReq);
+  return toRow(downloadRunVerdict({ shown: session, urls }));
+}, { settle: 500 });
 await viewExt(c1, 'D05');
 await c1.context.close();
 
