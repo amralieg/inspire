@@ -126,3 +126,14 @@ test('A6: the full disclaimer is in view on the approval step at 1280x800 in a w
     assert.ok(text.includes('Share caused by this use case'), 'summary lists the share caused by this use case');
   } finally { await ui.close(); }
 });
+
+test('REQ-1623: the terms step has one tick-gated Accept and save, no second accept control', async () => {
+  const { ui, card, page } = await openCard(mountReq507({ puts: [] }));
+  try {
+    const dialog = await openWizard(page, card);
+    await toApprove(dialog);
+    assert.equal(await dialog.getByRole('button', { name: /accept/i }).count(), 1);
+    assert.equal(await dialog.locator('[data-value-accept]').count(), 1);
+    assert.equal(await approveBtn(dialog).isDisabled(), true);
+  } finally { await ui.close(); }
+});
