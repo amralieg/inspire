@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SOURCE_TAGS, adjustmentText, polishOk } from '../../lib/valueStory.js';
-import { figureText, unitOf } from '../../lib/valueWizard.js';
-import StepEconomics from './StepEconomics.jsx';
+import { figureText, moneyText, unitOf } from '../../lib/valueWizard.js';
+import StepEconomics, { paybackText } from './StepEconomics.jsx';
 import StepMacro from './StepMacro.jsx';
 
 const INPUT = 'w-20 rounded-md border border-border px-1.5 py-0.5 text-end text-sm tabular-nums';
@@ -41,6 +41,39 @@ function ParamRow({ p, currency, onValue, onOwner }) {
 
 // REQ-544: the Value story page shows the draft and the parameter table (pages 'draft' and 'params'). Controlled: story is storyOf(...), params is
 // paramsOf(...) with the owners in. onValue(id, value) and onOwner(id, text) edit the parameters. The terms and the one save are on the Terms page.
+const trustOf = (params) => {
+  const data = params.filter((p) => p.source === 'data').length;
+  const share = params.length ? data / params.length : 0;
+  return { label: share >= 0.5 ? 'Good' : share >= 0.25 ? 'Fair' : 'Low', note: `${data} of ${params.length} numbers come from your data.` };
+};
+
+// REQ-1542 option A: the value page leads with one big yearly number and three plain tiles (pays back, profit over 3 years, how much we trust it).
+function ValueSummary({ projection, params, currency }) {
+  const years = projection?.years || [];
+  const full = years.length ? years[years.length - 1].likely : null;
+  const net = !projection || projection.gross_only ? null : projection.net_3y;
+  const trust = trustOf(params);
+  const tiles = [
+    ['payback', 'Pays back in', !projection || projection.gross_only ? 'Add a cost' : paybackText(projection.payback_months)],
+    ['profit', 'Profit over 3 years', net == null ? 'Add a cost' : moneyText(currency, net)],
+    ['trust', 'How much we trust it', trust.label],
+  ];
+  return (
+    <section data-story-summary="" aria-label="Value summary" className="space-y-1">
+      <p data-story-big="" className="text-3xl font-extrabold tabular-nums text-text-primary">{full == null ? 'Not calculated yet' : `${moneyText(currency, full)} a year`}</p>
+      <div className="grid grid-cols-3 gap-1">
+        {tiles.map(([id, k, v]) => (
+          <div key={id} data-story-tile={id} className="rounded-lg border border-border px-3 py-1">
+            <p className="text-sm text-text-secondary">{k}</p>
+            <p className="text-lg font-extrabold text-text-primary">{v}</p>
+            {id === 'trust' && <p className="text-sm text-text-secondary">{trust.note}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const FOLD = 'rounded-lg border border-border px-3 py-1';
 const FOLD_TITLE = 'cursor-pointer text-sm font-semibold text-text-primary';
 function Fold({ id, title, children }) {
@@ -53,7 +86,7 @@ function Fold({ id, title, children }) {
   );
 }
 
-export default function StepStory({ page, story, polish, params, currency, onValue, onOwner, plan, answers, yearly, onPlan, get, post, inspireDatabase, warehouseId, macroPage, onMacroPage, onEconomics, onCredit, onConfidence }) {
+export default function StepStory({ page, story, polish, params, currency, onValue, onOwner, projection, plan, answers, yearly, onPlan, get, post, inspireDatabase, warehouseId, macroPage, onMacroPage, onEconomics, onCredit, onConfidence }) {
   if (page === 'folds') {
     const eco = { answers, currency, projection: yearly?.projection, onEconomics, onCredit, onConfidence };
     return (
@@ -74,6 +107,7 @@ export default function StepStory({ page, story, polish, params, currency, onVal
   if (page === 'draft') {
     return (
       <div data-wizard-page="story:draft" className="space-y-2">
+        <ValueSummary projection={projection} params={params} currency={currency} />
         <h3 data-story-headline="" className="text-lg font-extrabold text-text-primary">{story.headline}</h3>
         <ul className="grid grid-cols-2 gap-1">
           {story.lines.map((l) => (
