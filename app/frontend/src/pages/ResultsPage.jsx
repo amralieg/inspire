@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo, Fragment, startTransition, Suspense, lazy } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, Fragment, startTransition } from 'react';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
   Loader2,
@@ -106,7 +106,7 @@ import { liveCountText } from '../lib/liveUseCases';
 import { saveBlob } from '../lib/download';
 import { EXCEL_OLD_FORMAT, EXCEL_UNREADABLE, csvPreview, fileExtension, fileProblemText, sheetPreview, textPreview, visibleArtifactFiles } from '../lib/artifactFiles';
 import FilePreview from '../components/FilePreview';
-const GenerateDocsDialog = lazy(() => import('../components/GenerateDocsDialog'));
+import GenerateDocsDialog from '../components/GenerateDocsDialog';
 import { docLanguageOf, docValuesOf } from '../lib/docgen/docValues';
 import { buildDocModel } from '../lib/docgen/docModel';
 import { execSummaryParas } from '../lib/docgen/storyParts';
@@ -117,8 +117,7 @@ import CalculateValueDialog from '../components/CalculateValueDialog';
 import { rememberCard, returnToCard } from '../lib/cardReturn';
 import { boxModel } from '../components/ValueBox';
 import { ValueBulkBar } from '../components/ValueBulkBar';
-const GenerateDocsPanel = lazy(() => import('../components/GenerateDocsPanel'));
-const DocsRunProgress = lazy(() => import('../components/GenerateDocsPanel').then((m) => ({ default: m.DocsRunProgress })));
+import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { runWorker, useAutoValue, useValueBulkRun, ValueRunProgress } from '../lib/valueBulkRun';
 import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress, valueTotalSettling } from '../lib/valueBulk';
@@ -2326,7 +2325,7 @@ export default function ResultsPage({
                 post={apiPostJson} onClose={() => setUninstallAsk(null)} onChanged={() => setImplementRefresh((n) => n + 1)} />}
               {calcAsk && <BulkCalculateDialog total={calcAsk.all.length} have={calcAsk.have.length} edited={calcAsk.edited} onCancel={() => setCalcAsk(null)}
                 onStart={(all) => { startCalc(all ? calcAsk.all : calcAsk.none); setCalcAsk(null); }} />}
-              {docsRun.run && <Suspense fallback={null}><DocsRunProgress /></Suspense>}
+              {docsRun.run && <DocsRunProgress />}
               <ValueRunProgress sessionId={selectedSessionId} />
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
@@ -2508,14 +2507,14 @@ export default function ResultsPage({
             values={valuesForDialog} mayEdit={mayEdit} onClose={closeCalc} />
         )}
       {docsUcs?.length > 0 && (
-        <Suspense fallback={null}><GenerateDocsDialog
+        <GenerateDocsDialog
           useCases={docsUcs}
           values={docValuesOf({ byId: calculated.byId, totals: valueTotals })}
           businessName={runBusiness(selectedSession) || results?.business_name || ""} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
           apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId} levelNames={strategy.levelNames} runTotal={builtUseCases.length}
           onReadOnly={showcase ? () => refuseInDemo() : undefined}
           onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath, { shallow: true }); refreshUsecasesForSession(selectedSessionId); }}
-          onClose={() => setDocsUcs(null)} /></Suspense>
+          onClose={() => setDocsUcs(null)} />
       )}
       {implementUc && buildQueue.total > 1 && (
         <p data-build-queue="" role="status" className="fixed bottom-4 start-4 z-toast rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-primary shadow-elevated">
@@ -2527,7 +2526,7 @@ export default function ResultsPage({
           <UseCaseCard {...cardPropsFor(filteredUseCases[readerIndex], readerIndex)} expanded onToggle={() => setExpandedUseCase(null)} />
         </ReviewReader>
       )}
-      {docsPanelOpen && <Suspense fallback={null}><GenerateDocsPanel onGoToAssets={goToAsset} onView={viewFile} onDownload={downloadFile} problem={fileProblem} onDismissProblem={() => setFileProblem('')} /></Suspense>}
+      {docsPanelOpen && <GenerateDocsPanel onGoToAssets={goToAsset} onView={viewFile} onDownload={downloadFile} problem={fileProblem} onDismissProblem={() => setFileProblem('')} />}
       {docView && <DocViewer name={docView.name} load={() => exportedFile(docView.path, docView.name, 'view')} onDownload={() => downloadFile(docView.path, docView.name)} onClose={() => setDocView(null)} />}
       {implementUc && selectedSessionId && inspireDb && warehouseId && (
         <ImplementWizard
