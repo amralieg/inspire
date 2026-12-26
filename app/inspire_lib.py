@@ -40017,8 +40017,6 @@ class DatabricksInspire:
                         scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
                         on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
 
-                # REQ-1112: the per-table reads run deep_scan_concurrency at a time (DeepEvidence is lock-guarded and budgeted);
-                # results are taken in table order, so progress and the first raised error match the serial loop.
                 workers = max(1, int(TECHNICAL_CONTEXT["runtime"].get("deep_scan_concurrency") or 1))
                 pending = [key for key in profiled if key not in covered]
                 with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="deep-profile") as pool:
