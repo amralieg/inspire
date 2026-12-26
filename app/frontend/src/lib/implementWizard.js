@@ -596,6 +596,13 @@ export function sideAppVersion(history) {
   return Number.isInteger(version) && version > 0 ? version : null;
 }
 
+export function newestAppVersion(history) {
+  const rows = [...(history || [])].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0));
+  const row = rows.find((r) => r?.asset_status?.app && typeof r.asset_status.app === 'object');
+  const version = Number(row?.asset_status.app.spec_version ?? row?.spec_version);
+  return Number.isInteger(version) && version > 0 ? version : null;
+}
+
 export function isAppUpdate(history, row) {
   const asked = row?.spec_json?.rollback_outputs?.app;
   if (asked == null) return false;
@@ -612,7 +619,7 @@ export function liveVersionForVibes(history) {
 // REQ-241: the Build page's version lines. 'Live' is the version that serves the live App name; 'Side App' is the newest build's App until it is published as live.
 export function appVersionLines(history) {
   const live = liveAppVersion(history);
-  const side = sideAppVersion(history);
+  const side = sideAppVersion(history) ?? (live == null ? newestAppVersion(history) : null);
   return {
     live: live != null ? `Live: v${live}` : '',
     side: side != null ? `Side App: v${side} (not live yet)` : '',
