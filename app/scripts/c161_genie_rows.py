@@ -154,7 +154,7 @@ def main():
     if prc != 0 or frc == 0:
         res["verdict"] = "BLOCKED: test did not pass on head and fail on rc2"
         return res
-    branch = f"scratch/genie-c161-{REQS[0]}"
+    branch = f"scratch/genie-c162-{REQS[0]}"
     git(["checkout", "-b", branch], work, check=True)
     git(["add", "--"] + files, work, check=True)
     msg = f"agent: Genie fixes {', '.join(REQS)}\n\nCo-authored-by: Isaac <no-reply@databricks.com>"
