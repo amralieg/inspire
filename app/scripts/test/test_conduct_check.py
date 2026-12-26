@@ -41,7 +41,6 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:07Z", "kind": "merge", "id": "upg8"}]
         self.assertEqual(C.violations(events, merge_ci=True), [])
 
-    # REQ-0842: a strike lane must be on dev (ls-remote) by its deadline and the struck coordinator closed; wired through event_gate.
     def test_must_fail_strike_deadline_lane_unverified_or_coordinator_unclosed_is_flagged(self):
         import json, pathlib, tempfile
         events = [
@@ -60,7 +59,6 @@ class ConductCheck(unittest.TestCase):
             pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
             self.assertEqual(len(C.event_gate(pathlib.Path(d))), 3)
 
-    # REQ-0838: only Amr's own run writes an answer file; any other writer is flagged through event_gate.
     def test_must_fail_answer_file_written_by_a_session_other_than_amr_is_flagged(self):
         import json, pathlib, tempfile
         events = [{"t": "2026-12-13T12:06Z", "kind": "answer_file", "path": "v140.answer", "writer": "coordinator"},
