@@ -14,3 +14,23 @@ def evidence_gaps(rec):
 
 def walk_state(rec):
     return "DONE" if walk_pass(rec.get("results", {})) and not evidence_gaps(rec) else "DEV"
+
+
+def redispatch_name(name):
+    base = name.rstrip("0123456789")
+    n = name[len(base):]
+    return base + str(int(n or 1) + 1)
+
+
+class InFlight:
+    def __init__(self):
+        self.keys = set()
+
+    def begin(self, key):
+        if key in self.keys:
+            return 409
+        self.keys.add(key)
+        return 200
+
+    def end(self, key):
+        self.keys.discard(key)
