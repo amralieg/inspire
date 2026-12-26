@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+import re
+import sys
+from pathlib import Path
+
+RULES = {}
+
+
+def rule(rid):
+    def add(fn):
+        RULES[rid] = fn
+        return fn
+    return add
+
+
+def parse(text):
+    out = []
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.split("|")[1:-1]]
+        if len(cells) > 5 and re.fullmatch(r"REQ-\d+", cells[0]):
+            out.append({"id": cells[0], "title": cells[2], "state": cells[3], "rest": " ".join(cells[4:])})
+    return out
+
+
+@rule("REQ-1298")
+def open_while_running(r):
+    """a walk row waiting on a run is not OPEN while the run is in progress"""
+    return 'WAITING' in r['title'] and r['state'] == 'OPEN' and 'In Progress' in r['rest']
+
+
+# RULES-END
+
+
+def violations(text):
+    return [(r["id"], RULES[r["id"]].__doc__) for r in parse(text) if r["id"] in RULES and RULES[r["id"]](r)]
+
+
+def main(argv):
+    found = violations(Path(argv[0]).read_text())
+    print("\n".join(f"{i}: {m}" for i, m in found))
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
