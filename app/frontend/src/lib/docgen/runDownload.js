@@ -20,7 +20,8 @@ export async function runDownload({ kind, sessionId, session, settings, apiFetch
   const { inspireDatabase, warehouseId } = settings;
   if (!/^\d+$/.test(String(sessionId ?? '').trim())) throw new Error('Pick the run to download first.');
   const where = { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId) };
-  const { results } = await apiFetch(`/api/inspire/results?${new URLSearchParams(where)}`);
+  const { results, session_id: answered } = await apiFetch(`/api/inspire/results?${new URLSearchParams(where)}`);
+  if (answered !== undefined && answered !== null && String(answered).trim() !== String(sessionId).trim()) throw new Error('The answer was for another run than the one on screen, so no file was made. Try again.');
   const useCases = buildUseCaseList(results, null);
   if (!useCases.length) throw new Error('This run has no use cases to download yet.');
   const totals = await apiFetch(`/api/inspire/value/totals?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}`).catch(() => null);
