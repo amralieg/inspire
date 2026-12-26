@@ -85,3 +85,15 @@ test('REQ-473: the answers a person starts with and the body sent to the server 
   const sent = bodyOf(plan, initialAnswers(plan));
   assert.deepEqual(Object.keys({ ...sent, ...sent.answers }).filter((k) => /group_by|by_group|movement|sign|direction/i.test(k)), []);
 });
+
+test('REQ-472: the dialog title reads without a dangling "for" when the use case has no name', async () => {
+  const { dialogTitleFor } = await import('../src/lib/valueLabels.js');
+  assert.equal(dialogTitleFor('Churn watch'), 'Calculating Value at Stake for Churn watch');
+  assert.equal(dialogTitleFor('  '), 'Calculating Value at Stake');
+  assert.equal(dialogTitleFor(undefined), 'Calculating Value at Stake');
+});
+
+test('REQ-474: a likely value of zero is no estimate, so no likely line is shown', () => {
+  assert.equal(likelyLineOf({ amount: 0, currency: 'USD' }), '');
+  assert.equal(likelyLineOf({ amount: 150000, currency: 'USD' }).startsWith('Likely value (AI): '), true);
+});
