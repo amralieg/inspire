@@ -41,3 +41,24 @@ test('REQ-1431: generate-genie starts one job; the repeat press joins it, the po
     await srv.close();
   }
 });
+
+test('REQ-1431: a press while the notebook version is still queued joins that run: no 409, no second job', async () => {
+  const { app, jobs } = IA.makeApp({ history: [{ session_id: '42', use_case_id: 'N01-U01', spec_version: 3, status: 'queued', implement_run_id: '777' }] });
+  const srv = await IA.listen(app);
+  try {
+    const got = await new Promise((resolve, reject) => {
+      const req = http.request(srv.url + '/api/inspire/generate-genie', { method: 'POST', headers: { 'Content-Type': 'application/json' } }, (res) => {
+        let text = '';
+        res.on('data', (c) => { text += c; });
+        res.on('end', () => resolve({ status: res.statusCode, data: JSON.parse(text) }));
+      });
+      req.on('error', reject);
+      req.end(JSON.stringify(BODY));
+    });
+    assert.equal(got.status, 200, JSON.stringify(got.data).slice(0, 300));
+    assert.equal(String(got.data.run_id), '777');
+    assert.equal(jobs.length, 0);
+  } finally {
+    await srv.close();
+  }
+});

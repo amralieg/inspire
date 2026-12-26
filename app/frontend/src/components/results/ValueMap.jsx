@@ -5,6 +5,7 @@ import { factsOfUseCases } from '../../lib/docgen/designs/ucCharts.js';
 import { TAG_HEIGHT, axisTicks, bubbleRadius, estimateWidth, hitRadius, placeTags } from '../../lib/valueMapTags';
 import { runValueTotal } from '../../lib/runValueTotal';
 import { docValuesOf } from '../../lib/docgen/docValues';
+import { canvasMeasure, fitTip } from '../../lib/tipFit';
 import { stakeShort } from '../../lib/targetKpi';
 import { inspireScoreFromUc, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 
@@ -116,13 +117,14 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         {tags.filter((g) => g.line).map((g, i) => <line key={`${g.no}:l${i}`} data-map-leader={g.no} x1={g.line[0]} y1={g.line[1]} x2={g.line[2]} y2={g.line[3]} stroke="var(--color-text-secondary)" strokeWidth="1" pointerEvents="none" />)}
         {tags.map((g, i) => <text key={`${g.no}:${i}`} data-map-label={g.no} x={g.x} y={g.y} fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--color-text-primary)" pointerEvents="none">{g.t}</text>)}
         {tipP && (() => {
-          const tw = Math.min(360, PLOT_W, 14 + label(tipP).length * 6.4);
+          const family = typeof document !== 'undefined' ? getComputedStyle(document.body).fontFamily : 'sans-serif';
+          const { text: tipText, width: tw } = fitTip(label(tipP), canvasMeasure(`12px ${family}`), PLOT_W);
           const tx = Math.min(W - R - tw, Math.max(L, x(tipP.score) - tw / 2));
           const ty = Math.max(2, y(tipP.yv) - 44);
           return (
             <g pointerEvents="none">
               <rect x={tx} y={ty} width={tw} height="26" rx="6" fill="var(--color-text-primary)" />
-              <text x={tx + 7} y={ty + 17} fontSize="12" fill="var(--color-surface)">{label(tipP)}</text>
+              <text x={tx + 7} y={ty + 17} fontSize="12" fill="var(--color-surface)">{tipText}</text>
             </g>
           );
         })()}
