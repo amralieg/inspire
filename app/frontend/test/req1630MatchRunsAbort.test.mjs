@@ -7,9 +7,9 @@ const source = readFileSync(new URL('../src/components/startWizard/MatchUseCases
 test('REQ-1630: both run-list reads carry the step abort signal and leaving the step aborts them', () => {
   assert.match(source, /new AbortController\(\)/);
   assert.match(source, /return \(\) => [A-Za-z.]+\.abort\(\)/);
-  const reads = source.match(/apiFetch\(`\/api\/inspire\/sessions\?[^`]*`[^)]*\)/g) || [];
-  assert.equal(reads.length, 2);
-  for (const read of reads) assert.match(read, /signal/, read);
+  assert.match(source, /readSessionsShortThenFull\(apiRead, scope, \{ signal \}\)/);
+  assert.match(source, /signal = AbortSignal\.any\(\[runsAbort\.current\.signal/);
+  assert.doesNotMatch(source, /apiFetch\(`\/api\/inspire\/sessions/);
 });
 
 test('REQ-1630: an aborted read never sets the run list or the error', () => {
