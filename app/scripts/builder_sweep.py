@@ -132,3 +132,17 @@ def report(data, now):
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
     return out
+
+
+def merge_report(ci_state, sha):
+    return f"merge dev {sha}" if str(ci_state).upper() == "SUCCESS" and sha else None
+
+
+def clock_skew(stamp_epoch, now_epoch, limit_s=60):
+    return abs(float(stamp_epoch) - float(now_epoch)) > limit_s
+
+
+def deadline_report(on_dev, failing_step, fixer):
+    if on_dev:
+        return "on dev"
+    return f"failing step {failing_step or 'unknown'}, fix builder {fixer or 'none'}"
