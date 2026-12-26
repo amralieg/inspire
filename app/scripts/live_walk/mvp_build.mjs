@@ -1,5 +1,5 @@
 // REQ-329 / REQ-199 / REQ-330 / REQ-331 (Critical): MVP App build journey on one use case, one phase per run (a build takes minutes).
-// Usage: mvp_build.mjs <name> -- --session ID --uc "<use case title>" --phase build|rebuild [--grouping <column>] [--wait-min N]
+// Usage: mvp_build.mjs <name> -- [--session ID] [--uc "<use case title>"] --phase build|rebuild [--grouping <column>] [--wait-min N]
 //   build:   Build MVP with a Grouping other than the recommended one (or --grouping <column>), wait for Open MVP, read the built App's /api/filters grouping (REQ-329),
 //            ask Genie a table question through walkask330.mjs (REQ-330), scan the build page for a repair round (REQ-331).
 //   rebuild: Add or change features, vibe "Use Global grouping: fit one model for all groups", Rebuild, wait, read the built App's grouping (REQ-199).
@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
 import { openBuildMvp } from './buildMvp.mjs';
 import { wizardLoading } from './mvpChecks.mjs';
+import { findSession } from './walk432.mjs';
 
 export const GLOBAL_VIBE = 'Use Global grouping: fit one model for all groups';
 export const trim = (s, n = 200) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -39,7 +40,8 @@ async function appGet(base, path) {
 
 export async function run(argv = process.argv.slice(2)) {
   const a = args(argv);
-  if (!a.session || !a.uc) throw new Error('--session and --uc required');
+  a.session = await findSession(a);
+  if (!a.session) throw new Error('no session with use cases found; pass --session');
   const phase = a.phase || 'build';
   const res = results(a.out, { walk: 'mvp-build', session: a.session, phase });
   const lines = [];
@@ -75,6 +77,7 @@ export async function run(argv = process.argv.slice(2)) {
   try {
     await page.goto(buildUrl, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
+    if (!a.uc) a.uc = (await page.getByRole('checkbox', { name: /^Select / }).first().getAttribute('aria-label')).replace(/^Select /, '');
     if (phase === 'build') {
       await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
       await dlg.waitFor({ state: 'visible', timeout: 30000 });
