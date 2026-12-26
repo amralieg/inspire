@@ -802,6 +802,33 @@ def test_req1568_a_bundled_run_installs_node_first_on_path_and_lifts_the_refusal
     assert r.preflight("frontend", "1/1", TREE + ["app/frontend/test/ui/a.test.mjs"], "", bundled=True) == ["app/frontend/test/ui/a.test.mjs"]
 
 
+
+def test_a_frontend_bundle_ships_soffice_and_poppler_and_the_runner_puts_them_on_path(tmp_path):
+    import json
+    import shutil
+    import tarfile
+    r = _runner()
+    asked = []
+    ci.bundle_office(str(tmp_path / "src" / r.OFFICE_DIR), "amd64", fetch=lambda dest, arch, seeds: asked.append(seeds))
+    assert "libreoffice-writer" in asked[0] and "poppler-utils" in asked[0] and "frontend" in ci.OFFICE_SUITES
+    bin_dir = tmp_path / "src" / r.OFFICE_DIR / "usr" / "bin"
+    prog = tmp_path / "src" / r.OFFICE_DIR / "usr" / "lib" / "libreoffice" / "program"
+    bin_dir.mkdir(parents=True), prog.mkdir(parents=True)
+    for exe in (prog / "soffice", bin_dir / "pdftoppm", bin_dir / "pdftotext"):
+        exe.write_text("#!/bin/sh\n")
+        exe.chmod(0o755)
+    (bin_dir / "soffice").symlink_to("../lib/libreoffice/program/soffice")
+    tgz = tmp_path / "deps.tgz"
+    with tarfile.open(tgz, "w:gz") as tf:
+        tf.add(str(tmp_path / "src"), arcname=".")
+    ws, root, work = tmp_path / "ws", tmp_path / "root", tmp_path / "work"
+    ws.mkdir(), root.mkdir(), work.mkdir()
+    (ws / "manifest.json").write_text(json.dumps(r.split_parts(str(tgz), str(ws))))
+    env = r.install_bundle(str(ws / "manifest.json"), str(root), str(work))
+    for exe in ("soffice", "pdftoppm", "pdftotext"):
+        assert shutil.which(exe, path=env["PATH"]).startswith(str(root / r.OFFICE_DIR))
+    assert str(prog).replace(str(tmp_path / "src"), str(root)) in env["LD_LIBRARY_PATH"] and os.path.exists(env["FONTCONFIG_FILE"])
+
 @pytest.mark.parametrize("machine,cpu,deb,mirror", [("x86_64", "x64", "amd64", "http://archive.ubuntu.com/"), ("aarch64", "arm64", "arm64", "http://ports.ubuntu.com/")])
 def test_req1587_every_machine_gets_its_own_bundle_and_the_runner_picks_the_one_it_runs_on(tmp_path, machine, cpu, deb, mirror):
     import gzip

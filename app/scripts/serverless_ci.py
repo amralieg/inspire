@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -179,7 +179,7 @@ def tree_paths(repo, sha):
     return None if p.returncode else p.stdout.splitlines()  # None: git cannot read the commit; the archive step then fails before any run
 
 
-DEPS_FORMAT = 6
+DEPS_FORMAT = 7
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
 
 
@@ -212,6 +212,8 @@ DEB_SKIP = ("libc6", "libgcc-s1", "libstdc++6", "gcc-14-base", "gcc-13-base", "d
 UBUNTU_MIRROR = {"amd64": "http://archive.ubuntu.com/ubuntu", "arm64": "http://ports.ubuntu.com/ubuntu-ports"}
 DEB_SUITES = ("noble", "noble-updates")
 BROWSER_EXES = ("chrome", "headless_shell")
+OFFICE_DEB_SEEDS = ("libreoffice-writer", "poppler-utils")
+OFFICE_SUITES = ("frontend",)
 
 
 def deb_index(arch, opener=None):
@@ -228,11 +230,11 @@ def deb_index(arch, opener=None):
     return index
 
 
-def fetch_deb_libs(dest, arch, opener=None, index=None):
+def fetch_deb_libs(dest, arch, opener=None, index=None, seeds=CHROME_DEB_SEEDS):
     import urllib.request
     opener = opener or (lambda u: urllib.request.urlopen(u, timeout=300).read())
     index = index or deb_index(arch)
-    seen, queue = set(), list(CHROME_DEB_SEEDS)
+    seen, queue = set(), list(seeds)
     while queue:
         name = queue.pop()
         if name in seen or name in DEB_SKIP or name not in index:
@@ -275,6 +277,11 @@ def bundle_browser_libs(browsers, arch, fetch=fetch_deb_libs):
                 queue.append(dst)
 
 
+def bundle_office(dest, arch, fetch=fetch_deb_libs):
+    os.makedirs(dest, exist_ok=True)
+    fetch(dest, arch, seeds=OFFICE_DEB_SEEDS)
+
+
 def build_deps(repo, sha, suite, dest, machine):
     target = node_target(machine)
     with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as td_node:
@@ -290,6 +297,8 @@ def build_deps(repo, sha, suite, dest, machine):
                 env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=os.path.join(td, BROWSERS_DIR), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu24.04-" + target[1])
                 subprocess.run(["npx", "playwright", "install", "--only-shell", "chromium"], cwd=os.path.join(td, d), env=env, check=True)
         bundle_browser_libs(os.path.join(td, BROWSERS_DIR), target[2])
+        if suite in OFFICE_SUITES:
+            bundle_office(os.path.join(td, OFFICE_DIR), target[2])
         prefix = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("node"))))
         pkg = target[0]
         ver = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip().lstrip("v")
