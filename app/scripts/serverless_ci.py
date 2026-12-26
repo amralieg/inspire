@@ -501,9 +501,17 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []) + (["--wheel-bundle"] if wheel_bundle else []) + ["--deps-cache", deps_cache])
         try:
-            runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof], created=created), "res": None})
+            runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof]), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
             runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
+        except BaseException:
+            for r in runs:
+                if r["run_id"]:
+                    out("KEPT %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
+            raise
+    for r in runs:
+        if r["run_id"]:
+            created.track("run", r["run_id"], cancel_run(apis[r["profile"]]))
     if no_wait:
         created.items.clear()  # --no-wait hands the runs to the caller on purpose
         for r in runs:

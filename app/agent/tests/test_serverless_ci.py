@@ -1221,3 +1221,25 @@ def test_ci_deps_cache_flag_reaches_submit_and_gate(tmp_path, monkeypatch):
     ci.upload_deps(FakeApi(), "/base", repo, sha, "backend", "x86_64", lambda *x: ci.cached_deps_bundle(*x, cache_dir=a.deps_cache))
     ci.upload_deps(FakeApi(), "/base", repo, sha, "backend", "x86_64", lambda *x: ci.cached_deps_bundle(*x, cache_dir=a.deps_cache))
     assert seen == ["x86_64"]
+
+
+class KilledSubmitApi(LiveApi):
+    def __init__(self, die_on_submit):
+        super().__init__()
+        self.die_on_submit, self.submits = die_on_submit, 0
+
+    def post(self, path, body):
+        if path.endswith("/runs/submit"):
+            self.submits += 1
+            if self.submits >= self.die_on_submit:
+                raise KeyboardInterrupt()
+        return super().post(path, body)
+
+
+def test_req1613_a_gate_killed_while_submitting_keeps_the_shards_already_submitted():
+    api = KilledSubmitApi(die_on_submit=3)
+    lines = []
+    with pytest.raises(KeyboardInterrupt):
+        ci.gate(SHA, ".", ["my-aws"], ["backend", "py", "shell"], {"my-aws": api}, poll=0, out=lines.append)
+    assert api.submits == 3 and api.cancelled == []
+    assert len([l for l in lines if l.startswith("KEPT ")]) == 2
