@@ -38,7 +38,7 @@ const launchOf = async (page, made) => {
 };
 const search = (page) => page.getByRole('searchbox', { name: 'Search column names' });
 const rowOf = (page, column, table = ORDERS) => page.locator(`[data-column-hit="${column}"][data-scope-row="${table}"]`);
-// REQ-383: Your filters is one flat list for every table, so the block is the whole Your filters box.
+// REQ-122 (D-C165-8): Your filters is one flat list for every table, so the block is the whole Your filters box.
 const inUseOf = (page) => page.locator('[data-filters-in-use]');
 const rowsListed = (page, column) => page.locator(`[data-column-hit="${column}"][data-scope-row]`)
   .evaluateAll((els) => els.map((el) => el.getAttribute('data-scope-row')).sort());
