@@ -397,7 +397,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .igtile .v { font-size: __F_title__; font-weight: 700; color: #__C_teal__; line-height: 1.1; }
 .igtile .l { font-size: __F_small__; color: #__C_ink__; }
 .igbarrow { display: flex; align-items: center; gap: 6px; font-size: __F_small__; color: #__C_ink__; }
-.igbarrow .nm { width: 34%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.igbarrow .nm { width: 34%; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .igbarrow > span:last-child { flex: none; white-space: nowrap; }
 .igbar { flex: 1; height: 9px; background: #__C_sand2__; border-radius: 5px; overflow: hidden; }
 .igbar i { display: block; height: 100%; background: #__C_teal__; }
@@ -957,8 +957,8 @@ function valuePages(out, m, b) {
   const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%;background:${METRIC_HEX.value}"></div></div></td><td class="n">${b.html(d.amount ? d.text : '-')}</td></tr>`).join('');
   const barsH = v.byDomain.reduce((a, d) => a + 7 + textH(d.name, F.small, CW * 0.34), 0);
   const blocks = [card(`<h4>${esc(T('value_per_domain'))}</h4><table class="bars vbars">${bars}</table>`, F.heading * 1.16 + 6 + barsH + 13, 'gap')];
-  const cols = [['rank', T('doc_rank'), 0.07], ['id', 'ID', 0.155], ['title', T('usecase'), 0.315], ['domain', T('domain'), 0.16], ['amount', T('value_year'), 0.14], ['status', T('value_status'), 0.16]];
-  const tableOf = (list, valued) => ({
+  const colsOf = (valued) => [['rank', T('doc_rank'), 0.07], ['id', 'ID', 0.155], ['title', T('usecase'), 0.315], ['domain', T('domain'), 0.16], ['amount', T('value_year'), valued ? 0.14 : 0.07], ['status', T('value_status'), valued ? 0.16 : 0.23]];
+  const tableOf = (list, valued) => { const cols = colsOf(valued); const statusW = cols[5][2]; return {
     open: `<table class="index"><colgroup>${cols.map(([, , w]) => `<col style="width:${(100 * w).toFixed(1)}%"/>`).join('')}</colgroup><thead><tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>`,
     close: '</tbody></table>', headH: F.label * 1.5 + 10,
     rows: list.map((u, i) => {
@@ -966,9 +966,9 @@ function valuePages(out, m, b) {
       const cells = { rank: esc(valued ? i + 1 : u.rank), id: `<a>${esc(u.id)}</a>`, title: `<a>${b.html(u.title)}</a>`, domain: b.html(u.domain),
         amount: valued ? b.html(u.value.text) : '', status: valued ? esc(status) : esc(u.value.text) };
       return { html: `<tr>${cols.map(([k]) => `<td class="ix-${k}">${cells[k]}</td>`).join('')}</tr>`,
-        h: 9 + Math.max(textH(u.title, F.small, CW * 0.345 - 12), textH(u.domain, F.small, CW * 0.16 - 12), textH(valued ? status : u.value.text, F.small, CW * 0.16 - 12)) };
+        h: 9 + Math.max(textH(u.title, F.small, CW * 0.345 - 12), textH(u.domain, F.small, CW * 0.16 - 12), textH(valued ? status : u.value.text, F.small, CW * statusW - 12)) };
     }),
-  });
+  }; };
   const c = v.consultant;
   if (c) blocks.push(card(`<h4 style="color:${SAVED_INK};border-left:4px solid ${METRIC_HEX.saved};padding-left:8px">${esc(c.title)}</h4><p>${esc(c.line)}</p><div class="vnote">${esc(c.rate)}</div>`, F.heading * 1.16 + 6 + textH(c.line, F.small, CW) + 8 + textH(c.rate, F.small, CW) + 13, 'gap'));
   if (v.top.length) { const t = tableHtml(tableOf(v.top, true)); blocks.push(card(`<h4>${esc(T('value_top'))}</h4>${t.html}`, F.heading * 1.16 + 6 + t.h + 13, 'gap')); }
