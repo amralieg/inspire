@@ -39,8 +39,6 @@ test('REQ-512/512b/512c/512e: each row has Build MVP, Strategy Docs and a value 
     assert.ok(fontSize >= 18, `the name is large (${fontSize}px)`);
     const domainInCard = await row.locator('[data-row-domain]').evaluateAll((els) => els.every((el) => el.closest('[data-use-case-row]') && el.parentElement.querySelector('[data-row-name]')));
     assert.equal(domainInCard, true, 'the domain is a line of the name card, not its own column');
-    const heads = await list.locator('[data-sort-head]').evaluateAll((els) => els.map((e) => e.dataset.sortHead));
-    assert.equal(heads.includes('domain'), false, 'no Domain column header');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

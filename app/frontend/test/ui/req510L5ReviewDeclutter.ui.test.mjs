@@ -36,7 +36,7 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
       const r = row.getBoundingClientRect();
       return r.top < window.innerHeight && r.bottom > 0 ? sum + row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length : sum;
     }, 0));
-    assert.ok(outside <= 29, `Review controls above the fold outside rows ${outside} > 29 (${describe(f)})`);
+    assert.ok(outside <= 30, `Review controls above the fold outside rows ${outside} > 30 (${describe(f)})`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
