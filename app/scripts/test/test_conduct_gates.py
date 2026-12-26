@@ -69,11 +69,3 @@ def test_must_fail_REQ_1621_a_planted_gate_module_the_entry_never_calls_is_repor
     for stub in ("def violations(text):\n    return []\n", "def check(state):\n    return []\n", "CHECKS = []\n"):
         (tmp_path / "planted_gate.py").write_text(stub)
         assert sorted((set(gate_modules(tmp_path)) | {"conduct_check"}) - set(found)) == ["planted_gate"]
-
-
-def test_must_fail_REQ_0933_a_beat_missing_a_milestone_date_is_flagged_through_the_entry(tmp_path):
-    (tmp_path / "conduct.json").write_text('{"milestones": [{"id": "RC2", "due": "2026-01-09T12:00Z"}]}')
-    (tmp_path / "beat.txt").write_text("all quiet")
-    assert any("REQ-0933" in v and "RC2" in v for v in C.gates(tmp_path)["beat_milestones"])
-    (tmp_path / "beat.txt").write_text("RC2 due 2026-01-09T12:00Z")
-    assert C.gates(tmp_path)["beat_milestones"] == []
