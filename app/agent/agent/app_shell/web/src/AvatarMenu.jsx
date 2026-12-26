@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons.jsx';
-import { sectionTitle } from './modes.js';
+import { menuPlaces, sectionTitle } from './modes.js';
 import { ADMIN_ROUTE } from './admin.js';
 import { integer } from './format.js';
 
@@ -53,7 +53,7 @@ export default function AvatarMenu({ user, chrome, page, app, sections, onSectio
             <Icon name={chrome.theme === 'dark' ? 'sun' : 'moon'} size={15} />Switch to {chrome.theme === 'dark' ? 'light' : 'dark'} theme
           </button>
           <button type="button" role="menuitem" className="av-i" disabled={!canTour} onClick={pick(onTour)}><Icon name="info" size={15} />Take the tour</button>
-          {page && ['dashboard', 'plan'].filter((s) => sections.includes(s)).map(place)}
+          {page && menuPlaces(sections).map(place)}
           {page && sections.includes('settings') && place('settings')}
           {owner && page && OWNER_SECTIONS.filter((s) => sections.includes(s) && !(s === 'alerts' && sections.includes('runs'))).map(place)}
           {owner && <a role="menuitem" className="av-i" href={`#/${ADMIN_ROUTE}`} onClick={() => setOpen(false)}><Icon name="sliders" size={15} />Admin</a>}
