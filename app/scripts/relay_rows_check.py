@@ -3,7 +3,9 @@ import re
 import sys
 
 LEDGER = pathlib.Path(__file__).resolve().parent.parent / "docs" / "requirements" / "ledger.md"
-RELAY = re.compile(r"\b(DONE report|WAITING|partial report)\b")
+RELAY = re.compile(r"\b(DONE report|WAITING|partial report)\b|\breport: \"|\bbuilder: \"|\bGovernor \d")
+UNWALKED = re.compile(r"ALREADY-DONE|no live walk|Not live-walked", re.IGNORECASE)
+HOLD = re.compile(r"^holds until \d\d:\d\dZ", re.IGNORECASE)
 OPEN_STATES = {"OPEN", "BUILDING"}
 PLACEHOLDER = re.compile(r"<id>")
 CONCRETE = re.compile(r"\b[0-9a-f]{7,40}\b|\b[a-z]+\d+[a-z]*\b")
@@ -17,8 +19,10 @@ def violations(text):
             continue
         if cells[3] not in OPEN_STATES or not RELAY.search(cells[2]):
             continue
-        check = cells[6]
-        if PLACEHOLDER.search(check) or not CONCRETE.search(check):
+        ask, evidence, check = cells[2], cells[5], cells[6]
+        stale = PLACEHOLDER.search(ask) or PLACEHOLDER.search(evidence) or PLACEHOLDER.search(check)
+        unwalked = UNWALKED.search(ask) and "LIVE-PASS" not in evidence
+        if stale or unwalked or HOLD.search(check) or not CONCRETE.search(check):
             found.append(cells[0])
     return found
 
