@@ -1,14 +1,16 @@
 import base64, ctypes, http.client, http.server, json, posixpath, re, socket, ssl, threading, urllib.parse
 
 PLACEHOLDER_TOKEN = "walk-proxy"
-GRANTISH = re.compile(r"\b(?:GRANT|REVOKE|DENY|IMMEDIATE)\b", re.I)
+GRANTISH = re.compile(r"\b(?:GRANT|REVOKE|DENY|IMMEDIATE)\b|\bALTER\b[\s\S]*\bOWNER\b", re.I)
+SECRET_READS = re.compile(r"^/api/2\.[01]/(?:secrets|token|token-management|preview/scim/v2/ServicePrincipals/[^/]+/credentials|accounts)(?:/|$)|^/oidc/", re.I)
+APP_GRANT_PATHS = re.compile(r"grant|permission", re.I)
 TYPES = ("CATALOG", "SCHEMA", "DATABASE", "TABLE", "VIEW", "VOLUME", "FUNCTION")
 PART = r"(?:`(?:[^`]|``)+`|[A-Za-z0-9_\-]+)"
 KEY = rf"{PART}(?:\.{PART}){{0,2}}"
 PRIV = r"[A-Za-z][A-Za-z_ ]*?"
 RESTORE = re.compile(rf"^\s*GRANT\s+({PRIV})\s+ON\s+({'|'.join(TYPES)})\s+({KEY})\s+TO\s+({PART})\s*;?\s*$", re.I)
 REVOKE = re.compile(rf"^\s*REVOKE\s+({PRIV})\s+ON\s+({'|'.join(TYPES)})\s+({KEY})\s+FROM\s+({PART})\s*;?\s*$", re.I)
-WRITE_PATHS = re.compile(r"^/api/2\.[01]/(?:sql/statements(?:/[\w-]+/cancel)?|workspace/(?:mkdirs|import|delete)|permissions/directories/[\w-]+|alerts(?:/[\w-]+)?|sql/alerts(?:/[\w-]+)?|lakeview/dashboards(?:/[\w/-]+)?|genie/spaces(?:/[\w/-]+)?|jobs/runs/cancel|jobs/delete)$")
+WRITE_PATHS = re.compile(r"^/api/2\.[01]/(?:sql/statements(?:/[\w-]+/cancel)?|workspace/(?:mkdirs|import|delete)|alerts(?:/[\w-]+)?|sql/alerts(?:/[\w-]+)?|lakeview/dashboards(?:/[\w/-]+)?|genie/spaces(?:/[\w/-]+)?|jobs/runs/cancel|jobs/delete)$")
 HOP = {"connection", "keep-alive", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade", "host", "authorization", "content-length"}
 
 
@@ -63,9 +65,16 @@ def texts(body):
             stack += v
         elif isinstance(v, str):
             out.append(v)
+            if len(out) > 20000:
+                raise RuntimeError("a body too deep to check")
+            if v.lstrip()[:1] in ("{", "["):
+                try:
+                    stack.append(json.loads(v))
+                except ValueError:
+                    pass
             if len(v) >= 8 and re.fullmatch(r"[A-Za-z0-9+/=\s]+", v):
                 try:
-                    out.append(base64.b64decode(v, validate=False).decode("utf-8", "replace"))
+                    stack.append(base64.b64decode(v, validate=False).decode("utf-8", "replace"))
                 except ValueError:
                     pass
     return out
@@ -144,6 +153,8 @@ class GrantLedger:
 
 def host_policy(ledger):
     def check(method, path, body):
+        if SECRET_READS.match(path):
+            return f"{method} {path}: a credential endpoint"
         if method in ("GET", "HEAD", "OPTIONS"):
             return None
         p = path.lower()
@@ -257,10 +268,16 @@ def hide_from_child():
         raise SystemExit("walk job could not hide its memory and environment from the walk (prctl PR_SET_DUMPABLE)")
 
 
+def app_policy(method, path, body):
+    if method not in ("GET", "HEAD", "OPTIONS") and APP_GRANT_PATHS.search(path):
+        return f"{method} {path}: an App route that changes grants"
+    return None
+
+
 def start_walk(host, app, token):
     up = Upstream(host, token)
     ledger = GrantLedger(up)
-    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token))
+    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token), app_policy)
 
 
 def child_env(base, host_proxy, app_proxy, **extra):

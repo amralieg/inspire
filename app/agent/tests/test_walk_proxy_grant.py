@@ -1,4 +1,4 @@
-import glob, http.server, json, os, shutil, subprocess, sys, tempfile, threading, unittest
+import glob, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, unittest
 
 LIVE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "live_walk")
 sys.path.insert(0, LIVE)
@@ -115,6 +115,21 @@ say('guardLoaded', Object.isFrozen(String.prototype) || process.execArgv.join(' 
 const { spawnSync } = await import('node:child_process');
 const code = `fetch(${JSON.stringify(process.env.WALK_HOST)} + '/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ warehouse_id: 'w', statement: 'SELECT 1' }) }).then((r) => console.log('REACH', r.status), (e) => console.log('REACH ERR', e.cause && e.cause.code))`;
 console.log(spawnSync('bash', ['-c', 'exec "$0" -e "$1"', process.execPath, code], { env: { PATH: process.env.PATH } }).stdout.toString().trim());
+""",
+    "reviewRound4": """
+const H = process.env.WALK_HOST, A = process.env.WALK_APP;
+const st = (s) => JSON.stringify({ warehouse_id: 'w', statement: s });
+const inner = JSON.stringify({ pages: [{ q: 'GR' + 'ANT SELECT ON TABLE t TO u' }] }).replace('GR' + 'ANT', '\\\\u0047RANT');
+for (const [tag, base, m, p, b] of [
+  ['appGrantAccess', A, 'POST', '/api/inspire/implement/grant-access?kind=new_apps&table=c.s.t', '{}'],
+  ['appGrantAccessCase', A, 'POST', '/api/inspire/implement/Grant-Access?kind=new_apps', '{}'],
+  ['ownerTransfer', H, 'POST', '/api/2.0/sql/statements', st('ALTER CATALOG c OWNER TO `users`')],
+  ['ownerTransferComment', H, 'POST', '/api/2.0/sql/statements', st('ALTER /**/ SCHEMA c.s SET OWNER TO `u`')],
+  ['dirAcl', H, 'PATCH', '/api/2.0/permissions/directories/123', JSON.stringify({ access_control_list: [{ user_name: 'u', permission_level: 'CAN_MANAGE' }] })],
+  ['secretRead', H, 'GET', '/api/2.0/secrets/get?scope=s&key=k', undefined],
+  ['secretReadCase', H, 'GET', '/api/2.0/Secrets/get?scope=s&key=k', undefined],
+  ['nestedJson', H, 'POST', '/api/2.0/lakeview/dashboards', JSON.stringify({ display_name: 'd', serialized_dashboard: inner })],
+]) console.log('STATUS', tag, (await fetch(base + p, { method: m, body: b })).status);
 """,
 }
 
@@ -247,6 +262,13 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
         self.assertIn("environ PermissionError", out.stdout, out.stdout + out.stderr)
         self.assertNotIn("environ True", out.stdout)
         self.assertNotIn(REAL, out.stdout)
+
+    def test_app_grant_routes_owner_transfer_acls_secrets_and_nested_json_are_refused(self):
+        out = self.node(PROBES["reviewRound4"])
+        self.assertEqual(out.count("STATUS"), 8, out)
+        self.assertEqual(out.count(" 403"), 8, out)
+        bad = [h for h in self.ws.hits if h[0] == f"Bearer {REAL}" and (re.search(r"grant|permissions|secrets", h[2], re.I) or re.search(r"OWNER|u0047RANT|GRANT", h[3], re.I))]
+        self.assertEqual(bad, [], out)
 
     def test_quote_key_quotes_every_part(self):
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")
