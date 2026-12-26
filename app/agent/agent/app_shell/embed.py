@@ -277,7 +277,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if args.build or args.action == "write":
         build()
-    data = payload()
+    static = args.action == "write" or os.path.isfile(os.path.join(DIST, "index.html"))
+    data = payload(static=static)
     if args.action == "write":
         changed = write(data)
         print(f"{'wrote' if changed else 'already current'}: {SHELL} with {len(data['files'])} files, web source {data['web_source'][:12]}")
@@ -289,7 +290,7 @@ def main(argv=None) -> int:
         changed = write_registry_constants(args.notebook, registry)
         print(f"{'rewrote' if changed else 'already current'} the notebook registry constants from kinds.json")
         return 0
-    problems = differences(data, embedded())
+    problems = differences(data, embedded(), static)
     problems += [f"{name} is still embedded in the notebook" for name in legacy_lines(args.notebook)]
     problems += registry_differences(_source(args.notebook), kinds())
     held = notebook_pins(args.notebook)

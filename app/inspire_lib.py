@@ -70047,6 +70047,7 @@ class JobLauncher:
         pages = implement_app_file_settings(files).get("pages") or [""]
         images = self._implement_app_block_files(files, source, str(host.get("source") or ""))
         self._implement_write_app_files(source, dict(files, **IMPLEMENT_APP_DELTA_REQUIREMENTS, **images))
+        self._implement_require_current_shell(source, files)
         host["source"] = source
         hosted = {"id": host["name"], "source": source, "version": int(key[2]), "warehouse_id": self._implement_app_warehouse(context),
                   "page": str(pages[0]), "published_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
@@ -70732,6 +70733,7 @@ class JobLauncher:
             touched = True
             for attempt in (0, 1):
                 self._implement_write_app_files(source, dict(implement_app_mark_unread(implement_app_mark_feedback(files, feedback_ok), {**user_reads, **unread}), **images))
+                self._implement_require_current_shell(source, files)
                 try:
                     deployment_id = self._implement_app_deployment(app_name, source, deadline, timeout_s, poll_s)
                     app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
@@ -70777,7 +70779,6 @@ class JobLauncher:
             data = text if isinstance(text, bytes) else implement_app_file_text(relative, text).encode("utf-8")
             self._implement_api("POST", "/api/2.0/workspace/import", {"path": target, "format": "RAW", "overwrite": True,
                                                                       "content": base64.b64encode(data).decode()})
-        self._implement_require_current_shell(source, files)
 
     def _implement_require_current_shell(self, source: str, files: dict) -> None:
         def deployed(name: str) -> bytes:

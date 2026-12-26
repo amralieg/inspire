@@ -203,6 +203,7 @@ def install_bundle(manifest_path, root, work, tools=None):
     os.remove(local)
     bin_dir = os.path.join(tools, NODE_DIR, "bin")
     if not shutil.which("zip"):
+        os.makedirs(bin_dir, exist_ok=True)
         shim = os.path.join(bin_dir, "zip")
         with open(shim, "w") as f:
             f.write(ZIP_SHIM % sys.executable)
