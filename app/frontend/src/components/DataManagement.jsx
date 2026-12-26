@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Hand, Rows3, Sparkles } from 'lucide-react';
 import OptionCards from './OptionCards';
-import DataFilters from './DataFilters';
+import DataFilters, { PickedTablesTree } from './DataFilters';
 import DescribeFocus from './DescribeFocus';
 import RelationshipsSection from './RelationshipsSection';
 import useDataTables from './useDataTables';
@@ -44,6 +44,7 @@ export default function DataManagement({ scope, scopes, relationships, onRelatio
         <RelationshipsSection tables={listing.tables} relationships={relationships} onRelationships={onRelationships} apiFetch={apiFetch}
           warehouseId={warehouseId} onMetricViews={listing.addMetricViews} />
       </section>}
+      {mode === 'hand' && <PickedTablesTree tables={listing.tables} />}
       <section aria-labelledby="data-management-filter" data-section="data-filter" className="space-y-2">
         <h3 id="data-management-filter" className="text-sm font-bold text-text-primary">Data filter</h3>
         <OptionCards label="How go/inspire keeps rows" options={FOCUS_OPTIONS} value={mode} onChange={onMode} />
