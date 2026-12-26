@@ -516,16 +516,16 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
       {nothingPicked && <p data-data-filters-empty className="text-text-tertiary">Pick tables above to filter their columns.</p>}
       {!nothingPicked && (
         <>
-          <div data-table-tree role="tree" aria-label="Tables you picked" className="rounded-lg border border-border p-3 space-y-1">
+          <div data-table-tree role="group" aria-label="Tables you picked" className="rounded-lg border border-border p-3 space-y-1">
             <p className="font-semibold text-text-primary">Tables ({tables.length.toLocaleString()})</p>
             {tableTree(tables).map((c) => (
               <details key={c.catalog} open data-tree-level="catalog" data-tree-name={c.catalog}>
-                <summary role="treeitem" aria-level={1} aria-expanded="true" className="cursor-pointer text-text-primary">{c.catalog} ({c.count.toLocaleString()})</summary>
+                <summary className="cursor-pointer text-text-primary">{c.catalog} ({c.count.toLocaleString()})</summary>
                 {c.schemas.map((s) => (
                   <details key={s.schema} open data-tree-level="schema" data-tree-name={s.schema} className="ms-4">
-                    <summary role="treeitem" aria-level={2} aria-expanded="true" className="cursor-pointer text-text-primary">{s.schema} ({s.tables.length.toLocaleString()})</summary>
-                    <ul role="group" className="ms-4">
-                      {s.tables.map((t) => <li key={t.full} role="treeitem" aria-level={3} data-tree-level="table" data-tree-table={t.full} className="text-text-secondary">{t.table}</li>)}
+                    <summary className="cursor-pointer text-text-primary">{s.schema} ({s.tables.length.toLocaleString()})</summary>
+                    <ul className="ms-4">
+                      {s.tables.map((t) => <li key={t.full} data-tree-level="table" data-tree-table={t.full} className="text-text-secondary">{t.table}</li>)}
                     </ul>
                   </details>
                 ))}
