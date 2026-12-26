@@ -61,7 +61,7 @@ test('T-594-j-02: the verdict is deterministic from the scores: weighted sum, a 
   assert.ok(existsSync(script), 'app/scripts/value_persona_grade.mjs is missing');
   const g = await import(script);
   const all = (n) => Object.fromEntries(g.RUBRIC.map((c) => [c.id, n]));
-  assert.deepEqual(g.verdictOf(all(90)), { score: 90, pass: true, weak: [] });
+  assert.deepEqual(g.verdictOf(all(90)), { score: 90, pass: true, weak: [], pillars: { top_value: 90, value_accuracy: 90, working_mvps: 90, story: 90 }, weakPillars: [] });
   assert.equal(g.verdictOf(all(70)).pass, false);
   const one = { ...all(95), [g.RUBRIC[0].id]: 40 };
   assert.equal(g.verdictOf(one).pass, false, 'one criterion under 50 fails the run');
