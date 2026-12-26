@@ -24,7 +24,7 @@ function CostBox({ id, label, value, currency, onChange }) {
 }
 
 // REQ-507 L6, pages economics:ramp and economics:cost. The amounts come from the server's yearly.projection (projection prop).
-export default function StepEconomics({ page, answers, currency, projection, onEconomics, onCredit, onConfidence }) {
+export default function StepEconomics({ page, answers, currency, projection, onEconomics, onCredit, onConfidence, bare }) {
   const economics = answers.economics || {};
   const ramp = economics.ramp_pct || DEFAULT_RAMP;
   const set = (patch) => {
@@ -32,6 +32,24 @@ export default function StepEconomics({ page, answers, currency, projection, onE
     for (const k of ['build_cost', 'run_cost_per_year']) if (next[k] == null) delete next[k];
     onEconomics(next);
   };
+  const creditBox = (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
+      <p className="text-sm font-semibold text-text-primary">{SHARE.label}</p>
+      <Controls row ask={SHARE} value={answers.attribution_pct ?? SHARE.default} onChange={onCredit} currency={currency} />
+    </div>
+  );
+  const confidenceBox = (
+    <div role="radiogroup" aria-label="How confident are you in this value?" className="flex flex-wrap items-center gap-4">
+      <span className="text-sm font-semibold text-text-primary">How confident are you in this value?</span>
+      {LEVELS.map(([id, label]) => (
+        <label key={id} className="flex cursor-pointer items-center gap-1.5 text-sm text-text-primary">
+          <input type="radio" name="value-confidence" checked={answers.confidence === id} onChange={() => onConfidence(id)} />{label}
+        </label>
+      ))}
+    </div>
+  );
+  if (page === 'credit') return creditBox;
+  if (page === 'confidence') return confidenceBox;
   if (page === 'ramp') {
     return (
       <div data-wizard-page="economics:ramp" className="space-y-3">
@@ -47,10 +65,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
           ))}
         </div>
         <ProjectionChart projection={projection} economics={economics} currency={currency} showPayback={false} />
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
-          <p className="text-sm font-semibold text-text-primary">{SHARE.label}</p>
-          <Controls row ask={SHARE} value={answers.attribution_pct ?? SHARE.default} onChange={onCredit} currency={currency} />
-        </div>
+        {!bare && creditBox}
       </div>
     );
   }
@@ -74,14 +89,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
           </dl>
         </>
       ))}
-      <div role="radiogroup" aria-label="How confident are you in this value?" className="flex flex-wrap items-center gap-4">
-        <span className="text-sm font-semibold text-text-primary">How confident are you in this value?</span>
-        {LEVELS.map(([id, label]) => (
-          <label key={id} className="flex cursor-pointer items-center gap-1.5 text-sm text-text-primary">
-            <input type="radio" name="value-confidence" checked={answers.confidence === id} onChange={() => onConfidence(id)} />{label}
-          </label>
-        ))}
-      </div>
+      {!bare && confidenceBox}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { closeBrowser, idle, openUi } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
-// REQ-383: the Data filter section is about columns only. It holds the column search, the column rows (name, its table in small text,
+// REQ-122 (D-C165-8, replaces REQ-383): the Data filter section is a column search plus a read-only tree of the picked tables. It holds the column search, the column rows (name, its table in small text,
 // Read, Row filter, Load groups, Apply to all), Your filters (N) and Columns left out (N). The picked tables are listed in a read-only catalog, schema, table tree (D-G53-12, REQ-122); no picker or
 // per-table block is shown in it.
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
@@ -39,7 +39,7 @@ async function openFilter(page) {
   await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
 }
 
-test('REQ-383: the Data filter section shows no table, schema or catalog tree, picker or table name before a search', async () => {
+test('REQ-122 (D-C165-8): the Data filter section lists the picked tables only in the read-only catalog, schema, table tree and has no picker before a search', async () => {
   const ui = await openUi('launch', STATE);
   const { page } = ui;
   try {
@@ -57,13 +57,13 @@ test('REQ-383: the Data filter section shows no table, schema or catalog tree, p
       'the search lists brand in each table and no other column');
     assert.equal(await section.locator('[data-scope-row]').count(), 2, 'one row per table that has the column');
     assert.equal(await section.locator('button[title]').count(), 0, 'the search adds no tree or picker');
-    await page.locator('[data-section="data-filter"]').screenshot({ path: `${SHOTS_U7}/req383-search-1280x800.png` }).catch(() => {});
+    await page.locator('[data-section="data-filter"]').screenshot({ path: `${SHOTS_U7}/req122-search-1280x800.png` }).catch(() => {});
   } finally {
     await ui.close();
   }
 });
 
-test('REQ-383: Your filters lists each row filter as one flat row with its table in small text, and no per-table block', async () => {
+test('REQ-122 (D-C165-8): Your filters lists each row filter as one flat row with its table in small text, and no per-table block', async () => {
   const ui = await openUi('launch', STATE);
   const { page } = ui;
   try {
@@ -87,7 +87,7 @@ test('REQ-383: Your filters lists each row filter as one flat row with its table
       await page.setViewportSize({ width, height });
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(sideways <= 0, `${width}x${height}: no sideways scroll (overflow ${sideways}px)`);
-      await section.screenshot({ path: `${SHOTS_U7}/req383-filters-${width}x${height}.png` });
+      await section.screenshot({ path: `${SHOTS_U7}/req122-filters-${width}x${height}.png` });
     }
   } finally {
     await ui.close();

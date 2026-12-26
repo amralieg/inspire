@@ -131,7 +131,7 @@ export const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact
 // so a test names the section it wants and goTo walks to its page, opens the folds around it, and picks the Filter card for 'filter'.
 const STORY_SECTIONS = ['story:draft', 'story:params'];
 const pageOfSection = (page) => (page === 'scope:facts' || page === 'scope:choice' || page === 'filter' ? 'data'
-  : STORY_SECTIONS.includes(page) ? 'story' : page === 'factors' || page.startsWith('macro:') ? 'market' : page.startsWith('economics:') ? 'economics'
+  : STORY_SECTIONS.includes(page) ? 'story' : page === 'factors' ? 'market' : page.startsWith('economics:') || page.startsWith('macro:') ? 'story'
     : page === 'story:approve' || page === 'save' ? 'terms' : page);
 export const openFolds = (dialog, marker) => dialog.locator(`[data-wizard-page="${marker}"]`).first().evaluate((el) => {
   for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
@@ -152,6 +152,10 @@ export async function goTo(dialog, page) {
     await dialog.locator('[data-wizard-page], [role="alert"]').first().waitFor({ timeout: 15000 });
     if (await dialog.locator(`[data-wizard-page="${marker(target)}"]`).count()) {
       if (page === 'filter' && !(await dialog.locator('[data-wizard-page="filter"]').count())) await dialog.locator('[data-scope-choice="filter"]').click();
+      if (/^(economics|macro):/.test(page)) {
+        await dialog.locator('[data-story-fold]').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
+        await dialog.locator(`[data-wizard-page="${page}"]`).first().waitFor({ timeout: 15000 });
+      }
       await openFolds(dialog, page).catch(() => {});
       if (target !== 'data' && target !== 'kinds') await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
       return;

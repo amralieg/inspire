@@ -13,7 +13,7 @@ const FACTORS = [
   { id: 'satisfaction', label: 'Customer satisfaction', why: 'Happy customers come back.', likely_pct: 2, min_pct: -5, max_pct: 8 },
 ];
 const FACTOR_PLAN = { ...PLAN, economic_factors: FACTORS };
-const V4 = ['Your data', 'What it is worth', 'Market factors', 'Outside data', 'Your own items', 'Timing and costs', 'Check and save'];
+const V5 = ['Your data', 'What it is worth', 'Market factors', 'Your own items', 'Check and save'];
 const first = PLAN.drivers[0];
 const ROWS = [
   { id: 'a1', name: 'New branch network', how: 'pct', dir: 'up', value: 10, to: 'total', why: 'Six branches open in Q2' },
@@ -39,17 +39,20 @@ const bars = (dialog) => dialog.locator('[data-value-formula-bar]').count();
 const editBox = (dialog, id) => dialog.locator(`[data-formula-box="${id}"] [data-formula-edit]`).click();
 const focusedIn = (dialog, marker) => dialog.page().evaluate((m) => { const el = document.activeElement; return el?.tagName === 'INPUT' && Boolean(el.closest(`[data-wizard-page="${m}"]`)); }, marker);
 
-test('WZ7-A: the Steps list names the 8 v4 steps (7 without market data) and Next walks market, adjustments, economics, story, terms', async () => {
+test('WZ7-A: the Steps list names the 5 steps (4 without market data) and Next walks market, adjustments, story, terms; the market data and ramp sections open inside the story folds', async () => {
   const run = await openCard(mountWith());
   try {
     const dialog = await openWizard(run.page, run.card);
     await goTo(dialog, 'kinds');
-    assert.deepEqual(await stepNames(dialog), V4);
+    assert.deepEqual(await stepNames(dialog), V5);
     for (let i = 0; i < 5 && !(await dialog.locator('[data-wizard-page="factors"]').count()); i += 1) { await next(dialog); await dialog.locator('[data-wizard-page]').first().waitFor(); }
-    for (const marker of ['factors', 'macro:offer', 'adjustments', 'economics:ramp', 'story:draft']) {
+    for (const marker of ['factors', 'adjustments', 'story:draft']) {
       await landOn(dialog, marker);
       if (marker !== 'story:draft') await next(dialog);
     }
+    await dialog.locator('[data-story-fold]').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
+    await landOn(dialog, 'macro:offer');
+    await landOn(dialog, 'economics:ramp');
     await next(dialog);
     await landOn(dialog, 'terms');
   } finally { await run.ui.close(); }
@@ -57,11 +60,11 @@ test('WZ7-A: the Steps list names the 8 v4 steps (7 without market data) and Nex
   try {
     const dialog = await openWizard(plain.page, plain.card);
     await goTo(dialog, 'kinds');
-    assert.deepEqual(await stepNames(dialog), V4.filter((n) => n !== 'Market factors' && n !== 'Outside data'));
+    assert.deepEqual(await stepNames(dialog), V5.filter((n) => n !== 'Market factors'));
   } finally { await plain.ui.close(); }
 });
 
-test('WZ7-B: sliders and inputs show with no fold on the market and economics pages; the story has no Assumptions group', async () => {
+test('WZ7-B: market sliders show with no fold; the economics inputs sit in their story fold and are visible once it opens; the story has no Assumptions group', async () => {
   const run = await openCard(mountWith());
   try {
     const dialog = await openWizard(run.page, run.card);
@@ -76,7 +79,7 @@ test('WZ7-B: sliders and inputs show with no fold on the market and economics pa
     assert.ok(await inputs.count() > 0);
     for (let i = 0; i < await inputs.count(); i += 1) {
       assert.equal(await inputs.nth(i).isVisible(), true);
-      assert.equal(await inputs.nth(i).evaluate((el) => el.closest('details')), null);
+      assert.equal(await inputs.nth(i).evaluate((el) => el.closest('details[data-story-fold]') !== null && el.closest('details[data-story-fold]').open), true);
     }
     assert.equal(await dialog.locator('[data-wizard-page="economics:cost"]').count(), 1);
     await goTo(dialog, 'story:draft');

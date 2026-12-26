@@ -19,8 +19,11 @@ const wordsOf = (file, i) => {
     return n + (mm ? (mm[1] ?? mm[2]).replace(/\$\{[^}]*\}/g, 'x').split(/\s+/).filter(Boolean).length : 0);
   }, 0);
 };
+const foldWords = (id, intro = '') => src('value/StepStory.jsx').match(new RegExp(`<Fold id="${id}" title="([^"]*)"`))[1].split(/\s+/).length + intro.split(/\s+/).filter(Boolean).length;
+const rampIntro = () => src('value/StepEconomics.jsx').match(/<p className="text-sm text-text-secondary">([^<]*)<\/p>/)[1];
 const NOW = () => ({
-  ...Object.fromEntries(['data', 'market', 'outside', 'adjustments', 'economics', 'story'].map((k, i) => [k, wordsOf('CalculateValueDialog.jsx', i)])),
+  ...Object.fromEntries(['data', 'market', 'adjustments', 'story'].map((k, i) => [k, wordsOf('CalculateValueDialog.jsx', i)])),
+  outside: foldWords('market-data'), economics: foldWords('ramp-cost', rampIntro()),
   kinds: wordsOf('valueWizard/Steps.jsx', 0), kind: wordsOf('valueWizard/Steps.jsx', 1), save: wordsOf('valueWizard/StepSave.jsx', 0),
 });
 

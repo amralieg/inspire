@@ -401,3 +401,10 @@ test('c25_export (must-fail before): the catalog PDF of 600 use cases is written
   assert.ok(bytes.length <= CAP, `the PDF is ${bytes.length} bytes, over the ${CAP} the save route takes`);
   assert.ok([...imageScales].every((s) => s < 2), `the charts were drawn at ${[...imageScales]}`);
 });
+
+test('c165 pdffit2: the page CSS ends both font stacks in a size-adjusted DejaVu face, so the card model fits a machine with no Helvetica-width font', () => {
+  const css = agentPdf.agentPdfCss({ rtl: false, latinDisplay: true });
+  assert.match(css, /font-family: "Inspire Sans Fit"; src: local\("DejaVu Sans"\)[^}]*size-adjust: 90%/);
+  assert.match(css, /font-family: "Inspire Serif Fit"; src: local\("DejaVu Serif"\)[^}]*size-adjust: 90%/);
+  assert.match(css, /Arial, "Inspire Sans Fit", sans-serif/);
+});
