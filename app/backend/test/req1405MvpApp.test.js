@@ -19,3 +19,12 @@ test('REQ-1405: must-keep: an App the spec already decides, a notebook build and
   const set = { outputs: { app: true, genie_space: true } };
   assert.equal(I.withMvpApp(set), set);
 });
+
+test('REQ-122: the App an MVP spec gets by default validates: it reads data as the App and is named from the use case', () => {
+  const raw = I.withMvpApp({ use_case_id: 'N01-U01', use_case_name: 'Predict churn', outputs: { dashboard: true } });
+  assert.equal(raw.outputs.app_access, 'sp');
+  assert.equal(raw.outputs.app_name, 'predict-churn');
+  const kept = I.withMvpApp({ outputs: { dashboard: true, app_name: 'mine', app_access: 'user' } });
+  assert.equal(kept.outputs.app_name, 'mine');
+  assert.equal(kept.outputs.app_access, 'user');
+});

@@ -1,6 +1,1 @@
-{"live_sessions": 3,
- "builders": [{"id": "b1", "name": "b1", "state": "running", "started": 0, "last_push": 0}],
- "ci": {"row": "R1", "failed_checks": ["unit"], "done": ["ci"]},
- "walks": [{"key": "w1", "results": {}}],
- "queue": [{"id": "q1", "state": "queued"}],
- "finished": [{"session": "s1", "row": "R2", "state": "Finished"}]}
+{"live_sessions": 3, "builders": [{"id": "b1", "name": "b1", "state": "running", "started": 0, "last_push": 0}], "ci": {"row": "R1", "failed_checks": ["unit"], "done": ["ci"]}, "walks": [{"key": "w1", "results": {}}], "queue": [{"id": "q1", "state": "queued"}], "finished": [{"session": "s1", "row": "R2", "state": "Finished"}], "checks": [{"check": "R01 Open App link", "changed": true, "ruling": ""}], "forbidden": ["abc1234"], "merged": ["abc1234"], "issue_rows": []}
