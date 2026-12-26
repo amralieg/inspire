@@ -148,3 +148,10 @@ export function linkClashes(links) {
 
 // A scope of thousands of tables can propose tens of thousands of name matches; drawing them all freezes the page.
 export const MAX_LINK_ROWS = 200;
+
+/** One click on Link adds the pair at once: a pair already in the list (either direction) is not added twice, and the list keeps every other entry as it is. */
+export function addLink(all, link) {
+  const i = all.findIndex((x) => sameLink(x, link));
+  if (i < 0) return [...all, link];
+  return all[i].removed ? all.map((x, j) => (j === i ? { ...link } : x)) : all;
+}

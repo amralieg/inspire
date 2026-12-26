@@ -1,4 +1,4 @@
-import { qualityBarCountsOf } from './useCaseFields.js';
+import { qualityBarCountsOf, trackingIdOf } from './useCaseFields.js';
 import { mvpsLiveCount } from './implementWizard.js';
 import { acceptView } from './startWizard.js';
 
@@ -11,3 +11,7 @@ export function runCountsOf(list, { archived = () => false, valued = () => false
 
 // C36-W8-02: the typed use-case count of a Match run that is read but not yet accepted (null otherwise), for the header's "waiting for Accept".
 export const matchWaiting = (match) => (match && match.state !== 'none' && Array.isArray(match.inputs) && match.inputs.length && acceptView(match, null).showAccept ? match.inputs.length : null);
+
+export const VALUED_STATUSES = ['calculated', 'estimated', 'measured'];
+export const valuedNowOf = (doneIds, totals, idOf) => (uc) => doneIds.has(String(idOf(uc))) || VALUED_STATUSES.includes(totals?.use_cases?.[idOf(uc)]?.status);
+export const valuedOf = (runDoneIds, valueTotals) => valuedNowOf(runDoneIds, valueTotals, trackingIdOf);
