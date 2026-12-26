@@ -7,6 +7,7 @@ import time
 from datetime import date, datetime, timedelta
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import beat_report_check
 import builder_sweep
 import coord_conduct_check
 import comment_verdicts
@@ -592,6 +593,7 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
         "walk_revoke_order_guard": [f"line {n}: {why}" for n, why in walk_revoke_order_guard.violations(beat)],
         "layout_viewport_guard": [f"line {n}: {why}" for n, why in layout_viewport_guard.violations(beat)],
         "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
+        "beat_report_check": [f"REQ-0811 line {n}: beat missing {why}" for n, why in beat_report_check.violations(beat)],
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
     }
 

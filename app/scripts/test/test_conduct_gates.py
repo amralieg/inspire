@@ -103,3 +103,10 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
         {"kind": "walk_waiting", "id": "w1", "build_run": "1", "app": "a", "row": "REQ-1", "t": "2026-12-27T00:00Z"},
         {"kind": "walk_pass", "id": "w2", "t": "2026-12-27T00:00Z"}, {"kind": "ci_clean", "id": "w2", "t": "2026-12-27T00:00Z"},
         {"kind": "redispatch", "from": "walk445i", "name": "walk445i2", "t": "2026-12-27T00:00Z"}]) == []
+
+
+def test_must_fail_REQ_0811_beat_without_measured_eta_disk_or_burn_runs_through_the_entry():
+    good = "beat 02:35Z rate 4 rows/h ETA 3.5h, disk 61% free, family burn $12/h incl builders\n"
+    assert C.text_gates("", good, None, C.date.today())["beat_report_check"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["beat_report_check"]
+    assert len(lines) == 1 and lines[0].startswith("REQ-0811 ") and "ETA" in lines[0] and "burn" in lines[0]
