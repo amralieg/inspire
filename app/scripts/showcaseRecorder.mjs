@@ -302,6 +302,15 @@ export async function acceptMvpAgreement(page) {
   return true;
 }
 
+export async function agreeToMvpApp(frame) {
+  const notice = frame.locator('[data-mvp-notice]');
+  if (!(await notice.first().waitFor({ timeout: 5000 }).then(() => true, () => false))) return false;
+  await notice.locator('[data-mvp-ack]').check();
+  await notice.locator('[data-mvp-continue]').click();
+  await notice.first().waitFor({ state: 'detached', timeout: 20000 });
+  return true;
+}
+
 export async function expandBuild(page) {
   const card = page.locator('[data-progress-card]');
   await card.waitFor({ timeout: 15000 });

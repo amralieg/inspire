@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
-import { WALK_PARTS, acceptMvpAgreement, apiWatch, openShowcase, tabButton, walkInspireDemo } from '../../../scripts/showcaseRecorder.mjs';
+import { WALK_PARTS, acceptMvpAgreement, agreeToMvpApp, apiWatch, openShowcase, tabButton, walkInspireDemo } from '../../../scripts/showcaseRecorder.mjs';
 import { DEMO_LAYOUTS, DEMO_RECORDED, KINDS_DEMO, USE_CASES } from '../../../scripts/kindsShowcase.mjs';
 import { SHOWCASE_NOTE } from '../../src/lib/showcase.js';
 import { RUN_BACK } from '../../src/lib/runPages.js';
@@ -89,6 +89,7 @@ async function openMvpFromBuild(page, settle, u, screen = true) {
   const frame = page.frameLocator(`[data-run-full] iframe[data-run-frame="${u.no}"]`);
   // REQ-092: the App opens in Genie mode; callers that read the Screen pick it, the first-load test passes screen = false.
   await frame.locator('header.top').waitFor({ timeout: 60000 });
+  await agreeToMvpApp(frame);
   if (screen) await frame.locator('header.top button[data-mode="screen"]').click();
   await (screen ? frame.locator('main h1').first() : frame.locator('header.top button[data-mode="genie"]')).waitFor({ timeout: 60000 });
   return frame;
