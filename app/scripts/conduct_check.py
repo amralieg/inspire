@@ -424,6 +424,15 @@ def closed_without_ci_rebase_merge_walk(events, _):
 CHECKS["closed_without_ci_rebase_merge_walk"] = closed_without_ci_rebase_merge_walk
 
 
+def rerun_queued_while_idle(events, _):
+    idle = [x for x in events if x.get("kind") == "idle_host"]
+    started = {x.get("id") for x in events if x.get("kind") == "rerun_start"}
+    return [f"REQ-0940 {x['id']}: rerun queued while {idle[-1].get('id')} sits idle; start it now" for x in events
+            if x.get("kind") == "rerun_queued" and idle and x.get("id") not in started]
+
+CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
