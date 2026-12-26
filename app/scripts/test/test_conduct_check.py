@@ -371,6 +371,13 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
+    def test_must_fail_REQ_1173(self):
+        events = [{"kind": "walk_report", "walk": "a", "status": "WAITING", "root_cause": "script_fault"},
+                  {"kind": "walk_report", "walk": "b", "status": "WAITING", "root_cause": "script_fault"},
+                  {"kind": "walk_rebuilt", "walk": "b"},
+                  {"kind": "walk_report", "walk": "c", "status": "WAITING", "root_cause": "build"}]
+        self.assertEqual(C.violations(events, walks_unrebuilt_after_script_fault=True), ["a: waiting on a script fault and not rebuilt"])
+
 
 if __name__ == "__main__":
     unittest.main()
