@@ -1335,3 +1335,18 @@ def test_req1613_a_gate_killed_while_submitting_keeps_the_shards_already_submitt
         ci.gate(SHA, ".", ["my-aws"], ["backend", "py", "shell"], {"my-aws": api}, poll=0, out=lines.append)
     assert api.submits == 3 and api.cancelled == []
     assert len([l for l in lines if l.startswith("KEPT ")]) == 2
+
+
+def test_livewalk_ships_node_deps_without_the_flag(tmp_path):
+    tree = TREE + ["app/scripts/live_walk/test/a.test.mjs", "app/frontend/package.json"]
+    seen = []
+
+    def builder(repo, sha, suite, dest, machine):
+        seen.append(suite)
+        open(dest, "wb").close()
+
+    api = WorkspaceApi(str(tmp_path / "ws"))
+    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "livewalk"]), api,
+              archiver=lambda r, s, d: open(d, "w").close(), lister=lambda r, s: tree, deps_builder=builder)
+    assert seen and set(seen) == {"livewalk"}
+    assert api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]

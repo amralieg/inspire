@@ -6834,6 +6834,11 @@
      "rows": 4000
     },
     "model_reason": "The App cannot query the model chat-1. Give the go/inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).",
+    "likely_value": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "economic_factors": [],
     "table": "main.s.orders",
     "date_column": "event_date",
     "days": 365,
@@ -7202,6 +7207,11 @@
       "rows": 4000
      },
      "model_reason": "The App cannot query the model chat-1. Give the go/inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).",
+     "likely_value": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "economic_factors": [],
      "table": "main.s.orders",
      "date_column": "event_date",
      "days": 365,
@@ -7573,6 +7583,11 @@
        "rows": 4000
       },
       "model_reason": "The App cannot query the model chat-1. Give the go/inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).",
+      "likely_value": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "economic_factors": [],
       "table": "main.s.orders",
       "date_column": "event_date",
       "days": 365,
