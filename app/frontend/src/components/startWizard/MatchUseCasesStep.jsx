@@ -7,6 +7,7 @@ import { numberUseCases, parseUseCaseText, useCaseLines, useCasesOfFile } from '
 import { notUsedPhrases } from '../../lib/matchPhrases';
 import { formatWhen } from '../../lib/formatWhen';
 import BusyNote from '../BusyNote';
+import { readSessionsShortThenFull } from '../../lib/sessionsRead';
 import { PlainMessage } from '../TechnicalDetails';
 
 const field = 'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary';
@@ -61,12 +62,17 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
     setRunsError('');
     try {
       const scope = { inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId };
-      const every = new URLSearchParams({ ...scope, all: '1' });
       reading.current = new AbortController();
-      const { signal } = runsAbort.current;
-      const got = await apiFetch(`/api/inspire/sessions?${new URLSearchParams(scope)}`, { signal });
-      setRuns(got.sessions || []);
-      apiFetch(`/api/inspire/sessions?${every}`, { signal: AbortSignal.any([signal, reading.current.signal]) }).then((all) => { if (Array.isArray(all.sessions)) setRuns(all.sessions); }).catch(() => {});
+      const signal = AbortSignal.any([runsAbort.current.signal, reading.current.signal]);
+      const apiRead = async (url, all, readSignal) => {
+        try {
+          const got = await apiFetch(url, { signal: readSignal });
+          if (!all || Array.isArray(got.sessions)) setRuns(got.sessions || []);
+        } catch (err) {
+          if (!all) throw err;
+        }
+      };
+      await readSessionsShortThenFull(apiRead, scope, { signal });
     } catch (err) {
       if (err && err.name === 'AbortError') return;
       setRuns([]);
