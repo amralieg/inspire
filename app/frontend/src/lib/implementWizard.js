@@ -619,13 +619,16 @@ export function appVersionLines(history) {
   };
 }
 
-export function vibePreviousChoices(live, next, inPlace = false) {
+export function vibePreviousChoices(live, next, inPlace = false, isLive = true) {
+  // REQ-260: a version the Build page lists as "not live yet" is never called live here.
+  const keepLabel = isLive ? `Keep v${live} live` : `Keep v${live} as it is`;
+  const removeText = isLive ? `v${live} stays live until v${next} is built` : `v${live} stays as it is until v${next} is built`;
   return [
-    { id: 'keep', label: `Keep v${live} live`,
+    { id: 'keep', label: keepLabel,
       text: `v${live} stays as it is. go/inspire builds each changed part again next to it, named v${next}, so you can compare them. Remove v${live} later on the Build page.${
         inPlace ? ' The alert is changed in place.' : ''}` },
     { id: 'remove', label: `Remove v${live} once v${next} is ready`,
-      text: `go/inspire changes each part in place. v${live} stays live until v${next} is built, and you can still roll a part back to it.` },
+      text: `go/inspire changes each part in place. ${removeText}, and you can still roll a part back to it.` },
   ];
 }
 
@@ -1026,7 +1029,8 @@ export function columnsReadOf(spec, table) {
 // The rows and columns Inspire counts for a use case. The Data Filters the person set on the Launch page are the
 // ceiling: their row filters always apply, and their columns bound the columns the build reads. Without them the
 // count would read the whole table even though Discover read only the scope (REQ-021).
-export function readinessScope(spec, uc, launchScopes = {}) {
+// forecastDateFallback: the profiled time column, used only when no event date was picked, so a forecast's periods are still counted (REQ-255).
+export function readinessScope(spec, uc, launchScopes = {}, forecastDateFallback = '') {
   const original = primaryTableOf(uc) || tablesOf(uc)[0] || '';
   const table = spec.data.tables?.[original] || original;
   const own = (ref) => sameTable(tableOfRef(ref), table);
@@ -1048,7 +1052,7 @@ export function readinessScope(spec, uc, launchScopes = {}) {
     table,
     columns: !launchColumns.length ? roleColumns : (inScope.length ? inScope : launchColumns),
     filters: [...launchRows, ...(spec.data.filters || []).filter((f) => sameTable(f.table, table))],
-    window: dateRef ? { column: dateRef.split('.').pop(), ...spec.data.window } : {},
+    window: dateRef ? { column: dateRef.split('.').pop(), ...spec.data.window } : (forecastDateFallback ? { column: forecastDateFallback } : {}),
     uncounted,
   };
 }
@@ -3050,6 +3054,9 @@ export function appReadsChoices(reads) {
   ];
 }
 
+// REQ-082: the one primary action on the access card fits the person's rights: grant with their own permissions when they can, else show the grant.
+export const appReadsPrimaryId = (reads) => (reads?.canGrant === true ? 'grant' : 'copy');
+
 export const PROTECTION_SQL_LABEL = 'Copy SQL';
 export const PROTECTION_ACCESS_LABEL = 'Change who uses the App';
 
@@ -3099,6 +3106,8 @@ export const APP_READ_ACTION = 'Let go/inspire read these tables';
 
 // REQ-669: samples.* cannot be granted on, and the person can read it, so the build copies the tables itself; the wizard only says so.
 export const samplesCopyNotice = (copies) => (copies?.tables?.length && copies.schema ? `go/inspire copies the sample tables into ${copies.schema} for this build` : '');
+
+export const samplesCopyOffers = (tables, step) => [...new Set((tables || []).filter((t) => String(t).split('.')[0].toLowerCase() === 'samples'))].map((t) => ({ step, offer: `Copy ${t} into your catalog`, blocks: false }));
 
 export const SOURCE_REFUSED_REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
 
@@ -3196,8 +3205,11 @@ export function lostTablesAction(missing) {
 }
 
 // REQ-240: a blocked preview offers the Data step's own table picker, the same step the summary's Change link opens.
-export function missingSourcePick(missing) {
-  return (missing || []).length ? { label: 'Choose a replacement table', step: 'data' } : null;
+// Standard shows no Data step: given the steps on show, the pick also names the Advanced build that holds it (REQ-240).
+export function missingSourcePick(missing, steps = null) {
+  if (!(missing || []).length) return null;
+  const pick = { label: 'Choose a replacement table', step: DATA_STEP.id };
+  return steps && !steps.some((s) => s.id === pick.step) ? { ...pick, build: BUILD_ADVANCED } : pick;
 }
 
 export function lostTablesText(missing) {

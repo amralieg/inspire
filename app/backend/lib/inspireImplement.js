@@ -1156,7 +1156,23 @@ function withMvpApp(raw) {
   if (!isPlainObject(raw) || !isPlainObject(raw.outputs) || raw.outputs[IMPLEMENT_NOTEBOOK]) return raw;
   const has = (k) => Object.prototype.hasOwnProperty.call(raw.outputs, k);
   if (has('app') || has('genie_space')) return raw;
-  return { ...raw, outputs: { ...raw.outputs, app: true, genie_space: true } };
+  const named = has('app_name') ? {} : { app_name: mvpAppName(raw.use_case_name, raw.use_case_id) };
+  const access = has('app_access') ? {} : { app_access: 'sp' };
+  return { ...raw, outputs: { ...raw.outputs, ...named, ...access, app: true, genie_space: true } };
+}
+
+function mvpAppName(...sources) {
+  for (const source of sources) {
+    let text = String(source || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (text && !/^[a-z]/.test(text)) text = `uc-${text}`;
+    if (text.length > 30) {
+      const boundary = text.slice(0, 31).lastIndexOf('-');
+      text = boundary >= 3 ? text.slice(0, boundary) : text.slice(0, 30);
+    }
+    text = text.replace(/-+$/, '');
+    if (IMPLEMENT_APP_NAME_RE.test(text)) return text;
+  }
+  return '';
 }
 
 function inspireUrlOf(outputs, needed, errors) {
@@ -2944,7 +2960,7 @@ function tableAccessReason(table, message) {
   const text = str(message);
   const catalog = plainTable(table).split('.')[0].toLowerCase();
   if (!catalog || !text.replace(/[`'"]/g, '').toLowerCase().includes(catalog)) return '';
-  if (isMissingObjectError(text) || /was not found/i.test(text)) return 'not found';
+  if (isMissingObjectError(text) || /was not found|not found|does not exist/i.test(text)) return 'not found';
   if (isReadDenied(text)) return 'no read access';
   return '';
 }
@@ -4218,6 +4234,7 @@ function implementJobName(useCaseId, useCaseName, specVersion) {
 function opensAppSentence(principal, appName = '') {
   const p = str(principal).trim();
   const app = appName ? ` ${appName}` : '';
+  if (!p) return `People who open the App${app} read its data with their own access, so they need these grants.`;
   return /@/.test(p)
     ? `${p} opens the App${app} and reads its data with their own access, so they need these grants.`
     : `People in ${p} open the App${app} and read its data with their own access, so they need these grants.`;
