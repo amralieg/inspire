@@ -856,6 +856,11 @@ def norm_cell(value) -> str:
     return re.sub(r"[^a-z0-9.]+", "", str(value or "").lower().replace("_", ""))
 
 
+def names_word_of(cell, names) -> bool:
+    words = set(re.findall(r"[a-z0-9]+", str(cell or "").lower()))
+    return bool(words) and any(words <= set(re.findall(r"[a-z0-9]+", str(n).lower())) for n in names)
+
+
 def duplicates_rows(head: str, body: list, genie: list) -> bool:
     """A model table that shows the Genie answer again. It duplicates when its header names the Genie columns, or when it has as many
     columns as the Genie answer and the same first-column keys (a value misaligned under the wrong header). A pivot has other columns
@@ -868,6 +873,9 @@ def duplicates_rows(head: str, body: list, genie: list) -> bool:
         if not names or not rows:
             continue
         if head_cells and set(head_cells) <= {norm_cell(n) for n in names}:
+            return True
+        if len(head_cells) < len(names) and body_keys == {norm_cell(r.get(names[0])) for r in rows} and all(
+                names_word_of(c, names) for c in table_cells(head)[1:]):
             return True
         if len(head_cells) == len(names) and body_keys and body_keys == {norm_cell(r.get(names[0])) for r in rows}:
             return True
