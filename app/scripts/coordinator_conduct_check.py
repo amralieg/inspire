@@ -2,7 +2,9 @@
 import re
 import sys
 
-SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
+from conduct_common import sha
+
+SHA = re.compile(sha())
 
 
 def merge_claims_without_sha(lines):

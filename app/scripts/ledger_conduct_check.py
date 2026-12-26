@@ -1,5 +1,4 @@
 import re
-import sys
 
 from conduct_common import sha
 
@@ -120,15 +119,4 @@ def walk_pass_without_both_viewports(text):
     return [r[0] for r in rows(text) if re.search(r"\bwalk\w* DONE.*PASS|\bW\d+\S* PASS", " ".join(r)) and not ("1440x900" in " ".join(r) and "1280x800" in " ".join(r))]
 
 
-def main(argv):
-    flags = live_sessions(int(argv[1])) if len(argv) > 1 and argv[1].isdigit() else []
-    if len(argv) > 1 and not argv[1].isdigit():
-        text = open(argv[1]).read()
-        for check in (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count, suite_report_without_fix, harness_fix_without_test, cherry_pick_without_sha, merge_report_without_review, readiness_rerun_without_fix, changes_review_without_followup, done_report_without_sha_or_ci, walk_pass_without_both_viewports):
-            flags += [f"{check.__name__}: {r}" for r in check(text)]
-    print("\n".join(flags))
-    return 1 if flags else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+CHECKS = (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count, suite_report_without_fix, harness_fix_without_test, cherry_pick_without_sha, merge_report_without_review, readiness_rerun_without_fix, changes_review_without_followup, done_report_without_sha_or_ci, walk_pass_without_both_viewports)

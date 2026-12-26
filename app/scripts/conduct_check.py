@@ -1,7 +1,24 @@
 #!/usr/bin/env python3
+import inspect
 import json
+import pathlib
 import sys
-from datetime import datetime, timedelta
+import time
+from datetime import date, datetime, timedelta
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import builder_sweep
+import coord_conduct_check
+import coord_status
+import coordinator_conduct_check
+import gov_gates
+import ledger_conduct_check
+import queued_run_check
+import relay_check
+import relay_rows_check
+import walk_policy
+import walk_result_guard
+import walk_row_check
 
 
 def when(text):
@@ -412,7 +429,73 @@ def strike_line(events, dues):
     return f"strike: {len(missed)} of {len(dues)} due items missed" if missed else ""
 
 
+def arg_free(name):
+    return list(inspect.signature(CHECKS[name]).parameters)[1] == "_"
+
+
+def read(folder, name):
+    p = folder / name
+    return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
+
+
+def event_gate(folder):
+    text, cfg = read(folder, "events.jsonl"), json.loads(read(folder, "conduct.json") or "{}")
+    if text is None:
+        return []
+    events = [json.loads(l) for l in text.splitlines() if l.strip()]
+    extra = {**{k: None for k in CHECKS if arg_free(k)}, **cfg.get("check", {})}
+    return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
+
+
+def state_gates(s, now):
+    ci = s.get("ci", {})
+    real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
+    return {
+        "coord_conduct_check": coord_conduct_check.violations(s) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
+        "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])],
+        "walk_policy": walk_policy.unclean(s.get("walks", [])),
+        "queued_run_check": queued_run_check.check(s.get("queue", [])),
+        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
+    }
+
+
+def text_gates(ledger, beat, ref, today):
+    return {
+        "ledger_conduct_check": [f"{c.__name__}: {r}" for c in ledger_conduct_check.CHECKS for r in c(ledger)],
+        "relay_rows_check": [f"{r}: relay row open with no concrete run or dispatch id" for r in relay_rows_check.violations(ledger)],
+        "coordinator_conduct_check": coordinator_conduct_check.merge_claims_without_sha(beat.splitlines()),
+        "relay_check": [f"{k}: {v}" for k in relay_check.RULES for v in relay_check.check(k, beat, ref)],
+        "walk_result_guard": [f"line {n}: {why}" for n, why in walk_result_guard.violations(beat)],
+        "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
+    }
+
+
+def gates(folder, now=None):
+    folder = pathlib.Path(folder)
+    state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
+    out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now)}
+    return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today())}
+
+
+def info(folder):
+    state = json.loads(read(pathlib.Path(folder), "state.json") or "{}")
+    if not state:
+        return []
+    now = time.time()
+    return ["info: " + l for l in [builder_sweep.summary(state.get("builders", []), now)] + builder_sweep.report(state, now) if l]
+
+
 def main(argv):
+    if argv[1:2] == ["gates"] and len(argv) > 2:
+        found = gates(argv[2])
+        if "--self-test" in argv:
+            silent = [g for g, v in found.items() if not v]
+            print(f"{len(found) - len(silent)} of {len(found)} gates fire" + (": silent " + ", ".join(silent) if silent else ""))
+            return 1 if silent else 0
+        bad = [f"{g}: {v}" for g, vs in found.items() for v in vs]
+        print("\n".join(bad + info(argv[2])))
+        return 1 if bad else 0
     events = [json.loads(l) for l in open(argv[1]) if l.strip()]
     dues = [tuple(a[6:].split(",")) for a in argv[2:] if a.startswith("--due=")]
     busy = next((int(a[7:]) for a in argv[2:] if a.startswith("--busy=")), 0)

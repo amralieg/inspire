@@ -45,17 +45,3 @@ def check(kind, text, ref=None, repo="."):
         shas = re.findall(SHA, text)
         out += ["sha %s is not an ancestor of %s" % (s, ref) for s in shas if not ancestor(s, ref, repo)]
     return out
-
-
-def main(argv):
-    if len(argv) < 2 or argv[1] not in RULES:
-        print("usage: relay_check.py <%s> [ref] < text" % "|".join(RULES), file=sys.stderr)
-        return 2
-    found = check(argv[1], sys.stdin.read(), argv[2] if len(argv) > 2 else None)
-    for line in found:
-        print("VIOLATION %s: %s" % (argv[1], line))
-    return 1 if found else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))

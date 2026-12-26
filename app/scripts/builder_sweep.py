@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-import sys
 import time
 
 STALL_AFTER_S = 900
@@ -43,18 +41,6 @@ def summary(builders, now, limit=1024):
         out.append(text)
         size += len(text) + 1
     return "\n".join(out)
-
-
-def main(argv=None):
-    import json
-    args = argv if argv is not None else sys.argv[1:]
-    data = json.load(open(args[0])) if args else json.load(sys.stdin)
-    builders = data.get("builders", []) if isinstance(data, dict) else data
-    now = time.time()
-    print(summary(builders, now))
-    for text in report(data, now):
-        print(text)
-    return 1 if any(action(b, now) for b in builders) else 0
 
 
 HANDOFF_COMPACTIONS = 5
@@ -141,7 +127,3 @@ def report(data, now):
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
     return out
-
-
-if __name__ == "__main__":
-    sys.exit(main())

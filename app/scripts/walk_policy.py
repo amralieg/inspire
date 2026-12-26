@@ -1,7 +1,3 @@
-#!/usr/bin/env python3
-import json
-import sys
-
 VIEWPORTS = ("1440x900", "1280x800")
 
 
@@ -39,19 +35,10 @@ def chips_answered(chips):
     return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
 
 
-def main(argv=None):
-    args = argv if argv is not None else sys.argv[1:]
-    walks = json.load(open(args[0])) if args else json.load(sys.stdin)
-    gate = InFlight()
-    bad = 0
+def unclean(walks):
+    gate, out = InFlight(), []
     for w in walks:
         code = gate.begin(w["key"])
-        state = walk_state(w) if code == 200 else "DUPLICATE"
-        ok = code == 200 and clean_walk(w)
-        bad += not ok
-        print(f"{w['key']} {code} {state} {'clean' if ok else 'not clean'}")
-    return 1 if bad else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+        if code != 200 or not clean_walk(w):
+            out.append(f"{w['key']} {code} {walk_state(w) if code == 200 else 'DUPLICATE'} not clean")
+    return out

@@ -1,6 +1,3 @@
-import json, sys
-
-
 def violations(state):
     out = []
     for b in state.get("builders", []):
@@ -144,9 +141,3 @@ def violations(state):
         if m.get("merged") and not m.get("ls_remote"):
             out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
     return out
-
-
-if __name__ == "__main__":
-    found = violations(json.load(open(sys.argv[1])))
-    print("\n".join(found))
-    sys.exit(1 if found else 0)
