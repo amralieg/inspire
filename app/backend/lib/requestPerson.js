@@ -1,3 +1,5 @@
+const { AsyncLocalStorage } = require('node:async_hooks');
+
 const SCIM_ME_PATH = '/api/2.0/preview/scim/v2/Me';
 const APP_TOKEN = 'app';
 const PERSON_TOKEN = 'person';
@@ -6,6 +8,31 @@ const FROM_FORWARDED_TOKEN = 'forwarded_token';
 const FROM_REQUEST_TOKEN = 'request_token';
 const FROM_SERVICE_PRINCIPAL = 'service_principal';
 const ONLY_SERVICE_PRINCIPAL = 'this request names no signed-in person, only the App itself';
+
+const NO_PERSON_GRANTS_HEADER = 'x-inspire-no-person-grants';
+const grantsHeld = new AsyncLocalStorage();
+const GRANT_PATH = /\/(?:permissions|access-control|rule-sets)\/|\/scim\/v2\//i;
+const GRANT_SQL = /^(?:GRANT|REVOKE|DENY)\b|\bOWNER\s+TO\b|\bSET\s+OWNER\b/i;
+
+function withoutGrantsWhenAsked(req, res, next) {
+  return headerText(req, NO_PERSON_GRANTS_HEADER) ? grantsHeld.run(true, next) : next();
+}
+
+function statementOf(body) {
+  try { return String(JSON.parse(String(body)).statement ?? ''); } catch { return String(body ?? ''); }
+}
+
+function grantNotRun(apiPath, options = {}) {
+  if (!grantsHeld.getStore()) return '';
+  const method = String(options.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD') return '';
+  const path = String(apiPath || '').split('?')[0];
+  const sql = statementOf(options.body).replace(/^(?:\s+|--[^\n]*\n?|\/\*[\s\S]*?\*\/)+/, '');
+  const changes = GRANT_PATH.test(path) ? `${method} ${path}`
+    : /\/sql\/statements\/?$/.test(path) && GRANT_SQL.test(sql) ? sql.slice(0, 200)
+    : /\/unity-catalog\//.test(path) && /"owner"\s*:/.test(String(options.body || '')) ? `${method} ${path} (owner)` : '';
+  return changes ? `not run: ${changes} (this request asked go/inspire to change no grants)` : '';
+}
 
 function headerText(req, name) {
   const raw = req && req.headers ? req.headers[name] : undefined;
@@ -106,6 +133,9 @@ module.exports = {
   FROM_REQUEST_TOKEN,
   FROM_SERVICE_PRINCIPAL,
   ONLY_SERVICE_PRINCIPAL,
+  NO_PERSON_GRANTS_HEADER,
+  withoutGrantsWhenAsked,
+  grantNotRun,
   forwardedTokenOf,
   personTokenOf,
   principalOf,

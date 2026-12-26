@@ -347,3 +347,24 @@ test('a Generation Path that is no folder is refused with a 400 that says why, f
   const fine = await launch('/Volumes/c/s/v/out', { person: BOSS });
   assert.notEqual(fine.status, 400, `a full volume path is a folder: ${fine.text}`);
 });
+
+test('D-C166-11: a launch that asks go/inspire to change no grants (the walk proxy header) shares no folder, grants no job view and runs no grant SQL, and says each one was not run', async () => {
+  const seed = () => ({ notebookPresent: true, folders: { [HOME]: { id: 11, writers: [OWNER] }, '/Shared/demos': { id: 7, writers: '*' } }, managers: [BOSS] });
+  const launchOwn = (headers = {}) => S.request('POST', '/api/run', { person: OWNER, headers, body: { params: { '00_business_name': `Acme ${Object.values(headers).join('')}`, '02_inspire_database': S.APP_DB, '14_session_id': '1001' } } });
+  const grantCalls = () => S.state.calls.filter((c) => (/\/permissions\/|\/scim\/v2\//.test(c.path) && c.method !== 'GET') || /^\s*(GRANT|REVOKE)\b|OWNER\s+TO/i.test(c.statement || '')).map((c) => `${c.method} ${c.path}`);
+  S.reset(seed());
+  const plain = await launchOwn();
+  const control = grantCalls();
+  assert.ok(control.some((c) => c.startsWith('PATCH /api/2.0/permissions/directories/')), `the control launch shares the folder: ${plain.status} ${control}`);
+  assert.ok(control.some((c) => c.startsWith('PATCH /api/2.0/permissions/jobs/')), `the control launch lets the person view the job: ${control}`);
+  for (const value of ['1', 'yes']) {
+    S.reset(seed());
+    const logged = [];
+    const [warn, log] = [console.warn, console.log];
+    console.warn = console.log = (...a) => { logged.push(a.join(' ')); };
+    const got = await launchOwn({ 'X-Inspire-No-Person-Grants': value }).finally(() => { [console.warn, console.log] = [warn, log]; });
+    assert.deepEqual(grantCalls(), [], `${value}: ${got.status} ${got.text}`);
+    assert.deepEqual(S.state.grants, [], value);
+    for (const call of control) assert.ok(logged.some((l) => l.includes(`not run: ${call}`)), `${value}: ${call} is reported as not run: ${logged.filter((l) => /not run/.test(l))}`);
+  }
+});

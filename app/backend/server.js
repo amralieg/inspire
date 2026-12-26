@@ -68,7 +68,7 @@ const { answerMs, fetchWithin } = require('./lib/answerWithin');
 const { plural } = require('./lib/plural');
 const { jsonOf, registerImplementRoutes } = require('./implementRoutes');
 const {
-  APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, meResponse, personTokenOf, requestPerson,
+  APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, grantNotRun, meResponse, personTokenOf, requestPerson, withoutGrantsWhenAsked,
 } = require('./lib/requestPerson');
 const {
   APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, listingsOf, outputPlan, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
@@ -153,6 +153,7 @@ app.all('/run/:id/{*rest}', hostedRun.viewerGate, (req, res, next) => requireTok
 app.get('/run/:id', hostedRun.redirect);
 app.use(showcaseWriteGuard);
 app.use(express.json({ limit: '50mb', reviver: keepLongInteger }));
+app.use(withoutGrantsWhenAsked);
 
 // SEC-07 (c23): the Inspire database (tracking tables) is the App's own. A request that names another one (query, body or launch params) gets the
 // default instead, unless the caller manages the App. This runs before every route and its policy gate, so no route reads a caller's choice.
@@ -385,6 +386,8 @@ function resolveHost(req) {
 
 async function dbFetch(host, token, apiPath, options = {}) {
   if (!host) throw new Error('Databricks host not configured.');
+  const notRun = grantNotRun(apiPath, options);
+  if (notRun) return new Response(JSON.stringify({ error_code: 'PERMISSION_DENIED', message: notRun }), { status: 403, headers: { 'Content-Type': 'application/json' } });
   const url = `${host}${apiPath}`;
   const { idempotent = false, attempts, ...init } = options;
   const method = init.method || 'GET';

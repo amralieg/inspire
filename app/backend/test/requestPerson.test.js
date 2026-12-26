@@ -112,3 +112,35 @@ test('the problem text says why there is no person, and /api/me says where the p
   assert.deepEqual(P.meResponse({ username: '', display_name: '', source: 'service_principal', service_principal: 'sp' }),
     { username: '', displayName: '', source: 'service_principal', service_principal: 'sp', why: P.ONLY_SERVICE_PRINCIPAL });
 });
+
+test('D-C166-11: under the no-person-grants header every grant, ACL, owner and membership write is not run, and reads and other writes still go', async () => {
+  const st = (s) => JSON.stringify({ warehouse_id: 'w', statement: s });
+  const writes = [
+    ['POST', '/api/2.0/sql/statements', st('GRANT SELECT ON TABLE c.s.t TO `u`')],
+    ['POST', '/api/2.0/sql/statements/', st('  -- note\n/* x */ revoke ALL PRIVILEGES ON CATALOG c FROM `u`')],
+    ['POST', '/api/2.0/sql/statements', st('ALTER TABLE c.s.t OWNER TO `u`')],
+    ['POST', '/api/2.0/sql/statements', st('ALTER SCHEMA c.s SET OWNER TO `u`')],
+    ['PATCH', '/api/2.0/permissions/directories/12', '{"access_control_list":[]}'],
+    ['PATCH', '/api/2.0/permissions/genie/abc', '{"access_control_list":[]}'],
+    ['PUT', '/api/2.0/permissions/jobs/5?x=1', '{}'],
+    ['PATCH', '/api/2.1/unity-catalog/permissions/catalog/c', '{"changes":[]}'],
+    ['PATCH', '/api/2.1/unity-catalog/catalogs/c', '{"owner":"u"}'],
+    ['PATCH', '/api/2.0/preview/scim/v2/Groups/1', '{"Operations":[]}'],
+    ['PUT', '/api/2.0/preview/accounts/access-control/rule-sets', '{}'],
+  ];
+  const free = [
+    ['GET', '/api/2.0/permissions/directories/12', undefined],
+    ['POST', '/api/2.0/sql/statements', st('SELECT 1')],
+    ['POST', '/api/2.0/sql/statements', st('SHOW GRANTS ON TABLE c.s.t')],
+    ['POST', '/api/2.0/workspace/mkdirs', '{"path":"/Users/x"}'],
+    ['PATCH', '/api/2.1/unity-catalog/tables/c.s.t', '{"comment":"c"}'],
+  ];
+  const under = (headers) => new Promise((done) => P.withoutGrantsWhenAsked({ headers }, {}, () => setImmediate(() => done([...writes, ...free].map(([method, path, body]) => P.grantNotRun(path, { method, body }))))));
+  const held = await under({ [P.NO_PERSON_GRANTS_HEADER]: '1' });
+  assert.deepEqual(held.slice(0, writes.length).map((t) => /^not run: .+ \(this request asked go\/inspire to change no grants\)$/.test(t)), writes.map(() => true), held.join('\n'));
+  assert.deepEqual(held.slice(writes.length), free.map(() => ''));
+  assert.match(held[0], /^not run: GRANT SELECT ON TABLE c\.s\.t TO `u`/);
+  assert.match(held[4], /^not run: PATCH \/api\/2\.0\/permissions\/directories\/12 /);
+  for (const headers of [{}, { [P.NO_PERSON_GRANTS_HEADER]: '' }]) assert.deepEqual(await under(headers), [...writes, ...free].map(() => ''), JSON.stringify(headers));
+  assert.equal(P.grantNotRun('/api/2.0/permissions/directories/12', { method: 'PATCH', body: '{}' }), '', 'outside a request nothing is held');
+});

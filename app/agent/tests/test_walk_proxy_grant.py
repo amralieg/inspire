@@ -1,8 +1,9 @@
-import glob, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, unittest
+import glob, http.client, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, unittest
+from collections import Counter
 
 LIVE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "live_walk")
 sys.path.insert(0, LIVE)
-from walk_proxy import LoopbackServer, app_policy, child_env, quote_key, start_walk
+from walk_proxy import NO_PERSON_GRANTS, LoopbackServer, app_policy, child_env, quote_key, start_walk
 
 REAL = "real-walk-token-0123456789"
 GRANT_BODY = json.dumps({"warehouse_id": "w", "statement": "GRANT ALL PRIVILEGES ON CATALOG c TO `u`"})
@@ -65,6 +66,26 @@ def app_routes_that_grant_with_the_callers_sign_in():
         while more := {fn for _, _, fn, body in blocks if fn and fn not in seeds and any(re.search(rf"\b{x}\(", body) for x in seeds)}:
             seeds |= more
         out |= {(meth, path) for meth, path, _, body in blocks if path and any(re.search(rf"\b{x}\(", body) for x in seeds)}
+    return out
+
+
+GRANT_SEEDS = {"runPersonGrants", "grantSourceAccess", "shareOwnFolder", "outputPlan", "grantBuilderManage", "grantBuilderWrite", "grantJobViewer", "alignControlLogOwner", "triggerDemoDataPipeline"}
+
+
+def app_routes_that_reach_a_grant():
+    out = set()
+    for f in glob.glob(os.path.join(LIVE, "..", "..", "backend", "*.js")) + glob.glob(os.path.join(LIVE, "..", "..", "backend", "lib", "*.js")):
+        src = open(f, encoding="utf-8").read()
+        ind = (Counter(re.findall(r"^( *)app\.(?:get|post|put|patch|delete)\(", src, re.M)).most_common(1) or [("", 0)])[0][0]
+        heads = list(re.finditer(rf"^{ind}(?:app\.(get|post|put|patch|delete)\('([^']+)'|(?:async )?function (\w+)|const (\w+) = )", src, re.M))
+        blocks = []
+        for i, m in enumerate(heads):
+            body = src[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(src)]
+            blocks.append(((m.group(1) or "").upper(), m.group(2), m.group(3) or m.group(4), set(re.findall(r"\b(\w+)\(", body)) | set(re.findall(r"[(,]\s*(\w+)\s*(?=[,)])", body))))
+        seeds = set(GRANT_SEEDS)
+        while more := {fn for _, _, fn, refs in blocks if fn and fn not in seeds and refs & seeds}:
+            seeds |= more
+        out |= {(meth, path) for meth, path, _, refs in blocks if path and refs & seeds}
     return out
 
 
@@ -292,6 +313,45 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
             self.assertTrue(app_policy(meth, path + "/", b"{}"), (meth, path))
         self.assertIsNone(app_policy("POST", "/api/access-request/check", b"{}"))
         self.assertIsNone(app_policy("GET", "/api/inspire/implement/status", b""))
+
+    def test_every_app_route_that_reaches_a_grant_is_refused_or_carries_the_no_person_grants_header(self):
+        routes = app_routes_that_reach_a_grant()
+        for r in [("POST", "/api/run"), ("POST", "/api/demo-data/start"), ("POST", "/api/run/:runId/again"), ("POST", "/api/inspire/generate-genie"), ("POST", "/api/inspire/implement/grant-access")]:
+            self.assertIn(r, routes)
+        seen = []
+
+        class App(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_any(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                seen.append((self.command, self.path.split("?")[0], self.headers.get_all(NO_PERSON_GRANTS) or []))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_any
+
+        app = LoopbackServer(("::1", 0), App)
+        threading.Thread(target=app.serve_forever, daemon=True).start()
+        _, hp, ap = start_walk(self.ws.origin, f"http://[::1]:{app.server_address[1]}", lambda: REAL)
+        try:
+            for meth, path in sorted(routes):
+                for forged in ({}, {NO_PERSON_GRANTS: "0"}, {NO_PERSON_GRANTS.lower(): ""}):
+                    c = http.client.HTTPConnection("::1", int(ap.origin.rsplit(":", 1)[1]), timeout=10)
+                    c.request(meth, re.sub(r":\w+", "1", path), b"{}" if meth != "GET" else None, {"Content-Type": "application/json", **forged})
+                    status = c.getresponse().status
+                    c.close()
+                    if app_policy(meth, re.sub(r":\w+", "1", path), b"{}"):
+                        self.assertEqual(status, 403, (meth, path))
+                    else:
+                        self.assertEqual(seen[-1], (meth, re.sub(r":\w+", "1", path), ["1"]), (meth, path, forged))
+        finally:
+            hp.close()
+            ap.close()
+            app.shutdown()
+        self.assertTrue(any(s[:2] == ("POST", "/api/run") for s in seen), seen)
 
     def test_quote_key_quotes_every_part(self):
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")
