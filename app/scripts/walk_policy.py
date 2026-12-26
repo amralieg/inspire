@@ -35,6 +35,10 @@ def clean_walk(w):
     return walk_pass(w.get("results", {})) and w.get("console_errors", 1) == 0 and w.get("http_errors", 1) == 0
 
 
+def chips_answered(chips):
+    return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
+
+
 def main(argv=None):
     args = argv if argv is not None else sys.argv[1:]
     walks = json.load(open(args[0])) if args else json.load(sys.stdin)
