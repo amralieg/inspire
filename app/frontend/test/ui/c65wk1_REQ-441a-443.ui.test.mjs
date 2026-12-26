@@ -81,6 +81,28 @@ test('REQ-443: Open on the value bar lands on the use case being calculated', as
   } finally { release(); await ui.close(); }
 });
 
+test('REQ-443: Open on the value bar scrolls the list back to the use case being calculated, even after the list was scrolled away', async () => {
+  const { ui, inflight, release } = await openHeld({ width: 1440, height: 420 });
+  const { page } = ui;
+  try {
+    const bar = page.locator('[data-value-run-progress] [data-value-bg]');
+    await bar.waitFor({ timeout: 15000 });
+    for (let i = 0; i < 50 && inflight.now < 4; i += 1) await page.waitForTimeout(100);
+    // Scroll the use case being calculated out of the window, as a person reading further down the list would.
+    await page.evaluate(() => { for (const el of document.querySelectorAll('*')) if (el.scrollHeight > el.clientHeight + 50) el.scrollTop = el.scrollHeight; window.scrollTo(0, document.body.scrollHeight); });
+    await page.waitForTimeout(300);
+    const target = page.locator(`[data-use-case-id="${inflight.asked[0]}"]`).first();
+    const offscreen = await target.evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom < 0 || r.top > window.innerHeight; });
+    assert.equal(offscreen, true, 'the setup moved the card out of the window');
+    await bar.getByRole('button', { name: 'Open' }).click();
+    await page.locator('[data-value-run-opened]').waitFor({ timeout: 5000 });
+    await page.waitForTimeout(500);
+    const landed = page.locator('[data-value-run-opened]').first();
+    const inWindow = await landed.evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; });
+    assert.equal(inWindow, true, 'Open brings the card into the window');
+  } finally { release(); await ui.close(); }
+});
+
 // REQ-1552: the first value run on a session (one use case with no saved value) shows "n of N" while it runs, as later runs do.
 test('REQ-1552: a first run of one use case shows the "0 of 1 calculated" count while it runs', async () => {
   const { ui, release } = await openHeld({ width: 1440, height: 900 }, 1);

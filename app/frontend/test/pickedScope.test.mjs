@@ -43,3 +43,10 @@ test('a catalog with nothing picked under it stays whole, so picking nothing nev
   assert.deepEqual(wholeCatalogsWithoutPicks([C], [], []), [C]);
   assert.deepEqual(wholeCatalogsWithoutPicks([C], ['other.s'], ['other.s.t']), [C], 'a child of another catalog does not drop this one');
 });
+
+test('a picked table under a similarly named catalog does not drop a whole catalog, and the saved scope reads the picked table only (REQ-388, must-fail before)', () => {
+  assert.deepEqual(wholeCatalogsWithoutPicks(['main'], [], ['main2.s.t']), ['main'], 'a name prefix is not a parent');
+  const whole = wholeCatalogsWithoutPicks([C], [], [T]);
+  assert.deepEqual(pickedScope([C], [], [T], whole).entries, [T], 'what a restored profile reads: the picked table, not the catalog');
+  assert.deepEqual(pickedScope([C], [], [T], [C]).entries, [T], 'a stale whole flag never widens a picked table back to the catalog');
+});

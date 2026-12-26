@@ -16,11 +16,26 @@ export const RUBRIC = [
 export const PASS_BAR = 80;
 const WEAK_BELOW = 50;
 
+export const PILLARS = {
+  top_value: ['top_value'],
+  value_accuracy: ['value_math', 'plausibility'],
+  working_mvps: ['mvp_works'],
+  story: ['story', 'deal_ready'],
+};
+export const PILLAR_BAR = 70;
+
 export function verdictOf(scores) {
   const total = RUBRIC.reduce((s, c) => s + c.weight, 0);
-  const score = Math.round((RUBRIC.reduce((s, c) => s + c.weight * (Number(scores?.[c.id]) || 0), 0) / total) * 100) / 100;
-  const weak = RUBRIC.filter((c) => (Number(scores?.[c.id]) || 0) < WEAK_BELOW).map((c) => c.id);
-  return { score, pass: score >= PASS_BAR && weak.length === 0, weak };
+  const got = (id) => Number(scores?.[id]) || 0;
+  const score = Math.round((RUBRIC.reduce((s, c) => s + c.weight * got(c.id), 0) / total) * 100) / 100;
+  const weak = RUBRIC.filter((c) => got(c.id) < WEAK_BELOW).map((c) => c.id);
+  const pillars = Object.fromEntries(Object.entries(PILLARS).map(([name, ids]) => {
+    const parts = RUBRIC.filter((c) => ids.includes(c.id));
+    const sum = parts.reduce((s, c) => s + c.weight, 0);
+    return [name, Math.round((parts.reduce((s, c) => s + c.weight * got(c.id), 0) / sum) * 100) / 100];
+  }));
+  const weakPillars = Object.keys(pillars).filter((name) => pillars[name] < PILLAR_BAR);
+  return { score, pass: score >= PASS_BAR && weak.length === 0 && weakPillars.length === 0, weak, pillars, weakPillars };
 }
 
 export function gradeMessages(fixture) {
@@ -65,7 +80,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const f of files) {
     const v = await grade(JSON.parse(readFileSync(f, 'utf8')), host, token);
     if (!v.pass) failed += 1;
-    console.log(`${v.pass ? 'PASS' : 'FAIL'} ${f} score ${v.score} weak [${v.weak.join(', ')}] model ${v.model}`);
+    console.log(`${v.pass ? 'PASS' : 'FAIL'} ${f} score ${v.score} weak [${v.weak.join(', ')}] pillars below bar [${v.weakPillars.join(', ')}] model ${v.model}`);
   }
   process.exit(failed ? 1 : 0);
 }

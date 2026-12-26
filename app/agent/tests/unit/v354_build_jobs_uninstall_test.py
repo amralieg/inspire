@@ -265,3 +265,13 @@ def test_the_launch_record_lookup_joins_each_run_to_its_job_for_this_session_and
     launch_sql = [st for st, _a in inst.spark.statements if "__inspire_launch" in st]
     assert launch_sql and "`main`.`inspire`.__inspire_launch" in launch_sql[0].replace("`__inspire_launch`", "__inspire_launch")
     assert "run_type = 'implement'" in launch_sql[0] and "session_id = :sid" in launch_sql[0]
+
+
+def test_a_job_found_by_its_tags_and_by_the_launch_record_is_deleted_once(agent_ns):
+    """REQ-354 (unt51): the same job reached through both lookups gets one delete call, not two."""
+    jobs = _Jobs([[_job(11, 1), _job(12, 2)]])
+    inst = _inst(agent_ns, jobs)
+    inst._implement_build_run_jobs = lambda key: ({1: 11, 2: 12}, set())
+    warnings, notes = inst._implement_delete_build_jobs((SESSION, UC, 4))
+    assert warnings == [] and notes == []
+    assert jobs.deleted == [11, 12], jobs.deleted
