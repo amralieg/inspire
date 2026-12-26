@@ -525,3 +525,12 @@ export function signalColumnGaps(results) {
   return Object.entries(gaps).map(([table, columns]) => ({ table, columns: (Array.isArray(columns) ? columns : []).map(String) }))
     .filter((gap) => gap.columns.length > 0);
 }
+
+export function tableCoverageUnused(results) {
+  const coverage = results?.table_coverage;
+  if (!coverage || typeof coverage !== 'object') return null;
+  const rows = (kind, reasons) => Object.entries(reasons && typeof reasons === 'object' ? reasons : {}).map(([table, reason]) => ({ table, kind, reason: String(reason) }));
+  const unused = [...rows('business', coverage.reasons), ...rows('reference', coverage.reference_reasons)];
+  if (!unused.length) return null;
+  return { business: finiteNumber(coverage.business) ?? 0, used: finiteNumber(coverage.used) ?? 0, unused };
+}
