@@ -45,3 +45,13 @@ test('REQ-408b: exactly half is not a majority', async () => {
   await AR.sendObjectRequest({ call, who: WHO, person: { id: 'p1', principal_type: 'USER_PRINCIPAL' }, objects: objects(TABLES.slice(0, 6)) });
   assert.deepEqual(asked(posts[0]), TABLES.slice(0, 6).map((n) => `TABLE:main.s.${n}`));
 });
+
+test('D-GRAIN-3A: one picked table asks at its schema, a picked catalog asks at the catalog', async () => {
+  const person = { id: 'p1', principal_type: 'USER_PRINCIPAL' };
+  const one = workspace();
+  await AR.sendObjectRequest({ call: one.call, who: WHO, person, objects: objects(['orders']) });
+  assert.deepEqual(asked(one.posts[0]), ['SCHEMA:main.s']);
+  const whole = workspace();
+  await AR.sendObjectRequest({ call: whole.call, who: WHO, person, objects: [{ type: 'CATALOG', full_name: 'main', need: ['person'] }] });
+  assert.deepEqual(asked(whole.posts[0]), ['CATALOG:main']);
+});
