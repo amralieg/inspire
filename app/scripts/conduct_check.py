@@ -520,8 +520,7 @@ def main(argv):
     print("\n".join(bad + [l for l in [strike_line(events, dues)] if l]))
     return 1 if bad else 0
 
-@rule("finish_by")
-def finish_by(d):
+def finish_by(_events, d):
     out = []
     open_rows = [r for r in d["rows"] if r["state"] not in ("DONE", "OUT", "SUPERSEDED")]
     if open_rows and d.get("eta") is None:
@@ -530,8 +529,9 @@ def finish_by(d):
         out.extend("%s open past %s" % (r["id"], d["deadline"]) for r in open_rows)
     return out
 
-@rule("beat_check")
-def beat_check(d):
+CHECKS["finish_by"] = finish_by
+
+def beat_check(_events, d):
     out = []
     if d["now"] - d["last_beat"] > d.get("max_age", 20):
         out.append("beat %d min stale" % (d["now"] - d["last_beat"]))
@@ -542,8 +542,9 @@ def beat_check(d):
         out.append("%d of 2 closes with a SHA on dev" % len(closes))
     return out
 
-@rule("stall_check")
-def stall_check(d):
+CHECKS["beat_check"] = beat_check
+
+def stall_check(_events, d):
     out = []
     for w in d["walkers"]:
         if d["now"] - w["last_output"] > d.get("silent_max", 10) and not w.get("relaunched"):
@@ -553,6 +554,8 @@ def stall_check(d):
     if d["now"] >= d["merge_deadline"] and not d.get("verified_merged"):
         out.append("no verified feature merged by the deadline")
     return out
+
+CHECKS["stall_check"] = stall_check
 
 
 if __name__ == "__main__":
