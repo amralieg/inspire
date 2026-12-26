@@ -24,6 +24,14 @@ class WalkRowCheckRelays(unittest.TestCase):
     def test_1214_generated_app_wait_flagged(self):
         self.assertIn("walk-waiting-past-age", names("REQ-1214", "walk527 relay: REQ-527/543 walk <id> WAITING on generated App"))
 
+    def test_relays_flagged_through_conduct_gate(self):
+        import conduct_check
+        for rid, text in (("REQ-1207", "Relay walk078b WAITING walk <id> (rows R01-R09 both viewports)"),
+                          ("REQ-1211", "walkf608 relay: R01 PASS; R02 WAITING Discover <id>"),
+                          ("REQ-1214", "walk527 relay: REQ-527/543 walk <id> WAITING on generated App")):
+            found = conduct_check.text_gates(f"| {rid} | 2026-12-15 | {text} | BUILDING | In Progress |\n", "", None, TODAY)
+            self.assertIn(f"{rid}: walk-waiting-past-age", found["walk_row_check"])
+
     def test_fresh_relay_not_flagged(self):
         self.assertEqual(check("| REQ-1207 | 2026-12-20 | walk WAITING | BUILDING | x |\n", TODAY), [])
 
