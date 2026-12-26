@@ -403,9 +403,8 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {last && (
           <StepSave useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} calculated={calculated} saved={done}
-            accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}>
-            {rangeWarn}
-            {preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}
+            accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}
+            notice={<>{rangeWarn}{preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}</>}>
             {done && <ValueHistory history={history} busy={busy} onUndo={undo} undoWhy={mayEdit ? '' : 'Only an owner of the use case, or an App manager, can go back to an earlier version.'} />}
           </StepSave>
         )}
