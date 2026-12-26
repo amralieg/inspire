@@ -12,8 +12,8 @@ export function mvpPageData({ summary = '', alerts = [], body = '', uc = '' }) {
   const bad = ALERT_BAD.exec(alerts.join(' / '));
   if (bad) return { rag: 'FAIL', cause: `page alert shows "${bad[0]}"` };
   const ready = SUMMARY_READY.exec(summary);
-  // REQ-1170: the Build summary is session-wide; a banner naming only OTHER use cases building does not make the opened, built use case an empty shell.
-  if (uc && !ready && /building now/i.test(summary) && !summary.toLowerCase().includes(uc.toLowerCase()) && body.includes(uc) && /Open App/.test(body)) return { rag: 'PASS' };
+  // REQ-1170: the Build summary is session-wide; a banner naming only OTHER use cases building or queued (REQ-355 title "N MVP queued") does not make the opened, built use case an empty shell.
+  if (uc && !ready && /(?:building now|queued)/i.test(summary) && !summary.toLowerCase().includes(uc.toLowerCase()) && body.includes(uc) && /Open App/.test(body)) return { rag: 'PASS' };
   if (SUMMARY_EMPTY.test(summary) || !ready) return { rag: 'FAIL', cause: `empty shell: Build summary reads "${summary.replace(/\s+/g, ' ').slice(0, 80)}"` };
   if (!Number(ready[1])) return { rag: 'FAIL', cause: `no MVP ready: "${ready[0]}"` };
   return { rag: 'PASS' };
