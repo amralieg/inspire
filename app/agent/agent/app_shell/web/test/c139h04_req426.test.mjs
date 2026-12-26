@@ -1,5 +1,3 @@
-// REQ-426 (PRESENT proof, c139h04): every kind maps to one mode, the per-mode counts match the plan, and each kind opens the Work of its own mode.
-// The invariants run on a planted broken mapper (must fail) and on the real code (must keep).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
