@@ -33,7 +33,7 @@ export async function dashFailures(page, a, api = a.api || defaultApi) {
   const d = await api(`/api/2.0/lakeview/dashboards/${id}`); const ds = JSON.parse(d.j?.serialized_dashboard || '{}').datasets || [];
   if (d.status !== 200) f.push(`T-DASH-01: dashboard read http ${d.status}`);
   if (d.status === 200 && !ds.length) f.push('T-DASH-01: dashboard has no datasets');
-  const { sql } = walkSqlExecutor({ warehouse: a.warehouse, host: '', fetchImpl: async (path, init) => { const r = await api(path, init); return { status: r.status, json: async () => r.j || {} }; } });
+  const sql = a.sql || walkSqlExecutor({ warehouse: a.warehouse }).sql;
   if (a.warehouse) for (const s of ds) { const q = boundSql(s);
     const r = await sql(`SELECT * FROM (${q.replace(/;\s*$/, '')}) LIMIT 5`);
     const n = r.rows.length; if (r.state !== 'SUCCEEDED' || !n) f.push(`T-DASH-01: dataset "${s.displayName || s.name}" ${r.state}, ${n} rows ${r.error.slice(0, 120)}`.trim()); }

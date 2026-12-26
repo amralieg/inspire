@@ -1,5 +1,6 @@
 // REQ-1146: every dashboard dataset parameter is bound to its default before the statement API sees the query (no ":filter_N" reaches the warehouse). Browser-free: runs boundSql and dashFailures directly.
 import test from 'node:test'; import assert from 'node:assert/strict';
+import { apiSql } from './apiSql.mjs';
 import { mkdtempSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, dirname } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), live = join(here, '..');
 const dataset = { displayName: 'p1', parameters: [
@@ -18,7 +19,7 @@ async function probe(mod) {
     return { status: 200, j: { status: { state: unbound ? 'FAILED' : 'SUCCEEDED', error: { message: unbound ? 'UNBOUND_SQL_PARAMETER' : '' } }, result: { data_array: unbound ? [] : [[1]] } } };
   };
   const page = { goto: async () => {}, waitForTimeout: async () => {}, locator: () => ({ innerText: async () => 'ok' }) };
-  return { seen, f: await mod.dashFailures(page, { dash: 'abc123', warehouse: 'w1', dashWait: 1 }, api) };
+  return { seen, f: await mod.dashFailures(page, { dash: 'abc123', warehouse: 'w1', dashWait: 1, sql: apiSql(api) }, api) };
 }
 test('REQ-1146 must-keep: real code binds MULTI and RANGE parameters, warehouse sees no :filter_N, no failure', async () => {
   const mod = await import(pathToFileURL(join(live, 'walk634.mjs')).href);
