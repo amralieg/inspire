@@ -76,3 +76,11 @@ def test_must_fail_REQ_1226_undeletable_scratch_app_without_amr_asks_step_runs_t
     assert any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
     s["scratch_apps"][0]["amr_asks_step"] = 6
     assert not any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagged_through_the_entry():
+    ok = "wscale2 fixed X, Classify 504 open High; wscale3 continues\nother open Critical, dispatched cls5k\nall closed\n"
+    assert C.text_gates("", ok, None, C.date.today())["report_open_defect_check"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
+    assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
+    assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1
