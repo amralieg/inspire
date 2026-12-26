@@ -584,7 +584,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
               </div>
             )}
             {answer.status === 'done' && (answer.missing || []).map((line) => (
-              <PickMessage key={line} text={line} onRetry={() => setAttempt((n) => n + 1)} hooks={{ 'data-search-missing': '' }} />
+              <div key={line} data-search-missing=""><PlainMessage role="status" className="text-text-secondary" text={line} /></div>
             ))}
             {tables.length === 0 && (
               <p data-search-empty className="text-text-secondary">
