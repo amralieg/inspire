@@ -115,10 +115,6 @@ def close_if_resolved(review):
 CLEANUP_RULE = "delete what you created before you report DONE"
 
 
-def missing_rows(reqs, ledger_ids):
-    return sorted(set(reqs) - set(ledger_ids))
-
-
 def briefs_without_cleanup_rule(builders):
     return [b.get("id") for b in builders if b.get("brief") and CLEANUP_RULE not in b["brief"]]
 

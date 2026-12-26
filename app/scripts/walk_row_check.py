@@ -67,6 +67,11 @@ def unknown_ids(row, known):
     return [i for i in re.findall(r"REQ-[\w-]+", row["text"]) if i != row["id"] and i not in known]
 
 
+@rule("relay-id-without-public-row")
+def relay_id_without_public_row(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"has no public ledger row", row["text"]) is not None
+
+
 def check(text, today, max_age=1):
     found = []
     known = {row["id"] for row in rows(text)}
