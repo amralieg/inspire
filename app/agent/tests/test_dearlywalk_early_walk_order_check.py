@@ -7,7 +7,7 @@ import early_walk_order_check  # noqa: E402
 
 
 def _run(tmp_path, data):
-    p = pathlib.Path(tmp) / "in.json"
+    p = pathlib.Path(tmp_path) / "in.json"
     p.write_text(json.dumps(data))
     return early_walk_order_check.main([str(p)])
 
