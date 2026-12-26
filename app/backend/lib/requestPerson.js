@@ -1,4 +1,5 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
+const { parseExactJson } = require('./exactJson');
 
 const SCIM_ME_PATH = '/api/2.0/preview/scim/v2/Me';
 const APP_TOKEN = 'app';
@@ -41,7 +42,7 @@ function noPersonGrantsHeaders(req) {
 }
 
 function statementOf(body) {
-  try { return String(JSON.parse(String(body)).statement ?? ''); } catch { return String(body ?? ''); }
+  try { return String(parseExactJson(String(body)).statement ?? ''); } catch { return String(body ?? ''); }
 }
 
 function grantNotRun(apiPath, options = {}) {
