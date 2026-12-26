@@ -57531,6 +57531,7 @@ Only include entries for subdomains that need renaming. Start your response with
         # table seen in an earlier round; a later round with no gaps must not erase them.
         seen = getattr(self, "signal_column_gaps", None) or {}
         self.signal_column_gaps = {t: sorted(set(seen.get(t, [])) | set(gaps.get(t, []))) for t in sorted(set(seen) | set(gaps))}
+        self._signal_column_gaps_round = dict(gaps)
         if gaps:
             self.logger.info(f"[SIGNAL-COLUMN FIRED] {inspire_plural(len(gaps), 'table')} with high-signal columns that no use "
                              f"case names; one targeted retry each: "
@@ -57638,8 +57639,10 @@ Only include entries for subdomains that need renaming. Start your response with
             else:
                 self.logger.info("✅ All BUSINESS tables have been involved in use cases")
 
+        _signal_gaps = {}
         if include_business_catchall:
             missing_tables |= {t for t in self._signal_column_gap_tables(use_cases, all_columns) if t in all_tables}
+            _signal_gaps = getattr(self, "_signal_column_gaps_round", None) or {}
         # === JOIN-ELIGIBILITY FILTER FOR MASTER/REFERENCE TABLES ===
         _data_cat = {
             _fqtn.lower(): (_cat or '').upper()
@@ -57827,6 +57830,12 @@ Only include entries for subdomains that need renaming. Start your response with
                     "CATCH-ALL STANDALONE MASTER/REFERENCE TABLES (no join path to a TRANSACTIONAL table): "
                     + ", ".join(_standalone_masters) + "\n"
                     "- Generate a use case for one of these only when its question is about that table alone; otherwise skip it.\n")
+            _batch_signal = [(t, _signal_gaps[t]) for t in batch_tables if _signal_gaps.get(t)]
+            if _batch_signal:
+                _catchall_instruction += (
+                    "SIGNAL COLUMNS NO USE CASE USES YET (targeted retry): generate at least one use case for each table below whose "
+                    "analysis uses the listed columns, cited by name in its Statement or Solution:\n"
+                    + "".join(f"- {t}: signal columns {', '.join(cols)}\n" for t, cols in _batch_signal))
             def _retry_task(_cols=batch_columns, _bid=f"RETRY_{batch_idx}", _instr=_catchall_instruction):
                 return self._process_batch_with_retry(
                     _cols, _bid,
