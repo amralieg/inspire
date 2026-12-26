@@ -42,3 +42,8 @@ def test_must_fail_premerge_runs_the_gate_entry():
     r = subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
     assert r.returncode == 0, r.stdout + r.stderr
     assert re.search(r"(\d+) of \1 gates fire", r.stdout)
+
+
+def test_must_fail_REQ_1007_unruled_check_change_and_forbidden_merge_run_through_the_entry():
+    lines = C.gates(FIXTURE, now=2_000_000_000)["coordinator_conduct_rulings"]
+    assert any("R01 Open App link" in l for l in lines) and any("abc1234 was merged" in l for l in lines)
