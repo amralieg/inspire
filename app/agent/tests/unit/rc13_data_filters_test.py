@@ -390,3 +390,16 @@ def test_REQ_129_the_generation_prompt_section_names_the_label_so_first_pass_nam
     stats = labelled["ensure_data_filter_labels"](use_cases, lambda uc: [], "Tokyo Tidbits", labelled["INSPIRE_TABLE_SCOPES"], reask=_Stub(answer=[]))
     assert stats["affected"] == 17 and stats["carried"] == 17 and stats["reasked"] == 0 and stats["fallback"] == 0
     assert [uc["Name"] for uc in use_cases] == names
+
+
+def test_REQ_129_a_saved_per_prompt_section_and_the_rendered_generation_prompt_both_carry_the_label(labelled):  # REQ-129
+    labelled["INSPIRE_TABLE_SCOPES"].update(labelled["parse_table_scopes"](_text(SCOPE)))
+    labelled["DATA_FILTER_LABEL"]["text"] = "Tokyo Tidbits"
+    harness = _GenerationHarness(labelled)
+    harness.parsed_generation_instructions = {"per_prompt_instructions": {"BASE_USE_CASE_GEN_PROMPT": "### " + labelled["USER_INSTRUCTIONS_HEADER"] + "\nfocus on churn"}}
+    section = harness._get_generation_instruction_for_prompt("BASE_USE_CASE_GEN_PROMPT")
+    assert "focus on churn" in section
+    assert 'MUST carry the label "Tokyo Tidbits" in both its `usecase` and its `Name`' in section
+    template = labelled["PROMPT_TEMPLATES"]["BASE_USE_CASE_GEN_PROMPT"]
+    assert "{generation_instructions_section}" in template
+    assert 'MUST carry the label "Tokyo Tidbits"' in template.replace("{generation_instructions_section}", section)
