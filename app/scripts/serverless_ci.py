@@ -386,8 +386,9 @@ def cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir=DEPS_CACHE_DEF
 
 def build_wheel_bundle(dest, run=subprocess.run):
     with tempfile.TemporaryDirectory() as td:
-        run([sys.executable, "-m", "pip", "download", "-q", "-d", td, "--only-binary=:all:", "--implementation", "cp", "--python-version", "3.12",
-             "--platform", "manylinux2014_aarch64", "--platform", "manylinux_2_28_aarch64"] + list(PIP_DEPS), check=True)
+        for machine in NODE_TARGET:
+            run([sys.executable, "-m", "pip", "download", "-q", "-d", td, "--only-binary=:all:", "--implementation", "cp", "--python-version", "3.12",
+                 "--platform", "manylinux2014_" + machine, "--platform", "manylinux_2_28_" + machine] + list(PIP_DEPS), check=True)
         run(["tar", "-czf", dest, "-C", td, "."], check=True)
 
 

@@ -70,6 +70,13 @@ def test_a_wheel_bundle_over_the_import_cap_ships_in_parts_under_the_cap():
     assert len(wheel) >= 3 and all(n <= runner.IMPORT_CAP for _, n in wheel)
 
 
+def test_the_wheel_bundle_holds_pytest_timeout_for_every_serverless_machine():
+    calls = []
+    ci.build_wheel_bundle("/dev/null", run=lambda cmd, check: calls.append(cmd))
+    downloads = [c for c in calls if "download" in c]
+    for machine in ("x86_64", "aarch64"):
+        assert any("manylinux2014_" + machine in c and "pytest-timeout" in c for c in downloads), machine
+
 def test_without_the_flag_the_dependencies_still_come_from_the_repository():
     api, seen = _submit()
     assert seen == []

@@ -519,7 +519,7 @@ def init_git(root):
     return True
 
 
-WHEEL_BUNDLE = "wheels"
+WHEEL_BUNDLE = "wheels-x86_64-aarch64"
 
 
 def install_deps(snapshot, work, root, runner=None):
