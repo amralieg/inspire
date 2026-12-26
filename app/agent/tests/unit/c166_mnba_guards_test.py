@@ -61,3 +61,17 @@ def test_req459_no_app_source_reads_billing_or_serves_the_dbu_route():
                     text = open(os.path.join(base, name), encoding="utf-8", errors="ignore").read()
                     assert not re.search(r"system\.billing|usecase-dbus", text, re.I), os.path.join(base, name)
     assert scanned > 50
+
+
+def test_req1480_job_envs_name_no_dependencies_and_the_generator_refuses_a_run_time_install(monkeypatch, capsys):
+    import sys
+    sys.path.insert(0, os.path.join(ROOT, "agent", "agent"))
+    import gen_notebooks
+    for path in ("backend/lib/inspireJobParams.js", "agent/release/build_assets.py", "agent/release/build_assets_serverless.py"):
+        assert not re.search(r"""["']dependencies["']\s*:""", open(os.path.join(ROOT, path), encoding="utf-8").read()), path
+    real = gen_notebooks.expected()
+    planted = json.loads(real[gen_notebooks.FULL_NOTEBOOK])
+    planted["cells"][gen_notebooks.CELL]["source"] = planted["cells"][gen_notebooks.CELL]["source"] + ["\n%pip install foo\n"]
+    monkeypatch.setattr(gen_notebooks, "expected", lambda: {**real, gen_notebooks.FULL_NOTEBOOK: json.dumps(planted)})
+    assert gen_notebooks.main(["check"]) == 1
+    assert "installs packages at run time" in capsys.readouterr().out
