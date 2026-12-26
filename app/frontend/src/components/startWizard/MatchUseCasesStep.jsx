@@ -22,6 +22,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const [runsError, setRunsError] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  const reading = useRef(null);
   const live = useRef({});
   live.current = { setDraft, onReady, draft };
 
@@ -32,6 +33,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const write = (list, from) => setDraft({ useCases: numberUseCases(list).useCases, useCaseSource: from });
   useEffect(() => { write(items, source); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { live.current.onReady?.(ready); }, [ready]);
+  useEffect(() => () => reading.current?.abort(), []);
 
   const take = (list, from, fill = true) => { setItems(list); setSource(from); write(list, from); if (fill) setText(useCaseLines(list)); };
   const edit = (value) => { const list = parseUseCaseText(value); setText(value); setItems(list); setSource('paste'); write(list, 'paste'); setProblem(''); };
@@ -58,9 +60,10 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
     try {
       const scope = { inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId };
       const every = new URLSearchParams({ ...scope, all: '1' });
+      reading.current = new AbortController();
       const got = await apiFetch(`/api/inspire/sessions?${new URLSearchParams(scope)}`);
       setRuns(got.sessions || []);
-      apiFetch(`/api/inspire/sessions?${every}`).then((all) => { if (Array.isArray(all.sessions)) setRuns(all.sessions); }).catch(() => {});
+      apiFetch(`/api/inspire/sessions?${every}`, { signal: reading.current.signal }).then((all) => { if (Array.isArray(all.sessions)) setRuns(all.sessions); }).catch(() => {});
     } catch (err) {
       setRuns([]);
       setRunsError(err && err.message ? err.message : 'go/inspire could not read your runs.');

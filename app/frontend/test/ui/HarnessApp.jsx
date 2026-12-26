@@ -308,6 +308,9 @@ function WizStepHarness({ step }) {
   const [edits, setEdits] = useState([]);
   const [failed, setFailed] = useState('');
   const [locked, setLocked] = useState([]); // the real wizard keeps the Data step's no-access catalogs here
+  const [left, setLeft] = useState(false);
+  window.__leaveStep = () => setLeft(true);
+  if (left) return <p data-wiz-left="">left</p>;
   if (step === 'planAdvance') return <ThemeProvider><PlanAdvanceProbe /></ThemeProvider>;
   const Step = WIZ_STEPS[step];
   if (!Step) return <p>Unknown wizard step {step}</p>;
