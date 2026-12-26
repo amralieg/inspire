@@ -18,3 +18,12 @@ test('REQ-1299: a run check refused because the App cannot read a table answers 
   if (got.status !== 403) return assert.fail(`expected 403, got ${got.status}: ${got.text.slice(0, 300)}`);
   assert.ok(Array.isArray(got.data.permissions) && got.data.permissions.length > 0, `no grant named: ${got.text.slice(0, 300)}`);
 });
+
+test('REQ-1299: a run check whose read plan finds a table unreadable answers 403 with the GRANT on that table as permissions', async () => {
+  const got = await launch({ tables: ['main.s.orders'], scope: 'main.s.orders', unseenTables: ['main.s.orders'], route: '/api/run/check' });
+  assert.equal(got.status, 403, got.text);
+  assert.deepEqual(got.data.unreadable, ['main.s.orders']);
+  assert.equal(got.data.request, 'person');
+  assert.ok(Array.isArray(got.data.permissions) && got.data.permissions.length === 1, `no permissions list: ${got.text.slice(0, 300)}`);
+  assert.ok(got.data.permissions[0].statements.some((s) => s.startsWith('GRANT SELECT ON TABLE `main`.`s`.`orders`')), got.text);
+});
