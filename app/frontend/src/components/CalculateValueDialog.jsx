@@ -32,10 +32,11 @@ import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfCho
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
 import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
 import { singleFlight } from '../lib/singleFlight.js';
+import { VALUE_STEPS } from '../lib/valueSteps.js';
+const STEPS = VALUE_STEPS;
 
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 // REQ-1540 (option A, D-C123-1): seven plain steps. Kinds and each kind are one step; the story and the terms are one step.
-const STEPS = ['Your data', 'What it is worth', 'Market factors', 'Outside data', 'Your own items', 'Timing and costs', 'Check and save'];
 const STEP_ICONS = [Rows3, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck];
 const StepIcon = ({ index }) => { const Icon = STEP_ICONS[index]; return <Icon size={14} aria-hidden="true" className="shrink-0" />; };
 const btn = 'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
