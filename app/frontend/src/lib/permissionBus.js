@@ -49,8 +49,8 @@ export function grantAsk(p) {
 
 // REQ-478: an App's service principal is named "app-<hash> <app name>"; a business user reads "the App <app name>", never the raw identity.
 export function appIdentityLabel(name) {
-  const m = /^app-[a-z0-9]{4,}\s+(\S.*)$/i.exec(String(name || '').trim());
-  return m ? `the App ${m[1]}` : String(name || '');
+  const m = /^app-[a-z0-9]{4,}(?:\s+(\S.*))?$/i.exec(String(name || '').trim());
+  return m ? (m[1] ? `the App ${m[1]}` : 'the App') : String(name || '');
 }
 
 // RC5-SEC-01: GRANT statements grouped by schema for display: the catalog and schema grants once, then one line per table. The SQL is unchanged.

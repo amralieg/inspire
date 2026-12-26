@@ -1367,3 +1367,9 @@ test('REQ-478: the Build step names the App by its name, never the raw app-<hex>
   assert.equal(I.builderLabel({ applicationId: '0b1c-22' }), 'Inspire');
   assert.equal(I.builderLabel({}), '');
 });
+
+test('REQ-478: a non-hex app id is stripped from the Build step name, and a bare id never shows', () => {
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9 Inspire Showcase' }), 'Inspire Showcase');
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9', applicationId: '1234' }), 'Inspire');
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9' }), '');
+});
