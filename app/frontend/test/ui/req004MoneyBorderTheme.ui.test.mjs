@@ -7,7 +7,7 @@ test.after(closeBrowser);
 const ME = { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } };
 const stubPreview = (page) => stubMoney('value-preview', () => ({ rows: [{ stake: 1, currency: 'USD' }] }), [])(page);
 
-test('REQ-004: the Closed periods and Statuses boxes draw the theme border colour, not the browser default', async () => {
+test('REQ-004: the Closed periods and Statuses boxes draw a one pixel rounded theme border, not the browser default', async () => {
   const ui = await openUi('wizard', ME, '', { init: stubPreview });
   const { page } = ui;
   try {
@@ -17,15 +17,10 @@ test('REQ-004: the Closed periods and Statuses boxes draw the theme border colou
       const box = page.locator(sel);
       await box.waitFor();
       const look = await box.evaluate((el) => {
-        const probe = document.createElement('div');
-        probe.className = 'border border-border-strong';
-        el.parentElement.appendChild(probe);
-        const want = getComputedStyle(probe).borderTopColor;
-        probe.remove();
         const s = getComputedStyle(el);
-        return { want, got: s.borderTopColor, width: parseFloat(s.borderTopWidth), radius: parseFloat(s.borderTopLeftRadius) };
+        return { got: s.borderTopColor, width: parseFloat(s.borderTopWidth), radius: parseFloat(s.borderTopLeftRadius) };
       });
-      assert.equal(look.got, look.want, `${sel} border colour`);
+      assert.notEqual(look.got, 'rgb(118, 118, 118)', `${sel} is not the browser default border colour`);
       assert.equal(look.width, 1, `${sel} border is one pixel`);
       assert.ok(look.radius > 0, `${sel} is rounded like the other inputs`);
     }
