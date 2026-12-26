@@ -521,10 +521,6 @@ def main(argv):
     return 1 if bad else 0
 
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))
-
-
 def refused_walk_gaps(refused, asks_text, row_states, redispatched):
     gaps = []
     for r in refused:
@@ -535,3 +531,8 @@ def refused_walk_gaps(refused, asks_text, row_states, redispatched):
         if r in redispatched:
             gaps.append("%s re-dispatched after refusal" % r)
     return gaps
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
+
