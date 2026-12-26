@@ -41,12 +41,6 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:07Z", "kind": "merge", "id": "upg8"}]
         self.assertEqual(C.violations(events, merge_ci=True), [])
 
-    def test_must_fail_a_walk_past_its_hard_deadline_is_flagged(self):
-        due = [("walk", "REQ-800", "2026-12-14T15:15Z")]
-        late = [{"t": "2026-12-14T15:20Z", "kind": "walk", "id": "REQ-800"}]
-        self.assertEqual(C.violations(late, due), ["walk REQ-800 not done by 2026-12-14T15:15Z"])
-        self.assertEqual(C.violations([{"t": "2026-12-14T15:10Z", "kind": "walk", "id": "REQ-800"}], due), [])
-
     # REQ-0967: after a merge, the build is reinstalled and each named row is walked again.
     def test_must_fail_a_merge_without_a_reinstall_and_rewalk_is_flagged(self):
         events = [{"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}, {"t": "2026-12-14T13:40Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:50Z", "kind": "walk", "id": "REQ-800"}]

@@ -14,3 +14,21 @@ def test_stall_unhandled_clean_when_handled():
     events = [{"t": "2026-12-15T00:40Z", "kind": "internal_error", "id": "r"}, {"t": "2026-12-15T00:41Z", "kind": "resubmit", "id": "r"},
               {"t": "2026-12-15T00:40Z", "kind": "stalled", "id": "s"}, {"t": "2026-12-15T00:42Z", "kind": "archive", "id": "s"}, {"t": "2026-12-15T00:43Z", "kind": "watcher", "id": "w"}]
     assert C.violations(events, stall_unhandled=True) == []
+
+
+def test_req0983_walk_past_its_hard_deadline_is_flagged():
+    due = [("walk", "REQ-800", "2026-12-14T15:15Z")]
+    assert C.violations([{"t": "2026-12-14T15:20Z", "kind": "walk", "id": "REQ-800"}], due) == ["walk REQ-800 not done by 2026-12-14T15:15Z"]
+    assert C.violations([{"t": "2026-12-14T15:10Z", "kind": "walk", "id": "REQ-800"}], due) == []
+
+
+def test_req0967_merge_without_reinstall_and_rewalk_is_flagged():
+    events = [{"t": "2026-12-14T13:30Z", "kind": "merge", "id": "dev"}, {"t": "2026-12-14T13:40Z", "kind": "install", "id": "REQ-800"}, {"t": "2026-12-14T13:50Z", "kind": "walk", "id": "REQ-800"}]
+    assert C.violations(events, rewalk=["REQ-800", "REQ-UPG-01"]) == ["REQ-UPG-01: no install after the merge at 2026-12-14T13:30Z", "REQ-UPG-01: no walk after the merge at 2026-12-14T13:30Z"]
+    assert C.violations(events, rewalk=["REQ-800"]) == []
+
+
+def test_req0891_clean_ci_not_merged_is_flagged():
+    ci = {"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "docsinfo"}
+    assert C.violations([ci], merge_ci=True) == ["docsinfo: CI clean at 2026-12-14T13:05Z and not merged"]
+    assert C.violations([ci, {"t": "2026-12-14T13:10Z", "kind": "merge", "id": "docsinfo"}], merge_ci=True) == []
