@@ -14,3 +14,7 @@ def evidence_gaps(rec):
 
 def walk_state(rec):
     return "DONE" if walk_pass(rec.get("results", {})) and not evidence_gaps(rec) else "DEV"
+
+
+def chips_answered(chips):
+    return f"{sum(1 for c in chips if c.get('answer'))}/{len(chips)} chips answered"
