@@ -36,3 +36,14 @@ def test_DSQUASH_one_commit_of_the_walked_tree_with_a_clean_log_passes(tmp_path,
     base, tree = repo(tmp_path, ["release 1.0.0"])
     monkeypatch.chdir(tmp_path)
     assert r.squash_problems(base, "HEAD", tree, ["acme"]) == []
+
+
+def test_DSQUASH_premerge_check_runs_the_release_squash_check_and_a_bad_history_fails_it(tmp_path):
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "premerge-check.sh")
+    assert "release_squash_check.py" in open(script, encoding="utf-8").read()
+    base, tree = repo(tmp_path, ["one", "two"])
+    names = tmp_path / "names"
+    names.write_text("acme\n")
+    cli = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "release_squash_check.py")
+    bad = subprocess.run([sys.executable, cli, base, "HEAD", tree, str(names)], cwd=tmp_path, capture_output=True, text=True)
+    assert bad.returncode == 1 and "commits_on_base=2" in bad.stdout
