@@ -25,7 +25,7 @@ REPO = "amralieg/inspire"
 AGENT_NOTEBOOK = "app/agent/agent/dbx_inspire_ai_agent.ipynb"
 PUBLISHED = ("inspire_installer.py", "manifest.json", "inspire-app.zip", "inspire-assets.tar")
 LEFT_OUT = ("SHA256SUMS", "inspire-app.part01", "inspire-assets.part01")
-TAG = re.compile(r"v[0-9]\.[0-9]\.[0-9](-rc\.[0-9]+)?")
+TAG = re.compile(r"v[0-9]\.[0-9]\.[0-9](-rc\.[0-9])?")
 EXTRA = re.compile(rc_settings.need(S, "extra_leak_pattern"))
 REVIEWED = tuple(S.get("reviewed_leak_lines") or ())
 THIRD_PARTY = tuple(json.loads((pathlib.Path(__file__).resolve().parent / "reviewed_leak_lines.json").read_text(encoding="utf-8")))
