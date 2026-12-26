@@ -1899,3 +1899,26 @@ test('plan during a running build answers the running status, not 409 (REQ-C47-C
     await srv.close();
   }
 });
+
+test('context answers in the time of its longest chain, not the sum of its rounds', async () => {
+  const { app, state } = makeApp({ contextFeaturesBudgetMs: 250 });
+  state.sessionLatencyMs = 100;
+  state.sqlLatencyMs = 100;
+  state.workspace = async ({ path }) => {
+    if (/page_size=1|gateway|responses|models/.test(path)) await new Promise((done) => setTimeout(done, 400));
+    return undefined;
+  };
+  const srv = await listen(app);
+  try {
+    const t0 = Date.now();
+    const got = await call(srv.url, `/api/inspire/implement/context?${Q}`, { headers: { 'x-forwarded-email': 'amr@x' } });
+    const took = Date.now() - t0;
+    assert.equal(got.status, 200);
+    assert.equal(state.sessionReads, 1, 'the session is read once and shared');
+    assert.equal(got.data.features.genie_code.available, null, 'a probe past the context budget is unchecked, the preflight asks again');
+    console.log(`context took ${took} ms`);
+    assert.ok(took < 550, `the context took ${took} ms: the 400 ms feature probes must overlap the 100 ms reads, not come before them`);
+  } finally {
+    await srv.close();
+  }
+});

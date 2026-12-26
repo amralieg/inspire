@@ -7,6 +7,11 @@ class T(unittest.TestCase):
         self.assertEqual(sweep.fixture_fault(["BROWSE"]), "fixture: signed-in user lacks BROWSE")
         self.assertIsNone(sweep.fixture_fault([]))
 
+    def test_req_1407_wired_into_grant_walk_identity(self):
+        import grant_walk_identity as g
+        self.assertEqual(g.main(["--have", "USE CATALOG,USE SCHEMA,SELECT,READ VOLUME"]), 1)
+        self.assertEqual(g.main(["--have", ",".join(g.READ)]), 0)
+
     def test_red_walk_names_the_missing_privilege(self):
         lines = ["PERMISSION_DENIED: User does not have SELECT on Table 'c.s.t'.\n", "User does not have SELECT on Table 'c.s.u'.\n"]
         self.assertEqual(sweep.red_reason("walk1.mjs", 1, lines), "walk walk1.mjs red rc=1; fixture: signed-in user lacks SELECT")

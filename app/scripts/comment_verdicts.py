@@ -32,6 +32,15 @@ def walk_checks(rows):
     return [{"check": f"owner comment on {r.get('screen', '?')}: {r['comment']}", "screenshot": r["screenshot"]} for r in rows if r["verdict"] == "not met"]
 
 
+def unwalked(rows, walk_text):
+    try:
+        checks = walk_checks(rows)
+    except ValueError:
+        return problems(rows)
+    lines = [l.casefold() for l in walk_text.splitlines() if "walk" in l.casefold()]
+    return [f"{c['check']}: not met and not re-checked in the walk" for c in checks if not any(c["check"].casefold() in l for l in lines)]
+
+
 def main(argv):
     if len(argv) != 1:
         print(__doc__)

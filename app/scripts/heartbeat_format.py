@@ -2,7 +2,7 @@
 """REQ-702 / REQ-750: check a heartbeat or status reply to the owner.
 
 Rules (owner's words): every ETA is a UTC clock time ("ETA DONE 18:40Z"), with the previous time and the reason when it moved; never "120m";
-never "ETA unknown". The reply has a "Yet to come" row listing each unfinished feature or bug with a planned UTC time and the planned live run time.
+never a bare "ETA unknown" (an unknown ETA names the missing input and the UTC time it will be known). The reply has a "Yet to come" row listing each unfinished feature or bug with a planned UTC time and the planned live run time.
 Usage: python3 scripts/heartbeat_format.py REPLY.md   (exit 1 and one problem per line when the reply breaks a rule)
 """
 import re
@@ -21,7 +21,7 @@ def eta_problems(text):
     for line in text.splitlines():
         for m in ETA.finditer(line):
             seg = m.group(0)
-            if UNKNOWN.search(seg):
+            if UNKNOWN.search(seg) and not (re.search(CLOCK, seg) and re.search(r"\bmissing\b", seg, re.I)):
                 out.append(f"ETA unknown: {seg.strip()}")
             elif MINUTES.search(seg):
                 out.append(f"ETA in a duration, not a UTC clock time: {seg.strip()}")

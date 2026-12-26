@@ -9,12 +9,15 @@ from datetime import date, datetime, timedelta
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import builder_sweep
 import coord_conduct_check
+import comment_verdicts
 import coord_status
+import heartbeat_format
 import coordinator_conduct_check
 import gov_gates
 import ledger_conduct_check
 import queued_run_check
 import relay_check
+import req_test_presence_check
 import relay_rows_check
 import walk_policy
 import walk_report_check
@@ -464,8 +467,10 @@ def state_gates(s, now):
     }
 
 
-def text_gates(ledger, beat, ref, today, report=None):
+def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
     return {
+        "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
+        "comment_verdicts": comment_verdicts.unwalked(list(verdicts), beat),
         "ledger_conduct_check": [f"{c.__name__}: {r}" for c in ledger_conduct_check.CHECKS for r in c(ledger)],
         "relay_rows_check": [f"{r}: relay row open with no concrete run or dispatch id" for r in relay_rows_check.violations(ledger)],
         "coordinator_conduct_check": coordinator_conduct_check.merge_claims_without_sha(beat.splitlines()),
@@ -481,8 +486,11 @@ def text_gates(ledger, beat, ref, today, report=None):
 def gates(folder, now=None):
     folder = pathlib.Path(folder)
     state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
-    out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now)}
-    return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(), read(folder, "walk_report.md"))}
+    spec = json.loads(read(folder, "req_tests.json") or '{"reqs": [], "test_dirs": []}')
+    out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
+           "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
+    return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}
 
 
 def info(folder):

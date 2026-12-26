@@ -19,6 +19,11 @@ class Heartbeat(unittest.TestCase):
         self.assertTrue(hb.check_reply("| Yet to come | feature A soon |"))
         self.assertTrue(hb.eta_problems("ETA DONE 18:40Z (was 18:10Z)".replace("(was 18:10Z)", "18:10Z")))  # moved, no reason
 
+    def test_unknown_eta_is_honest_only_with_missing_input_and_known_time(self):
+        self.assertEqual(hb.eta_problems("ETA unknown, missing the CI result, known 19:10Z"), [])
+        self.assertTrue(hb.eta_problems("ETA unknown, missing the CI result"))
+        self.assertTrue(hb.eta_problems("ETA unknown, known 19:10Z"))
+
     def test_must_keep_clock_time_with_previous_and_reason(self):
         self.assertEqual(hb.check_reply(GOOD), [])
 
@@ -26,6 +31,7 @@ class Heartbeat(unittest.TestCase):
         doc = open(os.path.join(REPO, "CLAUDE.md"), encoding="utf-8").read()
         self.assertNotIn("is written as unknown", doc)  # the old rule that contradicted REQ-702 / REQ-750
         self.assertIn("UTC clock time", doc)
+        self.assertIn('says "ETA unknown" only with the missing input', doc)
         self.assertIn('"Yet to come" row', doc)
 
 

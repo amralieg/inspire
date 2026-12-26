@@ -204,6 +204,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       }
 
   registerImplementRoutes(app, withWire(state, {
+    ...(state.contextFeaturesBudgetMs ? { contextFeaturesBudgetMs: state.contextFeaturesBudgetMs } : {}),
     ...(state.preflightBudgetMs ? { preflightBudgetMs: state.preflightBudgetMs } : {}),
     ...(state.buildStamp ? { buildStamp: () => state.buildStamp } : {}),
     ...(state.onValueSaved ? { onValueSaved: state.onValueSaved } : {}),
@@ -346,7 +347,7 @@ function makeApp(overrides = {}, { mount } = {}) {
     }, 'sql', 3),
     sqlResultToObjects,
     dbFetch: traced(dbFetchImpl, 'fetch', 2),
-    fetchInspireSessionWidgetRow: async () => { state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
+    fetchInspireSessionWidgetRow: async () => { if (state.sessionLatencyMs) await new Promise((done) => setTimeout(done, state.sessionLatencyMs)); state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
     notebookParamsFromSessionForGenerateRun: (session, sid) => ({
       '15_operation': 'Implement Use Cases',
       '00_business_name': session.business_name,

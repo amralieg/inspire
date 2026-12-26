@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { factorsOf } from '../src/lib/valueFormula.js';
-import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf, recordsOf } from '../src/lib/valueWizard.js';
+import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf, recordsOf, keptPlanOf } from '../src/lib/valueWizard.js';
 
 test('slider ranges: pct 0-100 step 1; hours max(8, 3x) step 0.25; count max(10, 3x) step 1; money 3x rounded', () => {
   assert.deepEqual(sliderRange('pct', 60), { min: 0, max: 100, step: 1 });
@@ -77,4 +77,33 @@ test('ISS-C86-02: records a year is null when no group was counted, never 0, and
   assert.equal(recordsOf(plan, { excluded_groups: [] }), 12000);
   assert.equal(recordsOf(plan, { excluded_groups: ['B'] }), 3000);
   assert.match(readFileSync(new URL('../src/components/valueWizard/Steps.jsx', import.meta.url), 'utf8'), /recordsOf\(plan, answers\) === null \? 'Not set'/);
+});
+
+test('REQ-473: the answers a person starts with and the body sent to the server carry no grouping, movement or sign choice', async () => {
+  const { initialAnswers, bodyOf } = await import('../src/lib/valueWizard.js');
+  const plan = { drivers: [{ id: 'revenue_uplift', on: true, asks: [] }], groups: [{ g: 'north', records_per_year: 10 }] };
+  const sent = bodyOf(plan, initialAnswers(plan));
+  assert.deepEqual(Object.keys({ ...sent, ...sent.answers }).filter((k) => /group_by|by_group|movement|sign|direction/i.test(k)), []);
+});
+
+test('REQ-472: the dialog title reads without a dangling "for" when the use case has no name', async () => {
+  const { dialogTitleFor } = await import('../src/lib/valueLabels.js');
+  assert.equal(dialogTitleFor('Churn watch'), 'Calculating Value at Stake for Churn watch');
+  assert.equal(dialogTitleFor('  '), 'Calculating Value at Stake');
+  assert.equal(dialogTitleFor(undefined), 'Calculating Value at Stake');
+});
+
+test('REQ-474: a likely value of zero is no estimate, so no likely line is shown', () => {
+  assert.equal(likelyLineOf({ amount: 0, currency: 'USD' }), '');
+  assert.equal(likelyLineOf({ amount: 150000, currency: 'USD' }).startsWith('Likely value (AI): '), true);
+});
+
+// REQ-472/REQ-474 (c85 walkdevE2): Recalculate on a value saved before the AI likely value asks for a new plan; a current plan is kept so the total does not move.
+test('a saved plan without the AI likely value is not reopened: Recalculate asks for a new plan', () => {
+  const old = { calculated: true, plan: { drivers: [{ id: 'a' }], groups: [{}] } };
+  assert.equal(keptPlanOf(old), null);
+  const current = { calculated: true, plan: { drivers: [{ id: 'a' }], groups: [{}], likely_value: { amount: 1, currency: 'USD' } } };
+  assert.equal(keptPlanOf(current), current.plan);
+  assert.equal(keptPlanOf({ ...current, calculated: false }), null);
+  assert.equal(keptPlanOf(null), null);
 });

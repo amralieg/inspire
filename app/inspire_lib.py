@@ -12747,7 +12747,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "6d3e14c0d881d171b38051998c083a3de39a5c0676f8faf193d651996eaef646", "size": 2059840}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "9f6f8af3a69e48808e6d9ced454cce55a0b52412ce275dcdeed116428db7f9e3", "size": 269915}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "9b205d6d380b3f7f6866b4514ba53888ca8bfbee0546a23e6f1c9e3fe22a0529", "size": 2059956}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "9f6f8af3a69e48808e6d9ced454cce55a0b52412ce275dcdeed116428db7f9e3", "size": 269915}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4caa8f2736b0901018c3376269cec45444cc4bf73c8cd3718120704b0a76b93", "size": 306695}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -29847,11 +29847,34 @@ def implement_app_planned_tables(files) -> set:
     return implement_app_page_tables(files, lambda page: implement_layout_contract(page.get("layout")) in INSPIRE_PLAN_CONTRACTS)
 
 
-def implement_app_title(written, forced, vibed: bool = False) -> str:
-    """REQ-189: the App title is the use case name (REQ-063), except when the App carries a vibe and the title held or written
-    extends that name (a vibe such as "add a word to the title"): then the extended title stays, so the vibe can be met."""
-    kept = " ".join(str(written or "").split())[:80]
-    return kept if vibed and forced and kept != forced and str(forced).strip().casefold() in kept.casefold() else forced
+IMPLEMENT_TITLE_ASK = re.compile(r"""(?:words?|text|phrase|name)\s+["'\u201c]?(.+?)["'\u201d]?\s+(?:to|in|on|into)\s+(?:the\s+)?(?:app(?:'s|\s+)?\s*)?title""", re.IGNORECASE)
+
+
+def implement_asked_title_words(vibes) -> list:
+    """REQ-189: the words a vibe asks to put in the App title ("Add the word QUOKKA to the title of the App" gives QUOKKA)."""
+    if isinstance(vibes, str) and vibes.lstrip().startswith("{"):
+        try:
+            vibes = json.loads(vibes)
+        except ValueError:
+            pass
+    text = " ".join(map(str, vibes.values())) if isinstance(vibes, dict) else vibes if isinstance(vibes, str) else ""
+    return [" ".join(m.group(1).split()) for m in IMPLEMENT_TITLE_ASK.finditer(text) if m.group(1).strip()]
+
+
+def implement_app_title(written, forced, vibes=False) -> str:
+    """REQ-189: the App title is the use case name (REQ-063), except when a vibe asks for words in the title: the asked words then
+    appear verbatim (CLAUDE.md 6.1, user input wins), in the title Genie wrote when it holds them, else after the use case name.
+    A vibe that names no title words (vibes True or other text) keeps a written title that extends the name."""
+    kept, name = " ".join(str(written or "").split())[:80], " ".join(str(forced or "").split())
+    if not vibes or not name:
+        return forced
+    asked = implement_asked_title_words(vibes)
+    if asked:
+        if kept and all(word.casefold() in kept.casefold() for word in asked):
+            return kept
+        missing = [w for w in asked if w.casefold() not in name.casefold()]
+        return f"{name} {' '.join(missing)}".strip()[:80] if missing else name
+    return kept if kept != name and name.casefold() in kept.casefold() else forced
 
 
 def implement_app_renamed(settings: dict, pages: list, own_page_id: str, use_case_name, vibed: bool = False) -> tuple:
@@ -69220,7 +69243,8 @@ class JobLauncher:
 
     def _implement_app_settings(self, context: dict, modules: dict, page: dict, genie, note: str, outputs: dict) -> dict:
         title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages"))
-        title = implement_app_title(page.get("title"), title, bool(implement_vibed_assets(outputs, "app")))
+        title = implement_app_title(page.get("title"), title, implement_vibed_assets(outputs, "app"))
+        self.logger.info(f"[IMPLEMENT-APP] {context['uc_id']}: App title written: {title!r}")
         scope_sources = implement_app_scope_sources(self._genie_involved_tables(context["use_case"]), self._implement_scope_columns,
                                                     getattr(self, "logger", None))
         value_basis = self._implement_value_basis(context)
@@ -69737,7 +69761,9 @@ class JobLauncher:
                                                   (context.get("untargeted_prior") or {}).pop(name, None))
                 context["page_spec_vibes"] = vibes
                 title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages")) if name == "app" else ""
-                title = implement_app_title(page.get("title"), title, bool(vibes)) if title else title
+                asked_title = implement_app_title(page.get("title"), title, vibed) if title else title
+                self.logger.info(f"[IMPLEMENT-APP] {context['uc_id']}: page title written {page.get('title')!r}, use case name {title!r}, kept {asked_title!r}")
+                title = asked_title
                 page = dict(page, title=title) if title else page
                 return kept(work, page, not_done)
 
@@ -70152,7 +70178,7 @@ class JobLauncher:
         settings = dict(self._implement_app_kept_settings(context, host, core), **spec["outputs"]["app_look"],
                         screens=dict(spec["outputs"].get("app_pages") or IMPLEMENT_APP_PAGES, **{key: False for key in removed}))
         settings, pages = implement_app_renamed(settings, host["pages"], self._implement_app_own_page(context, host), spec.get("use_case_name"),
-                                                    bool(implement_vibed_assets(spec["outputs"], "app")))
+                                                    " ".join(map(str, implement_vibed_assets(spec["outputs"], "app").values())))
         try:
             fields, problems, lakebase = self._implement_app_redeploy(context, host, settings, pages, payload, modules,
                                                                       "app_restyle", (settings.get("genie") or {}).get("space_id", ""))

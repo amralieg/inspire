@@ -8,7 +8,7 @@ sys.path.insert(0, str(SCRIPTS))
 import conduct_check as C  # noqa: E402
 
 FIXTURE = SCRIPTS / "test" / "conduct_fixture"
-GATE = re.compile(r"^(def violations\(|def check\(|CHECKS\b|RULES\b|def merge_claims_without_sha\(|def route_walk_cmds\(|def classify_ci\(|def unclean\(|def action\()", re.M)
+GATE = re.compile(r"^(def violations\(|def check\(|CHECKS\b|RULES\b|def merge_claims_without_sha\(|def check_reply\(|def walk_checks\(|def route_walk_cmds\(|def classify_ci\(|def unclean\(|def action\()", re.M)
 
 
 def gate_modules():
@@ -42,6 +42,20 @@ def test_must_fail_premerge_runs_the_gate_entry():
     r = subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
     assert r.returncode == 0, r.stdout + r.stderr
     assert re.search(r"(\d+) of \1 gates fire", r.stdout)
+
+
+def test_must_fail_REQ_702_REQ_750_REQ_759_heartbeat_and_comment_checks_run_through_the_entry(tmp_path):
+    found = C.gates(FIXTURE)
+    assert "no 'Yet to come' row" in found["heartbeat_format"]
+    assert any("no screenshot" in l for l in found["comment_verdicts"])
+    (tmp_path / "beat.txt").write_text("Done | ETA DONE 18:40Z\nYet to come | REQ-1 19:10Z, live run 19:30Z\nwalk: owner comment on Home: bigger logo\n")
+    (tmp_path / "comment_verdicts.json").write_text('[{"comment": "bigger logo", "screen": "Home", "verdict": "not met", "screenshot": "a.png"}]')
+    found = C.gates(tmp_path)
+    assert found["heartbeat_format"] == [] and found["comment_verdicts"] == []
+    (tmp_path / "beat.txt").write_text("Done | ETA 120m\nYet to come | REQ-1 19:10Z\n")
+    found = C.gates(tmp_path)
+    assert found["heartbeat_format"] == ["ETA in a duration, not a UTC clock time: ETA 120m"]
+    assert found["comment_verdicts"] == ["owner comment on Home: bigger logo: not met and not re-checked in the walk"]
 
 
 def test_must_fail_REQ_1007_unruled_check_change_and_forbidden_merge_run_through_the_entry():
