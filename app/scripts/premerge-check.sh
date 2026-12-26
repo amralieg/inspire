@@ -7,4 +7,4 @@ node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
-python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:?set DEV_GREEN_RESULTS to the dev suite results JSON}"
+python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..

@@ -26,6 +26,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "live_walk"))
+import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
 from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
@@ -454,14 +455,14 @@ def r_verdict(apis, r):
         return "output unreadable: %s" % e
 
 
-def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False, wheel_bundle=False):
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False, wheel_bundle=False, results=None):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
     with Created(lambda m: print(m, file=sys.stderr)) as created:
-        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps, wheel_bundle)
+        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps, wheel_bundle, results)
 
 
-def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False, wheel_bundle=False):
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False, wheel_bundle=False, results=None):
     jobs, runs = gate_jobs(suites, py_shard_count(repo, sha) if "py" in suites else GATE_PY_SHARDS, node_shard_counts(repo, sha, suites)), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
@@ -483,14 +484,17 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
                     r["res"] = "SUCCESS" if ok else "%s %s" % (st.get("life_cycle_state"), st.get("result_state"))
         if any(r["res"] is None for r in runs):
             time.sleep(poll)
-    rc = 0
+    rc, codes = 0, {}
     for suite in suites:
         mine = [r for r in runs if r["suite"] == suite]
         bad = [r for r in mine if r["res"] != "SUCCESS"]
         rc |= bool(bad)
+        codes[suite] = int(bool(bad))
         out("%s %s sha=%s shards=%d/%d runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8], len(mine) - len(bad), len(mine),
                                        " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
                                        "".join(" [%s@%s: %s | %s]" % (r["run_id"], r["profile"], r["res"], r_verdict(apis, r)) for r in bad)))
+    if results:
+        dev_green_gate.write_results(results, sha, codes, {s: [str(r["run_id"]) for r in runs if r["suite"] == s and r["run_id"]] for s in suites})
     return 1 if rc else 0
 
 
@@ -503,6 +507,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
     ap.add_argument("--node-deps", action="store_true", help="REQ-1568: ship node, packages and browsers to backend, shell, frontend and appzip in parts")
     ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: ship every pip dependency as a wheel for the py suite (no package repository at run time)")
+    ap.add_argument("--results", help="where to write the SHA-bound suite results the premerge gate reads (default: dev_green_results.json in the repo's git dir)")
     a = ap.parse_args(argv)
     sha = a.sha or subprocess.run(["git", "-C", a.repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
@@ -513,7 +518,7 @@ def main_gate(argv, apis=None):
     except ValueError as e:
         ap.error(str(e))
     apis = apis or {p: Cli(p) for p in profiles}
-    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle)
+    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle, results=None if a.no_wait else (a.results or dev_green_gate.default_path(a.repo)))
 
 
 def main(argv=None, api=None):
