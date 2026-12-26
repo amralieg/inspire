@@ -63,6 +63,7 @@ def parse_args(argv=None):
     ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: py and installer suites; ship every pip dependency as a wheel beside the snapshot (the run needs no package repository)")
     ap.add_argument("--collect-only", action="store_true", help="REQ-C65-003: py suite: pytest --collect-only, report the node-id count and hash")
     ap.add_argument("--node-deps", action="store_true", help="REQ-1568: build node, the suite's packages and browsers here, upload them in parts under the import cap")
+    ap.add_argument("--deps-cache", default=DEPS_CACHE_DEFAULT, help="CI-DEPS-CACHE: directory holding built node deps bundles keyed by lockfile bytes")
     ap.add_argument("--classic-node-type", help="REQ-761-c27: run on an ephemeral job cluster (autoscale 1..%d, ends with the run) instead of serverless" % CLASSIC_MAX_WORKERS)
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     args = ap.parse_args(argv)
@@ -302,6 +303,36 @@ def build_deps(repo, sha, suite, dest, machine):
                 tf.add(os.path.join(td, name), arcname=name)
 
 
+DEPS_CACHE_DEFAULT = os.path.join("~", ".cache", "inspire-ci-deps")
+DEPS_CACHE_KEEP = 6
+CACHED_BUNDLE = re.compile(r"deps-[0-9a-f]{24}\.tgz")
+
+
+def prune_deps_cache(cache_dir, keep=DEPS_CACHE_KEEP):
+    mine = [os.path.join(cache_dir, n) for n in os.listdir(cache_dir) if CACHED_BUNDLE.fullmatch(n)]
+    for old in sorted(mine, key=lambda f: os.path.getmtime(f), reverse=True)[keep:]:
+        os.unlink(old)
+
+
+def cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir=DEPS_CACHE_DEFAULT, builder=None):
+    cache_dir = os.path.expanduser(cache_dir)
+    os.makedirs(cache_dir, exist_ok=True)
+    cached = os.path.join(cache_dir, "deps-%s.tgz" % deps_key(repo, sha, suite, machine))
+    if os.path.exists(cached):
+        os.utime(cached)
+    else:
+        fd, tmp = tempfile.mkstemp(dir=cache_dir, prefix=".build-", suffix=".tmp")
+        os.close(fd)
+        try:
+            (builder or build_deps)(repo, sha, suite, tmp, machine)
+            os.replace(tmp, cached)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        prune_deps_cache(cache_dir)
+    shutil.copyfile(cached, dest)
+
+
 def build_wheel_bundle(dest, run=subprocess.run):
     with tempfile.TemporaryDirectory() as td:
         run([sys.executable, "-m", "pip", "download", "-q", "-d", td, "--only-binary=:all:", "--implementation", "cp", "--python-version", "3.12",
@@ -337,7 +368,7 @@ def cancel_run(api):
     return cancel_when_live(lambda run_id: poll_state(api, run_id)[0], lambda run_id: api.post("/api/2.2/jobs/runs/cancel", {"run_id": run_id}))
 
 
-def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=build_deps, wheeler=build_wheel_bundle):
+def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=None, wheeler=build_wheel_bundle):
     node_deps = getattr(args, "node_deps", False) and args.suite in DEPS_DIRS
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, node_deps)
     me = api.me()
@@ -352,6 +383,8 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
             local = os.path.join(td, "repo.tgz")
             archiver(args.repo, args.sha, local)
             api.upload(snapshot, local)
+    cache_dir = getattr(args, "deps_cache", None) or DEPS_CACHE_DEFAULT
+    deps_builder = deps_builder or (lambda repo, sha, suite, dest, machine: cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir))
     deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
     wheels = bool(getattr(args, "wheel_bundle", False)) and args.suite in ("py", "installer")
     wheel_file = snap_dir + "/" + WHEEL_BUNDLE
@@ -455,18 +488,18 @@ def r_verdict(apis, r):
         return "output unreadable: %s" % e
 
 
-def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False, wheel_bundle=False, results=None):
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print, node_deps=False, wheel_bundle=False, results=None, deps_cache=DEPS_CACHE_DEFAULT):
     """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
     Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
     with Created(lambda m: print(m, file=sys.stderr)) as created:
-        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps, wheel_bundle, results)
+        return _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps, wheel_bundle, results, deps_cache)
 
 
-def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False, wheel_bundle=False, results=None):
+def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_deps=False, wheel_bundle=False, results=None, deps_cache=DEPS_CACHE_DEFAULT):
     jobs, runs = gate_jobs(suites, py_shard_count(repo, sha) if "py" in suites else GATE_PY_SHARDS, node_shard_counts(repo, sha, suites)), []
     for k, (suite, shard) in enumerate(jobs):
         prof = profiles[k % len(profiles)]
-        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []) + (["--wheel-bundle"] if wheel_bundle else []))
+        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []) + (["--wheel-bundle"] if wheel_bundle else []) + ["--deps-cache", deps_cache])
         try:
             runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof], created=created), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
@@ -507,6 +540,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
     ap.add_argument("--node-deps", action="store_true", help="REQ-1568: ship node, packages and browsers to backend, shell, frontend and appzip in parts")
     ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: ship every pip dependency as a wheel for the py suite (no package repository at run time)")
+    ap.add_argument("--deps-cache", default=DEPS_CACHE_DEFAULT, help="CI-DEPS-CACHE: directory holding built node deps bundles keyed by lockfile bytes")
     ap.add_argument("--results", help="where to write the SHA-bound suite results the premerge gate reads (default: dev_green_results.json in the repo's git dir)")
     a = ap.parse_args(argv)
     sha = a.sha or subprocess.run(["git", "-C", a.repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
@@ -518,7 +552,7 @@ def main_gate(argv, apis=None):
     except ValueError as e:
         ap.error(str(e))
     apis = apis or {p: Cli(p) for p in profiles}
-    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle, results=None if a.no_wait else (a.results or dev_green_gate.default_path(a.repo)))
+    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle, deps_cache=a.deps_cache, results=None if a.no_wait else (a.results or dev_green_gate.default_path(a.repo)))
 
 
 def main(argv=None, api=None):
