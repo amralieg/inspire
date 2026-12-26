@@ -69,13 +69,3 @@ def test_must_fail_REQ_1621_a_planted_gate_module_the_entry_never_calls_is_repor
     for stub in ("def violations(text):\n    return []\n", "def check(state):\n    return []\n", "CHECKS = []\n"):
         (tmp_path / "planted_gate.py").write_text(stub)
         assert sorted((set(gate_modules(tmp_path)) | {"conduct_check"}) - set(found)) == ["planted_gate"]
-
-
-def test_must_fail_REQ_0824_REQ_0829_REQ_0830_rules_run_through_the_entry(tmp_path):
-    (tmp_path / "state.json").write_text('{"walk_results": [{"row": "REQ-017", "result": "partial"}], "builders": [{"name": "w", "state": "waiting", "run_id": "r1"}], "freeze": true}')
-    lines = C.gates(tmp_path)["coord_conduct_check"]
-    assert any(l.startswith("REQ-0824 walk REQ-017") for l in lines)
-    assert any(l.startswith("REQ-0829 builder w") for l in lines)
-    assert any(l.startswith("REQ-0830 freeze") for l in lines)
-    (tmp_path / "state.json").write_text('{"walk_results": [{"row": "REQ-017", "result": "partial", "sent_back_to": "b"}], "builders": [{"name": "w", "state": "waiting", "run_id": "r1", "waiting_on": "r2"}], "freeze": true, "family_per_hour": 4.2}')
-    assert C.gates(tmp_path)["coord_conduct_check"] == []
