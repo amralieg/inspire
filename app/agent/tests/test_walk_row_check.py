@@ -1,5 +1,5 @@
 import datetime, os, sys, unittest
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts"))
 from walk_row_check import check
 
 TODAY = datetime.date(2026, 12, 20)
