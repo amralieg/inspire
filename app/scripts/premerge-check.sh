@@ -10,3 +10,4 @@ python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
+if [ -n "${RELEASE_SQUASH_BASE:-}" ]; then python3 scripts/release_squash_check.py "$RELEASE_SQUASH_BASE" HEAD "${RELEASE_WALKED_TREE:?}" "${RELEASE_PRIVATE_NAMES:?}"; fi
