@@ -290,7 +290,7 @@ def main(argv=None) -> int:
         changed = write_registry_constants(args.notebook, registry)
         print(f"{'rewrote' if changed else 'already current'} the notebook registry constants from kinds.json")
         return 0
-    problems = differences(data, embedded(), static)
+    problems = differences(data, embedded(), any(name.startswith("static/") for name in data["files"]))
     problems += [f"{name} is still embedded in the notebook" for name in legacy_lines(args.notebook)]
     problems += registry_differences(_source(args.notebook), kinds())
     held = notebook_pins(args.notebook)
