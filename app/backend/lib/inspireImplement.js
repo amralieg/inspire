@@ -2928,7 +2928,7 @@ function tableAccessReason(table, message) {
   const text = str(message);
   const catalog = plainTable(table).split('.')[0].toLowerCase();
   if (!catalog || !text.replace(/[`'"]/g, '').toLowerCase().includes(catalog)) return '';
-  if (isMissingObjectError(text) || /was not found/i.test(text)) return 'not found';
+  if (isMissingObjectError(text) || /was not found|not found|does not exist/i.test(text)) return 'not found';
   if (isReadDenied(text)) return 'no read access';
   return '';
 }

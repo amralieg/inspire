@@ -22,7 +22,7 @@ function isMissingTableError(err) {
 
 // A missing table or a missing catalog (a picked or configured catalog that is gone): the one detector for sites that treat both as "nothing there".
 function isMissingObjectError(err) {
-  return isMissingTableError(err) || /\b(?:CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/.test(String((err && err.message) || err || ''));
+  return isMissingTableError(err) || /\b(?:CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION|CATALOG_DOES_NOT_EXIST|SCHEMA_DOES_NOT_EXIST|TABLE_DOES_NOT_EXIST)\b/.test(String((err && err.message) || err || ''));
 }
 
 function validateFeedbackBody(body) {

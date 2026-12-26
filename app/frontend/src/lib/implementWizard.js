@@ -3195,8 +3195,11 @@ export function lostTablesAction(missing) {
 }
 
 // REQ-240: a blocked preview offers the Data step's own table picker, the same step the summary's Change link opens.
-export function missingSourcePick(missing) {
-  return (missing || []).length ? { label: 'Choose a replacement table', step: 'data' } : null;
+// Standard shows no Data step: given the steps on show, the pick also names the Advanced build that holds it (REQ-240).
+export function missingSourcePick(missing, steps = null) {
+  if (!(missing || []).length) return null;
+  const pick = { label: 'Choose a replacement table', step: DATA_STEP.id };
+  return steps && !steps.some((s) => s.id === pick.step) ? { ...pick, build: BUILD_ADVANCED } : pick;
 }
 
 export function lostTablesText(missing) {
