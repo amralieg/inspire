@@ -78,3 +78,10 @@ test('ISS-C86-02: records a year is null when no group was counted, never 0, and
   assert.equal(recordsOf(plan, { excluded_groups: ['B'] }), 3000);
   assert.match(readFileSync(new URL('../src/components/valueWizard/Steps.jsx', import.meta.url), 'utf8'), /recordsOf\(plan, answers\) === null \? 'Not set'/);
 });
+
+test('REQ-473: the answers a person starts with and the body sent to the server carry no grouping, movement or sign choice', async () => {
+  const { initialAnswers, bodyOf } = await import('../src/lib/valueWizard.js');
+  const plan = { drivers: [{ id: 'revenue_uplift', on: true, asks: [] }], groups: [{ g: 'north', records_per_year: 10 }] };
+  const sent = bodyOf(plan, initialAnswers(plan));
+  assert.deepEqual(Object.keys({ ...sent, ...sent.answers }).filter((k) => /group_by|by_group|movement|sign|direction/i.test(k)), []);
+});
