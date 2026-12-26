@@ -444,7 +444,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     cache_dir = getattr(args, "deps_cache", None) or DEPS_CACHE_DEFAULT
     deps_builder = deps_builder or (lambda repo, sha, suite, dest, machine: cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir))
     deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
-    wheels = bool(getattr(args, "wheel_bundle", False)) and args.suite in ("py", "installer")
+    wheels = bool(getattr(args, "wheel_bundle", False)) and args.suite in ("py", "installer", "scripts")
     wheel_dir = snap_dir + "/" + WHEEL_BUNDLE
     if wheels and not api.exists(wheel_dir + "/manifest.json"):
         upload_parts(api, wheel_dir, wheeler)
