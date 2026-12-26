@@ -16,6 +16,10 @@ export function refusalFailures(text, { dates = 17, min = 60 } = {}) {
   return f;
 }
 
+// Pure: the opened wizard's first screen -> true when the use case's technique is forecasting (the row the REQ-255 refusal applies to).
+// m255r7 took titles[0] of the "forecast" search, an Optimization use case, so no refusal could ever show.
+export function isForecastUseCase(text) { return /Technique\s*\/?\s*Forecast/i.test(String(text || '')); }
+
 export const spec = {
   id: 'REQ-255', title: 'Forecast below the data minimum is refused up front and Build is blocked', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
@@ -24,12 +28,17 @@ export const spec = {
     await page.getByRole('checkbox', { name: /^Select (?!all$)/ }).first().waitFor({ timeout: 60000 });
     if (!a.uc) { const q = page.getByPlaceholder(/Search use cases/); await q.fill(a.q || 'forecast'); await page.waitForTimeout(3000); }
     const titles = await page.getByRole('checkbox', { name: /^Select (?!all$)/ }).evaluateAll((es) => es.map((e) => e.getAttribute('aria-label').replace(/^Select /, '')));
-    const uc = a.uc || titles[0];
-    a.chosen = uc || '';
-    if (!uc) throw new Error(`no use case matches the search among: ${titles.join(' | ')}`);
-    const row = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /^(Re)?build MVP/i }) }).last();
-    await row.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
-    await dlg.waitFor({ state: 'visible', timeout: 30000 });
+    const cands = a.uc ? [a.uc] : titles;
+    if (!cands.length) throw new Error(`no use case matches the search among: ${titles.join(' | ')}`);
+    a.chosen = '';
+    for (const uc of cands) {
+      const row = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /^(Re)?build MVP/i }) }).last();
+      await row.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
+      await dlg.waitFor({ state: 'visible', timeout: 30000 });
+      if (a.uc || isForecastUseCase(await dlg.innerText())) { a.chosen = uc; break; }
+      await page.keyboard.press('Escape'); await dlg.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+    }
+    if (!a.chosen) throw new Error(`no forecast use case among: ${titles.join(' | ')}`);
     a.steps = []; a.refusalSeen = ''; a.buildOffered = false;
     const final = dlg.getByRole('button', { name: /All Good, Build it Now/ });
     for (let k = 0; k < 30; k++) {
