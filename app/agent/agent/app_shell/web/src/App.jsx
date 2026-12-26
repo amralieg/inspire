@@ -82,7 +82,10 @@ function useHub(pages, asked) {
 }
 
 // REQ-506: no side rail. The sections a person can reach by link or from the avatar menu; Work is home and Genie is its own screen.
-const railOf = (app, page) => { const ids = [...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie']; return shownSections(ids); };
+const railOf = (app, page) => {
+  const ids = [...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie'];
+  return shownSections(ids);
+};
 // REQ-092: the App opens in Genie mode; a session with the closed flag (the test harness sets it) lands on Screen. Screen goes to the page's Work queue, or its dashboard when it has none.
 const screenSection = (app, page) => (railOf(app, page).includes('work') ? 'work' : 'dashboard');
 const HOME_ROUTES = ['', 'home', 'overview'];
