@@ -23,6 +23,11 @@ def forbidden_merge_violations(state):
     return out
 
 
+def builder_count_violations(state):
+    live, target = state.get('live_builders'), state.get('builder_target', 6)
+    return [] if live == target else [f"{live} live builders, target {target}"]
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "merges":
         bad = merge_claims_without_sha(open(argv[1]).read().splitlines())
@@ -36,7 +41,11 @@ def main(argv):
         bad = [f"REQ-1007 {v}" for v in forbidden_merge_violations(json.load(open(argv[1])))]
         print("\n".join(bad))
         return 1 if bad else 0
-    print("usage: coordinator_conduct_check.py merges FILE | checks FILE | forbidden STATE_JSON")
+    if len(argv) == 2 and argv[0] == "builders":
+        bad = [f"REQ-1001 {v}" for v in builder_count_violations(json.load(open(argv[1])))]
+        print("\n".join(bad))
+        return 1 if bad else 0
+    print("usage: coordinator_conduct_check.py merges FILE | checks FILE | forbidden STATE_JSON | builders STATE_JSON")
     return 2
 
 
