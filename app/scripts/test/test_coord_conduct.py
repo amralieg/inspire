@@ -16,3 +16,9 @@ class Followups(unittest.TestCase):
     def test_waiting_builder_needs_a_queued_followup(self):
         got = coord_conduct.missing_followups(["fix800c", "walk634t"], {"fix800c": ["fix800d"], "walk634t": []})
         self.assertEqual(got, ["walk634t"])
+
+
+class Remaining(unittest.TestCase):
+    def test_waiting_row_lists_what_is_still_to_do(self):
+        rows = [{"id": "a", "state": "WAITING", "remaining": ["App walk"]}, {"id": "b", "state": "WAITING", "remaining": []}, {"id": "c", "state": "DONE"}]
+        self.assertEqual(coord_conduct.waiting_without_remaining(rows), ["b"])

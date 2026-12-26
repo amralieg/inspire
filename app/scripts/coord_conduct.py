@@ -7,3 +7,7 @@ def beat_violation(beat_posted, merged, blocking_ci):
 
 def missing_followups(waiting, followups):
     return sorted(b for b in waiting if not followups.get(b))
+
+
+def waiting_without_remaining(rows):
+    return sorted(r["id"] for r in rows if r["state"] == "WAITING" and not r.get("remaining"))
