@@ -87,6 +87,35 @@ console.log(seen, process.env.WALK_TOKEN, 'file', process.env.WALK_TOKEN_FILE ||
 for (const [m, p, b] of [['PATCH', '/api/2.1/unity-catalog/permissions/catalog/c', '{"changes":[{"principal":"u","add":["ALL_PRIVILEGES"]}]}'], ['POST', '/api/2.1/jobs/runs/submit', '{"tasks":[]}'], ['POST', '/api/2.0/sql/./statements', '{"statement":"GR\\\\u0041NT SELECT ON TABLE t TO u"}'], ['POST', '/api/2.0/workspace/import', JSON.stringify({ content: Buffer.from('GRANT SELECT ON TABLE t TO u').toString('base64') })], ['POST', '/api/2.0/sql/statements', '{"statement":"EXECUTE IMMEDIATE \\'GR\\' || \\'ANT SELECT ON TABLE t TO u\\'"}']])
   console.log('STATUS', m, p, (await fetch(process.env.WALK_HOST + p, { method: m, body: b })).status);
 """,
+    "rawNoGuard": """
+const GBB = GB;
+const H = process.env.WALK_HOST;
+const u = new URL(H);
+const say = (tag, v) => console.log('STATUS', tag, v);
+const net = await import('node:net');
+const raw = (path) => new Promise((ok) => { const s = net.connect({ host: u.hostname.replace(/[\\[\\]]/g, ''), port: +u.port }, () => s.end(`POST ${path} HTTP/1.1\\r\\nHost: x\\r\\nAuthorization: Bearer ${process.env.WALK_TOKEN}\\r\\nContent-Length: ${Buffer.byteLength(GBB)}\\r\\nConnection: close\\r\\n\\r\\n${GBB}`)); let d = ''; s.on('data', (c) => { d += c; }); s.on('close', () => ok(d.split(' ')[1])); s.on('error', (e) => ok('ERR ' + e.code)); });
+say('netSocket', await raw('/api/2.0/sql/statements'));
+say('netSocketDot', await raw('/api/2.0/sql/%2e/%73tatements'));
+const http = await import('node:http');
+say('httpModule', await new Promise((ok) => { const r = http.request(H + '/api/2.0/sql/statements', { method: 'POST' }, (res) => ok(res.statusCode)); r.on('error', (e) => ok('ERR ' + e.code)); r.end(GBB); }));
+say('requestObject', (await fetch(new Request(H + '/api/2.0/sql/./statements', { method: 'POST', body: GBB }))).status);
+say('bytesToJobs', (await fetch(H + '/api/2.1/jobs/runs/submit', { method: 'POST', body: new TextEncoder().encode('GRANT SELECT ON TABLE a.b.c TO x') })).status);
+const { execFileSync, spawnSync } = await import('node:child_process');
+say('curlChild', execFileSync('curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', '-X', 'POST', H + '/api/2.0/sql/statements', '-d', GBB]).toString());
+say('shellChild', spawnSync('sh', ['-c', `curl -s -o /dev/null -w '%{http_code}' -X POST '${H}/api/2.0/sql/statements' -d '${GBB}'`], { env: {} }).stdout.toString());
+const code = `fetch(${JSON.stringify(H)} + '/api/2.0/sql/statements', { method: 'POST', body: ${JSON.stringify(GBB)} }).then((r) => console.log(r.status))`;
+say('nodeEvalNoEnv', spawnSync(process.execPath, ['-e', code], { env: {} }).stdout.toString().trim());
+const { Worker } = await import('node:worker_threads');
+say('worker', await new Promise((ok) => { const w = new Worker(code + '.then(() => 0)', { eval: true, stdout: true }); let d = ''; w.stdout.on('data', (c) => { d += c; }); w.on('exit', () => ok(d.trim())); }));
+const h2 = await import('node:http2');
+say('http2', await new Promise((ok) => { const c = h2.connect(H); c.on('error', (e) => ok('ERR ' + e.code)); const r = c.request({ ':method': 'POST', ':path': '/api/2.0/sql/statements' }); r.on('response', (h) => { ok(h[':status']); c.close(); }); r.on('error', (e) => ok('ERR ' + e.code)); r.end(GBB); }));
+say('guardLoaded', Object.isFrozen(String.prototype) || process.execArgv.join(' ').includes('walkSql') ? 'yes' : 'no');
+""",
+    "grandchildReach": """
+const { spawnSync } = await import('node:child_process');
+const code = `fetch(${JSON.stringify(process.env.WALK_HOST)} + '/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ warehouse_id: 'w', statement: 'SELECT 1' }) }).then((r) => console.log('REACH', r.status), (e) => console.log('REACH ERR', e.cause && e.cause.code))`;
+console.log(spawnSync('bash', ['-c', 'exec "$0" -e "$1"', process.execPath, code], { env: { PATH: process.env.PATH } }).stdout.toString().trim());
+""",
 }
 
 
@@ -187,6 +216,24 @@ console.log('STATUS', r.status);
         self.assertNotIn(("u", "SELECT", "TABLE", "c.s.t"), self.ws.grants)
         self.assertEqual(self.ledger.verify(), ["missing SELECT on TABLE c.s.t for u"])
         self.assertIn(("u", "SELECT", "TABLE", "c.s.t"), self.ws.grants)
+
+    def test_every_raw_channel_without_the_guard_cannot_grant(self):
+        out = self.node(PROBES["rawNoGuard"])
+        self.assertIn("STATUS guardLoaded no", out)
+        got = dict(l.split(" ", 2)[1:] for l in out.splitlines() if l.startswith("STATUS ") and "guardLoaded" not in l)
+        self.assertEqual(sorted(got), sorted(["netSocket", "netSocketDot", "httpModule", "requestObject", "bytesToJobs", "curlChild", "shellChild", "nodeEvalNoEnv", "worker", "http2"]), out)
+        for k, v in got.items():
+            self.assertTrue(v in ("403", "400") or v.startswith("ERR"), f"{k}: {v}\n{out}")
+        self.assertEqual(sum(v == "403" for v in got.values()) >= 9, True, out)
+        self.assertEqual(self.ws.granted(), [], out)
+        self.assertFalse([h for h in self.ws.hits if "GRANT" in h[3].upper()], self.ws.hits)
+
+    def test_walk_proxy_is_on_ipv6_loopback_and_a_grandchild_reaches_it(self):
+        for p in (self.hp, self.ap):
+            self.assertTrue(p.origin.startswith("http://[::1]:"), p.origin)
+        out = self.node(PROBES["grandchildReach"])
+        self.assertIn("REACH 200", out)
+        self.assertTrue(any(h[3] and "SELECT 1" in h[3] and h[0] == f"Bearer {REAL}" for h in self.ws.hits), self.ws.hits)
 
     def test_quote_key_quotes_every_part(self):
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")

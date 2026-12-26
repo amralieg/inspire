@@ -1,4 +1,4 @@
-import base64, http.client, http.server, json, posixpath, re, ssl, threading, urllib.parse
+import base64, http.client, http.server, json, posixpath, re, socket, ssl, threading, urllib.parse
 
 PLACEHOLDER_TOKEN = "walk-proxy"
 GRANTISH = re.compile(r"\b(?:GRANT|REVOKE|DENY|IMMEDIATE)\b", re.I)
@@ -165,6 +165,13 @@ def host_policy(ledger):
     return check
 
 
+LOOPBACK = "::1"
+
+
+class LoopbackServer(http.server.ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+
+
 class WalkProxy:
     def __init__(self, upstream, policy=lambda m, p, b: None):
         self.up, self.policy, self.refused = upstream, policy, []
@@ -232,9 +239,9 @@ class WalkProxy:
 
             do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = handle_one
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = LoopbackServer((LOOPBACK, 0), Handler)
         self.server.daemon_threads = True
-        self.origin = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.origin = f"http://[{LOOPBACK}]:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def close(self):
