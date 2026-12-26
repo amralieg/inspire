@@ -44,7 +44,13 @@ export function grantListKey(permissions) {
 // It never gates a build: the submit does not depend on the dialog being open or closed.
 export function grantAsk(p) {
   if (p?.optional) return 'Optional: pages load faster once your admin runs this.';
-  return p?.principal ? `For ${p.principal_name || p.principal}` : 'For your admin';
+  return p?.principal ? `For ${appIdentityLabel(p.principal_name || p.principal)}` : 'For your admin';
+}
+
+// REQ-478: an App's service principal is named "app-<hash> <app name>"; a business user reads "the App <app name>", never the raw identity.
+export function appIdentityLabel(name) {
+  const m = /^app-[a-z0-9]{4,}\s+(\S.*)$/i.exec(String(name || '').trim());
+  return m ? `the App ${m[1]}` : String(name || '');
 }
 
 // RC5-SEC-01: GRANT statements grouped by schema for display: the catalog and schema grants once, then one line per table. The SQL is unchanged.
