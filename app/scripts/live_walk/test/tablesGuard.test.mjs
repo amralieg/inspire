@@ -54,3 +54,9 @@ test('REQ-1169: the W03 row title counts the tables the walk ticks, never a hard
   assert.equal(pickTablesTitle(['c.s.a']), 'Wizard: Data step, Let me choose, pick 1 table');
   for (const f of ['journey.mjs', 'walk125.mjs']) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /pick 4 tables/);
 });
+
+test('REQ-387: a fixture in an _inspire_* schema is refused before the 20 s schema-row click timeout (c104w19r1)', () => {
+  assert.match(tablesProblem(['c._inspire_fixture_x.a', 'c._inspire_fixture_x.b']), /schema named _inspire_\*/);
+  assert.equal(tablesProblem(['c._inspire.a', 'c._inspire.b']), '');
+  assert.equal(tablesProblem(['c.plain.a', 'c.plain.b']), '');
+});

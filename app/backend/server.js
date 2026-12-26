@@ -108,6 +108,7 @@ const {
   FEEDBACK_NOT_AVAILABLE,
   isMissingTableError,
   isMissingObjectError,
+  firstRunList,
   validateFeedbackBody,
   feedbackInsertStatement,
   sessionBusinessStatement,
@@ -129,6 +130,7 @@ const { generationFolder } = require('../frontend/src/lib/workspaceLinks.js');
 const { createPlaceSql, quotedIdent } = require('../frontend/src/lib/tableName.js');
 
 const app = express();
+app.use(PM_ERROR.plainErrors);
 app.use(crossSiteGuard);
 app.use(require('./lib/serverTiming').serverTiming);
 const routePolicy = RP.createRoutePolicy({
@@ -2528,7 +2530,13 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const run = parseExactJson(await response.text());
+    let run;
+    try {
+      run = parseExactJson(await response.text());
+    } catch (parseErr) {
+      console.error(`run again: the read of run ${req.params.runId} was not JSON: ${String(parseErr.message).slice(0, 300)}`);
+      return PM_ERROR.sendFailure(res, 502, `go/inspire could not read run ${req.params.runId} to run it again: Databricks did not answer with a run. Try again, and tell an App manager if it repeats.`);
+    }
     const again = LC.runAgainOf(run, req.params.runId, sessionId, await taskValuesOfRun(req, run));
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
@@ -3017,7 +3025,8 @@ async function visibleSessionListUncached(req, warehouse_id, parsedDb, cap) {
     const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, cap);
     return { rows: await visibleSessionsOf(req, sessions), truncated };
   } catch (err) {
-    if (isMissingTableError(err)) return { rows: [], truncated: false, first_run: true };  // a fresh database has no runs yet: the normal first-run state
+    const firstRun = firstRunList(err);
+    if (firstRun) return firstRun;  // a fresh database has no runs yet: the normal first-run state
     throw err;
   }
 }
@@ -3621,7 +3630,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
   } catch (err) {
     // Table might not exist yet — return null session
     if (isMissingTableError(err)) {
-      return res.json({ session: null, message: 'go/inspire is getting ready...' });
+      return res.json({ session: null, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3914,7 +3923,7 @@ app.get('/api/inspire/steps', requireToken, async (req, res) => {
     res.json({ steps, count: steps.length });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ steps: [], count: 0, message: 'Step table not yet created.' });
+      return res.json({ steps: [], count: 0, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3996,7 +4005,7 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
     res.json({ results: progressiveResults, session_id });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ results: null, message: 'Step table not yet created.' });
+      return res.json({ results: null, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -4156,7 +4165,7 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
     res.json({ usecases: rows, count: rows.length, all_sessions: listAll });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ usecases: [], count: 0, message: 'Usecases table not found.' });
+      return res.json({ usecases: [], count: 0, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }

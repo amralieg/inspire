@@ -1,4 +1,4 @@
-import { Clock, ShieldCheck, TrendingUp } from 'lucide-react';
+import { CalendarDays, CircleDollarSign, Clock, ShieldCheck, TrendingUp } from 'lucide-react';
 import { moneyText } from './ValueBox';
 import ValueHow from './ValueHow';
 import { dataShareOf, projectionRows, ragOf, totalFormulaOf } from '../lib/valueModel.js';
@@ -30,7 +30,8 @@ export default function ValueBigNumber({ yearly, answers, onOpen }) {
   return (
     <div data-value-big="" className="mt-3 space-y-3">
       <div>
-        <p data-value-big-number="" className="text-3xl font-extrabold tabular-nums text-text-primary">{`${moneyText(unit, yearly.total.amount)} a year`}</p>
+        <div data-value-big-head="" className="flex items-center gap-2"><CircleDollarSign size={28} className="shrink-0 text-text-secondary" aria-hidden="true" />
+        <p data-value-big-number="" className="text-3xl font-extrabold tabular-nums text-text-primary">{`${moneyText(unit, yearly.total.amount)} a year`}</p></div>
         <p className="text-sm text-text-secondary">This is our best guess of what this use case is worth.</p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -50,7 +51,7 @@ export default function ValueBigNumber({ yearly, answers, onOpen }) {
         <ul data-value-years="" aria-label="Value by year" className="space-y-1">
           {rows.map((r) => (
             <li key={r.year} data-value-year={r.year} className="flex items-center gap-2 text-sm">
-              <span className="w-14 shrink-0 text-text-secondary">{`Year ${r.year}`}</span>
+              <span className="w-16 shrink-0 text-text-secondary"><CalendarDays size={14} className="me-1 inline align-[-2px]" aria-hidden="true" />{`Year ${r.year}`}</span>
               <span className="h-3 min-w-0 flex-1 rounded bg-bg-subtle"><span className="block h-3 rounded bg-primary-solid" style={{ width: `${Math.max(2, Math.round(((Number(r.gross) || 0) / top) * 100))}%` }} /></span>
               <span className="w-16 shrink-0 text-end font-semibold tabular-nums text-text-primary">{moneyText(unit, r.gross)}</span>
             </li>
