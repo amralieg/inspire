@@ -767,7 +767,7 @@ def postgres_posts(calls):
 class GrantPlanTest(unittest.TestCase):
     def grant(self, data, listed=("main", "sales", "finance", "samples", "system", "inspire_lakebase"), rights=None, owners=None, catalog="main",
               admin="metastore-admins", fail=None, api=None, lakebase=LAKEBASE, schema_mode=False,
-              notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False, folders=None):
+              notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False, folders=None, endpoints=(), notebook_text=""):
         out = io.StringIO()
         # REQ-456: what a fresh App service principal holds on the catalog: its only group is account users, and the Inspire principal holds its own grants
         fresh = {"account users": ("USE_CATALOG",), "SP": ("USE_CATALOG", "BROWSE", "CREATE_SCHEMA"), **(fresh or {})}
@@ -807,6 +807,7 @@ class GrantPlanTest(unittest.TestCase):
 
         grants = support.grants_stub()
         w = types.SimpleNamespace(statement_execution=Statements(), grants=grants, api_client=grants,
+                                  serving_endpoints=types.SimpleNamespace(list=lambda: iter(endpoints)),
                                   catalogs=types.SimpleNamespace(list=lambda: [types.SimpleNamespace(name=n) for n in listed],
                                                                  get=lambda name: types.SimpleNamespace(name=name, owner=(owners or {}).get(name, "x"))))
         if api is None:
@@ -817,7 +818,7 @@ class GrantPlanTest(unittest.TestCase):
                "api": api, "available_catalogs": [n for n in listed if n != "system"],
                "ASSETS_PATH": "/Workspace/Shared/inspire-ai/assets/v1.3.0", "DATA_CATALOGS": list(data), "api_get": api_get,
                "USER_EMAIL": "someone@example.com", "USER_GROUPS": ["admins"], "LAKEBASE": lakebase,
-               "NOTEBOOK_PATH": notebook, "NEW_APPS_CATALOG_ACCESS": setting}
+               "NOTEBOOK_PATH": notebook, "NEW_APPS_CATALOG_ACCESS": setting, "AGENT_NOTEBOOK_TEXT": notebook_text}
         ctx["SCHEMA_MODE"] = schema_mode
         ctx.update(folders or {})
         ctx["DATA_ALL_PICKED"] = data_all
@@ -830,6 +831,22 @@ class GrantPlanTest(unittest.TestCase):
         grants = essentials(grants) + sorted(g for g in grants if g.startswith(SCAN_PREFIX))
         printed = [line.strip() for line in out.getvalue().splitlines() if line.startswith("  GRANT ")]
         return grants, printed, executed, out.getvalue()
+
+    def test_d_patch_6a_an_install_with_inspire_schema_empty_grants_the_app_principal_can_query_on_a_chat_endpoint(self):
+        self.assertIsNone(setup.inspire_schema_setting(""))
+        calls = []
+        base, _ = lakebase_api()
+
+        def api(method, path, body=None):
+            calls.append((method, path, body))
+            return base(method, path, body)
+        chat = [types.SimpleNamespace(name="databricks-claude-sonnet-4-6", id="id-s46", task="llm/v1/chat", state=None, config=None)]
+        notebook = (pathlib.Path(support.INSTALLER_DIR).parent / "agent" / "agent" / "dbx_inspire_ai_agent.ipynb").read_text(encoding="utf-8")
+        run = self.grant([], api=api, schema_mode=bool(setup.inspire_schema_setting("")), endpoints=chat, notebook_text=notebook)
+        can_query = [(m, p, b) for m, p, b in calls if p.endswith("/permissions/serving-endpoints/id-s46")]
+        self.assertTrue(can_query)
+        self.assertEqual(can_query[0][2], {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_QUERY"}]})
+        self.assertFalse(self.ctx["SCHEMA_MODE"])
 
     def test_a_fresh_app_that_cannot_use_the_catalog_stops_the_install_before_deploy_with_the_exact_grant(self):
         """REQ-456: the probe reads what account users hold; a missing USE CATALOG stops the install and names the way out."""
