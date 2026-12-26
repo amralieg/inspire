@@ -67,3 +67,9 @@ test('column search and relationships read Inspire-free tables only, by table an
   assert.match(keys.sql, /NOT \(lower\(kcu\.table_name\) RLIKE '\^__\?inspire_/, 'the relationships key read hides Inspire tables');
   assert.match(keys.sql, /lower\(kcu\.table_schema\) RLIKE '\^_inspire_'/, 'the relationships key read hides Inspire schemas');
 });
+
+test('the schema and table lists of a catalog pass through the one Inspire-own rule before they reach the person (REQ-387, must-fail before)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../server.js'), 'utf8');
+  assert.match(src, /\.filter\(\(s\) => !isInspireOwnSchema\(s\.full_name\)/, 'the schema list hides use case result schemas');
+  assert.match(src, /\.filter\(\(t\) => !isInspireOwnName\(t\.full_name\)\)/, 'the table list hides Inspire tables and views');
+});

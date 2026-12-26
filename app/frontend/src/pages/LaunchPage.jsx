@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import { pickerLabel, restoredProfile } from '../lib/profilePicker';
 import { createPortal } from 'react-dom';
 import UcIcon from '../components/UcIcon';
 import { TABLE_ELECTION_DECIDE, TABLE_ELECTION_VALID, canonicalTableElection } from '../lib/tableElection';
@@ -256,7 +257,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [draftBack, setDraftBack] = useState(Boolean(draft));
   const start = draft || FORM_DEFAULTS;
   // The profile the form was loaded from, with its saved settings (REQ-364). Declared before the draft effect, which saves it.
-  const [loadedProfile, setLoadedProfile] = useState(start.profile || null);
+  const [loadedProfile, setLoadedProfile] = useState(restoredProfile(start.profile));
   const [profileQuery, setProfileQuery] = useState('');
 
   // ── Widget params (must match notebook widget names exactly) ──
@@ -912,7 +913,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const profileCards = [{ id: '', label: 'No profile', icon: User, disabled: profileBusy || launching },
     ...[...(loadedProfile ? [loadedProfile] : []), ...profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id)].map((p) => ({
       id: p.profile_id, icon: Bookmark, disabled: profileBusy || launching, detail: profileDetail(p),
-      label: p.profile_id === loadedProfile?.profile_id && !sameSettings(draftForm, loadedProfile.spec) ? `${p.name} (changed)` : p.name }))];
+      label: pickerLabel(p.name, p.profile_id === loadedProfile?.profile_id, !loadedProfile || sameSettings(draftForm, loadedProfile.spec)) }))];
   const profileNamed = (name) => profiles.find((p) => String(p.name).trim().toLowerCase() === String(name || '').trim().toLowerCase()) || null;
 
   const saveAndRun = async () => {
@@ -1254,7 +1255,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     {/* The loaded profile is its own option, so the picker shows its name even when the list below does not carry it (REQ-390). */}
                     {loadedProfile && (
                       <option value={loadedProfile.profile_id}>
-                        {sameSettings(draftForm, loadedProfile.spec) ? loadedProfile.name : `${loadedProfile.name} (changed)`}
+                        {pickerLabel(loadedProfile.name, true, sameSettings(draftForm, loadedProfile.spec))}
                       </option>
                     )}
                     {profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id && p.name.toLowerCase().includes(profileQuery.trim().toLowerCase())).map((p) => <option key={p.profile_id} value={p.profile_id}>{profileLabel(p)}</option>)}
