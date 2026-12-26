@@ -355,6 +355,16 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
+    def test_must_fail_REQ_0927_REQ_0958_REQ_0960_gates_flag_overdue_due_row_and_unmerged_clean_ci(self):
+        import json, tempfile, pathlib
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d)
+            (f / "events.jsonl").write_text("\n".join(json.dumps(e) for e in [{"t": "2026-12-14T13:40Z", "kind": "status", "id": "REQ-608"}, {"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}]))
+            (f / "conduct.json").write_text(json.dumps({"due": [["status", "REQ-608", "2026-12-14T13:15Z"]], "merge_ci": True}))
+            got = C.gates(f)["conduct_check"]
+            for want in ["status REQ-608 not done by 2026-12-14T13:15Z", "upg8: CI clean at 2026-12-14T13:05Z and not merged"]:
+                self.assertIn(want, got)
+
 
 if __name__ == "__main__":
     unittest.main()
