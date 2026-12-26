@@ -8,8 +8,8 @@ import { RESULTS_VIEWS, viewOfSearch } from '../../src/lib/resultsView.js';
 
 test.after(closeBrowser);
 
-test('REQ-490: the Review has two views, and the old Business and Assets links land on Overview', () => {
-  assert.deepEqual(RESULTS_VIEWS.map((v) => v.id), ['usecases', 'overview']);
+test('REQ-490: the Review has three views (REQ-1551 Value Map), and the old Business and Assets links land on Overview', () => {
+  assert.deepEqual(RESULTS_VIEWS.map((v) => v.id), ['usecases', 'overview', 'valuemap']);
   assert.equal(viewOfSearch('?view=business'), 'overview');
   assert.equal(viewOfSearch('?view=assets'), 'overview');
   assert.equal(viewOfSearch(''), 'usecases');

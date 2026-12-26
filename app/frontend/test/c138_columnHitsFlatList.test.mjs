@@ -75,3 +75,11 @@ test('REQ-377: Filters in use lists only real filters, an empty or column-less e
   assert.deepEqual(used.map((u) => [u.table, u.index]), [['c.s.a', 0]]);
   assert.deepEqual(H377.filtersInUse(['c.s.b'], (t) => store[t]), []);
 });
+
+test('REQ-1611: a star in the middle of the search text stays as typed, so it ranks and highlights the same text the search route looked for', () => {
+  const starred = [{ table: 'c.s.t', column: 'a*b', data_type: 'string' }, { table: 'c.s.t', column: 'ab', data_type: 'string' }];
+  assert.equal(termOf('a*b'), 'a*b');
+  assert.equal(termOf('*a*b*'), 'a*b');
+  assert.deepEqual(hitRowsOf(starred, 'a*b').map((h) => h.column), ['a*b']);
+  assert.deepEqual(hitRowsOf(starred, '*a*b').map((h) => h.column), ['a*b']);
+});

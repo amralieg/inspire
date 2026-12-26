@@ -21,8 +21,9 @@ test('REQ-385 must-keep: the column part is the column as given, and a table wit
 test('REQ-385 must-fail: a row that ignores the collapse choice, or keeps the full name when collapsed, is caught', async () => {
   const hitsSrc = readFileSync(new URL('../src/lib/columnHits.js', import.meta.url), 'utf8');
   const mutated = hitsSrc.replace('head: collapsed ? COLLAPSED_HEAD : prefixOf(table)', 'head: prefixOf(table)')
-    .replace("'./tableScope.js'", `'${new URL('../src/lib/tableScope.js', import.meta.url)}'`);
+    .replace(/from\s+(['"])(\.\.?\/[^'"]+)\1/g, (_, q, rel) => `from ${q}${new URL(rel, new URL('../src/lib/columnHits.js', import.meta.url))}${q}`);
   assert.notEqual(mutated, hitsSrc, 'the mutant was planted');
+  assert.doesNotMatch(mutated, /from\s+['"]\.\.?\//, 'every relative import of the mutant resolves from its data: URL');
   const { nameParts: ignoring } = await import(`data:text/javascript,${encodeURIComponent(mutated)}`);
   const collapsedOk = (fn) => dotted(fn('main.sales.orders', 'segment', true)) === '<..>.orders.segment';
   assert.equal(collapsedOk(nameParts), true, 'the real function passes the check');

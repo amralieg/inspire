@@ -56,3 +56,8 @@ def test_must_fail_REQ_702_REQ_750_REQ_759_heartbeat_and_comment_checks_run_thro
     found = C.gates(tmp_path)
     assert found["heartbeat_format"] == ["ETA in a duration, not a UTC clock time: ETA 120m"]
     assert found["comment_verdicts"] == ["owner comment on Home: bigger logo: not met and not re-checked in the walk"]
+
+
+def test_must_fail_REQ_1007_unruled_check_change_and_forbidden_merge_run_through_the_entry():
+    lines = C.gates(FIXTURE, now=2_000_000_000)["coordinator_conduct_rulings"]
+    assert any("R01 Open App link" in l for l in lines) and any("abc1234 was merged" in l for l in lines)
