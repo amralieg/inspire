@@ -6,9 +6,9 @@ import { PLAN, fakeYearly, goTo, mountWizard, openCard, openWizard } from './val
 
 test.after(closeBrowser);
 
-const ANSWERS = { shape: 2, currency: 'USD', attribution_pct: 100, grouping: 'region', calculated: true, plan: PLAN,
+const ANSWERS = { shape: 2, currency: 'USD', attribution_pct: 100, grouping: 'region', calculated: true, plan: { ...PLAN, likely_value: { amount: 250000, currency: 'USD', reason: 'fits the volume' } },
   drivers: { risk_avoided: { on: true, inputs: { reduction_pct: 60 } }, time_saved: { on: false, inputs: {} }, revenue_uplift: { on: false, inputs: {} } } };
-const SAVED = { version: 2, answers: ANSWERS, yearly: fakeYearly({ plan: PLAN, answers: ANSWERS }, { calculated: true }) };
+const SAVED = { version: 2, answers: ANSWERS, yearly: fakeYearly({ plan: ANSWERS.plan, answers: ANSWERS }, { calculated: true }) };
 const OTHER = { ...PLAN, drivers: PLAN.drivers.map((d) => ({ ...d, label: `Other ${d.id}`, asks: d.asks.map((a) => (a.source === 'estimate' ? { ...a, default: 999 } : a)) })) };
 
 test('C47-CUJ-B-BUG-18: C49: reopening a calculated value uses the saved plan, not a new case plan', async () => {

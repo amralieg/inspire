@@ -125,7 +125,7 @@ test('results#17: Strategy Docs is an outlined button on built rows, visible nex
   for (let i = 0; i < n; i++) {
     if (!await rows.nth(i).getByRole('button', { name: /Open MVP/ }).count()) continue;
     built += 1;
-    const docs = rows.nth(i).getByRole('button', { name: /(Re-g|G)enerate docs/ });
+    const docs = rows.nth(i).getByRole('button', { name: /Strategy Docs/ });
     assert.equal(await docs.count(), 1, `row ${i}: Strategy Docs is visible`);
     assert.notEqual(await docs.evaluate((e) => getComputedStyle(e).borderTopWidth), '0px', `row ${i}: Strategy Docs is outlined`);
   }

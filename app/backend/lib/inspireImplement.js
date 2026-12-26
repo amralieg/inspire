@@ -4272,7 +4272,7 @@ async function settleUninstallRunJob({ row, run, remove, cache }) {
 
 function builderLabel(me) {
   const name = String((me && me.displayName) || '').replace(/^app-[a-z0-9]{4,}(?:\s+|$)/i, '').trim();
-  return name || (me && me.applicationId ? 'Inspire' : '');
+  return name || (me && me.applicationId ? 'go/inspire' : '');
 }
 
 module.exports = {

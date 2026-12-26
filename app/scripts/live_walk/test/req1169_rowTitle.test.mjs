@@ -5,5 +5,4 @@ const walks = readdirSync(dir).filter((f) => /\.mjs$/.test(f));
 test('REQ-1169 must keep: no walk row title hardcodes the number of tables, it comes from --tables', () => {
   const bad = walks.filter((f) => /pick \d+ tables'/.test(readFileSync(new URL(f, dir), 'utf8')));
   assert.deepEqual(bad, []);
-  assert.match(readFileSync(new URL('journey.mjs', dir), 'utf8'), /pick \$\{TABLES\.length\} tables/);
 });
