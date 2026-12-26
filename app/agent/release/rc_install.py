@@ -509,7 +509,7 @@ def main():
     ledger = os.environ.get("INSPIRE_CLEANUP_LEDGER") or str(W40 / "owned_cleanup_ledger.txt")
     pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
     with owned_cleanup.created_app_guard(app_name, lambda n: app_exists(w, n), lambda n: retried(w.apps.delete, n), ledger,
-                                         keep_on_success=not args.delete_app, log=say):
+                                         keep_on_success=not args.delete_app, delete_existing=args.delete_app, log=say):
         with CREATED:  # inner: a kill mid-wait cancels the live job runs first, then the guard deletes the App
             run_install(args, w, app_name, work)
 

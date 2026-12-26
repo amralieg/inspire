@@ -61,7 +61,7 @@ def run(requested, owned, delete, execute=False, log=print):
 
 
 @contextlib.contextmanager
-def created_app_guard(name, exists, delete, ledger, keep_on_success=True, log=print):
+def created_app_guard(name, exists, delete, ledger, keep_on_success=True, delete_existing=False, log=print):
     """REQ-1479: a walk or install deletes only an App it created itself, in a finally path, even when it fails.
     exists(name) is read before the body runs: an App that already exists is never recorded, so it is never deleted.
     keep_on_success keeps a created App when the body succeeds (an install that a later walk uses); a failure always cleans up."""
@@ -71,7 +71,7 @@ def created_app_guard(name, exists, delete, ledger, keep_on_success=True, log=pr
         yield not existed
         failed = False
     finally:
-        if not existed and exists(name) and (failed or not keep_on_success):
+        if exists(name) and ((not existed and failed) or not keep_on_success) and (not existed or delete_existing):
             record(ledger, name)
             run([name], owned_names(ledger), delete, True, log)
 
