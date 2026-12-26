@@ -4,7 +4,7 @@ import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 import { grantAppFolder } from './fixture.mjs';
-import { downloadRunVerdict, toRow } from './wcovVerdicts.mjs';
+import { downloadRunVerdict, olderRunPick, toRow } from './wcovVerdicts.mjs';
 
 const a = args();
 const out = a.out;
@@ -180,12 +180,18 @@ if (!a['read-only']) await generate(c1, 'D03_single', 'One use case (infographic
     await rowEl.getByRole('button', { name: /^(Update )?Strategy Docs$/ }).first().click();
   });
 await downloadAll(c1, 'D04');
-await row(c1, 'D04_dlrun', 'REQ-1601: Download asks for the run on screen, not the newest run', async () => {
-  await openOverview(c1);
+await row(c1, 'D04_dlrun', 'REQ-1601: Download of an older run asks for that run, not the newest run', async () => {
+  const ids = await c1.page.evaluate(async () => { const d = await (await fetch('/api/defaults')).json(); const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}`; const j = await (await fetch(`/api/inspire/sessions?${q}`)).json().catch(() => ({})); return (Array.isArray(j) ? j : j.sessions || []).map((s) => String(s.session_id || '')); });
+  const pick = olderRunPick(ids); if (!pick.shown) return toRow(pick);
+  await c1.page.goto(`${APP}/#/review/${pick.shown}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(c1.page, 4000);
+  await visible(c1.page.getByRole('checkbox', { name: UC_SELECT }), 60000);
+  await c1.page.getByRole('tab', { name: /^Overview/ }).first().click(); await settle(c1.page, 2000);
+  await c1.page.locator('[data-overview-panel=documents]').click(); await settle(c1.page, 3000);
   const loc = c1.page.getByRole('button', { name: /^Download / }).first();
+  if (!(await loc.count())) return { rag: 'AMBER', detail: `the older run ${pick.shown} has no file to download` };
   const urls = []; const onReq = (r) => { if (/download|file|doc/i.test(new URL(r.url()).pathname)) urls.push(r.url()); }; c1.page.on('request', onReq);
   const [d] = await Promise.all([c1.page.waitForEvent('download', { timeout: 90000 }), loc.click()]); urls.push(d.url()); c1.page.off('request', onReq);
-  return toRow(downloadRunVerdict({ shown: session, urls }));
+  return toRow(downloadRunVerdict({ shown: pick.shown, newest: pick.newest, urls, names: [d.suggestedFilename()] }));
 }, { settle: 500 });
 await viewExt(c1, 'D05');
 await c1.context.close();
