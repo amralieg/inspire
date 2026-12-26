@@ -14,6 +14,21 @@ def test_a_merge_claim_must_quote_the_remote_sha(tmp_path):
     assert cc.main(["merges", str(f)]) == 0
 
 
+def test_a_changed_acceptance_check_needs_an_opus_ruling_id(tmp_path):
+    import json
+    items = [
+        {"check": "R01 Open App link", "changed": True, "ruling": ""},
+        {"check": "R02", "changed": True, "ruling": "Opus D-G46-9"},
+        {"check": "R03", "changed": False},
+    ]
+    assert cc.unruled_check_changes(items) == ["R01 Open App link"]
+    f = tmp_path / "checks.json"
+    f.write_text(json.dumps(items))
+    assert cc.main(["checks", str(f)]) == 1
+    f.write_text(json.dumps(items[1:]))
+    assert cc.main(["checks", str(f)]) == 0
+
+
 def test_req1007_a_merged_forbidden_sha_and_a_missing_issue_row_are_flagged(tmp_path):
     assert len(cc.forbidden_merge_violations({"forbidden": ["4b60"], "merged": ["4b60"]})) == 2
     assert cc.forbidden_merge_violations({"forbidden": ["4b60"], "merged": ["aaa"], "issue_rows": ["4b60"]}) == []

@@ -1,4 +1,5 @@
 const I = require('./inspireImplement');
+const { copyAction } = require('../../frontend/src/lib/copyTarget.js');
 const P = require('./requestPerson');
 const { readableListing, listingsOf } = require('./ucReads');
 const { parseExactJson } = require('./exactJson');
@@ -257,10 +258,16 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     for (const { original, chosen } of todo) {
       const copy = I.sampleCopyTarget(resultTable, chosen);
       const schema = I.quoteTable(copy).split('.').slice(0, 2).join('.');
-      await executeSql(req.dbHost, person, warehouseId, `CREATE SCHEMA IF NOT EXISTS ${schema}`).catch(() => {
+      const [catalog, schemaName, copyName] = copy.split('.');
+      const listed = (statement, name) => sqlRows(req.dbHost, person, warehouseId, { sql: statement }).then((rows) => rows.some((r) => Object.values(r).some((v) => String(v).toLowerCase() === name.toLowerCase())), () => false);
+      const schemaExists = await listed(`SHOW SCHEMAS IN \`${catalog.replace(/`/g, '')}\` LIKE '${schemaName.replace(/'/g, "''")}'`, schemaName);
+      const copyExists = schemaExists && await listed(`SHOW TABLES IN ${schema} LIKE '${copyName.replace(/'/g, "''")}'`, copyName);
+      const canCreateSchema = schemaExists || await executeSql(req.dbHost, person, warehouseId, `CREATE SCHEMA IF NOT EXISTS ${schema}`).then(() => true, () => false);
+      const action = copyAction({ copyExists, schemaExists, canCreateSchema });
+      if (action === 'plain-message') {
         throw new Error(`go/inspire could not create the schema ${schema.replace(/`/g, '')} to copy ${chosen} into. Ask your data owner to let you create it, or pick another results location.`);
-      });
-      await executeSql(req.dbHost, person, warehouseId, `CREATE TABLE IF NOT EXISTS ${I.quoteTable(copy)} AS SELECT * FROM ${I.quoteTable(chosen)}`);
+      }
+      if (action !== 'reuse-existing') await executeSql(req.dbHost, person, warehouseId, `CREATE TABLE IF NOT EXISTS ${I.quoteTable(copy)} AS SELECT * FROM ${I.quoteTable(chosen)}`);
       if (who.id) await executeSql(req.dbHost, person, warehouseId, `GRANT SELECT ON TABLE ${I.quoteTable(copy)} TO \`${who.id}\``); // PERMISSION_DIALOG: SQL run for the person, never shown
       tables[original] = copy;
     }

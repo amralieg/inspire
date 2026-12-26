@@ -143,3 +143,23 @@ test('the column search shows one progress line while reading, then the answer r
     await ui.close();
   }
 });
+
+// REQ-361: the name Data Management and the section order hold before a person picks a way to filter, and the old name is nowhere on the page.
+test('REQ-361: with no filter mode chosen the sections are still Relationships then Data filter, and "Data Filters" is not on the page (unt35)', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page } = ui;
+  try {
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="orders"]').click();
+    await idle(page);
+    await page.getByRole('button', { name: /Advanced Settings/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click();
+    await page.locator('[data-data-management]').waitFor({ timeout: 15000 });
+    assert.deepEqual(await page.locator('[data-data-management] h3').allInnerTexts(), ['Relationships', 'Data filter']);
+    assert.doesNotMatch(await page.locator('body').innerText(), /Data Filters/, 'the old step name is not shown anywhere on the Launch page');
+  } finally {
+    await ui.close();
+  }
+});

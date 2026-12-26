@@ -32,3 +32,11 @@ test('a v2 step is shown on the v2 panel while the older v1 step is ignored (REQ
   const stages = mvpStages(steps, latestV2, { now: NOW });
   assert.equal(stages.find((s) => s.id === 'Genie build').state, 'running');
 });
+
+test('after a reload a finished v2 step reads done on the v2 panel while the failed v1 step stays ignored (REQ-356, unt51)', () => {
+  const v1Late = [stepRow('Genie build', 'started', '2026-11-16T10:00:00Z', 1), stepRow('Genie build', 'ended_error', '2026-11-16T10:29:00Z', 1)]; // v1 row written last
+  const steps = [stepRow('Genie build', 'started', '2026-11-16T10:25:00Z', 2), stepRow('Genie build', 'ended_success', '2026-11-16T10:28:00Z', 2), ...v1Late];
+  const stages = mvpStages(steps, latestV2, { now: NOW });
+  assert.deepEqual(stages.filter((s) => s.state === 'error').map((s) => s.id), []);
+  assert.equal(stages.find((s) => s.id === 'Genie build').state, 'done');
+});

@@ -79,3 +79,24 @@ test('REQ-459: no source file of the App names system.billing or the DBU read', 
   const hits = files.filter((f) => /system\.billing|usecase-dbus|\bBILLING_TABLE\b/.test(fs.readFileSync(f, 'utf8')));
   assert.deepEqual(hits.map((f) => path.relative(path.join(__dirname, '..', '..'), f)), []);
 });
+
+// REQ-427 (unt42): a stopped asset (deleted or released) is not held, for each asset kind; a Lakebase project id counts as built.
+test('REQ-427: released dashboard, released genie space and deleted app are not built; an unrelated row gives all false', () => {
+  const { assetFlagsOf } = require('../lib/useCaseAssets');
+  const built = (state) => [row('N01-U01', { app_name: 'a', app_url: 'https://a.example.com', dashboard_id: 'd', genie_space_id: 'g', lakebase_project_id: 'lb', asset_status: state })];
+  assert.deepEqual(assetFlagsOf(built({})), { app: true, dashboard: true, lakebase: true, genie: true });
+  const got = assetFlagsOf(built({ dashboard: { state: 'released' }, genie_space: { state: 'released' }, app: { state: 'deleted' } }));
+  assert.deepEqual([got.app, got.dashboard, got.genie, got.lakebase], [false, false, false, true]);
+  assert.deepEqual(assetFlagsOf([]), { app: false, dashboard: false, lakebase: false, genie: false });
+});
+
+// REQ-459 (unt46): nothing in the App's server code reads billing or serves a per-use-case DBU route any more.
+test('REQ-459: no server source reads system.billing or names the usecase-dbus route', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const files = [...fs.readdirSync(root).filter((f) => f.endsWith('.js')).map((f) => path.join(root, f)),
+    ...fs.readdirSync(path.join(root, 'lib')).filter((f) => f.endsWith('.js')).map((f) => path.join(root, 'lib', f))];
+  const hits = files.filter((f) => /system\.billing|usecase-dbus/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f));
+  assert.deepEqual(hits, [], `billing/DBU code is gone: ${hits.join()}`);
+});
