@@ -2528,7 +2528,13 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const run = parseExactJson(await response.text());
+    let run;
+    try {
+      run = parseExactJson(await response.text());
+    } catch (parseErr) {
+      console.error(`run again: the read of run ${req.params.runId} was not JSON: ${String(parseErr.message).slice(0, 300)}`);
+      return PM_ERROR.sendFailure(res, 502, `go/inspire could not read run ${req.params.runId} to run it again: Databricks did not answer with a run. Try again, and tell an App manager if it repeats.`);
+    }
     const again = LC.runAgainOf(run, req.params.runId, sessionId, await taskValuesOfRun(req, run));
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
