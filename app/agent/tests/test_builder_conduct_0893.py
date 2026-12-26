@@ -1,5 +1,5 @@
 import os, sys, unittest
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts"))
 import builder_sweep as sweep
 
 class T(unittest.TestCase):
