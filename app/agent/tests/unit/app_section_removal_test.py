@@ -28,8 +28,8 @@ def test_remove_the_accuracy_page_turns_the_accuracy_screen_off(agent_ns):
 
 def test_the_generic_performance_name_is_refused_on_a_forecast_app_because_its_nav_says_accuracy(agent_ns):
     ids, labels, sections, notes = _resolve(agent_ns, "Remove the Performance page")
-    assert (ids, labels, sections) == ([], [], [])
-    assert len(notes) == 1 and "no nav item or section named Performance" in notes[0] and "Accuracy" in notes[0]
+    assert (ids, labels, sections, notes) == (["performance"], ["Accuracy"], [], [])
+    assert _resolve(agent_ns, "Remove the Performance page")[0] == _resolve(agent_ns, "Remove the Accuracy page")[0]
 
 
 def test_the_main_part_of_the_app_is_kept_with_a_plain_reason(agent_ns):
@@ -158,7 +158,7 @@ def test_req246_remove_the_performance_page_never_leaves_a_performance_nav_item(
         if performance == "Performance":
             assert (ids, labels) == (["performance"], ["Performance"]), layout
         else:
-            assert (ids, labels, sections) == ([], [], []) and len(notes) == 1 and performance in notes[0], (layout, notes)
+            assert (ids, labels, sections, notes) == (["performance"], [performance], [], []), (layout, notes)
 
 
 def _outputs(vibe):
