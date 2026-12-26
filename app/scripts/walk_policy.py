@@ -72,3 +72,16 @@ def red_reason(script, rc, lines):
     base = f"walk {script} red rc={rc}"
     fault = fixture_fault(missing_privileges("".join(lines)))
     return f"{base}; {fault}" if fault else base
+
+
+GRANT_STATEMENT = re.compile(r"""(?:^|[`'"\s(])GRANT\s+[A-Z_ ,]+\s+ON\s""", re.I | re.M)
+
+
+def grant_statements(script_text):
+    return [m.group(0).strip(" `'\"(") for m in GRANT_STATEMENT.finditer(script_text)]
+
+
+def refuse_grants(script_text):
+    found = grant_statements(script_text)
+    if found:
+        raise ValueError(f"walk scripts must not GRANT: {found[0]}")
