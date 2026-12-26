@@ -158,3 +158,10 @@ test('REQ-546: a reason line over many tables counts them instead of listing eve
   assert.doesNotMatch(permissions[0].why, /orders_1\b/);
   assert.match(permissions[0].why, /^Discover reads 30 tables as the go\/inspire App, which cannot read them yet\.$/);
 });
+
+test('REQ-1562: a file path or volume path never yields a catalog GRANT', () => {
+  for (const path of ['/Volumes/main/s/v/strategy.pdf', '/Shared/strategy.json', 'dbfs:/x/y.csv']) {
+    assert.deepEqual(readStatementsFor([path], APP), [], path);
+  }
+  assert.equal(PM.readStatementsFor(['/Volumes/main/s/v/strategy.pdf', 'main.s.a'], APP).filter((s) => s.includes('/')).length, 0);
+});

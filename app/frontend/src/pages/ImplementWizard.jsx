@@ -216,7 +216,7 @@ import {
   vibesProblem,
   vibePreviousProblem,
   vibePreviousChoices,
-  builtVersion, liveVersionForVibes,
+  builtVersion, liveVersionForVibes, liveAppVersion,
   VIBES_STEP_TITLE,
   VIBES_STEP_NOTE,
   vibesSkippedText,
@@ -2303,7 +2303,7 @@ export default function ImplementWizard({
                   profile={scopeProfile.profile} moneyApi={moneyApi.current} kpiOptions={kpiOptions} trackedKpi={trackedKpi} best={best}
                   before={context?.latest ? kpiTargetOf(context.latest.spec_json) : null} /></> }} />
             {shows('vibes') && (
-              <VibesPanel spec={spec} built={built} live={liveFor} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
+              <VibesPanel spec={spec} built={built} live={liveFor} isLive={liveAppVersion(context?.history) != null} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
                 onPrevious={(choice) => patch('vibe_previous', choice)} />
             )}
             <section aria-label="What go/inspire picked" data-picked-summary="" className="bg-bg border border-border rounded-lg p-4 space-y-3">
@@ -2500,9 +2500,9 @@ export default function ImplementWizard({
             {footerErrors.map((e, i) => <PlainMessage key={`${i}-${e}`} text={e} onRetry={footerRetry.get(e) || null} copy={footerRetry.has(e)} className="text-xs text-error-fg" />)}
           </div>
         )}
-        {missingSourcePick(missingTables) && (
+        {missingSourcePick(missingTables, steps) && (
           <button data-variant="secondary" type="button" data-pick-replacement="" className="self-start text-xs font-semibold text-primary underline"
-            onClick={() => { changeStep(missingSourcePick(missingTables).step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables).label}</button>
+            onClick={() => { const pick = missingSourcePick(missingTables, steps); if (pick.build) chooseBuild(pick.build); changeStep(pick.step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables, steps).label}</button>
         )}
         <div className="flex items-center justify-between gap-3">
           <button data-variant="secondary"
@@ -2594,9 +2594,9 @@ function SegmentButton({ on, disabled = false, onClick, option, children }) {
   );
 }
 
-function VibesPanel({ spec, built, live, next, blocks, onChange, onPrevious }) {
+function VibesPanel({ spec, built, live, isLive = true, next, blocks, onChange, onPrevious }) {
   const asked = String(spec.vibes ?? '').trim() !== '';
-  const choices = built != null && asked ? vibePreviousChoices(live ?? built, next, Boolean(spec.outputs?.alert)) : [];
+  const choices = built != null && asked ? vibePreviousChoices(live ?? built, next, Boolean(spec.outputs?.alert), isLive) : [];
   const skipped = vibesSkippedText(spec, blocks);
   const skippedAsks = skippedAsksText(spec);
   return (

@@ -619,13 +619,16 @@ export function appVersionLines(history) {
   };
 }
 
-export function vibePreviousChoices(live, next, inPlace = false) {
+export function vibePreviousChoices(live, next, inPlace = false, isLive = true) {
+  // REQ-260: a version the Build page lists as "not live yet" is never called live here.
+  const keepLabel = isLive ? `Keep v${live} live` : `Keep v${live} as it is`;
+  const removeText = isLive ? `v${live} stays live until v${next} is built` : `v${live} stays as it is until v${next} is built`;
   return [
-    { id: 'keep', label: `Keep v${live} live`,
+    { id: 'keep', label: keepLabel,
       text: `v${live} stays as it is. go/inspire builds each changed part again next to it, named v${next}, so you can compare them. Remove v${live} later on the Build page.${
         inPlace ? ' The alert is changed in place.' : ''}` },
     { id: 'remove', label: `Remove v${live} once v${next} is ready`,
-      text: `go/inspire changes each part in place. v${live} stays live until v${next} is built, and you can still roll a part back to it.` },
+      text: `go/inspire changes each part in place. ${removeText}, and you can still roll a part back to it.` },
   ];
 }
 
@@ -3197,8 +3200,11 @@ export function lostTablesAction(missing) {
 }
 
 // REQ-240: a blocked preview offers the Data step's own table picker, the same step the summary's Change link opens.
-export function missingSourcePick(missing) {
-  return (missing || []).length ? { label: 'Choose a replacement table', step: 'data' } : null;
+// Standard shows no Data step: given the steps on show, the pick also names the Advanced build that holds it (REQ-240).
+export function missingSourcePick(missing, steps = null) {
+  if (!(missing || []).length) return null;
+  const pick = { label: 'Choose a replacement table', step: DATA_STEP.id };
+  return steps && !steps.some((s) => s.id === pick.step) ? { ...pick, build: BUILD_ADVANCED } : pick;
 }
 
 export function lostTablesText(missing) {
