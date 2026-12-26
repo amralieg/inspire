@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase } from '../mvp_build.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
 test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
@@ -34,4 +34,12 @@ test('the walk never picks a multi-column or recommended grouping', () => {
   assert.equal(pickGrouping([{ id: 'all' }, { id: 'region', rec: true }, { id: 'region,store' }], ''), undefined);
   assert.equal(pickGrouping([{ id: 'all' }, { id: 'region', rec: true }, { id: 'store' }], '').id, 'store');
   assert.equal(pickGrouping([{ id: 'region' }, { id: 'store' }], 'region').id, 'region');
+});
+test('the walk picks a use case title, never the Select all header', () => {
+  assert.equal(useCaseTitle(['Select all', 'Select Churn risk by plan', 'Select Store demand']), 'Churn risk by plan');
+  assert.equal(useCaseTitle(['Select all']), '');
+  const list = [{ id: 7, name: 'Churn risk', user_use_case_name: 'Churn risk by plan' }, { id: 9, use_case_name: 'Store demand' }];
+  assert.equal(findUseCase(list, 'Churn risk by plan').id, 7);
+  assert.equal(findUseCase(list, 'Store demand').id, 9);
+  assert.equal(findUseCase(list, 'all'), undefined);
 });

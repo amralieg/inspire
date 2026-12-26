@@ -10,6 +10,7 @@ import { args, launch, openContext, settle, results, mark, since, APP, currentTo
 import { openBuildMvp } from './buildMvp.mjs';
 import { wizardLoading } from './mvpChecks.mjs';
 import { findSession } from './walk432.mjs';
+import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
 
 export const GLOBAL_VIBE = 'Use Global grouping: fit one model for all groups';
 export const trim = (s, n = 200) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -52,6 +53,13 @@ export function isNewBuild(before, after) {
 export function pickGrouping(ids, asked) {
   return (asked && ids.find((x) => x.id === asked)) || ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(','));
 }
+export function useCaseTitle(labels) {
+  return (labels || []).map((l) => String(l || '').replace(/^Select /, '')).find((t) => t && t !== 'all') || '';
+}
+export function findUseCase(list, title) {
+  const want = norm(title);
+  return want ? (list || []).find((x) => norm(storedNameOfUseCase(x)) === want || [x.name, x.Name, x.title, x.use_case_name].some((v) => v && norm(v) === want)) : undefined;
+}
 export function repairLine(text) {
   const m = String(text).match(/[^/\n]*(GENIE-RULE-METHODS FIRED|a repair tried to change it|repair round)[^/\n]*/i);
   return m ? trim(m[0], 240) : '';
@@ -86,7 +94,7 @@ export async function run(argv = process.argv.slice(2)) {
     const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(a.session)}`;
     const u = (await appGet(APP, `/api/inspire/usecases?${q}`)).json;
     const list = Array.isArray(u) ? u : u?.usecases || u?.use_cases || [];
-    const hit = list.find((x) => norm(x.name || x.Name || x.title || x.use_case_name) === norm(a.uc));
+    const hit = findUseCase(list, a.uc);
     if (!hit) throw new Error(`use case "${a.uc}" not found in session ${a.session}`);
     return `${q}&use_case_id=${encodeURIComponent(hit.id || hit.use_case_id)}`;
   }
@@ -113,8 +121,10 @@ export async function run(argv = process.argv.slice(2)) {
 
   try {
     await page.goto(buildUrl, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
-    await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
-    if (!a.uc) a.uc = (await page.getByRole('checkbox', { name: /^Select / }).first().getAttribute('aria-label')).replace(/^Select /, '');
+    const picks = page.locator('input[data-use-case-select]');
+    await picks.first().waitFor({ state: 'visible', timeout: 60000 });
+    if (!a.uc) a.uc = useCaseTitle(await picks.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))));
+    if (!a.uc) throw new Error(`no use case card in session ${a.session}`);
     dbq = await useCaseQuery();
     const prior = await status(); const before = buildMark(prior);
     const beforeLabels = groupLabels((await filtersOf(prior.latest?.app_url)).json);
