@@ -1242,3 +1242,19 @@ def test_ci_deps_cache_prune_never_unlinks_a_bundle_a_gate_is_copying(tmp_path):
     assert sorted(os.listdir(cache)) == [names[0], names[2], names[3]]
     ci.prune_deps_cache(str(cache), keep=2)
     assert sorted(os.listdir(cache)) == [names[2], names[3]]
+
+
+def test_ci_deps_cache_total_size_is_capped_and_keeps_the_newest(tmp_path):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    names = ["deps-%024x.tgz" % i for i in range(4)]
+    for i, n in enumerate(names):
+        (cache / n).write_bytes(b"x" * 100)
+        os.utime(cache / n, (1000 + i, 1000 + i))
+    ci.prune_deps_cache(str(cache), keep=6, max_bytes=250)
+    left = sorted(os.listdir(cache))
+    assert left == names[2:]
+    assert sum(os.path.getsize(cache / n) for n in left) <= 250
+    (cache / names[3]).write_bytes(b"x" * 900)
+    ci.prune_deps_cache(str(cache), keep=6, max_bytes=250)
+    assert os.listdir(cache) == [names[3]], "the newest bundle is kept even when it alone is over the cap"
