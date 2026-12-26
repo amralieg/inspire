@@ -31818,6 +31818,7 @@ class ImplementGenieNoQuery(RuntimeError):
     pass
 
 IMPLEMENT_GENIE_SMOKE_TRIES = 3
+IMPLEMENT_GENIE_CREDENTIALS_DENIED_RE = re.compile(r"delegated credentials|permission to use the space", re.IGNORECASE)
 
 def implement_genie_no_query_warning(missed: list, answered: bool) -> str:
     asked = implement_and_list([repr(q) for q in missed])
@@ -67634,8 +67635,11 @@ class JobLauncher:
                                                 "cover it")
                 return message
             if status in ("FAILED", "CANCELLED", "QUERY_RESULT_EXPIRED"):
-                raise RuntimeError(f"the Genie Agent could not answer {question!r}: "
-                                   f"{inspire_redact_text(str((message.get('error') or {}).get('error') or status), set(), '')}")
+                reason = inspire_redact_text(str((message.get('error') or {}).get('error') or status), set(), '')
+                if IMPLEMENT_GENIE_CREDENTIALS_DENIED_RE.search(reason):
+                    raise ImplementBlocked(f"the Genie Agent cannot answer because its credentials were refused ({reason}); no Genie round can "
+                                           "change that: a space manager must fix the space's credentials, then build again")
+                raise RuntimeError(f"the Genie Agent could not answer {question!r}: {reason}")
             if time.time() > deadline:
                 raise RuntimeError(f"the Genie Agent did not answer {question!r} within {timeout_s}s (last status {status})")
             time.sleep(poll_s)
