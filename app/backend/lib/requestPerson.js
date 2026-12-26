@@ -29,6 +29,13 @@ function withoutGrantsWhenAsked(req, res, next) {
   return headerText(req, NO_PERSON_GRANTS_HEADER) ? runHeld(next) : next();
 }
 
+const APP_GRANTING_STEP = /^\/api\/(?:settings\/run|access)(?:[/?]|$)/;
+
+function appCallNotRun(req, method, path) {
+  const held = grantsHeld.getStore() || headerText(req, NO_PERSON_GRANTS_HEADER);
+  return held && String(method).toUpperCase() === 'POST' && APP_GRANTING_STEP.test(String(path)) ? `not run: POST ${String(path).split('?')[0]} on the use case's App (this request asked go/inspire to change no grants)` : '';
+}
+
 function noPersonGrantsHeaders(req) {
   return grantsHeld.getStore() || headerText(req, NO_PERSON_GRANTS_HEADER) ? { [NO_PERSON_GRANTS_HEADER]: '1' } : {};
 }
@@ -163,6 +170,7 @@ module.exports = {
   runHeld,
   grantsAreHeld,
   noPersonGrantsHeaders,
+  appCallNotRun,
   grantNotRun,
   noteJobCreated,
   forwardedTokenOf,

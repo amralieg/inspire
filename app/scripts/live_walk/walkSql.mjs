@@ -39,6 +39,11 @@ export const quoteSecurable = (securable) => {
   if (m === null) throw new Error(`walk refuses securable ${P.slice(String(securable), 0, 80)}: not one TYPE and name`);
   return `${m[1]} ${quoteKey(m[2])}`;
 };
+const PLAIN_KEY = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*){0,2}$/;
+const shownSecurable = (securable) => {
+  const quoted = quoteSecurable(securable), m = P.reExec(SECURABLE, String(securable));
+  return P.reExec(PLAIN_KEY, m[2]) === null ? quoted : `${m[1]} ${m[2]}`;
+};
 
 export const issuesGrant = (statement) => /\bGRANT\b/i.test(String(statement));
 export const issuesDynamicSql = (statement) => /\bIMMEDIATE\b/i.test(String(statement));
@@ -278,7 +283,7 @@ const grantChannel = (exec, args) => {
 
 export async function snapshotGrants(sql, principal, securables) {
   const who = String(principal), list = [];
-  for (let i = 0; i < securables.length; i++) P.push(list, quoteSecurable(securables[i]));
+  for (let i = 0; i < securables.length; i++) P.push(list, shownSecurable(securables[i]));
   const channel = P.wmHas(RUNS, sql);
   const rows = [];
   if (channel) { const got = grantChannel(sql, { op: 'show', principal: who, securables: list }).rows; for (let i = 0; i < got.length; i++) P.push(rows, got[i]); }

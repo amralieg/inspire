@@ -165,6 +165,7 @@ QUERY_USE_CASE_NAME = contextvars.ContextVar("inspire_query_use_case_name", defa
 QUERY_USE_CASE_NAME_TAG = "dbx_inspire_ai_usecase_name"
 NO_PERSON_GRANTS_HEADER = "x-inspire-no-person-grants"
 NO_PERSON_GRANTS = contextvars.ContextVar("inspire_no_person_grants", default=False)
+JOB_LAUNCH = re.compile(r"/jobs/(?:run-now|create|reset|update|runs/submit|runs/repair)/?$")
 GRANT_PATH = re.compile(r"/(?:permissions|access-control|rule-sets)/|/scim/v2/", re.I)
 GRANT_SQL = re.compile(r"\b(?:GRANT|REVOKE|DENY)\b|\bOWNER\s+TO\b|\bSET\s+OWNER\b|\bEXECUTE\s+IMMEDIATE\b", re.I)
 SQL_TEXT_OR_COMMENT = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|`[^`]*`|--[^\n]*|/\*[\s\S]*?\*/")
@@ -176,7 +177,7 @@ def grant_not_run(method: str, path: str, body) -> str:
     path = str(path or "").split("?")[0]
     statement = str(body.get("statement") or "") if isinstance(body, dict) else ""
     sql = SQL_TEXT_OR_COMMENT.sub(" ", statement)
-    changes = (f"{method} {path}" if GRANT_PATH.search(path) else " ".join(re.sub(r"--[^\n]*|/\*[\s\S]*?\*/", " ", statement).split())[:200] if re.search(r"/sql/statements/?$", path) and GRANT_SQL.search(sql)
+    changes = (f"{method} {path}" if GRANT_PATH.search(path) else f"{method} {path} (a job whose code may grant)" if JOB_LAUNCH.search(path) else " ".join(re.sub(r"--[^\n]*|/\*[\s\S]*?\*/", " ", statement).split())[:200] if re.search(r"/sql/statements/?$", path) and GRANT_SQL.search(sql)
                else f"{method} {path} (owner)" if "/unity-catalog/" in path and isinstance(body, dict) and "owner" in body else "")
     return f"not run: {changes} (this request asked go/inspire to change no grants)" if changes else ""
 

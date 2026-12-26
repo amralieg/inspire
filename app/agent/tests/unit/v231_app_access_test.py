@@ -328,7 +328,9 @@ def test_d_c166_11_the_shell_workspace_refuses_every_grant_class_under_the_heade
                                    ("POST", "/api/2.0/sql/statements", {"statement": "ALTER TABLE a.b.c SET OWNER TO `u`"}),
                                    ("PATCH", "/api/2.1/unity-catalog/permissions/table/a.b.c", {"changes": []}),
                                    ("PATCH", "/api/2.1/unity-catalog/tables/a.b.c", {"owner": "u"}),
-                                   ("PUT", "/api/2.0/permissions/apps/x", {"access_control_list": []})):
+                                   ("PUT", "/api/2.0/permissions/apps/x", {"access_control_list": []}),
+                                   ("POST", "/api/2.1/jobs/run-now", {"job_id": 7}),
+                                   ("POST", "/api/2.1/jobs/runs/submit", {"tasks": []})):
             try:
                 ws.call(method, path, body)
                 raise AssertionError(f"{method} {path} ran")

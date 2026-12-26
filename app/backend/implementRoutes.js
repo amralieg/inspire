@@ -2707,6 +2707,8 @@ function registerImplementRoutes(app, deps) {
   }
 
   async function callApp(req, target, method, path, body) {
+    const notRun = P.appCallNotRun(req, method, path);
+    if (notRun) return { status: 403, ok: false, data: { error: notRun } };
     const resp = await appFetch(`${target.url}${path}`, {
       method,
       headers: { Authorization: `Bearer ${P.forwardedTokenOf(req)}`, Accept: 'application/json', ...P.noPersonGrantsHeaders(req), ...(body ? { 'Content-Type': 'application/json' } : {}) },
