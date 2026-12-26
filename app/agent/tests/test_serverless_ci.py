@@ -1258,3 +1258,25 @@ def test_ci_deps_cache_total_size_is_capped_and_keeps_the_newest(tmp_path):
     (cache / names[3]).write_bytes(b"x" * 900)
     ci.prune_deps_cache(str(cache), keep=6, max_bytes=250)
     assert os.listdir(cache) == [names[3]], "the newest bundle is kept even when it alone is over the cap"
+
+
+class KilledSubmitApi(LiveApi):
+    def __init__(self, die_on_submit):
+        super().__init__()
+        self.die_on_submit, self.submits = die_on_submit, 0
+
+    def post(self, path, body):
+        if path.endswith("/runs/submit"):
+            self.submits += 1
+            if self.submits >= self.die_on_submit:
+                raise KeyboardInterrupt()
+        return super().post(path, body)
+
+
+def test_req1613_a_gate_killed_while_submitting_keeps_the_shards_already_submitted():
+    api = KilledSubmitApi(die_on_submit=3)
+    lines = []
+    with pytest.raises(KeyboardInterrupt):
+        ci.gate(SHA, ".", ["my-aws"], ["backend", "py", "shell"], {"my-aws": api}, poll=0, out=lines.append)
+    assert api.submits == 3 and api.cancelled == []
+    assert len([l for l in lines if l.startswith("KEPT ")]) == 2
