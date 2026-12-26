@@ -30,3 +30,9 @@ test('a rebuild pre-selects classic (ui) when the App never chose; a new build p
   assert.equal(experienceDefault({ based_on_version: 3 }), 'ui');
   assert.equal(experienceDefault({}), 'ui', 'a new build the wizard has not touched starts classic');
 });
+
+test('D-GENIE322: the Agentic card says in one line that its Ask answers data questions through the Genie Agent', () => {
+  const blurb = APP_EXPERIENCE_CHOICES.find((c) => c.id === 'agentic').blurb;
+  assert.match(blurb, /answers data questions through the Genie Agent, so keep the Genie Agent ticked/);
+  assert.doesNotMatch(APP_EXPERIENCE_CHOICES.find((c) => c.id === 'ui').blurb, /Genie Agent/);
+});
