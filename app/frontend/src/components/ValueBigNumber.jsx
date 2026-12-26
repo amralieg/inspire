@@ -30,7 +30,7 @@ export default function ValueBigNumber({ yearly, answers, onOpen }) {
   return (
     <div data-value-big="" className="mt-3 space-y-3">
       <div>
-        <div data-value-big-head="" className="flex items-center gap-2"><CircleDollarSign size={28} className="shrink-0 text-text-secondary" aria-hidden="true" />
+        <div data-value-big-head="" className="flex items-center gap-2"><CircleDollarSign size={24} className="shrink-0 text-text-secondary" aria-hidden="true" />
         <p data-value-big-number="" className="text-3xl font-extrabold tabular-nums text-text-primary">{`${moneyText(unit, yearly.total.amount)} a year`}</p></div>
         <p className="text-sm text-text-secondary">This is our best guess of what this use case is worth.</p>
       </div>
