@@ -188,7 +188,7 @@ function partialPermission(catalogs, principal, picked = null) {
 // A cut listing proves nothing about a catalog it does not name, so it drops none.
 function droppedCatalogs(scopeCatalogs, granted) {
   if (granted.truncated) return [];
-  return [...new Set(scopeCatalogs.filter((name) => !granted.names.has(key(name))))];
+  return [...new Map(scopeCatalogs.filter((name) => !granted.names.has(key(name))).map((name) => [key(name), name])).values()];
 }
 
 module.exports = { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldOn, heldWrites };
