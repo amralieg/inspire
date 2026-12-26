@@ -31818,7 +31818,6 @@ class ImplementGenieNoQuery(RuntimeError):
     pass
 
 IMPLEMENT_GENIE_SMOKE_TRIES = 3
-# REQ-800: the space's run-as credentials are a workspace setting no Genie round can change, so the denial is a refusal, not a retry.
 IMPLEMENT_GENIE_CREDENTIALS_DENIED_RE = re.compile(r"delegated credentials|permission to use the space", re.IGNORECASE)
 
 def implement_genie_no_query_warning(missed: list, answered: bool) -> str:
