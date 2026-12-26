@@ -52,3 +52,14 @@ def test_discovery_run_calls_the_shortlist_deep_value():
     calls = [n.func.attr for n in ast.walk(run_core) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
     assert "_deep_value_shortlist" in calls, "_run_core never runs the deep value for the shortlist"
     assert calls.index("_run_candidate_stages") < calls.index("_deep_value_shortlist")
+
+
+def test_deep_value_prompt_asks_for_plain_sentences_written_to_20_words(agent_ns):
+    """REQ-1540: the formula is written for a business reader, in complete sentences of at most 20 words, never cut."""
+    seen = []
+
+    def call(**kw):
+        seen.append(kw["prompt"])
+        return json.dumps(DEEP)
+    agent_ns["inspire_deep_value"](dict(ODD), call)
+    assert seen and "at most 20 words" in seen[0] and "plain" in seen[0] and "NPV" in seen[0]

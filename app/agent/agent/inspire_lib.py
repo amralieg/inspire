@@ -15925,7 +15925,9 @@ def inspire_deep_value(uc: dict, call) -> dict:
     kind = inspire_use_case_kind(uc) or {}
     prompt = ("Value the use case below for one year as a formula over named inputs. Give each input a number and its source: data (the "
               "tables or KPIs below measure it) or assumption. Give the ramp as the share of the full value reached in each of the first "
-              "three years, the yearly cost to run it, and low <= expected <= high yearly value. Use the same currency for all money.\n\n"
+              "three years, the yearly cost to run it, and low <= expected <= high yearly value. Use the same currency for all money. "
+              "Write the formula in plain business words a non-technical reader follows, as complete sentences of at most 20 words each; "
+              "never use terms like NPV, CAGR, ROI or EBITDA.\n\n"
               f"Use case: {inspire_plain_text(uc.get('Name'))}\nStatement: {inspire_plain_text(uc.get('Statement'))}\n"
               f"Tables: {inspire_plain_text(uc.get('Tables Involved'))}\n"
               f"KPIs: {', '.join(inspire_plain_text(k.get('name')) for k in uc.get('KPIs') or [] if isinstance(k, dict))}\n"
