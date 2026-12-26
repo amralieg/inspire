@@ -1,0 +1,208 @@
+import datetime
+import sys
+
+FORMAT = "%Y-%m-%dT%H:%MZ"
+OPEN_STATES = ("OPEN", "BUILDING", "LOCAL", "DEV", "BLOCKED")
+
+
+def _t(text):
+    return datetime.datetime.strptime(text, FORMAT)
+
+
+def feature_done_by(rows, deadline, now):
+    if _t(now) < _t(deadline):
+        return []
+    done = [r for r in rows if r.get("kind") == "feature" and r.get("state") == "DONE" and r.get("done_at", "9") <= deadline]
+    return [] if done else [f"no feature DONE by {deadline}"]
+
+
+def builder_lane_violations(builders, rows, want=12):
+    by_id = {r["id"]: r for r in rows}
+    out = [f"only {len(builders)} builders, need {want}"] if len(builders) < want else []
+    for b in builders:
+        row = by_id.get(b.get("row"))
+        if row is None:
+            out.append(f"{b['id']}: no ledger row")
+        elif row.get("kind") != "feature" and row.get("severity") not in ("Critical", "High"):
+            out.append(f"{b['id']}: row {row['id']} is neither a feature nor Critical or High")
+    return out
+
+
+def finish_by_violations(rows, deadline, now):
+    out = []
+    for r in rows:
+        if r.get("state") not in OPEN_STATES:
+            continue
+        eta = r.get("eta")
+        if eta is None:
+            out.append(f"{r['id']}: open with no ETA")
+        elif eta > deadline:
+            out.append(f"{r['id']}: ETA {eta} is after {deadline}")
+        elif now > deadline:
+            out.append(f"{r['id']}: still open past {deadline}")
+    return out
+
+
+def beat_violations(beats, closes, now, stale_min=30, beat_by=None, close_by=None, need=2):
+    out = []
+    last = max((b["at"] for b in beats), default=None)
+    if last is None or (_t(now) - _t(last)).total_seconds() > stale_min * 60:
+        out.append(f"beat stale over {stale_min} min")
+    if beat_by and _t(now) >= _t(beat_by) and not any(b["at"] <= beat_by and b["at"] >= beat_by[:11] + "00:00Z" and b.get("builders") for b in beats):
+        out.append(f"no beat naming builders by {beat_by}")
+    if close_by and _t(now) >= _t(close_by):
+        got = [c for c in closes if c.get("kind") == "feature" and c.get("sha") and c.get("at", "9") <= close_by]
+        if len(got) < need:
+            out.append(f"{len(got)} of {need} features closed with a SHA by {close_by}")
+    return out
+
+
+def stall_violations(sessions, slots, now, features_on_dev, merge_by=None, silent_min=10):
+    out = [f"{s['id']}: silent over {silent_min} min, terminate and relaunch" for s in sessions
+           if (_t(now) - _t(s["last_output"])).total_seconds() > silent_min * 60]
+    idle = slots - len(sessions)
+    if idle > 0:
+        out.append(f"{idle} idle slots, refill")
+    if merge_by and _t(now) >= _t(merge_by) and not features_on_dev:
+        out.append(f"no verified feature on dev by {merge_by}")
+    return out
+
+
+def lookup_violations(batches):
+    return [f"{b['id']}: {b['size']} lookups not sent as one scout call on haiku" for b in batches
+            if b["size"] >= 3 and not (b.get("via") == "scout" and b.get("model") == "haiku" and b.get("calls") == 1)]
+
+
+def opus_misuse(sessions):
+    return [f"{s['id']}: on opus for {s.get('task')!r}, only gate-failed-twice is allowed" for s in sessions
+            if s.get("model") == "opus" and not str(s.get("task", "")).startswith("OPUS: gate-failed-twice")]
+
+
+REQUIRED_POSTS = {}
+REQUIRED_POSTS["REQ-0869"] = ("new_failure_count",)
+
+
+def missing_posts(row, posts, now, by):
+    if _t(now) < _t(by):
+        return []
+    posted = {p["kind"] for p in posts if p["at"] <= by}
+    return [f"{kind} not posted by {by}" for kind in REQUIRED_POSTS[row] if kind not in posted]
+
+
+def walk_result_violations(runs):
+    out = []
+    for r in runs:
+        if r.get("state") == "ended" and not r.get("result_read"):
+            out.append(f"{r['id']}: ended and its result was not read")
+        if r.get("restarts", 0):
+            out.append(f"{r['id']}: builder restarted {r['restarts']} times")
+    return out
+
+
+REQUIRED_POSTS["REQ-0873"] = ("walk_plan", "burn", "new_failure_count")
+
+
+def plan_violations(plan, workspaces, cap=6):
+    out = [f"{len(plan)} walks, cap is {cap}"] if len(plan) > cap else []
+    counts = [sum(1 for w in plan if w.get("workspace") == ws) for ws in workspaces]
+    if counts and max(counts) - min(counts) > 1:
+        out.append("walks not spread over the workspaces: " + "/".join(map(str, counts)))
+    return out
+
+
+def close_violations(sessions, due):
+    live = {s["id"] for s in sessions if s.get("live")}
+    return [f"{sid}: due to close and still live" for sid in due if sid in live]
+
+
+REQUIRED_POSTS["REQ-0878"] = ("opus_spend", "m1", "m3_feasibility")
+
+
+def m3_feasible(open_rows, builders, rows_per_builder_hour, now, deadline):
+    if builders < 1 or rows_per_builder_hour <= 0:
+        return False
+    hours = (_t(deadline) - _t(now)).total_seconds() / 3600
+    return open_rows <= builders * rows_per_builder_hour * hours
+
+
+REQUIRED_POSTS["REQ-0880"] = ("m1_compare", "cls5k2_verdict")
+
+
+def rerun_violations(runs, workspace):
+    reran = {r["of"] for r in runs if r.get("of") and r.get("workspace") == workspace}
+    return [f"{r['id']}: INTERNAL_ERROR with no rerun on {workspace}" for r in runs if r.get("error") == "INTERNAL_ERROR" and r["id"] not in reran]
+
+
+def beat_cost_violations(beat, cap=16.0, builders=6):
+    out = []
+    if not beat.get("haiku_share", 0) > 0:
+        out.append("haiku share is not above 0")
+    if beat.get("builders") == builders and not beat.get("burn", cap + 1) <= cap:
+        out.append(f"burn {beat.get('burn')} is over ${cap}/h with {builders} builders")
+    out += [f"{c['id']}: closed with no SHA on dev" for c in beat.get("closed", []) if not c.get("sha")]
+    return out
+
+
+def burn_pause_violations(beat, cap=16.0):
+    if beat.get("burn") is None:
+        return ["beat shows no burn"]
+    if beat["burn"] <= cap:
+        return []
+    paused = beat.get("paused")
+    return [] if paused in beat.get("builder_ids", []) else [f"burn {beat['burn']} over ${cap}/h and no builder named as paused"]
+
+
+def triage_violations(failures, triage):
+    by_run = {t["run"]: t for t in triage}
+    out = []
+    for f in failures:
+        t = by_run.get(f)
+        if t is None or not (t.get("fix") or t.get("defect")):
+            out.append(f"{f}: no fix or filed defect")
+        elif t.get("rerun") and not t.get("fix"):
+            out.append(f"{f}: rerun without a fix")
+        if t is not None and t.get("model") != "haiku":
+            out.append(f"{f}: triage not done by a haiku scout")
+    return out
+
+
+def beat_gap_violations(beat_times, now, gap_min=30):
+    marks = sorted(beat_times) + [now]
+    return [f"no beat for {int((_t(b) - _t(a)).total_seconds() // 60)} min after {a}" for a, b in zip(marks, marks[1:])
+            if (_t(b) - _t(a)).total_seconds() > gap_min * 60]
+
+
+def done_report_violations(reports, remote_shas):
+    out = []
+    for r in reports:
+        if r.get("state") != "DONE":
+            continue
+        sha = r.get("sha")
+        if not sha:
+            out.append(f"{r['id']}: DONE with no SHA")
+        elif not any(s.startswith(sha) or sha.startswith(s) for s in remote_shas):
+            out.append(f"{r['id']}: DONE SHA {sha} not on the remote")
+    return out
+
+
+def open_list_violations(rows, slots):
+    out = []
+    for r in rows:
+        if not r.get("owner"):
+            out.append(f"{r['id']}: no owner in the open list")
+        if r.get("state") in OPEN_STATES and r.get("green_on_dev"):
+            out.append(f"{r['id']}: green on dev but not closed")
+    for name, s in sorted(slots.items()):
+        if s["running"] < s.get("min", 1):
+            out.append(f"{name}: {s['running']} running, below {s.get('min', 1)}")
+    return out
+
+
+def deadline_violations(commitments, now):
+    out = []
+    for c in commitments:
+        if _t(now) <= _t(c["due"]):
+            continue
+        if not (c.get("closed") or c.get("run_id") or c.get("walk_closed")):
+            out.append(f"{c['id']}: due {c['due']}, no live run id and not closed")
+    return out
