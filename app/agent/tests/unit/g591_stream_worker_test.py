@@ -195,3 +195,13 @@ def test_d_a_failed_stream_in_the_use_case_reply_leaves_every_request_with_one_t
     terminal = [r for r in rows if r["status"] in ("success", "exhausted")]
     assert check["checks"]["every_request_terminates"], (check, rows)
     assert [r["status"] for r in rows] == ["failed", "exhausted"] and len(terminal) == 1, rows
+
+
+def test_req1566_a_stream_failure_leaves_one_terminal_row_so_non_success_never_exceeds_requests(agent_ns):
+    recorder, rows = agent_ns["AILogRecorder"](), []
+    recorder.attach(6, rows.append)
+    for index in range(3):
+        recorder.record_exhausted({"request_id": f"q{index}", "attempts": 0, "prompt": "P"}, "text", RuntimeError("x"))
+    report = recorder.self_check()
+    assert report["checks"]["every_request_terminates"]
+    assert report["requests"] == 3 and report["non_success"] <= report["requests"]
