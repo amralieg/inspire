@@ -86,3 +86,26 @@ test('REQ-638 must-keep: an excluded item moved out by the person keeps its reas
     assert.deepEqual(await itemsOf(step, 'out'), ['main.sales.mystery']);
   } finally { await ui.close(); }
 });
+
+test('REQ-1629: the draft carries the classification in the same commit that reports the step ready', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', async (_req, res) => { await gate; res.json(DONE); }) });
+  try {
+    await ui.page.evaluate(() => {
+      window.__seen = [];
+      const read = () => {
+        const ready = document.querySelector('output[aria-label="Step ready"]')?.textContent;
+        const draft = JSON.parse(document.querySelector('output[aria-label="Wizard draft"]')?.textContent || '{}');
+        window.__seen.push({ ready, tree: Array.isArray(draft.tree) ? draft.tree.length : -1, hasResult: Boolean(draft.treeResult) });
+      };
+      new MutationObserver(read).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    release();
+    await until(async () => (await ui.page.locator('output[aria-label="Step ready"]').innerText()) === 'yes', 'the step reports ready', 15000);
+    const seen = await ui.page.evaluate(() => window.__seen);
+    const firstReady = seen.find((s) => s.ready === 'yes');
+    assert.ok(firstReady, 'ready was observed');
+    assert.ok(firstReady.hasResult && firstReady.tree > 0, 'the first render that says ready already holds the draft: ' + JSON.stringify(firstReady));
+  } finally { await ui.close(); }
+});
