@@ -172,7 +172,6 @@ def waiting_for_access_body(error, owners=()) -> dict:
     named = [m for m in shell_sql.ACCESS_ON.findall(str(error))] + [part.strip() for part in listed]
     tables = list(dict.fromkeys(m.replace("`", "").strip("'").strip() for m in named if m.strip()))
     return {"state": "waiting_for_access", "message": WAITING_FOR_ACCESS, "tables": tables, "owners": list(owners), "detail": str(error)}
-ACCESS_CARD_ROUTES = ("page", "defaults", "runs", "filters")
 ACCESS_STEPS = ("diagnose", "check", "copy", "grant")
 VIEWER_CHECK_EXEMPT = ("access", "access-request", "access-request/check", "mvp/ack")
 VIEWER_READ_TTL_S = 30
@@ -2966,8 +2965,7 @@ class Shell:
 
     def handle(self, method: str, path: str, query: dict, headers: dict, body: bytes) -> tuple:
         status, answer = self.dispatch(method, path, query, headers, body)
-        name = path.strip("/")
-        if status != 200 or not isinstance(answer, dict) or is_write_route(method, name) or answer.get("state") == "waiting_for_access":
+        if status != 200 or not isinstance(answer, dict) or is_write_route(method, path.strip("/")) or answer.get("state") == "waiting_for_access":
             return status, answer
         errors = answer.get("errors") if isinstance(answer.get("errors"), dict) else {}
         listed = [item.get("error") for item in answer.get("filters") or [] if isinstance(item, dict)]
@@ -2976,17 +2974,7 @@ class Shell:
         if not refused or not all(access_refusal(text) for text in refused):
             return status, answer
         owners = self.access_owners(refused)
-        if not any(answer.get(k) for k in ("kpis", "charts", "rows", "runs", "tables")):
-            return 200, waiting_for_access_body(refusal_details(refused), owners)
-        if name not in ACCESS_CARD_ROUTES:
-            return status, answer
-        card = card_waiting_text(owners)
-        if isinstance(answer.get("errors"), dict):
-            answer["errors"] = {key: card if isinstance(text, str) and access_refusal(text) else text for key, text in answer["errors"].items()}
-        answer["filters"] = [dict(item, error=card) if isinstance(item, dict) and item.get("error") and access_refusal(str(item.get("error")))
-                             else item for item in answer.get("filters") or []] if answer.get("filters") else answer.get("filters")
-        answer.setdefault("detail", refusal_details(refused))
-        return status, answer
+        return 200, waiting_for_access_body(refusal_details(refused), owners)
 
     def write_refusal(self, headers: dict, text: str) -> dict:
         # The waiting state the Permission Required dialog opens from, plus the grants the signed-in person copies for the tables named.
