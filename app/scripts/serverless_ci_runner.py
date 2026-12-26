@@ -35,7 +35,7 @@ DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/ag
 BROWSER_FILE_CONCURRENCY = 3
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
 NODE_CMD = {
-    "backend": ("app", (), ("node", "--test")),
+    "backend": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS, "--test-force-exit")),
     "appzip": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
     "livewalk": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
     "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS, "--test-force-exit")),

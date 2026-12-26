@@ -1123,6 +1123,14 @@ def test_req328_browser_suites_cap_each_test_and_exit_when_a_timed_out_test_leav
         assert "--test-force-exit" in cmd, suite
 
 
+def test_c167_every_node_suite_caps_each_test_and_exits_when_a_timed_out_test_leaves_handles_open():
+    import serverless_ci_runner as r
+    for suite, (_sub, _pre, cmd) in r.NODE_CMD.items():
+        assert "--test-timeout=%d" % r.NODE_TEST_TIMEOUT_MS in cmd, suite
+        assert "--test-force-exit" in cmd or suite in ("appzip", "livewalk"), suite
+    assert "--test-force-exit" in r.NODE_CMD["backend"][2]
+
+
 def test_req1561_the_loader_sdk_stub_carries_the_enums_the_startup_probe_imports():
     import _nbload
     _nbload.install_stubs()
