@@ -9,7 +9,7 @@ function caseNote(page, state) {
   return state.text || [tabLabel(page, ''), page.domain].filter(Boolean).join(' · ');
 }
 
-function CaseMenu({ anchor, pages, page, hub, summaries, onPick, onOpen, onClose, label, empty = '', siblings = [] }) {
+function CaseMenu({ anchor, pages, page, hub, summaries, onPick, onOpen, onClose, label, empty = '' }) {
   const input = useRef(null);
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
@@ -35,7 +35,7 @@ function CaseMenu({ anchor, pages, page, hub, summaries, onPick, onOpen, onClose
       pick(shown[at]);
     }
   };
-  if (!pages.length && !siblings.length && empty) {
+  if (!pages.length && empty) {
     return (
       <Popover anchor={anchor} onClose={onClose} label={label} width={360}>
         <div className="switch-pop"><p className="empty" data-no-cases>{empty}</p></div>
@@ -63,15 +63,6 @@ function CaseMenu({ anchor, pages, page, hub, summaries, onPick, onOpen, onClose
           })}
           {!shown.length && pages.length > 0 && <p className="empty">No use case matches “{text.trim()}”.</p>}
         </div>
-        {siblings.length > 0 && (
-          <div className="switch-list" aria-label="Other Apps" data-siblings>
-            {siblings.map((item) => (
-              <a key={item.use_case_id} className="switch-i" href={item.url} data-sibling={item.use_case_id}>
-                <span className="switch-t"><b>{item.name}</b></span>
-              </a>
-            ))}
-          </div>
-        )}
       </div>
     </Popover>
   );

@@ -88,7 +88,7 @@ const screenSection = (app, page) => (railOf(app, page).includes('work') ? 'work
 const HOME_ROUTES = ['', 'home', 'overview'];
 const OLD_SECTION = /^(#\/[^/?]+)\/(?:inbox|agent)(?=[?]|$)/;
 
-function Shell({ app, onRefreshSiblings }) {
+function Shell({ app }) {
   const [mvp, setMvp] = useState(app.mvp_acknowledged ? '' : 'first');
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem(THEME_KEY) || app.theme; } catch { return app.theme; }
@@ -280,7 +280,7 @@ function Shell({ app, onRefreshSiblings }) {
             </div>
             <MvpBadge onOpen={() => setMvp('read')} />
           </div>
-          <Switcher pages={shown} page={page} hub={hub} summaries={summaries} onPick={go} onOpen={() => { loadHub(); onRefreshSiblings?.(); }} siblings={app.siblings || []} />
+          <Switcher pages={shown} page={page} hub={hub} summaries={summaries} onPick={go} onOpen={loadHub} />
           <span className="sp" />
           {page && !admin && (
             <div className="mode-switch" role="group" aria-label="How to work" data-mode-switch>
@@ -337,12 +337,11 @@ export default function App() {
   const [app, setApp] = useState(null);
   const [error, setError] = useState(null);
   const boot = useCallback(() => getApp().then((got) => { setError(null); setApp(got); }).catch(setError), []);
-  const refreshSiblings = useCallback(() => getApp().then((got) => setApp((a) => (a ? { ...a, siblings: got.siblings || [] } : a))).catch(() => {}), []);
   useEffect(() => { boot(); }, [boot]);
   useLayoutEffect(() => { if (!app) applyTheme('default', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', 'a'); }, [app]);
   return (
     <ToastProvider>
-      {error ? (error.code === WAITING_FOR_ACCESS_CODE ? <WaitingForAccess waiting={error.detail} onCheck={boot} /> : <Fatal error={error} onRetry={boot} />) : app ? <MyViewProvider person={app.user?.email || app.user?.name}><Shell app={app} onRefreshSiblings={refreshSiblings} /></MyViewProvider>
+      {error ? (error.code === WAITING_FOR_ACCESS_CODE ? <WaitingForAccess waiting={error.detail} onCheck={boot} /> : <Fatal error={error} onRetry={boot} />) : app ? <MyViewProvider person={app.user?.email || app.user?.name}><Shell app={app} /></MyViewProvider>
         : <div className="boot" role="status"><span className="ring" /><span>Opening the App…</span></div>}
     </ToastProvider>
   );

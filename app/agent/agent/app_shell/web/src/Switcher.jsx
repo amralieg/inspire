@@ -5,10 +5,10 @@ import { CASE_TONES, useCaseState } from './hub.js';
 
 const CaseMenu = lazy(() => import('./CaseMenu.jsx'));
 
-export default function Switcher({ pages, page, hub, summaries, onPick, onOpen, siblings = [] }) {
+export default function Switcher({ pages, page, hub, summaries, onPick, onOpen }) {
   const anchor = useRef(null);
   const [open, setOpen] = useState(false);
-  const single = pages.length < 2 && !siblings.length;
+  const single = pages.length < 2;
   const now = page ? useCaseState(hub?.pages?.[page.id], summaries?.[page.id]) : null;
   return (
     <>
@@ -19,7 +19,7 @@ export default function Switcher({ pages, page, hub, summaries, onPick, onOpen, 
         {!single && <Icon name="down" size={14} />}
       </button>
       {open && <Suspense fallback={null}><CaseMenu anchor={anchor.current} pages={pages} page={page} hub={hub} summaries={summaries} onPick={onPick} onOpen={onOpen}
-        onClose={() => setOpen(false)} label="Switch use case" siblings={siblings} /></Suspense>}
+        onClose={() => setOpen(false)} label="Switch use case" /></Suspense>}
     </>
   );
 }
