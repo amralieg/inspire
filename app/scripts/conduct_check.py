@@ -526,6 +526,14 @@ def main(argv):
     print("\n".join(bad + [l for l in [strike_line(events, dues)] if l]))
     return 1 if bad else 0
 
+def stall_unhandled(events, _):
+    ids = lambda kind: {e.get("id") for e in events if e.get("kind") == kind}
+    out = [f"{i}: INTERNAL_ERROR not resubmitted" for i in sorted(ids("internal_error") - ids("resubmit"))]
+    out += [f"{i}: stalled, not archived" for i in sorted(ids("stalled") - ids("archive"))]
+    return out + ([] if any(e.get("kind") == "watcher" for e in events) else ["watcher not live"])
+
+CHECKS["stall_unhandled"] = stall_unhandled
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
