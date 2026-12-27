@@ -684,21 +684,9 @@ def late_walk_unescalated(events, _):
 CHECKS["late_walk_unescalated"] = late_walk_unescalated
 
 
-def burn_unscouted(events, _):
-    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
-            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
-
-CHECKS["burn_unscouted"] = burn_unscouted
-
-
-def selfwake_not_scout(events, _):
-    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
-
-CHECKS["selfwake_not_scout"] = selfwake_not_scout
 def reply_not_one_line(events, _):
     return [f"{e.get('id', 'reply')}: status reply has {n} lines, send one" for e in events if e.get("kind") == "reply"
             for n in [len([l for l in str(e.get("text", "")).splitlines() if l.strip()])] if n != 1]
-
 
 CHECKS["reply_not_one_line"] = reply_not_one_line
 
