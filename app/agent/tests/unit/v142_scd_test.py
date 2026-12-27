@@ -252,7 +252,7 @@ def test_a_scheduled_run_keeps_app_edits_unless_the_use_case_lets_runs_replace_t
 
 
 def test_a_run_never_migrates_a_table_built_without_the_change_history(agent_ns):
-    for name in ("inspire_ensure_history", "inspire_ensure_actions", "inspire_history_backfill_sql", "inspire_history_pending_sql"):
+    for name in ("inspire_ensure_history", "inspire_history_backfill_sql", "inspire_history_pending_sql"):
         assert name not in agent_ns, name
     tables = _Tables(agent_ns, target=CORE)
     rows, printed = tables.run()
@@ -432,7 +432,7 @@ def test_every_notebook_run_controls_cell_carries_the_writer(agent_ns):
     exec(compile(source.rsplit("\ninspire_main()", 1)[0], "run_controls", "exec"), ns)
     for name in ("inspire_write_result", "inspire_merge_run", "inspire_mark_kept", "inspire_table_name", "inspire_main"):
         assert callable(ns[name]), name
-    assert "inspire_ensure_history" not in ns and "inspire_ensure_actions" not in ns, "the run controls carry no migration"
+    assert "inspire_ensure_history" not in ns and callable(ns["inspire_ensure_actions"]), "the run controls carry the actions migration and no history migration"
     assert ns["INSPIRE_REPLACE_EDITS_PROPERTY"] == "inspire.replace_edits"
     rules = inst._genie_platform_rules(spec)
     assert agent_ns["GENIE_RESULT_HISTORY_RULE"] in rules and "rewrite the table once" not in rules
