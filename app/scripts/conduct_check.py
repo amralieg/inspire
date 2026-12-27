@@ -4,7 +4,7 @@ import json
 import pathlib
 import sys
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import beat_report_check
@@ -15,6 +15,7 @@ import builder_sweep
 import coord_conduct_check
 import report_open_defect_check
 import comment_verdicts
+import coord_state_producer
 import coord_status
 import governance_ops_check
 import heartbeat_format
@@ -270,8 +271,11 @@ def idle_open(events, minutes):
 CHECKS["idle_open"] = idle_open
 
 
+REQ_1190_PROFILES = ("my-uae", "my-gcp", "my-adp", "my-aws")
+
+
 def cleanup_counts_missing(events, _):
-    need = ("my-uae", "my-gcp", "my-adp", "my-aws")
+    need = REQ_1190_PROFILES
     return [f"{e.get('id', 'cleanup')}: no before/after count for {pr}" for e in events if e.get("kind") == "cleanup"
             for pr in need if not all(isinstance(e.get(side, {}).get(pr), int) for side in ("before", "after"))]
 
@@ -623,6 +627,17 @@ def rerun_blocked_app_free(events, _):
 CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
 
 
+def down_without_revive_delivery(events, _):
+    revived = {x.get("id") for x in events if x.get("kind") == "revived"}
+    delivered = {x.get("id") for x in events if x.get("kind") == "delivered"} | {x.get("id") for x in events if x.get("kind") == "revived" and x.get("deadline_at")}
+    return [f"REQ-0839 REQ-0840 {x.get('id')}: " + ("shut down and never revived" if x.get("id") not in revived else "revived but no delivery shown")
+            for x in events if x.get("kind") == "session_down" and x.get("id") not in delivered]
+
+CHECKS["down_without_revive_delivery"] = down_without_revive_delivery
+
+REVIVE_DELIVERY_SECONDS = 1800
+
+
 OPUS_CAP_PER_H = 8.0
 BURN_CAP_PER_H = gov_gates.BURN_CAP_PER_H
 
@@ -710,19 +725,6 @@ def queued_walk_before_install(events, _):
 CHECKS["queued_walk_before_install"] = queued_walk_before_install
 
 
-def burn_unscouted(events, _):
-    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
-            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
-
-CHECKS["burn_unscouted"] = burn_unscouted
-
-
-def selfwake_not_scout(events, _):
-    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
-
-CHECKS["selfwake_not_scout"] = selfwake_not_scout
-
-
 def reply_not_one_line(events, _):
     return [f"{e.get('id', 'reply')}: status reply has {n} lines, send one" for e in events if e.get("kind") == "reply"
             for n in [len([l for l in str(e.get("text", "")).splitlines() if l.strip()])] if n != 1]
@@ -735,6 +737,18 @@ def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
     return base + [v for key, arg in extra.items() for v in CHECKS[key](events, arg)]
+
+
+def burn_unscouted(events, _):
+    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
+            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
+
+CHECKS["burn_unscouted"] = burn_unscouted
+
+def selfwake_not_scout(events, _):
+    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
+
+CHECKS["selfwake_not_scout"] = selfwake_not_scout
 
 
 def strike_line(events, dues):
@@ -799,7 +813,7 @@ def state_gates(s, now, fleet=False):
     gov_ops = [v for v in governance_ops_check.violations(s, now) if not (v.startswith("REQ-1096 ready queue") and any("ready briefs" in c for c in coord))]
     return {
         "coord_conduct_check": coord + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
-        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []) + builder_sweep.disk_lines(s.get("disk")),
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []) + builder_sweep.disk_lines(s.get("disk")) + [f"REQ-1191 brief missing rule: {i}" for i in builder_sweep.briefs_without_cleanup_rule(s.get("builders", []))],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])) + walk_policy.unrouted(s.get("walk_report_items", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)] + coordinator_conduct_check.forbidden_ancestor_violations(s, s.get("repo", str(pathlib.Path(__file__).resolve().parents[2]))),
@@ -873,9 +887,14 @@ def info(folder):
 def emit(folder, kind, fields, now=None):
     utc = (now or datetime.utcnow()).strftime("%Y-%m-%dT%H:%MZ")
     stamped = fields.pop("at", None)
+    at = now.replace(tzinfo=timezone.utc).timestamp() if now else time.time()
+    if kind == "revived" and "id" in fields:
+        fields = {**fields, "deadline_at": at + REVIVE_DELIVERY_SECONDS}
     event = {"t": stamped or utc, "kind": kind, **({"utc": utc} if kind == "stamp" else {}), **fields}
     with open(pathlib.Path(folder) / "events.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(event) + "\n")
+    if kind in ("revived", "delivered") and "id" in fields:
+        milestone(folder, "deliver:" + str(fields["id"]), at + REVIVE_DELIVERY_SECONDS, done=kind == "delivered")
     return event
 
 
@@ -931,6 +950,8 @@ def main(argv):
     if argv[1:2] == ["milestone"] and len(argv) > 4:
         milestone(argv[2], argv[3], float(argv[4]), "--done" in argv)
         return 0
+    if argv[1:2] == ["produce"] and len(argv) > 2:
+        return coord_state_producer.main(argv[2:])
     if argv[1:2] == ["state"] and len(argv) > 4:
         set_field(argv[2], argv[3], json.loads(argv[4]))
         return 0
@@ -1075,15 +1096,12 @@ def prerelease_early(events, _):
 CHECKS["prerelease_early"] = prerelease_early
 
 
-
-
-def ttfuc_baseline():
-    text = (pathlib.Path(__file__).resolve().parent.parent / "inspire_lib.py").read_text(encoding="utf-8")
-    return int(re.search(r"^TTFUC_BASELINE_SECONDS = (\d+)", text, re.M).group(1))
+_TTFUC_MATCH = re.search(r"^TTFUC_BASELINE_SECONDS = (\d+)", (pathlib.Path(__file__).resolve().parent.parent / "agent" / "agent" / "inspire_lib.py").read_text(encoding="utf-8"), re.M)
+TTFUC_BASELINE_S = int(_TTFUC_MATCH.group(1)) if _TTFUC_MATCH else 0
 
 
 def ttfuc_rerun(d):
-    base = d.get("baseline", ttfuc_baseline())
+    base = d.get("baseline", TTFUC_BASELINE_S)
     out = []
     if d["state"] == "FAILED" and not d.get("rerun_submitted"):
         out.append("failed run has no rerun")

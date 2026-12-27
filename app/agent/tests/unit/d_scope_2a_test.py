@@ -24,6 +24,10 @@ def _registry():
     return json.load(open(KINDS, encoding="utf-8"))
 
 
+def _unstructured_roles(reg):
+    return [r["id"] for r in reg["roles"] if any(h in r["id"] for h in UNSTRUCTURED_ROLE_HINTS)]
+
+
 def test_d_scope_2a_table_coverage_r1_r4_r6_run_on_the_real_planner(agent_ns, caplog, monkeypatch):
     _r1_every_table(agent_ns)
     _r2_one_group(agent_ns)
@@ -59,3 +63,9 @@ def test_d_scope_2a_unstructured_kinds_are_parked_no_kind_reads_documents_or_fil
         needed = set(sig.get("roles_all", [])) | set(sig.get("roles_any", []))
         assert needed <= set(role_ids), f"{kind['id']} needs a role the registry does not define"
 
+
+@pytest.mark.parametrize("hint", UNSTRUCTURED_ROLE_HINTS)
+def test_d_scope_2a_a_planted_unstructured_role_is_caught(hint):
+    reg = _registry()
+    planted = dict(reg, roles=reg["roles"] + [{"id": f"planted_{hint}_ref"}])
+    assert _unstructured_roles(planted) == [f"planted_{hint}_ref"]

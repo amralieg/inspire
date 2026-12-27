@@ -1,4 +1,4 @@
-import os, sys, unittest
+import os, pathlib, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import conduct_check as C
 
@@ -734,6 +734,12 @@ class ConductCheck(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 pathlib.Path(d, "events.jsonl").write_text(json.dumps({"t": "2026-12-14T04:00Z", "kind": "refill", "on_features": n}))
                 self.assertEqual(sum("on open features" in v for v in C.event_gate(pathlib.Path(d))), want)
+
+    def test_req1190_profile_list_is_defined_once_and_tagged(self):
+        lines = [l for l in pathlib.Path(C.__file__).read_text(encoding="utf-8").splitlines() if '"my-uae", "my-gcp", "my-adp", "my-aws"' in l]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("1190", lines[0])
+        self.assertEqual(C.REQ_1190_PROFILES, ("my-uae", "my-gcp", "my-adp", "my-aws"))
 
 
 if __name__ == "__main__":

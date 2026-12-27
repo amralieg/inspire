@@ -3,6 +3,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 
 SCRIPTS = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
@@ -130,7 +131,7 @@ def test_must_keep_REQ_1455_to_1465_a_compliant_state_passes():
     assert C.capacity_floors(ok) == [] and C.capacity_floors({}) == []
 
 
-def test_must_fail_REQ_0811_beat_without_measured_eta_disk_or_burn_runs_through_the_entry():
+def test_must_fail_REQ_0811_beat_sections_without_measured_eta_disk_or_burn_runs_through_the_entry():
     good = "beat 02:35Z rate 4 rows/h ETA 3.5h, disk 61% free, family burn $12/h incl builders\nfeatures 3 RC ETA 18:40Z\n"
     assert C.text_gates("", good, None, C.date.today())["beat_sections"] == []
     lines = C.gates(FIXTURE, now=2_000_000_000)["beat_sections"]
@@ -267,3 +268,12 @@ def test_must_fail_REQ_1401_a_refill_reply_short_of_the_live_target_runs_through
     assert "REQ-1401 live short by 3" in C.state_gates({"live_reply": "LIVE 11/14", "live_target": 14}, 2_000_000_000)["coord_status"]
     assert C.state_gates({"live_reply": "LIVE 14/14", "live_target": 14}, 2_000_000_000)["coord_status"] == []
     assert "REQ-1401 live short by 14" in C.state_gates({"live_reply": "no count", "live_target": 14}, 2_000_000_000)["coord_status"]
+
+
+def test_must_fail_REQ_0840_a_session_revived_through_emit_shows_no_delivery_line_before_the_deadline(tmp_path):
+    (tmp_path / "events.jsonl").write_text(json.dumps({"t": "2026-12-13T13:27Z", "kind": "session_down", "id": "s1"}) + "\n")
+    ev = C.emit(tmp_path, "revived", {"id": "s1"})
+    assert ev["deadline_at"] > time.time()
+    assert not any("REQ-0840" in v for v in C.event_gate(tmp_path))
+    raw = [{"kind": "session_down", "id": "s2"}, {"kind": "revived", "id": "s2"}]
+    assert any("revived but no delivery shown" in v for v in C.down_without_revive_delivery(raw, None))

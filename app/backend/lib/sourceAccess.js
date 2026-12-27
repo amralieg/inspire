@@ -98,11 +98,11 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
     });
 
-  async function probeTables(req, reader, warehouseId, tables) {
+  async function probeChunks(req, reader, warehouseId, tables, joined) {
     const chunks = [];
     for (let i = 0; i < tables.length; i += PROBE_CHUNK) chunks.push(tables.slice(i, i + PROBE_CHUNK));
     const done = await inPool(chunks, 4, async (chunk) => {
-      if (chunk.length > POLICY_PARALLEL) {
+      if (joined && chunk.length > 1) {
         const sql = chunk.map((t) => `(SELECT 1 FROM ${I.quoteTable(t)} LIMIT 0)`).join(' UNION ALL ');
         if (await sqlRows(req.dbHost, reader, warehouseId, { sql, parameters: null }).then(() => true, () => false)) {
           chunk.forEach((t) => provenReadable(req, reader, warehouseId).add(t));
@@ -117,7 +117,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // REQ-418, REQ-803: whether the table carries a native row filter or column mask, read as the App. The schema listing the check already made
   // (the same per-request cache the scope listing and the read plan share, one listing per schema) carries each table's row_filter and column
   // masks, so a launch costs no read per table. A table that listing does not carry (no person token, a failed or partial listing) reads its own info.
-  async function listedInfo(req, token, table) {
+  async function listedInfo(req, table) {
+    const token = await appTokenOf(req);
     const [catalog, schema, ...rest] = String(table).replace(/`/g, '').split('.');
     if (!token || !catalog || !schema || !rest.length || typeof req !== 'object') return null;
     try {
@@ -131,7 +132,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
 
   async function nativePolicied(req, app, table) {
     try {
-      const info = await listedInfo(req, app, table);
+      const info = await listedInfo(req, table);
       if (info) return tableInfoIsPolicied(info);
       const resp = await dbFetch(req.dbHost, app, `/api/2.1/unity-catalog/tables/${encodeURIComponent(table)}`);
       return resp.ok && tableInfoIsPolicied(parseExactJson((await resp.text()) || '{}'));
@@ -184,7 +185,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // App's own; a person's grants are never asked. The person's sign-in is used only to run a grant (grantSourceAccess, appReads).
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   // REQ-1260: `scope` may be a function; it runs only when an offer is built, so a check whose sources all read never pays its SQL.
-  async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}) {
+  async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}, perTable = false) {
+    const probeTables = (...args) => probeChunks(...args, !perTable);
     const app = await appTokenOf(req);
     const reader = app;
     if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };

@@ -1672,6 +1672,9 @@ class DuplicateMessageFilter(logging.Filter):
             return True
         return (now - last) > self.window_seconds
 
+SDK_CONFIG_SUFFIX_PATTERN = r"\.?[ \t]*\bConfig: [a-z_]+=[^\n]*"
+
+
 def get_clean_error_message(exception: Exception, max_lines: int = 3, max_chars: int = 600) -> str:
     """
     Extract clean error message from exception without stack traces or embedded SQL.
@@ -1687,7 +1690,7 @@ def get_clean_error_message(exception: Exception, max_lines: int = 3, max_chars:
     if 'JVM stacktrace:' in error_str:
         error_str = error_str.split('JVM stacktrace:')[0].strip()
 
-    error_str = re.sub(r"\.?[ \t]*\bConfig: [a-z_]+=[^\n]*", "", error_str)
+    error_str = re.sub(SDK_CONFIG_SUFFIX_PATTERN, "", error_str)
 
     lines = []
     for line in error_str.split('\n'):
@@ -2064,15 +2067,6 @@ MEDIUM_OUTPUT_PROMPTS = frozenset({
     "USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT",
 })
 
-# TRULY ADAPTIVE PARALLELISM CALCULATOR
-# Parallelism is calculated dynamically based on ACTUAL DATA:
-# - Number of items to process (tables, use cases, domains)
-# - Estimated prompt/payload size
-# - LLM vs non-LLM operations
-# - Risk of rate limiting or timeouts
-#
-# BOUNDS: MIN=2, MAX=10 (enforced globally)
-# METADATA QUERIES: FIXED at 5 (no LLM, but too many connections can hang)
 
 METADATA_PARALLELISM = TECHNICAL_CONTEXT["runtime"]["metadata_parallelism"]
 
@@ -2935,9 +2929,30 @@ def get_max_context_chars(language: str = "English", prompt_name: str = None) ->
     conservative_limit = int(max_tokens * 3.2)
     return min(char_limit, conservative_limit, context_budget_chars(max_tokens))
 
+RUNTIME_OVERRIDE_PARAM = "runtime_override"
+RUNTIME_OVERRIDE_KEYS = {"app_table_labels": bool, "ai_call_context_fill_max": float}
+RUNTIME_OVERRIDE_FILL_RANGE = (0.1, 0.95)
+
+def runtime_setting(key, default=None):
+    """TECHNICAL_CONTEXT.runtime[key], unless the run's runtime_override parameter (JSON, read through inspire_widget) sets it."""
+    value = TECHNICAL_CONTEXT.get("runtime", {}).get(key, default)
+    reader = globals().get("inspire_widget")
+    if key not in RUNTIME_OVERRIDE_KEYS or reader is None:
+        return value
+    try:
+        raw = json.loads(str(reader(RUNTIME_OVERRIDE_PARAM, "") or "").strip() or "{}")
+    except ValueError:
+        return value
+    given = raw.get(key) if isinstance(raw, dict) else None
+    if RUNTIME_OVERRIDE_KEYS[key] is bool:
+        return given if isinstance(given, bool) else value
+    if isinstance(given, (int, float)) and not isinstance(given, bool) and RUNTIME_OVERRIDE_FILL_RANGE[0] <= given <= RUNTIME_OVERRIDE_FILL_RANGE[1]:
+        return float(given)
+    return value
+
 def context_budget_chars(window_tokens: int) -> int:
     """The largest prompt sent to a window: ai_call_context_fill_max of it, at 3.2 chars per token."""
-    fill = float(TECHNICAL_CONTEXT.get("runtime", {}).get("ai_call_context_fill_max", 0.45))
+    fill = float(runtime_setting("ai_call_context_fill_max", 0.45))
     return int(int(window_tokens) * fill * 3.2)
 
 def get_context_limit_chars_for_model(model_config: dict, language: str = "English") -> int:
@@ -3847,11 +3862,6 @@ def setup_logging(output_dir):
             os.unlink(log_file_path)
         except OSError:
             pass
-        # B18 (v1.0.7): verify unlink actually happened. On Databricks Serverless the stale file
-        # can have ACLs beyond POSIX perms; the unlink above silently returns yet the file
-        # survives, and FileHandler(mode='w') then crashes on the O_TRUNC. Fall back to
-        # tempfile.mkdtemp() immediately with a distinct marker so the operator sees the
-        # stale-file cause (not just the downstream EACCES).
         if os.path.isfile(log_file_path):
             import tempfile as _b18_tmp_verify
             _b18_verify_fallback = _b18_tmp_verify.mkdtemp(prefix="inspire_fallback_")
@@ -4855,7 +4865,7 @@ class RetryHandler:
                 return func()
             except Exception as e:
                 last_exception = e
-                error_str = str(e).lower()
+                error_str = re.sub(SDK_CONFIG_SUFFIX_PATTERN, "", str(e)).lower()
                 if retry_if is not None and not retry_if(e):
                     raise
 
@@ -5441,9 +5451,6 @@ def implement_use_case_root(name) -> str:
     return USE_CASE_VIEW_SUFFIX.sub("", _implement_plain_table(name).replace("`", "").lower())
 
 def implement_use_case_table(name, allowed) -> bool:
-    # REQ-238: one ownership test for every check that asks whether a name is part of the use case (Genie tables, dataset, dashboard,
-    # alert and privilege-denial names). The use case's own table, its live view, its candidate view and its versioned views all share
-    # the root of the table, so they are all part of the use case. A table of another use case has another root and stays outside.
     root = implement_use_case_root(name)
     return bool(root) and root in {implement_use_case_root(t) for t in allowed or ()}
 
@@ -6213,7 +6220,7 @@ _CONTEXT_OVERFLOW_MARKERS = ('input is too long', 'too long for requested model'
 _NOT_CONTEXT_OVERFLOW_MARKERS = ('does not support the parameter', 'does not support the temperature parameter', 'invalid parameter') + _RESPONSE_FORMAT_ERROR_MARKERS
 
 def is_context_overflow_error(error_msg) -> bool:
-    text = str(error_msg or "").lower()
+    text = re.sub(SDK_CONFIG_SUFFIX_PATTERN, "", str(error_msg or "")).lower()
     if any(marker in text for marker in _CONTEXT_OVERFLOW_MARKERS):
         return True
     if any(marker in text for marker in _NOT_CONTEXT_OVERFLOW_MARKERS):
@@ -6226,7 +6233,7 @@ def _classify_runtime_error(error) -> str:
         return "cancelled"
     if isinstance(error, SparkWorkTimeout):
         return "timeout"
-    text = str(error or "").lower()
+    text = re.sub(SDK_CONFIG_SUFFIX_PATTERN, "", str(error or "")).lower()
     if "operation_canceled" in text or "operation has been canceled" in text or "cascade aborted" in text:
         return "cancelled"
     if inspire_temperature_rejected(text):
@@ -15271,7 +15278,7 @@ class AIAgent:
                     if _is_thread_cancelled():
                         raise
                     last_error = e
-                    error_msg = str(e).lower()
+                    error_msg = re.sub(SDK_CONFIG_SUFFIX_PATTERN, "", str(e)).lower()
                     _error_kind = _classify_runtime_error(e)
 
                     _is_temperature_rejected = _error_kind == "temperature_unsupported"
@@ -15411,7 +15418,7 @@ class AIAgent:
                 continue
 
         if last_error:
-            _err_msg_lower = str(last_error).lower()
+            _err_msg_lower = re.sub(SDK_CONFIG_SUFFIX_PATTERN, "", str(last_error)).lower()
             _is_timeout_exhaustion = any(_k in _err_msg_lower for _k in ('timeout', 'timed out', 'deadline', 'time limit'))
             if _is_timeout_exhaustion and len(model_cascade) > 0:
                 _smallest = min(model_cascade, key=lambda _m: _m.get("llm_input_context_tokens_count", 131000))
@@ -28444,10 +28451,6 @@ def implement_drivers_brief(name: str, layout: str, result_table: str, shell_sql
            else "") + ".\n")
 
 def implement_skipped_companions_left_out(missing, result_table: str, skips, layout: str) -> dict:
-    # REQ-396: a companion the run printed an honest reason for (The __x table cannot be filled from this data: why) is left out of the
-    # preview gate, unless the layout cannot be drawn without it (implement_blocking_companions). The publish step already leaves a
-    # view whose table is missing out and names the reason (_implement_app_layout), so the gate and the App agree, and Genie is not
-    # sent back to write a table the data cannot fill.
     said = {inspire_shell_facts.companion(result_table, suffix) for suffix in (skips or {})}
     blocking = implement_blocking_companions(missing, result_table, layout)
     return {table: why for table, why in (missing or {}).items() if table not in said or table in blocking}
@@ -28791,9 +28794,6 @@ def implement_app_read_tables(page: dict, allowed) -> list:
     return out
 
 def implement_app_read_list(page: dict, pages, allowed, genie: bool, user_app: bool) -> list:
-    # What the App reads directly, for its record and its service principal's grants. A user-authorization App's Genie space names only
-    # the App's scope views (scope_space_sql rewrites it), so the use case's sources are not direct reads of the App: listing them told
-    # viewers the App reads a source table directly (REQ-301). A service-principal App keeps its Genie grants on every source.
     read = implement_app_read_tables(page, allowed)
     read += [t for t in implement_money_rate_tables(page) if t not in read]
     if genie and not user_app:
@@ -29233,9 +29233,6 @@ def inspire_coarse_grants(statements, whole_catalogs=()) -> list:
     return list(out.values())
 
 def implement_permission_entry(principal: str, statements, why: str, exact: bool = False) -> dict:
-    # The Permission Required entry the Build page raises: the fields the App's permission payload already carries. REQ-408: the read
-    # grants are asked at schema level here, the one choke point every notebook dialog entry passes. `exact` keeps table-level grants:
-    # a viewer of a user-authorization App gets its views only, and a schema grant would open the source tables beside them.
     named = [s for s in statements if s]
     return {"statements": named if exact else inspire_coarse_grants(named), "instructions": [], "principal": principal, "why": why}
 
@@ -32150,9 +32147,6 @@ def inspire_workspace_transient(error) -> bool:
     return (_classify_runtime_error(error) in _TRANSIENT_ERROR_KINDS
             or any(marker in text for marker in WORKSPACE_TRANSIENT_MARKERS))
 
-# REQ-326: the one busy predicate for every build step: a busy, rate-limited or briefly unavailable answer that the same call can get on a
-# retry. Its markers are the busy and server kinds of app_shell/web/src/failureCauses.js, pinned by tests/unit/rc2_busy_retry_test.py. A
-# quota answer is not busy: it stays until a person raises the limit, and failureCauses.js puts quota ahead of busy.
 IMPLEMENT_QUOTA_RE = re.compile(r"\bRESOURCE_EXHAUSTED\b|\bQUOTA_EXCEEDED\b|\bquota (?:is |has been )?(?:exceeded|reached)\b|"
                                 r"\b(?:exceeded|reached) (?:the |its |your )?(?:\w+ )?quota\b", re.IGNORECASE)
 
@@ -47118,11 +47112,6 @@ Start your response with the CSV header line: use_case_id,domain
                 # kept out of every batch stays in the schema the gate and the validators read.
                 for _bd in business_details or []:
                     _dedupe_add(_bd, all_columns_for_sql)
-                # Per north-star rule: classified-out tables must remain joinable and
-                # visible in downstream grounding. Merge TECHNICAL and REFERENCE details
-                # so quality validators see the full discovered universe instead of
-                # flagging legit joins (ship_mode, reason, household_demographics,
-                # income_band) as HALLUCINATION.
                 try:
                     for _detail in (technical_details or []):
                         _dedupe_add(_detail, all_columns_for_sql)
@@ -56780,10 +56769,6 @@ Only include entries for subdomains that need renaming. Start your response with
                 csv_clean = re.sub(r'^```[a-z]*\n', '', csv_clean)
                 csv_clean = re.sub(r'\n```$', '', csv_clean)
 
-            # Find header line (12 columns - Business Domain, Subdomain, SQL, and scoring columns will be calculated in code)
-            # Support both quoted and unquoted headers from LLM, with case-insensitive matching
-            # Analytics Technique is now generated by LLM as column 5
-            # Column 6 MUST be "Statement" (not "Opportunity" or any other name)
             header_pattern_quoted = r'"No","Name","usecase","[Tt]ype","Analytics Technique","Statement","Solution","Business Value","Beneficiary","Sponsor","Tables Involved","High Level Design"(?:\s*,\s*"Use Case Kind")?(?:\s*,\s*"honesty_score"\s*,\s*"honesty_justification")?'
             header_pattern_unquoted = r'No,Name,usecase,[Tt]ype,Analytics Technique,Statement,Solution,Business Value,Beneficiary,Sponsor,Tables Involved,High Level Design(?:\s*,\s*Use Case Kind)?(?:\s*,\s*honesty_score\s*,\s*honesty_justification)?'
             header_match = re.search(header_pattern_quoted, csv_clean, re.IGNORECASE)
@@ -58399,10 +58384,6 @@ The user's Generation Instructions set this goal as the scope of the portfolio. 
                 if _hallucination_feedback:
                     _effective_additional_context = additional_context_section + _hallucination_feedback
 
-                # Structural-name FK fallback (industry-agnostic): when Unity Catalog has no declared FKs,
-                # scan current_column_details for shared column names across tables. If the SAME column
-                # name appears in >=2 tables AND looks like an identifier (ends in _id / _code / _key / Id
-                # / starts with id_, or contains "_id_"), treat as inferred join key and emit a hint line.
                 try:
                     if fk_relationships_text == "None" and current_column_details:
                         _by_col = {}
@@ -64129,9 +64110,6 @@ class JobLauncher:
                 pinned = implement_choice_pinned(core_widgets, spec_nb.get("first_run"),
                                                  implement_user_thresholds(spec_nb.get("thresholds"), (spec.get("config") or {}).get("widgets")),
                                                  spec_nb.get("grouping"))
-                # REQ-349: Inspire's cells are put back first, then the planned choices (Grouping, scope, measure) are written back into
-                # the notebook, and only then the guard reads the fill: a default Genie wrote away from the plan is restored, not refused.
-                # The guard refuses only a pinned choice that could not be put back, and says why.
                 restored = self._implement_restore_owned_cells(notebook_path)
                 reply = normalize_genie_fill_widgets(fill, core_widgets)
                 self._implement_repair_widget_defaults(uc_id, notebook_path, fill, core_widgets, pinned)
@@ -71637,9 +71615,6 @@ class JobLauncher:
         return []
 
     def _implement_regrant_app_readers(self, context: dict, asset_status: dict, app_name: str) -> list:
-        # A Genie space or a dashboard publish rewrites the live Table Scope views the App reads (CREATE OR REPLACE VIEW), and a rewrite
-        # drops the grants on the view. Every App reader is granted again after such a publish, through the one principal path: the
-        # audience of a user-authorization App, else the App's service principal. A refusal is listed as Permission Required (REQ-268).
         app = asset_status.get("app") if isinstance(asset_status.get("app"), dict) else {}
         views, reasons = list(app.get("views") or []), app.get("reasons_view") or ""
         if not app_name or not views:
@@ -71666,9 +71641,6 @@ class JobLauncher:
         return f"__v{int(context['key'][2])}" if name and name in (context.get("side") or ()) else ""
 
     def _implement_publish_views(self, context: dict, scopes: dict, name: str = "") -> list:
-        # Publish puts this build's views in place. A side output creates its own versioned views and never touches the live ones. Any
-        # other output swaps the live views: each live definition is saved first (context["live_views"]), so a publish that fails later
-        # puts it back. Called once per publish, before the App files, the Genie space or the dashboard is written.
         suffix = self._implement_view_suffix(context, name)
         if suffix:
             made = create_scope_views(self.spark, {key: scope_named(scope, suffix) for key, scope in inspire_scopes_in_force(scopes).items()})
@@ -71708,9 +71680,6 @@ class JobLauncher:
         return notes
 
     def _implement_restore_live_views(self, context: dict, name: str) -> list:
-        # A build that does not publish its App leaves the App's live views as they were. Each attempt before publish rewrote the
-        # Put the saved definitions back, then grant the App's readers again: CREATE OR REPLACE VIEW can drop grants. Once the App is
-        # written in this build its new views are the live ones, so nothing is put back. Returns the notes for the build.
         drops = self._implement_drop_candidates(context) + self._implement_drop_versioned(context, name)
         restored = {view: text for view, text in (context.get("live_views") or {}).items() if text}
         if not restored or context.get("app_written"):
@@ -71754,12 +71723,6 @@ class JobLauncher:
         return [siblings_view]
 
     def _implement_app_principal_grants(self, principal: str, views, reasons_view: str, ran: list = None) -> list:
-        # One grant path for every principal that reads an App's objects: the live service principal of a service-principal
-        # App, and each person or group that may open a user-authorization App. Every statement comes from
-        # implement_scope_grant_needs. Returns the exact commands that failed, which the caller lists as Permission
-        # Required with their SQL. USE statements may already be held through account users, so their refusal is logged only.
-        # A SELECT that runs is recorded in ran (the service principal's hand-back) when the caller passes it; a USE is not, because
-        # it may have been held before the build.
         denied = []
         for item in list(views) + ([reasons_view] if reasons_view else []):
             for need in implement_scope_grant_needs(item, principal):
@@ -73274,7 +73237,7 @@ class JobLauncher:
     def _read_app_table_labels(self):
         """c37 / U8 v2: the labels the App wrote for this session to <inspire_db>.__inspire_table_labels, as
         {level: {object_fqn.lower(): (env, label)}}; None when the flag is off or there are no usable rows (WARNING, today's path)."""
-        if TECHNICAL_CONTEXT["runtime"].get("app_table_labels") is not True:
+        if runtime_setting("app_table_labels") is not True:
             return None
         try:
             writer = getattr(self, "atomic_writer", None)
@@ -74642,6 +74605,10 @@ def main():
                     _job_widgets[_wn] = dbutils.widgets.get(_wn)
                 except Exception:
                     pass
+            try:
+                _job_widgets[RUNTIME_OVERRIDE_PARAM] = dbutils.widgets.get(RUNTIME_OVERRIDE_PARAM)
+            except Exception:
+                pass
             _job_widgets["14_session_id"] = _generated_sid
             _job_widgets.update(inspire_test_tags())
 

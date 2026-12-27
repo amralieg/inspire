@@ -572,6 +572,11 @@ export function keptAppEntry(row) {
   return found || null;
 }
 
+function appEntryVersion(row) {
+  const version = Number(row?.asset_status?.app?.spec_version ?? row?.spec_version);
+  return Number.isInteger(version) && version > 0 ? version : null;
+}
+
 function liveRowOf(history) {
   const rows = [...(history || [])].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0));
   return rows.find((r) => r?.spec_version === builtVersion(rows)) || null;
@@ -584,16 +589,14 @@ export function liveAppVersion(history) {
   if (kept) return Number(kept.version);
   const entry = live?.asset_status?.app;
   if (!entry || typeof entry !== 'object' || !IMPLEMENT_DONE_STATUSES.includes(String(entry.state))) return null;
-  const version = Number(entry.spec_version ?? live.spec_version);
-  return Number.isInteger(version) && version > 0 ? version : null;
+  return appEntryVersion(live);
 }
 
 // The side App of a keep-previous build: the newest build's App, not live until it is published as live (REQ-241).
 export function sideAppVersion(history) {
   const live = liveRowOf(history);
   if (!keptAppEntry(live)) return null;
-  const version = Number(live.asset_status?.app?.spec_version ?? live.spec_version);
-  return Number.isInteger(version) && version > 0 ? version : null;
+  return appEntryVersion(live);
 }
 
 export function shownSideAppVersion(history) {
@@ -603,8 +606,7 @@ export function shownSideAppVersion(history) {
 export function newestAppVersion(history) {
   const rows = [...(history || [])].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0));
   const row = rows.find((r) => r?.asset_status?.app && typeof r.asset_status.app === 'object');
-  const version = Number(row?.asset_status.app.spec_version ?? row?.spec_version);
-  return Number.isInteger(version) && version > 0 ? version : null;
+  return appEntryVersion(row);
 }
 
 export function isAppUpdate(history, row) {

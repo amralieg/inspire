@@ -125,7 +125,7 @@ OUT_CITE = re.compile(r"\bD-[A-Z]*[0-9][\w-]*|Amr (?:decision|directive|said|ask
 
 
 def out_without_cited_reason(text):
-    return [r[0] for r in rows(text) if len(r) > 3 and r[3] == "OUT" and not OUT_CITE.search(" ".join(r[4:]).replace("D-C154-3", ""))]
+    return [r[0] for r in rows(text) if len(r) > 3 and re.match(r"OUT\b", r[3]) and not OUT_CITE.search(" ".join(r[3:]).replace("D-C154-3", ""))]
 
 
 def open_past_deadline(text, now=None):
