@@ -652,6 +652,33 @@ def late_walk_unescalated(events, _):
 
 CHECKS["late_walk_unescalated"] = late_walk_unescalated
 
+def bundled_merge(events, _):
+    clean = {e.get("id") for e in events if e.get("kind") == "ci_clean"}
+    out = []
+    for e in (x for x in events if x.get("kind") == "merge"):
+        lanes = set(e.get("lanes") or [])
+        if len(lanes) > 1:
+            out.append(f"REQ-0902 {e.get('id')}: merge bundles {len(lanes)} lanes, each lane merges on its own green CI")
+        elif "lanes" in e and not lanes <= clean:
+            out.append(f"REQ-0902 {e.get('id')}: merged without green CI")
+    return out
+
+CHECKS["bundled_merge"] = bundled_merge
+
+
+def queued_walk_before_install(events, _):
+    installed = {e.get("id"): e for e in events if e.get("kind") == "app_installed"}
+    out = []
+    for e in (x for x in events if x.get("kind") == "walk_start" and x.get("queued")):
+        i = installed.get(e.get("app"))
+        if not i or when(i["t"]) > when(e["t"]):
+            out.append(f"REQ-0903 walk {e.get('id')}: queued walk started before App {e.get('app')} was installed")
+        elif i.get("due") and when(i["t"]) > when(i["due"]):
+            out.append(f"REQ-0903 App {e.get('app')}: installed at {i['t']}, after its deadline {i['due']}")
+    return out
+
+CHECKS["queued_walk_before_install"] = queued_walk_before_install
+
 
 def burn_unscouted(events, _):
     return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
