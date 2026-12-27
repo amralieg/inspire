@@ -136,3 +136,19 @@ def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagg
     lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
     assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
     assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1
+
+
+def test_must_fail_REQ_1007_a_forbidden_commit_that_is_an_ancestor_of_the_ref_runs_through_the_entry(tmp_path):
+    import subprocess
+    def git(*a):
+        return subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, text=True, check=True).stdout.strip()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    git("commit", "-q", "--allow-empty", "-m", "banned")
+    banned = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "after")
+    s = {"forbidden": [banned], "issue_rows": [banned], "repo": str(tmp_path)}
+    assert any("is an ancestor of HEAD" in l for l in C.state_gates(s, 2_000_000_000)["coordinator_conduct_rulings"])
+    git("checkout", "-q", "-b", "side", "HEAD~2")
+    s["ref"] = "side"
+    assert not any("ancestor" in l for l in C.state_gates(s, 2_000_000_000)["coordinator_conduct_rulings"])
