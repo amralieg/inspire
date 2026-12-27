@@ -393,3 +393,8 @@ class Governor1264To1288(unittest.TestCase):
         got = self.only("REQ-1288", {"takeover": {"idle_builders": ["b1", "b2"], "resolved_builders": ["b1"], "eta_sent": True, "eta_reply": None}})
         self.assertEqual(len(got), 2)
         self.assertEqual(self.only("REQ-1288", {"takeover": {"idle_builders": ["b1"], "resolved_builders": ["b1"], "eta_sent": True, "eta_reply": "AGREE"}}), [])
+    def test_req0911_poll_is_background_bounded_and_exits_on_empty(self):
+        good = {"name": "cmp", "background": True, "max_polls": 60, "exits_on_empty": True}
+        self.assertEqual(violations({"polls": [good]}), [])
+        for bad in (dict(good, background=False), dict(good, max_polls=0), dict(good, max_polls=61), dict(good, exits_on_empty=False)):
+            self.assertTrue(any("REQ-0911" in v for v in violations({"polls": [bad]})))
