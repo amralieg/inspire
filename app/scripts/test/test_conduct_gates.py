@@ -120,3 +120,9 @@ def test_must_fail_REQ_1007_fix616_clean_diff_missing_or_screenshots_merged_run_
     assert "REQ-1007 fix616 screenshots were merged" in cc.fix616_clean_diff_problems(str(root))
     monkeypatch.setattr(C, "REPO_ROOT", str(root))
     assert any("clean diff file missing" in l for l in C.gates(FIXTURE, now=2_000_000_000)["coordinator_conduct_rulings"])
+
+
+def test_must_fail_req1617_no_live_walk_asserts_the_superseded_column_only_data_filter():
+    walk = pathlib.Path(C.REPO_ROOT) / "app" / "scripts" / "live_walk"
+    stale = [f.name for f in walk.glob("walkbatch*.mjs") if "step('REQ-383'" in f.read_text() or "'REQ-383':" in f.read_text()]
+    assert stale == []
