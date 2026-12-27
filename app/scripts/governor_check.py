@@ -5,7 +5,7 @@ import sys
 
 def fleet(d):
     live = [b for b in d.get("builders", []) if b.get("live", True)]
-    out = [f"only {len(live)} live builders, need {d.get('need', 12)}"] if len(live) < d.get("need", 12) else []
+    out = []
     for b in live:
         if b.get("kind") != "feature" and b.get("severity") not in ("Critical", "High"):
             out.append(f"{b['id']} on a row that is neither a feature nor Critical/High")

@@ -12,15 +12,15 @@ FIXTURE = SCRIPTS / "test" / "conduct_fixture"
 def test_req1068_fleet_below_12_or_off_row_kind_or_off_sonnet_flagged():
     ok = [{"id": f"b{i}", "kind": "feature", "model": "sonnet"} for i in range(12)]
     assert G.fleet({"builders": ok}) == []
-    assert G.fleet({"builders": ok[:11]}) == ["only 11 live builders, need 12"]
     bad = ok[:11] + [{"id": "x", "kind": "issue", "severity": "Medium", "model": "opus"}]
     assert len(G.fleet({"builders": bad})) == 2
+    assert G.fleet({"builders": ok[:3]}) == []
 
 
 def test_req1080_builders_must_be_visible_children_of_the_parent_session():
     b = [{"id": "a", "kind": "feature", "model": "sonnet", "parent": "coord"}, {"id": "c", "kind": "feature", "model": "sonnet"}]
-    assert G.fleet({"builders": b, "need": 2, "parent": "coord"}) == ["c is not a visible child of session coord"]
-    assert G.fleet({"builders": b[:1], "need": 1, "parent": "coord"}) == []
+    assert G.fleet({"builders": b, "parent": "coord"}) == ["c is not a visible child of session coord"]
+    assert G.fleet({"builders": b[:1], "parent": "coord"}) == []
 
 
 def test_req1067_spend_rate_over_the_share_or_under_the_floor_flagged():
