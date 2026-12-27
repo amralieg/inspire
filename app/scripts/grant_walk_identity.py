@@ -20,7 +20,6 @@ def grant_plan(principal, catalogs):
 
 
 def schema_grant_plan(principal, catalog, schema):
-    """REQ-1103: a walk identity reads only its own scratch schema, never every table of the catalog."""
     return [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{principal}`",
             f"GRANT USE SCHEMA, SELECT, READ VOLUME ON SCHEMA `{catalog}`.`{schema}` TO `{principal}`"]
 

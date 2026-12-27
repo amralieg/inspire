@@ -53,7 +53,7 @@ def test_req0916_selfwake_never_pauses_or_stops_work(tmp_path):
 
 
 def test_req0922_req425_walk_runs_on_the_scratch_workspace(tmp_path):
-    assert has(lines(tmp_path, {"walk_workspaces": [{"row": "REQ-425", "workspace": "logfood"}]}), "REQ-0922")
+    assert has(lines(tmp_path, {"walk_workspaces": [{"row": "REQ-425", "workspace": "other"}]}), "REQ-0922")
     assert not has(lines(tmp_path, {"walk_workspaces": [{"row": "REQ-425", "workspace": "scratch"}]}), "REQ-0922")
 
 
