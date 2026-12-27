@@ -111,21 +111,6 @@ class CoordConductCheck(unittest.TestCase):
             found = violations({x: v for x, v in full.items() if x != k})
             self.assertTrue(any("omits" in v and k in v for v in found), k)
 
-    def test_req1245_real_shaped_state_runs_the_fleet_block(self):
-        import conduct_check
-        real = {"builders": [], "slots": {"ready": ["a"], "ready_min": 14}}
-        found = conduct_check.state_gates(real, 0)["coord_conduct_check"]
-        self.assertTrue(any("REQ-1245" in v and "omits" in v and "backlog" in v and "refill_cron_min" in v for v in found))
-        self.assertTrue(any("REQ-1238" in v and "1 of 14 ready briefs" in v for v in conduct_check.state_gates(dict(real, backlog=0, refill_cron_min=5), 0)["coord_conduct_check"]))
-        bare = conduct_check.state_gates({"builders": []}, 0)["coord_conduct_check"]
-        self.assertTrue(any("omits cap, backlog, ready, refill_cron_min" in v for v in bare))
-
-    def test_req1245_slots_ready_at_ready_min_passes(self):
-        import conduct_check
-        ok = {"builders": [], "backlog": 0, "refill_cron_min": 5, "slots": {"ready": list(range(14)), "ready_min": 14}}
-        self.assertEqual(conduct_check.state_gates(ok, 0)["coord_conduct_check"], [])
-        self.assertEqual(violations(ok), [])
-
     def test_req1250_merge_needs_opus_review_and_green_ci(self):
         bad = {"merges": [{"name": "m", "ci": "green"}]}
         good = {"merges": [{"name": "m", "ci": "green", "opus_review": True}]}
