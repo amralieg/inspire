@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { built, builtSpec } from './implementFixtures.js';
-import { closeBuild, closeBrowser, openUi } from './uiSupport.mjs';
+import { closeBuild, closeBrowser, openUi, startMvp } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -18,15 +18,19 @@ function sceneWithout(output) {
   return { history: [row] };
 }
 
-for (const output of ['dashboard']) {
+for (const output of ['app', 'dashboard']) {
   test(`REQ-1565 Add the ${output} tile opens the wizard with that output ticked, so the build changes something`, async () => {
     const ui = await openUi('implement', sceneWithout(output));
     try {
       await closeBuild(ui.page);
       await ui.page.locator(`[data-asset-tile="${output}"] [data-tile-add]`).click({ timeout: 20000 });
-      const card = ui.page.locator(`[data-output="${output}"] [data-output-card]`);
-      await card.waitFor({ timeout: 20000 });
-      assert.equal(await card.isChecked(), true);
+      const sent = [];
+      ui.page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/api/inspire/implement/submit')) sent.push(JSON.parse(r.postData() || '{}').spec); });
+      await startMvp(ui.page);
+      await ui.page.waitForFunction(() => true);
+      for (let i = 0; i < 40 && !sent.length; i += 1) await ui.page.waitForTimeout(250);
+      assert.equal(sent.length, 1, 'one build was sent');
+      assert.equal(sent[0].outputs[output], true, `the sent spec has the ${output} on`);
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();
