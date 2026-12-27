@@ -34,6 +34,11 @@ class Heartbeat(unittest.TestCase):
         self.assertIn('says "ETA unknown" only with the missing input', doc)
         self.assertIn('"Yet to come" row', doc)
 
+    def test_repo_claude_md_eta_rule_does_not_repeat_the_missing_input_phrase(self):
+        doc = open(os.path.join(REPO, "CLAUDE.md"), encoding="utf-8").read()
+        line = next(l for l in doc.splitlines() if l.startswith("ETA (REQ-AUD-17)"))
+        self.assertEqual(line.count("missing input"), 1)
+
 
 class CommentVerdicts(unittest.TestCase):
     # REQ-759

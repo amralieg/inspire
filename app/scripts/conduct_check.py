@@ -17,6 +17,7 @@ import governance_ops_check
 import heartbeat_format
 import coordinator_conduct_check
 import gov_gates
+import governor_check
 import ledger_conduct_check
 import plan_walk_cap_gate
 import queued_run_check
@@ -187,6 +188,18 @@ def go_unmet(events, _):
 
 
 CHECKS["go_unmet"] = go_unmet
+
+
+def go_refill_late(events, _):
+    out = []
+    for g in (e for e in events if e.get("kind") == "go" and e.get("slots")):
+        at = when(g["t"])
+        if not any(e.get("kind") == "refill" and e.get("live", 0) >= g.get("live", 0) + g["slots"] and at <= when(e["t"]) <= at + timedelta(minutes=5) for e in events):
+            out.append(f"REQ-1095 go at {g['t']}: {g['slots']} slots not refilled within 5 min")
+    return out
+
+
+CHECKS["go_refill_late"] = go_refill_late
 
 
 def stale_state(events, minutes):
@@ -666,6 +679,14 @@ def selfwake_not_scout(events, _):
 CHECKS["selfwake_not_scout"] = selfwake_not_scout
 
 
+def reply_not_one_line(events, _):
+    return [f"{e.get('id', 'reply')}: status reply has {n} lines, send one" for e in events if e.get("kind") == "reply"
+            for n in [len([l for l in str(e.get("text", "")).splitlines() if l.strip()])] if n != 1]
+
+
+CHECKS["reply_not_one_line"] = reply_not_one_line
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
@@ -686,13 +707,14 @@ def read(folder, name):
     return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
 
 
-def event_gate(folder):
+def event_gate(folder, strike=False):
     text, cfg = read(folder, "events.jsonl"), json.loads(read(folder, "conduct.json") or "{}")
     if text is None:
         return []
     events = [json.loads(l) for l in text.splitlines() if l.strip()]
     extra = {**{k: None for k in CHECKS if arg_free(k)}, **cfg.get("check", {})}
-    return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
+    dues = [tuple(d) for d in cfg.get("due", [])]
+    return violations(events, dues, cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra) + ([l for l in [strike_line(events, dues)] if l] if strike else [])
 
 
 def capacity_floors(s):
@@ -712,11 +734,12 @@ def state_gates(s, now, fleet=False):
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
         "coord_conduct_check": coord_conduct_check.violations(s, now, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
-        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []),
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])) + walk_policy.unrouted(s.get("walk_report_items", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "capacity_floors": capacity_floors(s),
+        "governor_check": governor_check.violations(s.get("governor", {})),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
@@ -753,7 +776,7 @@ def gates(folder, now=None):
     ledger, beat, report = read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", read(folder, "walk_report.md") or ""
     raw = state
     state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
-    out = {"conduct_check": event_gate(folder), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
+    out = {"conduct_check": event_gate(folder, strike=True), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
                              read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"))}

@@ -658,6 +658,18 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("not forwarded" in v for v in found["relay_forward_check"]))
 
 
+    def test_must_fail_REQ_1340(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "reply", "id": "gov08", "text": "4 closed\nlive 13/14"}]
+        self.assertEqual(C.violations(events, reply_not_one_line=True), ["gov08: status reply has 2 lines, send one"])
+        import json, pathlib, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events), encoding="utf-8")
+            self.assertIn("gov08: status reply has 2 lines, send one", C.gates(d)["conduct_check"])
+
+    def test_must_keep_REQ_1340(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "reply", "id": "gov08", "text": "4 closed, live 13/14"}]
+        self.assertEqual(C.violations(events, reply_not_one_line=True), [])
+
     def test_must_fail_REQ_0916_selfwake_tick_that_pauses_or_stops_work_is_flagged_by_gates(self):
         import json, pathlib, tempfile
         events = [{"t": "2026-12-14T04:19Z", "kind": "selfwake", "action": "sweep"}, {"t": "2026-12-14T04:29Z", "kind": "selfwake", "action": "pause", "id": "tick2"}]
@@ -678,6 +690,16 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("walk1396d: rerun without a fix", out)
         self.assertIn("cired2: failure has no fix commit or defect id", out)
         self.assertFalse(any(v.startswith("walk1396c") for v in out))
+
+    def test_must_fail_REQ_0927_REQ_0958_REQ_0960_gates_flag_overdue_due_row_and_unmerged_clean_ci(self):
+        import json, tempfile, pathlib
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d)
+            (f / "events.jsonl").write_text("\n".join(json.dumps(e) for e in [{"t": "2026-12-14T13:40Z", "kind": "status", "id": "REQ-608"}, {"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}]))
+            (f / "conduct.json").write_text(json.dumps({"due": [["status", "REQ-608", "2026-12-14T13:15Z"]], "merge_ci": True}))
+            got = C.gates(f)["conduct_check"]
+            for want in ["status REQ-608 not done by 2026-12-14T13:15Z", "upg8: CI clean at 2026-12-14T13:05Z and not merged", "strike: 1 of 1 due items missed"]:
+                self.assertIn(want, got)
 
     def test_req0917_a_sweep_missing_from_the_ten_minute_slots_is_flagged(self):
         events = [{"t": "2026-12-14T04:09Z", "kind": "sweep"}, {"t": "2026-12-14T04:19Z", "kind": "sweep"}]

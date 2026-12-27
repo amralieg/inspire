@@ -1,10 +1,10 @@
-import os
-import sys
 import types
 import unittest
+from unittest import mock
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import inspire_setup
+import test_read_catalogs as rc
+
+inspire_setup = rc.ts.setup
 
 
 def _w(held_by_catalog):
@@ -27,6 +27,17 @@ class ReadMetadataReadback(unittest.TestCase):
         def do(*a, **k):
             raise RuntimeError("denied")
         self.assertEqual(inspire_setup._read_metadata_missing(types.SimpleNamespace(api_client=types.SimpleNamespace(do=do)), "sp", ["a"]), [])
+
+    def test_the_install_prints_each_catalog_the_app_lacks_read_metadata_on_and_keeps_going(self):
+        with mock.patch.object(rc.ts.setup, "_read_metadata_missing", lambda w, sp, cats: [f"READ METADATA on catalog {c}" for c in cats]):
+            _, _, _, said = rc.ConsentAndGrantTest.grant_read(self, ["main", "sales"], listed=("ops", "main", "sales"))
+        self.assertIn("Permission Required: the App does not hold READ METADATA on catalog main yet; a catalog admin runs GRANT READ METADATA on it", said)
+        self.assertIn("READ METADATA on catalog sales yet", said)
+
+    def test_the_install_prints_no_read_metadata_line_when_nothing_is_missing(self):
+        with mock.patch.object(rc.ts.setup, "_read_metadata_missing", lambda w, sp, cats: []):
+            _, _, _, said = rc.ConsentAndGrantTest.grant_read(self, ["main"], listed=("ops", "main"))
+        self.assertNotIn("does not hold READ METADATA", said)
 
 
 if __name__ == "__main__":
