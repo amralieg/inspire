@@ -25,5 +25,9 @@ def report_lines(reports):
     return [f"REQ-1101 {r['id']}: DONE report without {' and '.join(k for k in ('sha', 'ci') if not r.get(k))}" for r in reports if r.get("state") == "DONE" and not (r.get("sha") and r.get("ci"))]
 
 
+def commitment_lines(commitments, now):
+    return [f"REQ-0822 {c['id']}: due {int(c['due'])}, no live run id and not closed" for c in commitments if now > c["due"] and not (c.get("closed") or c.get("run_id") or c.get("walk_closed"))]
+
+
 def violations(s, now):
-    return ready_queue_lines(s.get("slots", {})) + (eta_lines(s["eta"], now) if "eta" in s else []) + walk_lines(s.get("walk_rows", [])) + report_lines(s.get("reports", []))
+    return ready_queue_lines(s.get("slots", {})) + (eta_lines(s["eta"], now) if "eta" in s else []) + walk_lines(s.get("walk_rows", [])) + report_lines(s.get("reports", [])) + commitment_lines(s.get("commitments", []), now)

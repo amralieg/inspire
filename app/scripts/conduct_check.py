@@ -531,6 +531,23 @@ def refused_kill_bypassed(events, _):
 CHECKS["refused_kill_bypassed"] = refused_kill_bypassed
 
 
+def refused_walk_gaps(events, _):
+    refused = [x for x in events if x.get("kind") == "walk_refused"]
+    listed = {x.get("id") for x in events if x.get("kind") == "ask_listed"}
+    out = []
+    for r in refused:
+        i, at = r.get("id"), when(r["t"])
+        if i not in listed:
+            out.append(f"{i}: refused walker row is not listed in amr-asks")
+        if any(x.get("kind") == "row_closed" and x.get("id") == i and not x.get("approved") for x in events):
+            out.append(f"{i}: refused walker row closed without approval")
+        if any(x.get("kind") == "walk_dispatch" and x.get("id") == i and when(x["t"]) > at for x in events):
+            out.append(f"{i}: refused walker row re-dispatched")
+    return out
+
+CHECKS["refused_walk_gaps"] = refused_walk_gaps
+
+
 def dispatch_over_load(events, _):
     out, held = [], False
     for x in sorted((x for x in events if x.get("kind") in ("load", "dispatch")), key=lambda x: when(x["t"])):
@@ -615,6 +632,19 @@ def unclosed_sessions(events, _):
     return [f"REQ-0876 {x['id']}: {x['kind']} and never closed" for x in events if x.get("kind") in ("done", "close_request") and x.get("id") not in closed]
 
 CHECKS["unclosed_sessions"] = unclosed_sessions
+
+
+def burn_unscouted(events, _):
+    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
+            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
+
+CHECKS["burn_unscouted"] = burn_unscouted
+
+
+def selfwake_not_scout(events, _):
+    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
+
+CHECKS["selfwake_not_scout"] = selfwake_not_scout
 
 
 def opus_over_cap(events, _):
