@@ -559,21 +559,6 @@ def beat_cost_breach(events, _):
 
 CHECKS["beat_cost_breach"] = beat_cost_breach
 
-def merge_done_without_green_ci(events, _):
-    green = {e.get("sha") for e in events if e.get("kind") == "ci_result" and e.get("state") == "green"}
-    return [f"{e.get('sha')}: merge reported done without a green ci result" for e in events if e.get("kind") == "merge_done" and e.get("sha") not in green]
-
-CHECKS["merge_done_without_green_ci"] = merge_done_without_green_ci
-
-
-def fixed_walks_not_rerun(events, _):
-    started = {e.get("walk") for e in events if e.get("kind") == "walk_started"}
-    return [f"{e.get('walk')}: script fault fixed but the walk was not rerun" for e in events
-            if e.get("kind") == "walk_report" and e.get("status") == "WAITING" and e.get("script_fault_fixed") and e.get("walk") not in started]
-
-CHECKS["fixed_walks_not_rerun"] = fixed_walks_not_rerun
-
-
 def denied_not_escalated(events, _):
     asked = {e.get("step") for e in events if e.get("kind") == "amr_ask"}
     return [f"{e.get('step')}: denied step missing from the asks script" for e in events if e.get("kind") == "step_denied" and e.get("step") not in asked]

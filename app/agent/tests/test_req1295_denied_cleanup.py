@@ -1,4 +1,3 @@
-"""REQ-1295: a walk cleanup whose delete is denied is logged and never stops the rest of the cleanup or fails the walk."""
 import importlib.util
 import os
 
@@ -11,7 +10,6 @@ MARK = "walk1295"
 
 
 def fake_api(denied):
-    """Two new Apps carrying the walk marker; deleting the ids in `denied` answers a permission error."""
     calls = []
     apps = [{"name": "app-a", "description": f"made by {MARK}"}, {"name": "app-b", "description": f"made by {MARK}"}]
 
@@ -39,7 +37,7 @@ def test_a_denied_delete_is_logged_and_the_next_asset_is_still_deleted():
 def test_a_naive_cleanup_that_lets_the_denial_escape_is_caught_by_the_same_check():
     api, _ = fake_api({"app-a"})
 
-    def naive(api, before, markers, log=print):  # planted: no try/except around the delete
+    def naive(api, before, markers, log=print):
         out = []
         for ident in wt.listing(api, "app"):
             wt.delete(api, "app", ident)
