@@ -55,3 +55,24 @@ def test_must_fail_REQ_1016_REQ_1025_sweep_acts_and_selfwake_never_pauses_throug
 def test_must_fail_REQ_1044_merge_or_quoted_red_runs_through_the_entry(tmp_path):
     assert has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True}]}), "REQ-1017")
     assert not has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True, "red_quoted": True}]}), "REQ-1017")
+
+
+def test_req0931_milestone_writer_and_gate_use_the_clock(tmp_path):
+    C.milestone(tmp_path, "M4", 100.0)
+    C.milestone(tmp_path, "M5", 100.0, done=True)
+    assert [m["name"] for m in json.loads((tmp_path / "state.json").read_text())["milestones"]] == ["M4", "M5"]
+    assert any("REQ-0931 milestone M4" in v for v in C.gates(tmp_path, now=200)["coord_conduct_check"])
+    assert not any("REQ-0931" in v for v in C.gates(tmp_path, now=50)["coord_conduct_check"])
+    C.milestone(tmp_path, "M4", 100.0, done=True)
+    assert not any("REQ-0931" in v for v in C.gates(tmp_path, now=200)["coord_conduct_check"])
+
+
+def test_req0822_commitment_writer_feeds_the_gate(tmp_path):
+    C.commitment(tmp_path, "mvpwait", 100.0)
+    C.commitment(tmp_path, "wgen3", 100.0, run_id="r1")
+    assert [c["id"] for c in json.loads((tmp_path / "state.json").read_text())["commitments"]] == ["mvpwait", "wgen3"]
+    got = C.gates(tmp_path, now=200)["governance_ops_check"]
+    assert any("REQ-0822 mvpwait" in v for v in got) and not any("REQ-0822 wgen3" in v for v in got)
+    assert not any("REQ-0822" in v for v in C.gates(tmp_path, now=50)["governance_ops_check"])
+    C.commitment(tmp_path, "mvpwait", 100.0, closed=True)
+    assert not any("REQ-0822" in v for v in C.gates(tmp_path, now=200)["governance_ops_check"])
