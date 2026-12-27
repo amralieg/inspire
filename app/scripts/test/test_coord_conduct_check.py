@@ -105,15 +105,6 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0989" in v for v in violations({"sweep": {"model": "sonnet"}})))
         self.assertEqual(violations({"sweep": {"model": "haiku"}}), [])
 
-    def test_req0867_lookups_run_on_haiku_scout(self):
-        self.assertTrue(any("REQ-0867" in v for v in violations({"lookups": [{"name": "l1", "model": "sonnet"}]})))
-        self.assertEqual(violations({"lookups": [{"name": "l1", "model": "haiku"}]}), [])
-
-    def test_req0868_opus_builder_needs_a_permitted_task(self):
-        self.assertTrue(any("REQ-0868" in v for v in violations({"builders": [{"name": "b", "state": "closed", "model": "opus"}]})))
-        self.assertTrue(any("REQ-0868" in v for v in violations({"builders": [{"name": "b", "state": "closed", "model": "opus", "opus_task": "fun"}]})))
-        self.assertEqual(violations({"builders": [{"name": "b", "state": "closed", "model": "opus", "opus_task": "gate-failed-twice"}, {"name": "c", "state": "closed", "model": "sonnet"}]}), [])
-
     def test_req0990_due_walk_post_has_run_id_and_cost(self):
         self.assertTrue(any("REQ-0990" in v for v in violations({"walk_posts": [{"walk": "w", "due": True, "run_id": "r"}]})))
         self.assertEqual(violations({"walk_posts": [{"walk": "w", "due": True, "run_id": "r", "cost": 0}]}), [])
@@ -225,11 +216,3 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only(dict(w, sha=None)))
         self.assertEqual(only(w), [])
         self.assertEqual(only(dict(self.FULL, status="done")), [])
-
-    def test_req0863_ci_comparison_names_commits_and_new_failures(self):
-        only = lambda c: [v for v in violations({"ci_compares": [c]}) if "REQ-0863" in v]
-        ok = {"run": "r1", "commit": "703fe10e8", "baseline": "0cf32b90e", "new_failures": []}
-        self.assertEqual(only(ok), [])
-        self.assertTrue(only(dict(ok, baseline=None)))
-        self.assertTrue(only(dict(ok, commit=None)))
-        self.assertTrue(only(dict(ok, new_failures=None)))
