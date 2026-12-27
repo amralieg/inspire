@@ -6,3 +6,6 @@ def route_walk_cmds(session, row, state, viewports=("desktop", "laptop")):
 
 def walked_line(rows):
     return f"{sum(1 for r in rows if r.get('walked'))} of {len(rows)} rows walked"
+
+def walk_workspaces(stats, max_fail=0.5):
+    return [w for w, (bad, runs) in stats.items() if not runs or bad / runs <= max_fail]
