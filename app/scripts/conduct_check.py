@@ -628,6 +628,19 @@ def late_walk_unescalated(events, _):
 CHECKS["late_walk_unescalated"] = late_walk_unescalated
 
 
+def burn_unscouted(events, _):
+    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
+            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
+
+CHECKS["burn_unscouted"] = burn_unscouted
+
+
+def selfwake_not_scout(events, _):
+    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
+
+CHECKS["selfwake_not_scout"] = selfwake_not_scout
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
