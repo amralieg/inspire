@@ -8,8 +8,8 @@ python3 scripts/check_repo_root.py
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
-# REQ-0865: the conduct unit tests (spend guard and the other checks) are not collected by any serverless suite, so the merge gate runs them.
 (cd scripts/test && python3 -m unittest test_conduct_check test_coord_conduct_check test_req_1158_1160_1206_gates)
+if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/builder_host_probe.py "$CONDUCT_STATE"; fi
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
@@ -19,3 +19,4 @@ python3 scripts/release_squash_check.py --self-test
 if [ -n "${RELEASE_SQUASH_BASE:-}" ]; then python3 scripts/release_squash_check.py "$RELEASE_SQUASH_BASE" HEAD "${RELEASE_WALKED_TREE:?}" "${RELEASE_PRIVATE_NAMES:?}"; fi
 if git describe --exact-match --tags HEAD 2>/dev/null | grep -q rc; then python3 scripts/ledger_publish.py --handover --out "${HANDOVER_LEDGER:-docs/requirements/ledger.md}"; fi
 python3 scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/index.html --dist frontend/dist
+python3 scripts/merge_decided_tests_guard.py --repo .. --rev HEAD

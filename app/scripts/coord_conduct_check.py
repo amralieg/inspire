@@ -2,15 +2,20 @@ from datetime import datetime
 
 
 import re
+import time
 
+import builder_sweep
 import governance_ops_check
 
 OPUS_TASKS = ("design", "hard", "gate-failed-twice", "review", "spec", "tests")
 
 
 
-def violations(state, fleet=False):
+def violations(state, now=None, fleet=False):
+    now = time.time() if now is None else now
     out = []
+    for bid in builder_sweep.briefs_without_cleanup_rule(state.get("builders", [])):
+        out.append(f"REQ-1191 builder {bid} brief lacks the cleanup rule: {builder_sweep.CLEANUP_RULE}")
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
             out.append(f"REQ-0822 builder {b.get('name')} is {b.get('state')} with no live run id; show one or close it")
@@ -26,7 +31,7 @@ def violations(state, fleet=False):
     for b in state.get("builders", []):
         if b.get("state") == "waiting" and not b.get("waiting_on"):
             out.append(f"REQ-0829 builder {b.get('name')} is waiting without naming the build or run it waits on")
-    if state.get("last_dev_merge_age_s", 0) > 3600:
+    if state.get("last_dev_merge_age_s", 0) > 3600 and not (isinstance(state.get("hour"), dict) and state["hour"].get("dev_merges", 0) >= 1):
         out.append(f"REQ-1192 no merge to dev for {state['last_dev_merge_age_s'] // 60} minutes; one merge per hour is owed, this hour is red")
     if state.get("features_done") is not None and state.get("features_target") and state["features_done"] < state["features_target"]:
         out.append(f"REQ-1192 features done {state['features_done']} is under the target {state['features_target']}")
@@ -68,10 +73,13 @@ def violations(state, fleet=False):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
             active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
             if state["backlog"] > 0 and len(active) < cap:
-                out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
+                out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1154 {len(active)} of {cap} builder slots live with work waiting; refill")
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
+    for m in state.get("milestones", []):
+        if m.get("deadline_at") is not None and m["deadline_at"] < now and not m.get("done"):
+            out.append(f"REQ-0931 milestone {m.get('name')} passed its deadline and is not done")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
@@ -88,7 +96,7 @@ def violations(state, fleet=False):
             out.append(f"REQ-0985 coordinator {c.get('name')} rolled over and is still open; close it")
     for b in state.get("sweep_builders", []):
         if b.get("state") in ("done", "blocked", "stalled") and not b.get("acted"):
-            out.append(f"REQ-0987 sweep saw builder {b.get('name')} {b.get('state')} and did not act")
+            out.append(f"REQ-0987 REQ-0939 sweep saw builder {b.get('name')} {b.get('state')} and did not act")
     for c in state.get("crons", []):
         if c.get("paused"):
             out.append(f"REQ-0988 cron {c.get('name')} is paused; sweeps never pause")
@@ -101,7 +109,7 @@ def violations(state, fleet=False):
     if state.get("max_builders") is not None:
         live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
         if len(live) > state["max_builders"]:
-            out.append(f"REQ-0992 {len(live)} builders live, above the cap of {state['max_builders']}")
+            out.append(f"REQ-0992 REQ-0959 {len(live)} builders live, above the cap of {state['max_builders']}; do not refill")
     if "sweeps_this_tick" in state and state["sweeps_this_tick"] != 1:
         out.append(f"REQ-0993 {state['sweeps_this_tick']} sweeps ran this tick; exactly one is allowed")
     for a in state.get("amr_asks", []):
@@ -222,6 +230,21 @@ def violations(state, fleet=False):
     for x in state.get("builders", []):
         if x.get("state") in ("paused", "stopped"):
             out.append(f"REQ-1047 builder {x.get('name')} is {x.get('state')}; builders are never paused or stopped")
+    b = state.get("beat")
+    if b and b.get("sent"):
+        feats = b.get("features") or []
+        bad = [f.get("name") for f in feats if not (f.get("run_id") and f.get("eta"))]
+        if len(feats) < 3 or bad:
+            out.append(f"REQ-0910 beat names {len(feats)} features, want 3 each with run id and ETA; missing on {', '.join(map(str, bad)) or 'none listed'}")
+    for l in state.get("lanes", []):
+        if l.get("ci") == "green" and not l.get("merged_sha"):
+            out.append(f"REQ-0910 lane {l.get('name')} is green and not merged")
+    t = state.get("tick")
+    if t and t.get("live", 0) < t.get("want", 14):
+        out.append(f"REQ-1094 tick at {t.get('at')} has {t.get('live', 0)} of {t.get('want', 14)} builders live: a strike and a red row")
+    for x in state.get("builders", []):
+        if x.get("state") == "waiting" and x.get("waiting_s", 0) > 300:
+            out.append(f"REQ-1094 builder {x.get('name')} has waited {x['waiting_s']}s; hand its run id over and close it")
     m = state.get("merge_deadline")
     if m and m.get("passed") and not any(re.fullmatch(r"[0-9a-f]{40}", c.get("sha", "")) and c.get("ls_remote") for c in m.get("clean_merges", [])):
         out.append("REQ-1053 no clean merge with a 40-hex SHA seen in ls-remote by the deadline")
@@ -277,4 +300,65 @@ def violations(state, fleet=False):
         out.append(f"REQ-1259 {state.get('ready_briefs')} ready briefs held, target {state.get('ready_briefs_target', 14)}")
     if state.get("ready_briefs", 1) == 0 and state.get("open_feature_rows", 0) > 0 and not state.get("scout_dispatched"):
         out.append(f"REQ-1261 briefs exhausted with {state['open_feature_rows']} open feature rows and no scout sent to find more")
+    for b in state.get("builders", []):
+        if b.get("state") != "closed" and b.get("project") in state.get("paused_projects", []):
+            out.append(f"REQ-0834 builder {b.get('name')} works on paused project {b.get('project')}")
+        if state.get("feature_high_waiting") and b.get("state") != "closed" and b.get("kind") not in ("feature", "high", "critical"):
+            out.append(f"REQ-1210 builder {b.get('name')} is on a {b.get('kind')} row while feature or High rows wait")
+    if state.get("pause"):
+        for x in state.get("builders", []) + state.get("pause_runs", []):
+            if x.get("started_after_pause"):
+                out.append(f"REQ-0881 {x.get('name') or x.get('id')} was started during the full pause")
+        if not state.get("pause_ack"):
+            out.append("REQ-0881 the full pause has no ack with the final state")
+    for g in state.get("warehouse_grants", []):
+        if g.get("level") != g.get("wanted"):
+            out.append(f"REQ-0913 warehouse {g.get('warehouse')} gives {g.get('principal')} {g.get('level')}, wanted {g.get('wanted')}")
+    for w in state.get("walk_workspaces", []):
+        if w.get("row") == "REQ-425" and w.get("workspace") != "scratch":
+            out.append(f"REQ-0922 walk of REQ-425 ran on {w.get('workspace')}, not the scratch workspace")
+    for w in state.get("walk_done", []):
+        if w.get("build") and not re.fullmatch(r"[0-9a-f]{5,40}", str(w["build"])):
+            out.append(f"D-29 walk {w.get('name')} build {w['build']} is not a build hash")
+        if w.get("row") == "REQ-506" and not (w.get("fresh_install") and w.get("build_mvp_ran")):
+            out.append(f"D-29 walk {w.get('name')} of REQ-506 is not on a fresh dev install with Discover and Build MVP run")
+    cleanup = state.get("cleanup")
+    if cleanup is not None:
+        for p in ("my-uae", "my-gcp", "my-adp", "my-aws"):
+            c = (cleanup.get("profiles") or {}).get(p) or {}
+            if c.get("before") is None or c.get("after") is None:
+                out.append(f"REQ-1190 cleanup posts no before and after counts for {p}")
+            elif c["after"] > c["before"]:
+                out.append(f"REQ-1190 cleanup left {p} with more assets after ({c['after']}) than before ({c['before']})")
+    return out + hourly(state, fleet)
+
+
+def hourly(state, fleet=False):
+    out = []
+    for key, need in (("hour", "REQ-1448"), ("takeover", "REQ-1449"), ("cap_reply", "REQ-1450")):
+        if fleet and not isinstance(state.get(key), dict):
+            out.append(f"{need} state has no {key}")
+    hr = state.get("hour")
+    if isinstance(hr, dict) and "elapsed" not in hr and fleet:
+        out.append("REQ-1448 hour has no elapsed")
+    if isinstance(hr, dict) and hr.get("elapsed"):
+        if hr.get("dev_merges", 0) < 1:
+            out.append("REQ-1448 REQ-1192 no dev merge in the hour")
+        if hr.get("serverless_runs", 0) < 1:
+            out.append("REQ-1448 no serverless run in the hour")
+    tk = state.get("takeover")
+    if isinstance(tk, dict):
+        for need in ("heartbeat_live", "builders_visible"):
+            if not tk.get(need):
+                out.append(f"REQ-1449 takeover has no {need}")
+    ch = state.get("children")
+    if isinstance(ch, dict) and ch.get("cap") is not None and ch.get("visible", 0) < ch["cap"]:
+        out.append(f"REQ-1451 {ch.get('visible', 0)} visible children, below the cap of {ch['cap']}")
+    cr = state.get("cap_reply")
+    if isinstance(cr, dict):
+        for need in ("titles", "merge_planned", "rc_eta"):
+            if not cr.get(need):
+                out.append(f"REQ-1450 cap reply omits {need}")
+        if cr.get("slot_cap") is not None and len(cr.get("titles") or []) < cr["slot_cap"]:
+            out.append(f"REQ-1450 {len(cr.get('titles') or [])} visible builders, below the slot cap of {cr['slot_cap']}")
     return out

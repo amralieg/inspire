@@ -18,6 +18,11 @@ def grant_plan(principal, catalogs):
     return [f"GRANT {', '.join(READ)} ON CATALOG `{c}` TO `{principal}`" for c in catalogs]
 
 
+def schema_grant_plan(principal, catalog, schema):
+    return [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{principal}`",
+            f"GRANT USE SCHEMA, SELECT, READ VOLUME ON SCHEMA `{catalog}`.`{schema}` TO `{principal}`"]
+
+
 def app_grant_plan(principal, catalogs):
     return [f"GRANT {', '.join(APP_READ)} ON CATALOG `{c}` TO `{principal}`" for c in catalogs]
 
@@ -29,6 +34,9 @@ def main(argv):
         fault = fixture_fault([p for p in READ if p not in held])
         print(fault or "fixture ok")
         return 1 if fault else 0
+    if argv[:1] == ["--schema"] and len(argv) == 3 and argv[2].count(".") == 1:
+        print("\n".join(schema_grant_plan(argv[1], *argv[2].split("."))))
+        return 0
     app = bool(argv) and argv[0] == "--app"
     argv = argv[1:] if app else argv
     if len(argv) < 2:

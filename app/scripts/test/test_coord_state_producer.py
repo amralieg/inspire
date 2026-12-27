@@ -1,0 +1,47 @@
+import json, os, subprocess, sys, tempfile, unittest
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import coord_state_producer as P
+from coord_conduct_check import violations as _all
+
+violations = lambda s, fleet=False: [v for v in _all(s, fleet=fleet) if v.startswith("REQ-14")]
+
+ARGS = dict(dev_merges=2, serverless_runs=3, heartbeat_live=True, builders_visible=True, titles=["a", "b"], slot_cap=2, merge_planned="03:00Z", rc_eta="05:00Z", visible_children=14, child_cap=14)
+
+
+class CoordStateProducer(unittest.TestCase):
+    def test_req1448_1449_1450_producer_fills_the_fields_the_check_reads(self):
+        state = P.produce({}, **ARGS)
+        self.assertEqual(violations({}, fleet=True)[:1], ["REQ-1448 state has no hour"])
+        self.assertEqual(violations(state, fleet=True), [])
+        self.assertEqual(state["hour"], {"elapsed": True, "dev_merges": 2, "serverless_runs": 3})
+
+    def test_req1448_producer_keeps_other_state_and_a_quiet_hour_is_flagged(self):
+        state = P.produce({"builders": [{"name": "w", "state": "closed"}]}, **{**ARGS, "dev_merges": 0})
+        self.assertEqual(state["builders"], [{"name": "w", "state": "closed"}])
+        self.assertTrue(any("REQ-1448" in v for v in violations(state, fleet=True)))
+
+    def test_req1451_visible_children_below_cap_is_flagged(self):
+        state = P.produce({}, **{**ARGS, "visible_children": 9})
+        self.assertEqual(violations(state, fleet=True), ["REQ-1451 9 visible children, below the cap of 14"])
+
+    def test_req1448_cli_writes_state_json_from_git(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "-b", "dev", d], check=True)
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "m"], check=True)
+            path = os.path.join(d, "state.json")
+            open(path, "w").write("{}")
+            self.assertEqual(P.main([path, "--repo", d, "--ref", "dev", "--serverless-runs", "1", "--heartbeat-live", "--builders-visible", "--titles", "a", "--merge-planned", "03:00Z", "--rc-eta", "05:00Z", "--slot-cap", "1", "--visible-children", "14", "--child-cap", "14"]), 0)
+            self.assertEqual(violations(json.load(open(path)), fleet=True), [])
+
+    def test_req1448_conduct_check_produce_subcommand_runs_the_producer(self):
+        import conduct_check
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "-b", "dev", d], check=True)
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "m"], check=True)
+            path = os.path.join(d, "state.json")
+            self.assertEqual(conduct_check.main(["conduct_check.py", "produce", path, "--repo", d, "--ref", "dev", "--serverless-runs", "2"]), 0)
+            self.assertEqual(json.load(open(path))["hour"], {"elapsed": True, "dev_merges": 1, "serverless_runs": 2})
+
+
+if __name__ == "__main__":
+    unittest.main()

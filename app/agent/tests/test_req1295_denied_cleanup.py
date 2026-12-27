@@ -34,6 +34,9 @@ def test_a_denied_delete_is_logged_and_the_next_asset_is_still_deleted():
     assert ("DELETE", "/api/2.0/apps/app-b") in calls
 
 
+
+
+
 def test_a_naive_cleanup_that_lets_the_denial_escape_is_caught_by_the_same_check():
     api, _ = fake_api({"app-a"})
 

@@ -4,25 +4,30 @@ import json
 import pathlib
 import sys
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import blocked_relay_check
 import builder_sweep
 import coord_conduct_check
 import comment_verdicts
+import coord_state_producer
 import coord_status
 import governance_ops_check
 import heartbeat_format
 import coordinator_conduct_check
 import gov_gates
+import evidence_lines_check
 import ledger_conduct_check
 import plan_walk_cap_gate
 import queued_run_check
 import relay_check
+import relay_forward_check
 import req_test_presence_check
 import relay_rows_check
 import walk_policy
 import walk_report_check
+import walk_requeue_check
 import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
@@ -79,13 +84,18 @@ def unwalked_after_merge(events, ids):
 CHECKS = {}
 
 
+def real_ref(e):
+    ref = str(e.get("ref", "run")).strip()
+    return bool(ref) and not ref.startswith("<")
+
+
 def refill_unchecked(events, keys):
     fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
     out = []
     for i, start in enumerate(fires):
         end = fires[i + 1] if i + 1 < len(fires) else datetime.max
         for key in keys:
-            if not any(e.get("kind") == "check" and e.get("id") == key and start <= when(e["t"]) < end for e in events):
+            if not any(e.get("kind") == "check" and e.get("id") == key and start <= when(e["t"]) < end and real_ref(e) for e in events):
                 out.append(f"refill at {start:%H:%MZ}: {key} not checked")
     return out
 
@@ -177,6 +187,18 @@ def go_unmet(events, _):
 CHECKS["go_unmet"] = go_unmet
 
 
+def go_refill_late(events, _):
+    out = []
+    for g in (e for e in events if e.get("kind") == "go" and e.get("slots")):
+        at = when(g["t"])
+        if not any(e.get("kind") == "refill" and e.get("live", 0) >= g.get("live", 0) + g["slots"] and at <= when(e["t"]) <= at + timedelta(minutes=5) for e in events):
+            out.append(f"REQ-1095 go at {g['t']}: {g['slots']} slots not refilled within 5 min")
+    return out
+
+
+CHECKS["go_refill_late"] = go_refill_late
+
+
 def stale_state(events, minutes):
     return [f"{e['id']} state file is {e['state_age_min']} min old, over {minutes}" for e in events if e.get("kind") == "check" and e.get("state_age_min", 0) > minutes]
 
@@ -235,8 +257,11 @@ def idle_open(events, minutes):
 CHECKS["idle_open"] = idle_open
 
 
+REQ_1190_PROFILES = ("my-uae", "my-gcp", "my-adp", "my-aws")
+
+
 def cleanup_counts_missing(events, _):
-    need = ("my-uae", "my-gcp", "my-adp", "my-aws")
+    need = REQ_1190_PROFILES
     return [f"{e.get('id', 'cleanup')}: no before/after count for {pr}" for e in events if e.get("kind") == "cleanup"
             for pr in need if not all(isinstance(e.get(side, {}).get(pr), int) for side in ("before", "after"))]
 
@@ -581,6 +606,24 @@ def rerun_queued_while_idle(events, _):
 CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
 
 
+def rerun_blocked_app_free(events, _):
+    free = any(x.get("kind") == "app_free" for x in events)
+    return [f"REQ-0841 rerun {x['id']} failed with a 403 and the App is free; re-dispatch it" for x in events if x.get("kind") == "rerun_failed_403" and free]
+
+CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
+
+
+def down_without_revive_delivery(events, _):
+    revived = {x.get("id") for x in events if x.get("kind") == "revived"}
+    delivered = {x.get("id") for x in events if x.get("kind") == "delivered"} | {x.get("id") for x in events if x.get("kind") == "revived" and x.get("deadline_at")}
+    return [f"REQ-0839 REQ-0840 {x.get('id')}: " + ("shut down and never revived" if x.get("id") not in revived else "revived but no delivery shown")
+            for x in events if x.get("kind") == "session_down" and x.get("id") not in delivered]
+
+CHECKS["down_without_revive_delivery"] = down_without_revive_delivery
+
+REVIVE_DELIVERY_SECONDS = 1800
+
+
 OPUS_CAP_PER_H = 8.0
 BURN_CAP_PER_H = 16.0
 
@@ -590,6 +633,19 @@ def unclosed_sessions(events, _):
     return [f"REQ-0876 {x['id']}: {x['kind']} and never closed" for x in events if x.get("kind") in ("done", "close_request") and x.get("id") not in closed]
 
 CHECKS["unclosed_sessions"] = unclosed_sessions
+
+
+def burn_unscouted(events, _):
+    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
+            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
+
+CHECKS["burn_unscouted"] = burn_unscouted
+
+
+def selfwake_not_scout(events, _):
+    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
+
+CHECKS["selfwake_not_scout"] = selfwake_not_scout
 
 
 def opus_over_cap(events, _):
@@ -652,6 +708,12 @@ def selfwake_not_scout(events, _):
     return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
 
 CHECKS["selfwake_not_scout"] = selfwake_not_scout
+def reply_not_one_line(events, _):
+    return [f"{e.get('id', 'reply')}: status reply has {n} lines, send one" for e in events if e.get("kind") == "reply"
+            for n in [len([l for l in str(e.get("text", "")).splitlines() if l.strip()])] if n != 1]
+
+
+CHECKS["reply_not_one_line"] = reply_not_one_line
 
 
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
@@ -693,26 +755,48 @@ def capacity_floors(s):
     out += [f"REQ-1465 coordinator {c['name']} runs on {c.get('host')}, not an Arclet" for c in s.get("coordinators", []) if not str(c.get("host", "")).startswith("arclet")]
     out += [f"REQ-1463 resume missing {k}" for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first") if "resume" in s and not s["resume"].get(k)]
     return out
+VIEWPORTS = ("1440x900", "1280x800")
+
+
+def viewport_gaps(req, row, seen):
+    return [f"{req} {row} not walked at {v}" for v in VIEWPORTS if v not in seen]
+
+
+def unreadable_walk_rows(s):
+    if "walk593a_viewports" not in s and "unreadable_tables_named" not in s:
+        return []
+    out = [] if s.get("unreadable_tables_named") else ["REQ-1152 data_access.tables_unreadable not named in the walk report"]
+    return out + viewport_gaps("REQ-1152", "walk593a", s.get("walk593a_viewports", []))
+
+
+def walk1130_rows(s):
+    seen = s.get("walk1130_viewports")
+    return [] if seen is None else [g for r in ("REQ-024", "REQ-065", "REQ-048") for g in viewport_gaps("REQ-1130", r, seen.get(r, []))]
 
 
 def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
-        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
+        "coord_conduct_check": coord_conduct_check.violations(s, now, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []) + [f"REQ-1191 brief missing rule: {i}" for i in builder_sweep.briefs_without_cleanup_rule(s.get("builders", []))],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])) + walk_policy.unrouted(s.get("walk_report_items", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "capacity_floors": capacity_floors(s),
+        "unreadable_walk_rows": unreadable_walk_rows(s),
+        "ttfuc_rerun": [f"REQ-1120 {d.get('run')}: {m}" for d in s.get("ttfuc_runs", []) for m in ttfuc_rerun(d)],
+        "walk1130_rows": walk1130_rows(s),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
-        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
+        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
+        + [f"REQ-1092 run {w['run']} succeeded, continuation not launched: {coord_status.continuation(w, w['state'])}" for w in s.get("waiting_walks", []) if coord_status.continuation(w, w["state"]) and not w.get("continued")]
+        + coord_status.merge_or_reason_violations(s.get("merge_requests", [])),
     }
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=()):
     return {
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
         "beat_sections": heartbeat_format.missing_sections(beat) if beat.strip() else [],
@@ -726,6 +810,9 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
         "layout_viewport_guard": [f"line {n}: {why}" for n, why in layout_viewport_guard.violations(beat)],
         "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
+        "walk_requeue_check": walk_requeue_check.violations(report) if report is not None else [],
+        "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)),
+        "relay_forward_check": relay_forward_check.unforwarded(list(relays)),
     }
 
 
@@ -737,9 +824,10 @@ def gates(folder, now=None):
     raw = state
     state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
     out = {"conduct_check": event_gate(folder), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
-           "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
+           "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]])),
+           "evidence_lines_check": evidence_lines_check.check(state["evidence"]["tsv"], state["evidence"]["rows"]) if state.get("evidence") else []}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"))}
 
 
 def info(folder):
@@ -754,9 +842,14 @@ def info(folder):
 def emit(folder, kind, fields, now=None):
     utc = (now or datetime.utcnow()).strftime("%Y-%m-%dT%H:%MZ")
     stamped = fields.pop("at", None)
+    at = now.replace(tzinfo=timezone.utc).timestamp() if now else time.time()
+    if kind == "revived" and "id" in fields:
+        fields = {**fields, "deadline_at": at + REVIVE_DELIVERY_SECONDS}
     event = {"t": stamped or utc, "kind": kind, **({"utc": utc} if kind == "stamp" else {}), **fields}
     with open(pathlib.Path(folder) / "events.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(event) + "\n")
+    if kind in ("revived", "delivered") and "id" in fields:
+        milestone(folder, "deliver:" + str(fields["id"]), at + REVIVE_DELIVERY_SECONDS, done=kind == "delivered")
     return event
 
 
@@ -781,13 +874,26 @@ def require(folder, name, spec):
     path.write_text(json.dumps(cfg), encoding="utf-8")
 
 
+def milestone(folder, name, deadline_at, done=False):
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    rest = [m for m in state.get("milestones", []) if m.get("name") != name]
+    state["milestones"] = rest + [{"name": name, "deadline_at": deadline_at, "done": done}]
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
 def main(argv):
+    if argv[1:2] == ["milestone"] and len(argv) > 4:
+        milestone(argv[2], argv[3], float(argv[4]), "--done" in argv)
+        return 0
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
         return 0
     if argv[1:2] == ["builder"] and len(argv) > 3:
         upsert_builder(argv[2], dict(a.split("=", 1) for a in argv[3:]))
         return 0
+    if argv[1:2] == ["produce"] and len(argv) > 2:
+        return coord_state_producer.main(argv[2:])
     if argv[1:2] == ["require"] and len(argv) > 4:
         require(argv[2], argv[3], json.loads(argv[4]))
         return 0
@@ -904,6 +1010,19 @@ def walk_on_failing_workspace(events, _):
     return [f"{e['id']}: walk sent to a workspace that failed most runs" for e in events if e.get("kind") == "walk_dispatch" and e["id"] in stats and e["id"] not in ok]
 
 CHECKS["walk_on_failing_workspace"] = walk_on_failing_workspace
+
+
+_TTFUC_MATCH = re.search(r"^TTFUC_BASELINE_SECONDS = (\d+)", (pathlib.Path(__file__).resolve().parent.parent / "agent" / "agent" / "inspire_lib.py").read_text(encoding="utf-8"), re.M)
+TTFUC_BASELINE_S = int(_TTFUC_MATCH.group(1)) if _TTFUC_MATCH else 0
+
+
+def ttfuc_rerun(d):
+    out = []
+    if d["state"] == "FAILED" and not d.get("rerun_submitted"):
+        out.append("failed run has no rerun")
+    if d.get("measured") is not None and d["measured"] > d.get("baseline", TTFUC_BASELINE_S):
+        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], d.get("baseline", TTFUC_BASELINE_S)))
+    return out
 
 
 def prerelease_early(events, _):
