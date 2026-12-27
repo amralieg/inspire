@@ -1,3 +1,6 @@
+from datetime import datetime
+
+
 import re
 
 
@@ -191,4 +194,30 @@ def violations(state):
     for a in added:
         if a.get("model") != "sonnet" or a.get("kind") != "feature":
             out.append(f"REQ-1063 added builder {a.get('id')} is not a Sonnet builder on a feature row")
+    b = state.get("beat")
+    if b and b.get("sent") and not (b.get("merged") or b.get("blocking_ci")):
+        out.append("REQ-1264 the beat names no merge and no blocking CI run")
+    for x in state.get("builders", []):
+        if x.get("state") == "waiting" and "followups" in x and not x["followups"]:
+            out.append(f"REQ-1265 waiting builder {x.get('name')} has no follow-up queued")
+    r = state.get("rollover")
+    if r and r.get("to") and not r.get("received"):
+        out.append(f"REQ-1270 rollover to {r['to']} has no RECEIVED reply")
+    if state.get("briefs_held_on_runs", 0) > 0 and state.get("builders_target") and state.get("builders_live", 0) < state["builders_target"]:
+        out.append(f"REQ-1274 {state['briefs_held_on_runs']} briefs held on runs while {state.get('builders_live', 0)} of {state['builders_target']} builders live")
+    if state.get("successor"):
+        for r in state.get("reports", []):
+            if r.get("status") == "waiting" and r.get("relayed_to") != state["successor"]:
+                out.append(f"REQ-1274 waiting report {r.get('name')} not relayed to {state['successor']}")
+    for m in state.get("merge4green", []):
+        if m.get("ff_dev") and not m.get("full_ci"):
+            out.append(f"REQ-1282 {m.get('branch')} fast-forwarded to dev without a full CI run on merge4green")
+    stamps = [datetime.fromisoformat(t) for t in state.get("beat_times", [])]
+    out += [f"REQ-1282 beat gap {a.isoformat()} -> {c.isoformat()} over 30 minutes" for a, c in zip(stamps, stamps[1:]) if (c - a).total_seconds() > 1800]
+    out += [f"REQ-1282 non-admin 403 on {e.get('path')} not logged" for e in state.get("non_admin_403s", []) if not e.get("logged")]
+    t = state.get("takeover")
+    if t:
+        out += [f"REQ-1288 idle builder {n} neither merged nor closed at takeover" for n in t.get("idle_builders", []) if n not in t.get("resolved_builders", [])]
+        if t.get("eta_sent") and not t.get("eta_reply"):
+            out.append("REQ-1288 governor ETA has no AGREE or counter reply")
     return out
