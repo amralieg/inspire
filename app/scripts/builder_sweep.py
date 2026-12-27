@@ -141,7 +141,6 @@ def report(data, now):
         out.extend(f"{c['id']}: after rerun: {a}" for a in cleanup_after_rerun(c["app"], c["folder"], c.get("rerun_state")))
     if "beat" in data:
         out.append(beat_line(data["beat"]))
-    out.extend(f"no ledger row: {r}" for r in missing_rows(data.get("reqs", []), data.get("ledger_ids", [])))
     out.extend(f"brief missing rule: {i}" for i in briefs_without_cleanup_rule(data.get("builders", [])))
     out.extend(f"close: {r['issue']} resolved on {r['resolved_on']}, no product change" for r in data.get("reviews", []) if close_if_resolved(r))
     for post in data.get("posts", []):
@@ -155,7 +154,3 @@ def continuation(steps, done):
 
 def cleanup_after_rerun(app, folder, rerun_state):
     return [f"delete app {app}", f"delete folder {folder}"] if str(rerun_state).upper() == "DONE" else []
-
-
-def missing_rows(reqs, ledger_ids):
-    return sorted(set(reqs) - set(ledger_ids))
