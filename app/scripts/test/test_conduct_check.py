@@ -378,6 +378,12 @@ class ConductCheck(unittest.TestCase):
                   {"kind": "walk_report", "walk": "c", "status": "WAITING", "root_cause": "build"}]
         self.assertEqual(C.violations(events, walks_unrebuilt_after_script_fault=True), ["a: waiting on a script fault and not rebuilt"])
 
+    def test_must_fail_REQ_1173_event_gate_runs_it(self):
+        import json, pathlib, tempfile
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "events.jsonl").write_text(json.dumps({"kind": "walk_report", "id": "a", "walk": "a", "viewports": ["1440x900", "1280x800"], "status": "WAITING", "root_cause": "script_fault"}))
+        self.assertIn("a: waiting on a script fault and not rebuilt", C.event_gate(d))
+
 
 if __name__ == "__main__":
     unittest.main()
