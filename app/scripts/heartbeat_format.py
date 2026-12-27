@@ -45,9 +45,21 @@ def check_reply(text):
 
 RC_ETA_LINE = re.compile(r"RC ETA: \d{2}:\d{2}Z / features open \d+/\d+ / Critical \d+ / High \d+ / basis: \S.*")
 
+MEASURED = (
+    ("measured ETA from rate", r"\bETA\b.*\d.*\brate\b|\brate\b.*\d.*\bETA\b"),
+    ("measured disk", r"\bdisk\b\D{0,20}\d"),
+    ("measured family burn per hour", r"\bburn\b\D{0,20}\$?\d+(\.\d+)?\s*/\s*h"),
+)
+
 
 def missing_sections(text):
     out = [f"beat lacks {name}" for name, rx in (("features", r"\bfeatures?\b"), ("RC ETA", r"\bRC ETA\b")) if not re.search(rx, text, re.I)]
+
+    for n, line in enumerate(text.splitlines(), 1):
+        if re.match(r"\s*(beat|heartbeat)\b", line, re.I):
+            miss = [k for k, rx in MEASURED if not re.search(rx, line, re.I)]
+            if miss:
+                out.append(f"REQ-0811 line {n}: beat missing {', '.join(miss)}")
     return out + [f"REQ-0857 malformed RC ETA line: {l.strip()}" for l in text.splitlines() if l.strip().startswith("RC ETA") and not RC_ETA_LINE.fullmatch(l.strip())]
 
 
