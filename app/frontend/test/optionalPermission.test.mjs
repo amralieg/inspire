@@ -14,3 +14,11 @@ test('a required grant has a short heading with its principal', () => {
   assert.equal(grantAsk({ statements: ['GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp`;'], principal: 'app-sp' }), 'For app-sp');
   assert.equal(grantAsk({ statements: [] }), 'For your admin');
 });
+
+// D-OPTGRANT: the inline note is marked optional in plain words when every grant in it is optional.
+import { permissionNoteHeading } from '../src/lib/permissionBus.js';
+test('the permission note says Optional permission only when every grant is optional', () => {
+  assert.equal(permissionNoteHeading([{ optional: true }, { optional: true }]), 'Optional permission');
+  assert.equal(permissionNoteHeading([{ optional: true }, { statements: ['GRANT SELECT'] }]), 'Permission needed');
+  assert.equal(permissionNoteHeading([]), 'Permission needed');
+});
