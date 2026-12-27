@@ -75,7 +75,7 @@ def discover_run_waiting(row, age, max_age):
 
 @rule("failed-run-compute-starting")
 def failed_run_compute_starting(row, age, max_age):
-    return row["state"] in OPEN_STATES and age > max_age and re.search(r"failed", row["text"]) is not None and re.search(r"STARTING", row["text"]) is not None
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"first run failed,? compute STARTING", row["text"]) is not None
 
 
 @rule("relay-id-without-public-row")
