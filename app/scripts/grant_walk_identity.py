@@ -26,7 +26,7 @@ def app_grant_plan(principal, catalogs):
 
 
 def schema_plan(principal, schemas):
-    return [f"GRANT {', '.join(c for c in APP_READ if c != 'USE CATALOG')} ON SCHEMA `{c}`.`{x}` TO `{principal}`" for c, x in (q.split(".", 1) for q in schemas)]
+    return [f"GRANT {', '.join(c for c in APP_READ)} ON SCHEMA `{c}`.`{x}` TO `{principal}`" for c, x in (q.split(".", 1) for q in schemas)]
 
 
 def warehouse_plan(principal, warehouse_id):
