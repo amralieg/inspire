@@ -244,7 +244,7 @@ def test_L1_rate_limits_timeouts_and_server_errors_never_trip_the_breaker(fresh_
 
 
 SDK_DENIED = ("Principal 'Ann' does not have READ METADATA on Table 'samples.tpcds_sf1.item'. Config: host=https://example.cloud.databricks.com, "
-              "workspace_id=7474654331476930, auth_type=runtime, retry_timeout_seconds=300")
+              "workspace_id=1111111111111111, auth_type=runtime, retry_timeout_seconds=300")
 
 
 @pytest.mark.parametrize("message,kind", [
@@ -277,7 +277,7 @@ def test_L1_a_permission_denial_from_a_client_with_a_retry_timeout_is_raised_aft
     with pytest.raises(RuntimeError, match="READ METADATA"):
         agent_ns["RetryHandler"].execute_with_retry(denied, max_attempts=5, base_delay=0.0, retry_if=agent_ns["implement_transient"])
     assert len(calls) == 1
-    assert not agent_ns["is_context_overflow_error"](SDK_DENIED.replace("workspace_id=7474654331476930", "workspace_id=400 model"))
+    assert not agent_ns["is_context_overflow_error"](SDK_DENIED.replace("workspace_id=1111111111111111", "workspace_id=400 model"))
 
 
 def test_L1_error_taxonomy_types(agent_ns):
@@ -721,3 +721,14 @@ def test_L6_label_is_idempotent_and_leaves_unknown_fields_alone(agent_ns):
     assert once["value_chain"] == ""
     assert label_fn(once, "acme") == once
     assert label_fn("not a dict", "acme") == "not a dict"
+
+
+def test_L1_no_test_or_walk_note_carries_a_real_workspace_id():
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parents[3]
+    pattern = re.compile(r"(?:workspace_id=|-)(\d{16})(?:\b|\.)")
+    found = [str(p.relative_to(root)) for base in (root / "agent" / "tests", root / "walks") for p in base.rglob("*")
+             if p.is_file() and p.suffix in (".py", ".md") and p != pathlib.Path(__file__).resolve()
+             and any(m != "1111111111111111" for m in pattern.findall(p.read_text(encoding="utf-8", errors="ignore")))]
+    assert found == [], found
