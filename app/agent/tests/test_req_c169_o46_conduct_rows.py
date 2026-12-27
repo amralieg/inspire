@@ -55,3 +55,13 @@ def test_must_fail_REQ_1016_REQ_1025_sweep_acts_and_selfwake_never_pauses_throug
 def test_must_fail_REQ_1044_merge_or_quoted_red_runs_through_the_entry(tmp_path):
     assert has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True}]}), "REQ-1017")
     assert not has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True, "red_quoted": True}]}), "REQ-1017")
+
+
+def test_req0931_milestone_writer_and_gate_use_the_clock(tmp_path):
+    C.milestone(tmp_path, "M4", 100.0)
+    C.milestone(tmp_path, "M5", 100.0, done=True)
+    assert [m["name"] for m in json.loads((tmp_path / "state.json").read_text())["milestones"]] == ["M4", "M5"]
+    assert any("REQ-0931 milestone M4" in v for v in C.gates(tmp_path, now=200)["coord_conduct_check"])
+    assert not any("REQ-0931" in v for v in C.gates(tmp_path, now=50)["coord_conduct_check"])
+    C.milestone(tmp_path, "M4", 100.0, done=True)
+    assert not any("REQ-0931" in v for v in C.gates(tmp_path, now=200)["coord_conduct_check"])
