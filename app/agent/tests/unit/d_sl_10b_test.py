@@ -1,7 +1,3 @@
-"""D-SL-10B (REQ-418): Inspire itself runs as the App service principal for the App-side work: builds and launches, and every route of a page
-inside Inspire (the viewer is only the recorded actor). Row-named proof through the real shell code.
-Reads and lists by the person's own identity replaced the data-read half of this decision (REQ-593a, REQ-599, SEC-02); the node half
-(build job created and started with the App token) is backend/test/dSL10B.test.js."""
 from v164_inside_inspire_shell_test import (
     test_a_decision_on_an_sp_page_inside_inspire_is_written_as_the_app_token_with_the_viewer_recorded_as_actor as _decision_as_app,
     test_a_page_inside_inspire_shows_the_recorded_runs_and_says_why_its_job_is_not_read_or_started as _runs_say_why,

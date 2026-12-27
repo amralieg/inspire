@@ -1,5 +1,3 @@
-"""D-SCOPE-2A (REQ-413..416): one release = table coverage fix (R1-R4, R6) + structured-data AI kinds and gates + 12 App styles;
-unstructured kinds parked. Row-named proof: it runs the real coverage, detector and registry code of the row's four REQs."""
 import json
 import os
 
@@ -19,7 +17,6 @@ from req414_ai_kind_gate_test import (
 )
 
 KINDS = os.path.join(os.path.dirname(__file__), "..", "..", "agent", "app_shell", "kinds.json")
-# a column role that reads a document, image, audio or file object would be an unstructured-data kind
 UNSTRUCTURED_ROLE_HINTS = ("document", "image", "audio", "video", "pdf", "file_path", "blob", "volume_file")
 
 
