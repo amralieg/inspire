@@ -119,6 +119,10 @@ def selfwake_gaps(events, _):
     return kind_gaps(events, "selfwake", 10, "SELFWAKE sweep")
 
 
+def selfwake_halts_work(events, _):
+    return [f"{e.get('id', e['t'])}: SELFWAKE tick ({e['t']}) {e['action']}d work; a sweep never pauses or stops work (REQ-0148)" for e in events if e.get("kind") == "selfwake" and e.get("action") in ("pause", "stop")]
+
+
 def failure_triage(events, _):
     return [f"{e['id']}: failure has no fix commit or defect id" for e in events if e.get("kind") == "failure" and not (e.get("fix_commit") or e.get("defect_id"))] + [
         f"{e['id']}: rerun without a fix" for e in events if e.get("kind") == "rerun" and not e.get("fix_commit")]
@@ -126,6 +130,7 @@ def failure_triage(events, _):
 
 CHECKS["beat_gaps"] = beat_gaps
 CHECKS["selfwake_gaps"] = selfwake_gaps
+CHECKS["selfwake_halts_work"] = selfwake_halts_work
 CHECKS["failure_triage"] = failure_triage
 
 

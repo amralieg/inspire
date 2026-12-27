@@ -547,6 +547,28 @@ class ConductCheck(unittest.TestCase):
         (d / "events.jsonl").write_text(json.dumps({"kind": "walk_report", "id": "a", "walk": "a", "viewports": ["1440x900", "1280x800"], "status": "WAITING", "root_cause": "script_fault"}))
         self.assertIn("a: waiting on a script fault and not rebuilt", C.event_gate(d))
 
+    # REQ-0916: a SELFWAKE sweep tick never pauses or stops work; wired through gates() with no config.
+    def test_must_fail_REQ_0916_selfwake_tick_that_pauses_or_stops_work_is_flagged_by_gates(self):
+        import json, pathlib, tempfile
+        events = [{"t": "2026-12-14T04:19Z", "kind": "selfwake", "action": "sweep"}, {"t": "2026-12-14T04:29Z", "kind": "selfwake", "action": "pause", "id": "tick2"}]
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            out = C.gates(d)["conduct_check"]
+        self.assertTrue(any(v.startswith("tick2: SELFWAKE tick") for v in out), out)
+
+    def test_must_keep_REQ_0916_selfwake_sweep_ticks_pass(self):
+        self.assertEqual(C.selfwake_halts_work([{"t": "2026-12-14T04:19Z", "kind": "selfwake", "action": "sweep"}], None), [])
+
+    # REQ-1453: a failing run is not relaunched without a named root cause (fix commit or defect id); wired through gates() with no config.
+    def test_must_fail_REQ_1453_rerun_without_a_fix_is_flagged_by_gates(self):
+        import json, pathlib, tempfile
+        events = [{"t": "2026-12-17T05:10Z", "kind": "failure", "id": "walk1396c", "defect_id": "D-98"}, {"t": "2026-12-17T05:12Z", "kind": "rerun", "id": "walk1396d"}, {"t": "2026-12-17T05:15Z", "kind": "failure", "id": "cired2"}]
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            out = C.gates(d)["conduct_check"]
+        self.assertIn("walk1396d: rerun without a fix", out)
+        self.assertIn("cired2: failure has no fix commit or defect id", out)
+        self.assertFalse(any(v.startswith("walk1396c") for v in out))
 
 
 if __name__ == "__main__":
