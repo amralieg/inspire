@@ -130,6 +130,14 @@ def test_must_keep_REQ_1455_to_1465_a_compliant_state_passes():
     assert C.capacity_floors(ok) == [] and C.capacity_floors({}) == []
 
 
+def test_must_fail_REQ_0811_beat_without_measured_eta_disk_or_burn_runs_through_the_entry():
+    good = "beat 02:35Z rate 4 rows/h ETA 3.5h, disk 61% free, family burn $12/h incl builders\nfeatures 3 RC ETA 18:40Z\n"
+    assert C.text_gates("", good, None, C.date.today())["beat_sections"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["beat_sections"]
+    bad = [l for l in lines if l.startswith("REQ-0811 ")]
+    assert len(bad) == 1 and "ETA" in bad[0] and "burn" in bad[0]
+
+
 def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagged_through_the_entry():
     ok = "wscale2 fixed X, Classify 504 open High; wscale3 continues\nother open Critical, dispatched cls5k\nall closed\n"
     assert C.text_gates("", ok, None, C.date.today())["report_open_defect_check"] == []
