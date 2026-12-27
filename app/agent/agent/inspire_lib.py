@@ -1672,10 +1672,10 @@ class DuplicateMessageFilter(logging.Filter):
             return True
         return (now - last) > self.window_seconds
 
-SDK_CONFIG_SUFFIX_RE = re.compile(r"\.?[ \t]*\bConfig: [a-z_]+=[^\n]*")
+SDK_CONFIG_SUFFIX_PATTERN = r"\.?[ \t]*\bConfig: [a-z_]+=[^\n]*"
 
 def inspire_error_text(error) -> str:
-    return SDK_CONFIG_SUFFIX_RE.sub("", str(error or ""))
+    return re.sub(SDK_CONFIG_SUFFIX_PATTERN, "", str(error or ""))
 
 def get_clean_error_message(exception: Exception, max_lines: int = 3, max_chars: int = 600) -> str:
     """
