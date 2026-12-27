@@ -39,25 +39,22 @@ def violations(state):
     for w in state.get("walk_done", []):
         if not w.get("build") or w.get("on_dev") is None:
             out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
-    live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
-    for b in live:
-        if b.get("state") == "idle":
-            out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
-    if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
-        out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
-    fleet = state.get("fleet")
-    if fleet is not None:
-        target = fleet.get("target", 14)
-        for x in fleet.get("sessions", []):
-            if x.get("state") in ("DONE", "BLOCKED", "FAILED", "SUPERSEDED", "idle"):
-                out.append(f"REQ-1235 REQ-1236 REQ-1238 session {x.get('id')} is {x.get('state')} and still open; archive it")
-        running = sum(1 for x in fleet.get("sessions", []) if x.get("state") == "running")
-        if running < target:
-            out.append(f"REQ-1235 REQ-1236 REQ-1238 {running} of {target} sessions live; refill")
-        if len(fleet.get("ready", [])) < target:
-            out.append(f"REQ-1235 REQ-1238 {len(fleet.get('ready', []))} of {target} ready briefs")
-        if fleet.get("refill_cron_min", 5) > 5:
-            out.append(f"REQ-1235 REQ-1236 refill cron every {fleet['refill_cron_min']} min, want 5")
+    if any(k in state for k in ("cap", "ready", "refill_cron_min")):
+        missing = [k for k in ("cap", "backlog", "ready", "refill_cron_min") if state.get(k) is None]
+        if missing:
+            out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
+        else:
+            live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
+            for b in live:
+                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded"):
+                    out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
+            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
+            if state["backlog"] > 0 and len(active) < state["cap"]:
+                out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {state['cap']} builder slots live with work waiting; refill")
+            if len(state["ready"]) < state["cap"]:
+                out.append(f"REQ-1235 REQ-1238 {len(state['ready'])} of {state['cap']} ready briefs")
+            if state["refill_cron_min"] > 5:
+                out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
