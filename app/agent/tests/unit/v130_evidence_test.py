@@ -75,6 +75,29 @@ def _obj(agent_ns, discovery_type, responder, tags=None):
     return make_inspire(agent_ns, spark=spark, discovery_type=discovery_type, data_loader=_loader(tags)), spark
 
 
+def test_req1112_tables_are_profiled_in_parallel():
+    """REQ-1112: the per-table profiling reads run concurrently (deep_scan_concurrency), not one table after the other.
+    Each table's row count waits for the other table's: a serial loop times the barrier out and loses a profile."""
+    import os
+    import threading
+    import _agentload
+    lib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "agent", "inspire_lib.py")
+    with open(lib, encoding="utf-8") as fh:  # the library source itself: the bundled notebook is regenerated at merge
+        agent_ns = _agentload._exec_agent(_agentload.strip_magic_lines(fh.read()), lib)
+    barrier = threading.Barrier(2, timeout=5)
+
+    def responder(statement):
+        if statement.startswith("SELECT COUNT(*) AS n FROM `main`.`s`.`orders`") or \
+                statement.startswith("SELECT COUNT(*) AS n FROM `main`.`s`.`customers`"):
+            barrier.wait()
+        return _deep_responder(statement)
+
+    obj, _spark = _obj(agent_ns, "Deep", responder)
+    evidence = obj._collect_discovery_evidence(BUSINESS_DETAILS)
+    assert sorted(evidence["profiles"]) == ["main.s.customers", "main.s.orders"]
+    assert evidence["profiles"]["main.s.orders"]["rows"] == 1000
+
+
 def test_discovery_type_is_canonical_and_defaults_to_standard_discovery(agent_ns):
     canonical = agent_ns["canonical_discovery_type"]
     assert canonical(None) == canonical("") == canonical("  ") == "Standard Discovery"
