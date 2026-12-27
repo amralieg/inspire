@@ -8,7 +8,7 @@ node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js ba
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
 # REQ-0865: the conduct unit tests (spend guard and the other checks) are not collected by any serverless suite, so the merge gate runs them.
-(cd scripts/test && python3 -m unittest test_conduct_check test_coord_conduct_check)
+(cd scripts/test && python3 -m unittest test_conduct_check test_coord_conduct_check test_req_1158_1160_1206_gates)
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
