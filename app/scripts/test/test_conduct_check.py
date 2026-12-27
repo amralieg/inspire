@@ -355,6 +355,22 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
+    def test_must_fail_REQ_0940_queued_rerun_with_idle_host(self):
+        events = [{"t": "2026-12-14T11:00Z", "kind": "idle_host", "id": "my-uae"}, {"t": "2026-12-14T11:01Z", "kind": "rerun_queued", "id": "walk1280"}]
+        self.assertEqual(len(C.violations(events, rerun_queued_while_idle=None)), 1)
+        self.assertEqual(C.violations(events + [{"t": "2026-12-14T11:02Z", "kind": "rerun_start", "id": "walk1280"}], rerun_queued_while_idle=None), [])
+        self.assertEqual(C.violations(events[1:], rerun_queued_while_idle=None), [])
+
+    def test_must_fail_REQ_0940_and_REQ_0952_event_gate_runs_them(self):
+        import json, pathlib, tempfile
+        d = pathlib.Path(tempfile.mkdtemp())
+        ev = [{"t": "2026-12-14T11:00Z", "kind": "idle_host", "id": "my-uae"}, {"t": "2026-12-14T11:01Z", "kind": "rerun_queued", "id": "walk1280"}, {"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
+        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+        (d / "conduct.json").write_text(json.dumps({"due": [["status", "REQ-425", "2026-12-14T13:00Z"]]}))
+        out = C.event_gate(d)
+        self.assertTrue(any("REQ-0940" in v for v in out))
+        self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
+
 
     def test_must_fail_REQ_0865_gate_entry_flags_a_create_under_spend_guard_and_premerge_runs_this_file(self):
         import json, pathlib, tempfile
