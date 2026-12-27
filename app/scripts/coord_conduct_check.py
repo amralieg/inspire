@@ -1,3 +1,6 @@
+import re
+
+
 def violations(state):
     out = []
     for b in state.get("builders", []):
@@ -140,4 +143,27 @@ def violations(state):
             out.append(f"REQ-1017 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
         if m.get("merged") and not m.get("ls_remote"):
             out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
+    if state.get("burn_cap") is not None and state.get("burn_per_hour", 0) >= state["burn_cap"]:
+        out.append(f"REQ-1014 burn {state['burn_per_hour']}/h is not under the cap of {state['burn_cap']}")
+    r = state.get("refill")
+    if r and r.get("candidates") and r.get("picked") != min(r["candidates"], key=lambda c: c["minutes_to_done"])["name"]:
+        out.append(f"REQ-1014 refill picked {r.get('picked')}, not the feature with the fewest minutes to DONE")
+    if r and state.get("max_builders") is not None and r.get("live_before", 0) >= state["max_builders"]:
+        out.append("REQ-1014 refill dispatched a builder at the ceiling")
+    done = {i for i, st in (state.get("ledger_states") or {}).items() if st == "DONE"}
+    for i in state.get("required_done_rows", []):
+        if i not in done:
+            out.append(f"REQ-1019 {i} has no DONE row in the ledger")
+    d = state.get("feature_done_deadline")
+    if d and d.get("passed") and d.get("done", 0) < d.get("required", 1):
+        out.append(f"REQ-1045 {d.get('done', 0)} of {d.get('required', 1)} feature rows DONE at the deadline")
+    b = state.get("beat")
+    if b and b.get("due_passed") and not b.get("sent"):
+        out.append("REQ-1047 the beat due at the deadline was not sent")
+    for x in state.get("builders", []):
+        if x.get("state") in ("paused", "stopped"):
+            out.append(f"REQ-1047 builder {x.get('name')} is {x.get('state')}; builders are never paused or stopped")
+    m = state.get("merge_deadline")
+    if m and m.get("passed") and not any(re.fullmatch(r"[0-9a-f]{40}", c.get("sha", "")) and c.get("ls_remote") for c in m.get("clean_merges", [])):
+        out.append("REQ-1053 no clean merge with a 40-hex SHA seen in ls-remote by the deadline")
     return out
