@@ -1399,3 +1399,11 @@ def test_two_submits_sharing_a_deps_key_never_leave_a_part_that_mismatches_the_m
 
 def test_deps_format_retires_the_folders_whose_parts_were_overwritten_by_a_concurrent_upload():
     assert ci.DEPS_FORMAT >= 9
+
+
+def test_ci_scripts_py_01_py_suite_collects_scripts_test_pytest_files():
+    import serverless_ci_runner as r
+    tree = ["app/agent/tests/test_a.py", "app/scripts/test/test_conduct_gates.py", "app/scripts/test/appzip.test.mjs", "app/scripts/test/conduct_fixture/x.py"]
+    assert r.select_paths(tree, "py") == ["app/agent/tests/test_a.py", "app/scripts/test/test_conduct_gates.py"]
+    assert r.select_paths(tree, "py", "test_conduct_gates") == ["app/scripts/test/test_conduct_gates.py"]
+    assert r.select_paths(tree, "appzip") == ["app/scripts/test/appzip.test.mjs"]

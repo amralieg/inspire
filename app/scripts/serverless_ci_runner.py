@@ -31,6 +31,7 @@ SUITE_ROOT = {
     "appzip": ("app/scripts/test", ("*.test.mjs",)),
     "livewalk": ("app/scripts/live_walk/test", ("*.test.mjs",)),
 }
+EXTRA_ROOTS = {"py": (("app/scripts/test", ("test_*.py",)),)}  # CI-SCRIPTS-PY-01: the scripts' pytest files run in the py suite too
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend"), "livewalk": ("app/frontend",)}
 BROWSER_FILE_CONCURRENCY = 3
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
@@ -323,18 +324,18 @@ def glob_matches(path, base, glob_text):
 
 def select_paths(paths, suite, files_globs=""):
     """REQ-1471: the one selection rule, shared by the submitter (paths from `git ls-tree` of the SHA) and the runner (paths on disk)."""
-    base, patterns = SUITE_ROOT[suite]
-    found = {p for p in paths if p.startswith(base + "/") and "node_modules" not in p
-             and any(fnmatch.fnmatch(os.path.basename(p), pat) for pat in patterns)}
+    roots = (SUITE_ROOT[suite],) + EXTRA_ROOTS.get(suite, ())
+    found = {p for p in paths if "node_modules" not in p and any(
+        p.startswith(base + "/") and any(fnmatch.fnmatch(os.path.basename(p), pat) for pat in patterns) for base, patterns in roots)}
     wanted = [g for g in (files_globs or "").split(",") if g]
     if wanted:
-        found = {p for p in found if any(glob_matches(p, base, g) for g in wanted)}
+        found = {p for p in found if any(glob_matches(p, base, g) for base, _ in roots if p.startswith(base + "/") for g in wanted)}
     return sorted(found)
 
 
 def collect(root, suite, files_globs=""):
-    base, _ = SUITE_ROOT[suite]
-    found = [os.path.relpath(p, root) for p in glob.glob(os.path.join(root, base, "**", "*"), recursive=True) if os.path.isfile(p)]
+    found = [os.path.relpath(p, root) for base, _ in (SUITE_ROOT[suite],) + EXTRA_ROOTS.get(suite, ())
+             for p in glob.glob(os.path.join(root, base, "**", "*"), recursive=True) if os.path.isfile(p)]
     return select_paths(found, suite, files_globs)
 
 
