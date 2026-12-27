@@ -23,9 +23,10 @@ import { cardTitlesOfUseCase, fieldOf, nameOfUseCase, inspireScoreFromUc, tracki
 // tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Strategy Docs (two header columns) | score box | value box | archive.
 // Clicking the row (outside its buttons) opens the reader.
 export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_120px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
-export const ROW_CHUNK = 20; // REQ-806: rows that are full from the first paint
-export const LIGHT_CHUNK = 60; // REQ-806: light rows per chunk element, independent of how many become full per task
-export const ROW_STEP = 15; // rows that become full per task (about 5 ms each, 75 ms), so no task of a 600 row list passes 1 s even on a CPU six times slower (60 rows ran 1.4 s to 1.9 s there)
+const ROW_CHUNK = 20; // REQ-806: rows that are full from the first paint
+const LIGHT_CHUNK = 60; // REQ-806: light rows per chunk element, independent of how many become full per task
+const ROW_STEP = 15; // at most this many rows become full per task
+const STEP_MS = 120; // REQ-806: each step makes as many rows full as the last step's time says fit in this budget, so a slow CPU takes more, shorter steps instead of longer tasks
 // Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Strategy Docs, and the score beside the value box.
 
 const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold whitespace-nowrap transition-smooth disabled:opacity-60';
@@ -183,7 +184,7 @@ export default memo(UseCaseRow, rowPropsSame);
 const LIGHT_ROW = 'flex cursor-pointer items-center gap-3 rounded-xl border bg-surface px-2.5 py-2.5 shadow-sm mb-1.5';
 const LIGHT_NO = 'w-[52px] shrink-0 text-end text-[13px] font-bold tabular-nums text-text-tertiary';
 const LIGHT_NAME = `${NAME_TEXT_CLASS} min-w-0 break-words`;
-export const LightRows = memo(function LightRows({ rows, onOpen }) {
+const LightRows = memo(function LightRows({ rows, onOpen }) {
   const box = useRef(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -219,3 +220,48 @@ export const LightRows = memo(function LightRows({ rows, onOpen }) {
   };
   return <div ref={box} data-light-rows="" className="contents [&:last-child>:last-child]:mb-0" onClick={onClick} onKeyDown={onKeyDown} />;
 });
+
+// REQ-806 (W63): the first ROW_CHUNK rows are full, the rest are light rows. Once the list has been quiet for 1.5 s the others become full a few at a time, one plain update per task (a transition that waits too long expires and renders a whole step in one task), so a 600 row list never holds the page for one long task and the opening click is answered first.
+// REQ-619: a new filter, search or sort starts the full rows over at one chunk. Each new list (A, B, then A again is three lists) gets a new generation, and a limit counts only for the generation it was stepped in.
+// REQ-806: the step state lives here, not in the page, so a step renders only this list: the page's filter, sort and figures are not run again, and rows already full keep their element until the page renders again.
+export function UseCaseList({ ucs, keys, openKey, renderRow, rowAttrsOf, onOpen }) {
+  const sig = ucs.map((uc) => keys.get(uc)).join('|');
+  const listGen = useRef({ sig, gen: 0 }).current;
+  if (listGen.sig !== sig) { listGen.sig = sig; listGen.gen += 1; }
+  const { gen } = listGen;
+  const [shown, setShown] = useState({ gen, limit: ROW_CHUNK });
+  const fullRows = shown.gen === gen ? shown.limit : ROW_CHUNK;
+  const step = useRef({ n: 2, t: 0 }).current;
+  useLayoutEffect(() => {
+    if (!step.t) return;
+    step.n = Math.max(1, Math.min(ROW_STEP, Math.floor((step.n * STEP_MS) / Math.max(1, performance.now() - step.t))));
+    step.t = 0;
+  }, [fullRows, step]);
+  useEffect(() => {
+    if (fullRows >= ucs.length) return undefined;
+    const timer = setTimeout(() => { step.t = performance.now(); setShown((r) => ({ gen, limit: (r.gen === gen ? r.limit : ROW_CHUNK) + step.n })); }, fullRows === ROW_CHUNK ? 1500 : 0);
+    return () => clearTimeout(timer);
+  }, [fullRows, gen, ucs.length, step]);
+  const built = useRef({ renderRow: null, els: new Map() }).current;
+  if (built.renderRow !== renderRow) { built.renderRow = renderRow; built.els = new Map(); }
+  const lightChunks = useRef(new Map()).current;
+  const out = []; let run = [];
+  const flush = () => {
+    if (!run.length) return;
+    const id = run[0].rowAttrs['data-row-key'];
+    const hit = lightChunks.get(id);
+    const same = hit && hit.length === run.length && hit.every((r, i) => r.uc === run[i].uc && r.index === run[i].index);
+    if (!same) lightChunks.set(id, run);
+    out.push(<LightRows key={`light:${id}`} rows={same ? hit : run} onOpen={onOpen} />);
+    run = [];
+  };
+  ucs.forEach((uc, idx) => {
+    const key = keys.get(uc);
+    if (idx >= fullRows && key !== openKey) { if ((idx - ROW_CHUNK) % LIGHT_CHUNK === 0) flush(); run.push({ uc, index: idx, rowAttrs: { ...rowAttrsOf(uc), 'data-row-key': key } }); return; }
+    flush();
+    const memoKey = `${idx}:${key}`;
+    out.push(built.els.get(memoKey) || built.els.set(memoKey, renderRow(uc, idx, key)).get(memoKey));
+  });
+  flush();
+  return out;
+}
