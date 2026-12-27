@@ -7,8 +7,10 @@ import time
 from datetime import date, datetime, timedelta
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import blocked_relay_check
 import builder_sweep
 import coord_conduct_check
+import report_open_defect_check
 import comment_verdicts
 import coord_status
 import governance_ops_check
@@ -19,10 +21,12 @@ import ledger_conduct_check
 import plan_walk_cap_gate
 import queued_run_check
 import relay_check
+import relay_forward_check
 import req_test_presence_check
 import relay_rows_check
 import walk_policy
 import walk_report_check
+import walk_requeue_check
 import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
@@ -109,7 +113,15 @@ def refill_gaps(events, minutes):
     return kind_gaps(events, "refill", minutes, "refill cron")
 
 
+FEATURE_BUILDERS = 4
+
+
+def refill_off_features(events, _):
+    return [f"refill at {e['t']} left {e.get('on_features', 0)} builders on open features, want {FEATURE_BUILDERS}" for e in events if e.get("kind") == "refill" and "on_features" in e and e["on_features"] < FEATURE_BUILDERS]
+
+
 CHECKS["refill_gaps"] = refill_gaps
+CHECKS["refill_off_features"] = refill_off_features
 
 
 def beat_gaps(events, _):
@@ -708,11 +720,12 @@ def state_gates(s, now, fleet=False):
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
-        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
+        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
+        + coord_status.merge_or_reason_violations(s.get("merge_requests", [])),
     }
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=()):
     return {
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
         "beat_sections": heartbeat_format.missing_sections(beat) if beat.strip() else [],
@@ -725,7 +738,11 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
         "walk_revoke_order_guard": [f"line {n}: {why}" for n, why in walk_revoke_order_guard.violations(beat)],
         "layout_viewport_guard": [f"line {n}: {why}" for n, why in layout_viewport_guard.violations(beat)],
         "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
+        "report_open_defect_check": report_open_defect_check.violations(beat),
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
+        "walk_requeue_check": walk_requeue_check.violations(report) if report is not None else [],
+        "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)),
+        "relay_forward_check": relay_forward_check.unforwarded(list(relays)),
     }
 
 
@@ -739,7 +756,7 @@ def gates(folder, now=None):
     out = {"conduct_check": event_gate(folder), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"))}
 
 
 def info(folder):

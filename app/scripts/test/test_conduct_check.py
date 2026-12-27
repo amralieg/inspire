@@ -358,6 +358,8 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("refused_walk_gaps", C.CHECKS)
         self.assertTrue(C.arg_free("refused_walk_gaps"))
 
+
+
     def test_must_fail_D_EARLYWALK(self):
         events = [{"t": '2026-11-15T03:01Z', "kind": 'prerelease_publish'}, {"t": '2026-11-15T03:30Z', "kind": 'suites_green'}]
         self.assertEqual(C.violations(events, prerelease_early=True), ["D-EARLYWALK: pre-release published before suites was green", "D-EARLYWALK: pre-release published before early walk was green"])
@@ -649,6 +651,11 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("fix1: gate-waiting builder has no ack" in v for v in C.event_gate(d)))
         (d / "conduct.json").write_text("{}")
         self.assertFalse(any("gate-waiting" in v for v in C.event_gate(d)))
+    def test_req1202_1205_1222_relay_and_requeue_checks_are_wired_into_gates(self):
+        found = C.gates(os.path.join(os.path.dirname(os.path.abspath(__file__)), "conduct_fixture"))
+        self.assertTrue(any("REQ-1202 BLOCKED" in v for v in found["walk_requeue_check"]))
+        self.assertTrue(any("BLOCKED on harness" in v for v in found["blocked_relay_check"]))
+        self.assertTrue(any("not forwarded" in v for v in found["relay_forward_check"]))
 
 
     def test_must_fail_REQ_0916_selfwake_tick_that_pauses_or_stops_work_is_flagged_by_gates(self):
@@ -671,6 +678,20 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("walk1396d: rerun without a fix", out)
         self.assertIn("cired2: failure has no fix commit or defect id", out)
         self.assertFalse(any(v.startswith("walk1396c") for v in out))
+
+    def test_req0917_a_sweep_missing_from_the_ten_minute_slots_is_flagged(self):
+        events = [{"t": "2026-12-14T04:09Z", "kind": "sweep"}, {"t": "2026-12-14T04:19Z", "kind": "sweep"}]
+        slots = ["2026-12-14T04:09Z", "2026-12-14T04:19Z", "2026-12-14T04:29Z"]
+        self.assertEqual(len(C.violations(events, missing_sweep=slots)), 1)
+        self.assertEqual(C.violations(events, missing_sweep=slots[:2]), [])
+
+    def test_req0914_refill_with_fewer_than_four_on_open_features_flagged_by_default_gate(self):
+        import json, pathlib, tempfile
+        self.assertIn("refill_off_features", [k for k in C.CHECKS if C.arg_free(k)])
+        for n, want in ((3, 1), (4, 0)):
+            with tempfile.TemporaryDirectory() as d:
+                pathlib.Path(d, "events.jsonl").write_text(json.dumps({"t": "2026-12-14T04:00Z", "kind": "refill", "on_features": n}))
+                self.assertEqual(sum("on open features" in v for v in C.event_gate(pathlib.Path(d))), want)
 
 
 if __name__ == "__main__":

@@ -136,3 +136,11 @@ def test_must_fail_REQ_0811_beat_without_measured_eta_disk_or_burn_runs_through_
     lines = C.gates(FIXTURE, now=2_000_000_000)["beat_sections"]
     bad = [l for l in lines if l.startswith("REQ-0811 ")]
     assert len(bad) == 1 and "ETA" in bad[0] and "burn" in bad[0]
+
+
+def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagged_through_the_entry():
+    ok = "wscale2 fixed X, Classify 504 open High; wscale3 continues\nother open Critical, dispatched cls5k\nall closed\n"
+    assert C.text_gates("", ok, None, C.date.today())["report_open_defect_check"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
+    assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
+    assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1

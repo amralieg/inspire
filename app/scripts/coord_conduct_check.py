@@ -95,6 +95,9 @@ def violations(state, fleet=False):
     s = state.get("sweep")
     if s and s.get("model") != "haiku":
         out.append("REQ-0989 the builder sweep ran on a model other than a Haiku scout")
+    for p in state.get("polls", []):
+        if not p.get("background") or not 0 < p.get("max_polls", 0) <= 60 or not p.get("exits_on_empty"):
+            out.append(f"REQ-0911 poll {p.get('name')} must run in the background, stop within 60 polls and exit on an empty state")
     for p in state.get("walk_posts", []):
         if p.get("due") and not (p.get("run_id") and p.get("cost") is not None):
             out.append(f"REQ-0990 walk {p.get('walk')} post is due without a run id and cost so far")
@@ -110,6 +113,9 @@ def violations(state, fleet=False):
     for a in state.get("amr_asks", []):
         if a.get("marked_done") and a.get("in_script"):
             out.append(f"REQ-0996 amr-asks ask {a.get('n')} is done but still in the script")
+    for a in state.get("amr_asks_scripts", []):
+        if a.get("reads_stdin") and not a.get("takes_args"):
+            out.append(f"REQ-1254 amr-asks script {a.get('name')} reads keyboard input and takes no answer arguments; it exits at the first question under !")
     for b in state.get("briefs", []):
         if "amr must run" in b.get("text", "").lower():
             out.append(f"REQ-0997 brief {b.get('name')} parks a step as Amr must run; do it yourself")
