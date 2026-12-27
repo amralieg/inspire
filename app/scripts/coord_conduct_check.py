@@ -228,6 +228,21 @@ def violations(state, fleet=False):
     for x in state.get("builders", []):
         if x.get("state") in ("paused", "stopped"):
             out.append(f"REQ-1047 builder {x.get('name')} is {x.get('state')}; builders are never paused or stopped")
+    b = state.get("beat")
+    if b and b.get("sent"):
+        feats = b.get("features") or []
+        bad = [f.get("name") for f in feats if not (f.get("run_id") and f.get("eta"))]
+        if len(feats) < 3 or bad:
+            out.append(f"REQ-0910 beat names {len(feats)} features, want 3 each with run id and ETA; missing on {', '.join(map(str, bad)) or 'none listed'}")
+    for l in state.get("lanes", []):
+        if l.get("ci") == "green" and not l.get("merged_sha"):
+            out.append(f"REQ-0910 lane {l.get('name')} is green and not merged")
+    t = state.get("tick")
+    if t and t.get("live", 0) < t.get("want", 14):
+        out.append(f"REQ-1094 tick at {t.get('at')} has {t.get('live', 0)} of {t.get('want', 14)} builders live: a strike and a red row")
+    for x in state.get("builders", []):
+        if x.get("state") == "waiting" and x.get("waiting_s", 0) > 300:
+            out.append(f"REQ-1094 builder {x.get('name')} has waited {x['waiting_s']}s; hand its run id over and close it")
     m = state.get("merge_deadline")
     if m and m.get("passed") and not any(re.fullmatch(r"[0-9a-f]{40}", c.get("sha", "")) and c.get("ls_remote") for c in m.get("clean_merges", [])):
         out.append("REQ-1053 no clean merge with a 40-hex SHA seen in ls-remote by the deadline")
