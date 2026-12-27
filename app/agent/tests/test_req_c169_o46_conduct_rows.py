@@ -55,3 +55,8 @@ def test_must_fail_REQ_1016_REQ_1025_sweep_acts_and_selfwake_never_pauses_throug
 def test_must_fail_REQ_1044_merge_or_quoted_red_runs_through_the_entry(tmp_path):
     assert has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True}]}), "REQ-1017")
     assert not has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True, "red_quoted": True}]}), "REQ-1017")
+
+
+def test_must_fail_REQ_1044_violation_names_the_row_through_the_entry(tmp_path):
+    assert has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True}]}), "REQ-1044")
+    assert not has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True, "merged": True}]}), "REQ-1044")
