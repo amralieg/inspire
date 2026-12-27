@@ -120,7 +120,7 @@ def test_the_never_adds_check_sees_an_added_column_and_a_run_adds_only_what_its_
     for target in ():
         tables, _sql, _printed = _merge(agent_ns, target=target)
         assert _added_columns(tables.spark.statements) == [], target
-    lacking = [c for c in CORE + HISTORY + ACTIONS if c[0] != "explanation"]
+    lacking = [c for c in CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")] if c[0] != "explanation"]
     tables, _sql, printed = _merge(agent_ns, target=lacking)
     assert _added_columns(tables.spark.statements) == ["explanation"], "a column the run writes and the table lacks is the one thing a run adds"
     assert any("added explanation" in p for p in printed)
@@ -350,20 +350,17 @@ def test_the_merge_carries_actions_on_a_sql_engine(agent_ns):
     assert "kept 2 dismissed records in Monitor (2 out of Act now)" in "\n".join(printed)
 
 
-def test_a_table_from_before_the_action_columns_does_not_get_them_added_on_a_sql_engine(agent_ns):
-    # D-G17-6 (4d, REQ-229): the same rule as the test at line 105, on a real SQL engine: a run never adds the action columns to an existing table.
+def test_a_table_from_before_the_action_columns_gets_them_added_on_a_sql_engine(agent_ns):
+    # D-C149-3 option A: on a real SQL engine a run adds the action columns an older table lacks.
     spark = _engine()
     _stage(spark, 1, [("a", "Act now"), ("b", "Review")])
     _run(agent_ns, spark)
     for name, _kind in ACTIONS:
         spark.rows(f"ALTER TABLE {RESULT_TABLE} DROP COLUMN {name}")
     _stage(spark, 2, [("a", "Act now"), ("b", "Act now")])
-    try:
-        printed = _run(agent_ns, spark)
-    except Exception:  # the merge may refuse a table without the columns; what matters here is that it never adds them
-        printed = []
-    assert not any(p.startswith("Actions: added") for p in printed)
-    assert not {name for name, _kind in ACTIONS} & {r["column_name"] for r in spark.rows(f"DESCRIBE {RESULT_TABLE}")}, "no action column was added"
+    printed = _run(agent_ns, spark)
+    assert any(p.startswith("Actions: added") for p in printed)
+    assert {name for name, _kind in ACTIONS} <= {r["column_name"] for r in spark.rows(f"DESCRIBE {RESULT_TABLE}")}, "every action column was added"
 
 
 def test_the_job_parameters_say_who_asked_for_a_run_with_schedule_as_the_default(agent_ns):
@@ -1248,7 +1245,7 @@ def test_a_holdout_only_edit_rewrites_the_run_controls_with_the_new_share_and_re
 def test_a_table_that_already_has_every_action_and_kept_column_gains_nothing_on_a_run(agent_ns):
     full = CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")]
     assert full, "a never-adds check over no table checks nothing"
-    for target in (full, CORE + HISTORY + ACTIONS):
+    for target in (full,):
         tables, _sql, printed = _merge(agent_ns, target=target)
         assert any(s.startswith("MERGE INTO") for s in tables.spark.statements), "the run reached the merge it is checked on"
         assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements), target
