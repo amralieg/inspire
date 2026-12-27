@@ -18,6 +18,7 @@ export function domLayout(doc = globalThis.document) {
   };
   const px = (v) => parseFloat(v) || 0;
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const UNDRAWN = new Set(['style', 'script', 'title', 'head']);
   // An attribute of an opening tag set to v (kept in its place, else added last), as setAttribute does before the tag is serialized.
   const setAttr = (tag, k, v) => {
     const at = new RegExp(`(\\s${k}=")[^"]*"`);
@@ -50,7 +51,7 @@ export function domLayout(doc = globalThis.document) {
 
   // Perf (W86): one hidden frame for every page of a build (a frame per page cost a document, a window and a style engine each); layout.done() removes it.
   let frame = null; let frameStyle = null; let frameCss = '';
-  let ctx = null; let curFont = ''; let fontMetrics = null; let widths = null; // Perf (W86): one canvas for the frame's text widths, not one per page
+  let ctx = null; let curFont = ''; let fontMetrics = null; let widths = null; let textStyles = null; // Perf (W86): one canvas for the frame's text widths, not one per page
   const open = () => {
     if (!frame || !frame.isConnected) {
       frame = doc.createElement('iframe');
@@ -59,7 +60,7 @@ export function domLayout(doc = globalThis.document) {
       const d0 = frame.contentDocument;
       d0.open(); d0.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>'); d0.close();
       frameStyle = d0.createElement('style'); d0.head.appendChild(frameStyle); frameCss = '';
-      ctx = d0.createElement('canvas').getContext('2d'); curFont = ''; fontMetrics = new Map(); widths = new Map();
+      ctx = d0.createElement('canvas').getContext('2d'); curFont = ''; fontMetrics = new Map(); widths = new Map(); textStyles = new Map();
     }
   };
   // One page parsed into the frame's document (not yet in its body): its root, its charts and the style sheet it carries (null when it has none).
@@ -178,18 +179,28 @@ export function domLayout(doc = globalThis.document) {
         if (styleOf.has(el)) return styleOf.get(el);
         const cs = win.getComputedStyle(el);
         let st = null;
-        const color = cs.visibility === 'hidden' ? null : rgba(cs.color, opacity(el));
-        if (color && color.a > 0) {
-          const css = Number.parseFloat(cs.fontSize) || 13;
-          const bold = (parseInt(cs.fontWeight, 10) || 400) >= 600 || cs.fontWeight === 'bold';
-          const italic = cs.fontStyle === 'italic' || cs.fontStyle === 'oblique';
-          const serif = /^["']?(fraunces|georgia|times)/i.test(cs.fontFamily);
-          const spacing = cs.letterSpacing === 'normal' ? 0 : px(cs.letterSpacing);
-          const cssFont = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${css}px ${cs.fontFamily}`;
-          let fm = fontMetrics.get(cssFont);
-          if (!fm) { setFont(cssFont); const m0 = ctx.measureText('Hxg'); fm = { asc: m0.fontBoundingBoxAscent, desc: m0.fontBoundingBoxDescent }; fontMetrics.set(cssFont, fm); }
-          st = { color, css, bold, italic, serif, spacing, asc: fm.asc, desc: fm.desc, transform: cs.textTransform, rtl: cs.direction === 'rtl',
-            pdfFont: `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}`, family: serif ? '"Times New Roman", Times, serif' : 'Arial, Helvetica, sans-serif' };
+        if (cs.visibility !== 'hidden') {
+          const op = opacity(el); const colorCss = cs.color; const size = cs.fontSize; const weight = cs.fontWeight; const fontStyle = cs.fontStyle;
+          const fontFamily = cs.fontFamily; const letterSpacing = cs.letterSpacing; const transform = cs.textTransform; const direction = cs.direction;
+          const key = `${op}\n${colorCss}\n${size}\n${weight}\n${fontStyle}\n${fontFamily}\n${letterSpacing}\n${transform}\n${direction}`;
+          st = textStyles.get(key);
+          if (st === undefined) {
+            st = null;
+            const color = rgba(colorCss, op);
+            if (color && color.a > 0) {
+              const css = Number.parseFloat(size) || 13;
+              const bold = (parseInt(weight, 10) || 400) >= 600 || weight === 'bold';
+              const italic = fontStyle === 'italic' || fontStyle === 'oblique';
+              const serif = /^["']?(fraunces|georgia|times)/i.test(fontFamily);
+              const spacing = letterSpacing === 'normal' ? 0 : px(letterSpacing);
+              const cssFont = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${css}px ${fontFamily}`;
+              let fm = fontMetrics.get(cssFont);
+              if (!fm) { setFont(cssFont); const m0 = ctx.measureText('Hxg'); fm = { asc: m0.fontBoundingBoxAscent, desc: m0.fontBoundingBoxDescent }; fontMetrics.set(cssFont, fm); }
+              st = { color, css, bold, italic, serif, spacing, asc: fm.asc, desc: fm.desc, transform, rtl: direction === 'rtl',
+                pdfFont: `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}`, family: serif ? '"Times New Roman", Times, serif' : 'Arial, Helvetica, sans-serif' };
+            }
+            textStyles.set(key, st);
+          }
         }
         styleOf.set(el, st);
         return st;
@@ -246,9 +257,9 @@ export function domLayout(doc = globalThis.document) {
       const walker = fd.createTreeWalker(root, 1 | 4);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         if (n.nodeType === 1) {
-          if (['style', 'script', 'title', 'head'].includes(n.localName) || inSvg(n)) continue;
+          if (UNDRAWN.has(n.localName) || inSvg(n)) continue;
           box(n);
-        } else if (n.nodeType === 3 && n.parentElement && !inSvg(n.parentElement) && !['style', 'script'].includes(n.parentElement.localName)) {
+        } else if (n.nodeType === 3 && n.parentElement && !inSvg(n.parentElement) && n.parentElement.localName !== 'style' && n.parentElement.localName !== 'script') {
           textOf(n);
         }
       }
