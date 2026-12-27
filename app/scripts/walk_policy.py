@@ -57,6 +57,11 @@ def unclean(walks):
     return out
 
 
+def unrouted(items):
+    return [f"{i['name']}: {i['result']} with no fix dispatched or duplicate-of" for i in items
+            if i["result"] in ("FAILED", "RED", "CHANGES") and not (i.get("fix") or i.get("duplicate_of"))]
+
+
 def fixture_fault(missing_privileges):
     return f"fixture: signed-in user lacks {', '.join(missing_privileges)}" if missing_privileges else None
 

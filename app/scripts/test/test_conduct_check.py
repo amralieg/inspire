@@ -411,6 +411,23 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
+    def test_must_fail_REQ_1175_idle_session_past_limit_is_flagged_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "state.json").write_text(json.dumps({"live_sessions": 14, "idle_sessions": [{"name": "s0", "idle_min": 21}, {"name": "s1", "idle_min": 3}]}))
+        self.assertEqual(C.gates(d)["coord_conduct_check"], ["s0: idle 21 min, close it"])
+        (d / "state.json").write_text(json.dumps({"live_sessions": 14, "idle_sessions": [{"name": "s1", "idle_min": 3}]}))
+        self.assertEqual(C.gates(d)["coord_conduct_check"], [])
+
+    def test_must_fail_REQ_1131_red_walk_report_item_with_no_fix_is_flagged_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        items = [{"name": "a", "result": "FAILED"}, {"name": "b", "result": "RED", "fix": "f1"}, {"name": "c", "result": "CHANGES", "duplicate_of": "REQ-1"}, {"name": "d", "result": "PASS"}]
+        (d / "state.json").write_text(json.dumps({"walk_report_items": items}))
+        self.assertEqual(C.gates(d)["walk_policy"], ["a: FAILED with no fix dispatched or duplicate-of"])
+        (d / "state.json").write_text(json.dumps({"walk_report_items": items[1:]}))
+        self.assertEqual(C.gates(d)["walk_policy"], [])
+
     def test_must_fail_REQ_1000_REQ_1001_deadline_and_builder_floor_run_through_the_gate_entry(self):
         import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
