@@ -20,11 +20,13 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 
-SUITES = ("py", "installer", "backend", "shell", "frontend", "appzip", "livewalk")
+SUITES = ("py", "installer", "scripts", "backend", "shell", "frontend", "appzip", "livewalk")
+PY_SUITES = ("py", "installer", "scripts")
 # pytest collects test_*.py and *_test.py; the node suites collect *.test.js / *.test.mjs
 SUITE_ROOT = {
     "py": ("app/agent/tests", ("test_*.py", "*_test.py")),
     "installer": ("app/installer/test", ("test_*.py", "*_test.py")),
+    "scripts": ("app/scripts/test", ("test_*.py",)),
     "backend": ("app/backend/test", ("*.test.js",)),
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test", ("*.test.mjs",)),
@@ -565,7 +567,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
-    if use in ("py", "installer"):
+    if use in PY_SUITES:
         code, out = install_deps(snapshot, work, root)
         print(out[-2000:] if code else "deps ok")
         sys.path.insert(0, os.path.join(root, "app", "agent", "tests"))
@@ -611,18 +613,18 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         progress = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], use, i, n)) if snapshot.startswith("/Workspace/") else None
         print("PROGRESS %s" % (progress or "none"))
         code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env, progress)
-    text = summarize(code, out, junit if use in ("py", "installer") and not collect_only else None)
+    text = summarize(code, out, junit if use in PY_SUITES and not collect_only else None)
     if collect_only:
         ids = sorted(line for line in out.splitlines() if "::" in line)
         text = "COLLECTED %d sha256=%s dropped=%s\n%s" % (len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), ",".join(dropped) or "none", text)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
-    err = dropped_error(dropped, "psycopg", detail, False) if use in ("py", "installer") else None
+    err = dropped_error(dropped, "psycopg", detail, False) if use in PY_SUITES else None
     if err and not code:
         raise RuntimeError(err + "\n" + text[-4000:])
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        bad = junit_failures(junit)[1] if use in ("py", "installer") else node_failures(out)
+        bad = junit_failures(junit)[1] if use in PY_SUITES else node_failures(out)
         raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
 
