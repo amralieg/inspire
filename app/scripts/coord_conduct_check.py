@@ -116,6 +116,18 @@ def violations(state, fleet=False):
     for a in state.get("amr_asks_scripts", []):
         if a.get("reads_stdin") and not a.get("takes_args"):
             out.append(f"REQ-1254 amr-asks script {a.get('name')} reads keyboard input and takes no answer arguments; it exits at the first question under !")
+    script = state.get("amr_asks_script")
+    if script:
+        try:
+            with open(script, errors="replace") as fh:
+                text = fh.read()
+        except OSError:
+            out.append(f"REQ-1254 amr-asks script {script} cannot be read; the check derives stdin and argument use from it")
+        else:
+            if re.search(r"^\s*read\b|\|\s*read\b", text, re.M):
+                out.append("REQ-1254 amr-asks script reads stdin; under `!` there is no keyboard, take the answers as arguments")
+            if not re.search(r"\$[1-9@*]|\$\{[1-9@*]", text):
+                out.append("REQ-1254 amr-asks script takes no arguments; answers must come as arguments")
     for b in state.get("briefs", []):
         if "amr must run" in b.get("text", "").lower():
             out.append(f"REQ-0997 brief {b.get('name')} parks a step as Amr must run; do it yourself")
