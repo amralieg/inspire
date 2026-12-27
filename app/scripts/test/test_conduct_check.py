@@ -425,5 +425,15 @@ class ConductCheck(unittest.TestCase):
         lines = C.gates(d)["conduct_check"]
         self.assertTrue(any(l.startswith("REQ-1002 ") for l in lines) and any(l.startswith("REQ-1005 ") for l in lines))
 
+    def test_must_fail_REQ_0865_gate_entry_flags_a_create_under_spend_guard_and_premerge_runs_this_file(self):
+        import json, pathlib, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            ev = [{"t": "2026-12-06T00:53Z", "kind": "spend_guard", "until": "2026-12-06T01:00Z"}, {"t": "2026-12-06T00:55Z", "kind": "create"}]
+            (pathlib.Path(d) / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+            self.assertIn("2026-12-06T00:55Z: builder created under spend guard", C.event_gate(pathlib.Path(d)))
+        gate = (pathlib.Path(__file__).resolve().parent.parent / "premerge-check.sh").read_text()
+        self.assertIn("unittest test_conduct_check", gate)
+
+
 if __name__ == "__main__":
     unittest.main()
