@@ -108,3 +108,18 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
 def test_must_fail_req1335_beat_names_features_and_rc_eta_through_the_entry():
     assert C.text_gates("", "merged lane x", None, C.date.today())["beat_sections"] == ["beat lacks features", "beat lacks RC ETA"]
     assert C.text_gates("", "features: 3 RC ETA 18:40Z", None, C.date.today())["beat_sections"] == []
+
+
+def test_must_fail_REQ_1605_idle_active_arclet_without_named_owner_runs_through_the_entry():
+    s = {"arclets": [{"name": "w16", "state": "ACTIVE", "sessions": 0}]}
+    assert any(l.startswith("REQ-1605 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+    s["arclets"][0].update(owner="coordinator", work_or_stopped=True)
+    assert not any(l.startswith("REQ-1605 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_506_short_ready_queue_is_reported_once_through_the_entry():
+    s = {"slots": {"ready": ["a"], "ready_min": 3}, "cap": 2, "backlog": 0, "refill_cron_min": 5, "builders": []}
+    r = C.state_gates(s, 2_000_000_000, fleet=True)
+    assert len(r["coord_conduct_check"]) + len(r["governance_ops_check"]) == 1
+    assert any("ready briefs" in l for l in r["coord_conduct_check"])
+    assert any(l.startswith("REQ-1096 ") for l in C.state_gates({"slots": {"ready": [], "ready_min": 2}}, 2_000_000_000)["governance_ops_check"])
