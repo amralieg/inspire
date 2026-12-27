@@ -108,3 +108,9 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
 def test_must_fail_req1335_beat_names_features_and_rc_eta_through_the_entry():
     assert C.text_gates("", "merged lane x", None, C.date.today())["beat_sections"] == ["beat lacks features", "beat lacks RC ETA"]
     assert C.text_gates("", "features: 3 RC ETA 18:40Z", None, C.date.today())["beat_sections"] == []
+
+
+def test_must_fail_req1617_no_live_walk_asserts_the_superseded_column_only_data_filter():
+    walk = pathlib.Path(C.REPO_ROOT) / "app" / "scripts" / "live_walk"
+    stale = [f.name for f in walk.glob("walkbatch*.mjs") if "step('REQ-383'" in f.read_text() or "'REQ-383':" in f.read_text()]
+    assert stale == []

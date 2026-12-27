@@ -48,9 +48,9 @@ step('REQ-379', dm(async ({ page }) => { const c = checks(); await searchFor(pag
 step('REQ-382', dm(async ({ page }) => { const c = checks(); const s = page.locator('[data-section="relationships"]');
   c.ok((await s.count()) === 1, 'the Relationships section is on the page'); c.ok((await s.getByRole('heading', { name: 'Relationships' }).count()) === 1, 'it has its heading');
   c.ok((await s.locator('button, [role="combobox"], select').count()) > 0, 'it offers controls to pick the tables to relate'); return verdict(c, 'Relationships section with its controls'); }));
-step('REQ-383', dm(async ({ page }) => { const c = checks(); const s = page.locator('[data-section="data-filter"]');
-  c.ok((await s.count()) === 1, 'the Data filter section is present'); c.ok((await s.locator('table').count()) === 0, 'the Data filter section shows no table (columns only)'); await searchFor(page, 'id');
-  c.ok((await s.locator('table').count()) === 0, 'still no table after a search'); return verdict(c, 'Data filter lists columns, no table element'); }));
+step('REQ-122', dm(async ({ page }) => { const c = checks(); const s = page.locator('[data-section="data-filter"]');
+  c.ok((await s.count()) === 1, 'the Data filter section is present'); c.ok((await s.locator('table').count()) === 0, 'the Data filter section shows no table (columns and a read-only tree)'); c.ok((await s.locator('[data-table-tree]').count()) === 1, 'the read-only picked-table tree is present'); await searchFor(page, 'id');
+  c.ok((await s.locator('table').count()) === 0, 'still no table after a search'); return verdict(c, 'Data filter lists columns and the read-only tree, no table element'); }));
 step('REQ-385', dm(async ({ page }) => { const c = checks(); await searchFor(page, 'id');
   const box = page.getByRole('checkbox', { name: 'Collapse names' }); c.ok(await box.isChecked().catch(() => false), 'Collapse names is ticked by default');
   const d = await page.locator('[data-column-hit] [data-dotted-name]').allInnerTexts(); c.ok(d.length > 0 && d.every((t) => t.startsWith('<..>')), `rows collapsed: ${d.slice(0, 2).join(' | ')}`);
