@@ -18,6 +18,11 @@ class SlotCap(unittest.TestCase):
         self.assertEqual(main([f.name, "--cap", "8"]), 0)
         os.unlink(f.name)
 
+    def test_conduct_gate_is_wired(self):
+        import conduct_check
+        self.assertEqual(conduct_check.state_gates({"test_slots": list("abcd")}, 0)["slot_cap"], ["1 test slots over the cap of 3"])
+        self.assertEqual(conduct_check.state_gates({"test_slots": list("abc")}, 0)["slot_cap"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,6 +20,7 @@ import queued_run_check
 import relay_check
 import req_test_presence_check
 import relay_rows_check
+import slot_cap_check
 import walk_policy
 import walk_report_check
 import walk_revoke_order_guard
@@ -596,6 +597,7 @@ def state_gates(s, now):
         "coord_conduct_check": coord_conduct_check.violations(s) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
         "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
+        "slot_cap": [f"{slot_cap_check.over_cap(s['test_slots'])} test slots over the cap of {slot_cap_check.SLOT_CAP}"] if slot_cap_check.over_cap(s.get("test_slots", [])) else [],
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
