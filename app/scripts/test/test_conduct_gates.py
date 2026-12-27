@@ -103,3 +103,15 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
         {"kind": "walk_waiting", "id": "w1", "build_run": "1", "app": "a", "row": "REQ-1", "t": "2026-12-27T00:00Z"},
         {"kind": "walk_pass", "id": "w2", "t": "2026-12-27T00:00Z"}, {"kind": "ci_clean", "id": "w2", "t": "2026-12-27T00:00Z"},
         {"kind": "redispatch", "from": "walk445i", "name": "walk445i2", "t": "2026-12-27T00:00Z"}]) == []
+
+
+def test_must_fail_REQ_1007_fix616_clean_diff_missing_or_screenshots_merged_run_through_the_entry(tmp_path, monkeypatch):
+    assert not any(l.startswith("REQ-1007 fix616") for l in C.gates(FIXTURE, now=2_000_000_000)["coordinator_conduct_rulings"])
+    import coordinator_conduct_check as cc
+    root = tmp_path / "repo"
+    (root / "app" / "scripts" / "live_walk").mkdir(parents=True)
+    assert len(cc.fix616_clean_diff_problems(str(root))) == len(cc.FIX616_CLEAN_FILES)
+    (root / "reports" / "c73" / "fix616_shots").mkdir(parents=True)
+    assert "REQ-1007 fix616 screenshots were merged" in cc.fix616_clean_diff_problems(str(root))
+    monkeypatch.setattr(C, "REPO_ROOT", str(root))
+    assert any("clean diff file missing" in l for l in C.gates(FIXTURE, now=2_000_000_000)["coordinator_conduct_rulings"])
