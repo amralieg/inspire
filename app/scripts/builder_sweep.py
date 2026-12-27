@@ -112,6 +112,17 @@ def close_if_resolved(review):
     return bool(review.get("resolved_on")) and not review.get("product_change")
 
 
+CLEANUP_RULE = "delete what you created before you report DONE"
+
+
+def missing_rows(reqs, ledger_ids):
+    return sorted(set(reqs) - set(ledger_ids))
+
+
+def briefs_without_cleanup_rule(builders):
+    return [b.get("id") for b in builders if b.get("brief") and CLEANUP_RULE not in b["brief"]]
+
+
 def report(data, now):
     out = []
     if not isinstance(data, dict):
@@ -134,6 +145,8 @@ def report(data, now):
         out.extend(f"{c['id']}: after rerun: {a}" for a in cleanup_after_rerun(c["app"], c["folder"], c.get("rerun_state")))
     if "beat" in data:
         out.append(beat_line(data["beat"]))
+    out.extend(f"no ledger row: {r}" for r in missing_rows(data.get("reqs", []), data.get("ledger_ids", [])))
+    out.extend(f"brief missing rule: {i}" for i in briefs_without_cleanup_rule(data.get("builders", [])))
     out.extend(f"close: {r['issue']} resolved on {r['resolved_on']}, no product change" for r in data.get("reviews", []) if close_if_resolved(r))
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
