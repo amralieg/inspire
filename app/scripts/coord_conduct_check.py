@@ -1,7 +1,9 @@
 import re
 
+import governance_ops_check
 
-def violations(state):
+
+def violations(state, fleet=False):
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -39,12 +41,27 @@ def violations(state):
     for w in state.get("walk_done", []):
         if not w.get("build") or w.get("on_dev") is None:
             out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
-    live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
-    for b in live:
-        if b.get("state") == "idle":
-            out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
-    if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
-        out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
+    slots = state.get("slots") or {}
+    if fleet or slots or any(k in state for k in ("cap", "ready", "refill_cron_min")):
+        cap = state.get("cap")
+        ready = state["ready"] if state.get("ready") is not None else slots.get("ready")
+        queue = {"ready": ready or [], "ready_min": slots["ready_min"] if slots.get("ready_min") is not None else cap}
+        need_cap = queue["ready_min"] is None or (state.get("backlog") or 0) > 0
+        have = {"cap": cap if need_cap else 0, "backlog": state.get("backlog"), "ready": ready, "refill_cron_min": state.get("refill_cron_min")}
+        missing = [k for k, v in have.items() if v is None]
+        if missing:
+            out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
+        else:
+            live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
+            for b in live:
+                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded"):
+                    out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
+            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
+            if state["backlog"] > 0 and len(active) < cap:
+                out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
+            out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
+            if state["refill_cron_min"] > 5:
+                out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
@@ -102,6 +119,8 @@ def violations(state):
         if not d.get("in_asks_script"):
             out.append(f"REQ-1295 denied step {d.get('step')} is missing from the asks script")
     for r in state.get("runs", []):
+        if not isinstance(r, dict):
+            continue
         if r.get("ended") and not r.get("next_phase_dispatched"):
             out.append(f"REQ-1298 run {r.get('id')} ended and its next phase was not dispatched")
     for r in state.get("reports", []):

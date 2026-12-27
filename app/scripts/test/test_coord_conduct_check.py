@@ -74,10 +74,42 @@ class CoordConductCheck(unittest.TestCase):
         self.assertEqual(violations(good), [])
 
     def test_req1245_idle_builders_closed_and_slots_refilled(self):
-        bad = {"cap": 3, "backlog": 2, "builders": [{"name": "i", "state": "idle", "run_id": "r"}]}
-        good = {"cap": 1, "backlog": 2, "builders": [{"name": "i", "state": "closed"}, {"name": "r", "state": "running", "run_id": "r"}]}
+        ok = {"ready": [1, 2, 3], "refill_cron_min": 5}
+        bad = dict(ok, cap=3, backlog=2, builders=[{"name": "i", "state": "idle", "run_id": "r"}])
+        good = dict(ok, cap=1, backlog=2, builders=[{"name": "i", "state": "closed"}, {"name": "r", "state": "running", "run_id": "r"}])
         self.assertEqual(sum("REQ-1245" in v for v in violations(bad)), 2)
         self.assertEqual(violations(good), [])
+
+    def test_req1245_finished_states_are_flagged_until_closed(self):
+        ok = {"cap": 4, "backlog": 0, "ready": [1] * 4, "refill_cron_min": 5}
+        live = [{"name": f"r{i}", "state": "running", "run_id": "r"} for i in range(4)]
+        self.assertEqual(violations(dict(ok, builders=live)), [])
+        for st in ("DONE", "BLOCKED", "FAILED", "SUPERSEDED"):
+            found = violations(dict(ok, builders=live + [{"name": "x", "state": st}]))
+            self.assertEqual(sum("REQ-1235" in v and "builder x" in v for v in found), 1, st)
+            self.assertEqual(violations(dict(ok, builders=live + [{"name": "x", "state": "closed"}])), [])
+
+    def test_req1245_cap_comes_from_the_state_and_counts_only_active_builders(self):
+        ok = {"cap": 2, "backlog": 1, "ready": [1, 2], "refill_cron_min": 5}
+        one = [{"name": "a", "state": "running", "run_id": "r"}]
+        self.assertTrue(any("1 of 2 builder slots" in v for v in violations(dict(ok, builders=one))))
+        self.assertEqual(violations(dict(ok, builders=one * 2)), [])
+
+    def test_req1238_ready_briefs_match_the_cap(self):
+        ok = {"cap": 3, "backlog": 0, "ready": [1, 2, 3], "refill_cron_min": 5, "builders": []}
+        self.assertEqual(violations(ok), [])
+        self.assertTrue(any("REQ-1238" in v and "2 of 3 ready briefs" in v for v in violations(dict(ok, ready=[1, 2]))))
+
+    def test_req1236_refill_cron_runs_every_5_min(self):
+        ok = {"cap": 1, "backlog": 0, "ready": [1], "refill_cron_min": 5, "builders": []}
+        self.assertEqual(violations(ok), [])
+        self.assertTrue(any("REQ-1236" in v and "every 15 min" in v for v in violations(dict(ok, refill_cron_min=15))))
+
+    def test_req1245_state_missing_fields_fails_the_check(self):
+        full = {"cap": 1, "backlog": 0, "ready": [1], "refill_cron_min": 5, "builders": []}
+        for k in ("cap", "backlog", "ready", "refill_cron_min"):
+            found = violations({x: v for x, v in full.items() if x != k})
+            self.assertTrue(any("omits" in v and k in v for v in found), k)
 
     def test_req1250_merge_needs_opus_review_and_green_ci(self):
         bad = {"merges": [{"name": "m", "ci": "green"}]}
