@@ -624,7 +624,7 @@ CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
 
 
 OPUS_CAP_PER_H = 8.0
-BURN_CAP_PER_H = 16.0
+BURN_CAP_PER_H = gov_gates.BURN_CAP_PER_H
 
 
 def unclosed_sessions(events, _):
