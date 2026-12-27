@@ -106,3 +106,23 @@ test('a build job is created and started with the App token: no run-as flag, no 
   assert.equal(Object.prototype.hasOwnProperty.call(params, 'inspire_run_as_person'), false);
   assert.equal(params.inspire_app_client_id, 'client-1');
 });
+
+test('D-SL-10B: the row filter and mask check lists the schema with the App token, never the signed-in person token', async () => {
+  const calls = [];
+  const dbFetch = async (host, token, path) => {
+    calls.push({ token, path });
+    if (path.includes('/policies/table/')) return reply(200, {});
+    if (path.includes('/unity-catalog/tables?')) {
+      const row_filter = token === SP ? { function_name: 'main.sales.rf' } : undefined;
+      return reply(200, { tables: [{ name: 'orders', full_name: TABLE, row_filter }] });
+    }
+    return reply(404, {});
+  };
+  const SA = createSourceAccess({ executeSql: async () => [], sqlResultToObjects: (rows) => rows, dbFetch, appToken: async () => SP, logger: { warn: () => {} } });
+  const req = { dbHost: 'https://ws.example', dbToken: SP, dbTokenKind: 'app', headers: { 'x-forwarded-access-token': PERSON } };
+  const got = await SA.sourceAccess(req, 'wh1', [TABLE]);
+  const listings = calls.filter((c) => c.path.includes('/unity-catalog/tables?'));
+  assert.ok(listings.length > 0);
+  assert.deepEqual([...new Set(listings.map((c) => c.token))], [SP]);
+  assert.deepEqual(got.policied, [TABLE]);
+});

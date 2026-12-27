@@ -894,5 +894,19 @@ def prerelease_early(events, _):
 CHECKS["prerelease_early"] = prerelease_early
 
 
+def prerelease_early(events, _):
+    out = []
+    for e in events:
+        if e.get("kind") != "prerelease_publish":
+            continue
+        for k, kind in (("suites", "suites_green"), ("early walk", "early_walk_pass")):
+            if not any(x.get("kind") == kind and when(x["t"]) <= when(e["t"]) for x in events):
+                out.append(f"D-EARLYWALK: pre-release published before {k} was green")
+    return out
+
+
+CHECKS["prerelease_early"] = prerelease_early
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
