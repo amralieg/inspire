@@ -27,7 +27,7 @@ def write_results(path, sha, suites, runs, shards=None):
         json.dump(data, f, sort_keys=True)
 
 
-def shard_problems(shards, strict):
+def shard_problems(shards, strict, skip=()):
     if not isinstance(shards, dict):
         return ["no per-shard results (run `python3 scripts/serverless_ci.py gate` on the merge commit)"] if strict else []
     out = []
@@ -42,7 +42,7 @@ def shard_problems(shards, strict):
             out.append("suite %s shard keys are not k/n of one n" % suite)
             continue
         out += ["suite %s shard %d/%d has no result" % (suite, i, total) for i in range(1, total + 1) if "%d/%d" % (i, total) not in got]
-        out += ["suite %s shard %s red" % (suite, k) for k, code in sorted(got.items()) if code != 0]
+        out += ["suite %s shard %s red" % (suite, k) for k, code in sorted(got.items()) if code != 0 and suite not in skip]
     return out
 
 
@@ -55,7 +55,7 @@ def problems(data, sha, strict=False):
     out += ["suite %s has no results" % s for s in REQUIRED if s not in data["suites"]]
     out += ["suite %s has no run ids" % s for s in REQUIRED if not (data.get("runs") or {}).get(s)]
     bad = reds(data["suites"])
-    return out + (["dev red: " + ", ".join(bad)] if bad else []) + shard_problems(data.get("shards"), strict)
+    return out + (["dev red: " + ", ".join(bad)] if bad else []) + shard_problems(data.get("shards"), strict, bad)
 
 
 def main(argv):
