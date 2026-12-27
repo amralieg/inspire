@@ -358,6 +358,8 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("refused_walk_gaps", C.CHECKS)
         self.assertTrue(C.arg_free("refused_walk_gaps"))
 
+
+
     def test_must_fail_D_EARLYWALK(self):
         events = [{"t": '2026-11-15T03:01Z', "kind": 'prerelease_publish'}, {"t": '2026-11-15T03:30Z', "kind": 'suites_green'}]
         self.assertEqual(C.violations(events, prerelease_early=True), ["D-EARLYWALK: pre-release published before suites was green", "D-EARLYWALK: pre-release published before early walk was green"])
