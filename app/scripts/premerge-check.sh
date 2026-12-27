@@ -12,4 +12,4 @@ python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
-if [ -n "${HANDOVER_LEDGER:-}" ]; then python3 scripts/ledger_publish.py --handover --out "$HANDOVER_LEDGER"; fi
+if git describe --exact-match --tags HEAD 2>/dev/null | grep -q rc; then python3 scripts/ledger_publish.py --handover --out "${HANDOVER_LEDGER:-docs/requirements/ledger.md}"; fi

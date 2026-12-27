@@ -37,6 +37,26 @@ def test_handover_exit_code(tmp_path):
     assert lp.main(["--handover", "--out", str(out)]) == 0
 
 
-def test_premerge_check_runs_the_handover_gate():
-    text = (APP / "scripts" / "premerge-check.sh").read_text(encoding="utf-8")
-    assert any("ledger_publish.py --handover" in l and "HANDOVER_LEDGER" in l for l in text.splitlines())
+def _premerge_handover_calls(tmp_path, tag):
+    import subprocess
+    line = next(l for l in (APP / "scripts" / "premerge-check.sh").read_text(encoding="utf-8").splitlines() if "--handover" in l)
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "python3").write_text(f'#!/bin/sh\necho "$@" >> {tmp_path}/calls\n')
+    (stub / "python3").chmod(0o755)
+    git = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q")
+    git("-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "x")
+    if tag:
+        git("tag", tag)
+    subprocess.run(["bash", "-c", line], cwd=tmp_path, env={"PATH": f"{stub}:/usr/bin:/bin", "HOME": str(tmp_path)})
+    calls = tmp_path / "calls"
+    return calls.read_text() if calls.exists() else ""
+
+
+def test_premerge_check_runs_the_handover_gate_by_default_on_an_rc_commit(tmp_path):
+    assert "ledger_publish.py --handover --out docs/requirements/ledger.md" in _premerge_handover_calls(tmp_path, "v1.7.0-rc.1")
+
+
+def test_premerge_check_skips_the_handover_gate_on_a_commit_that_is_not_an_rc(tmp_path):
+    assert _premerge_handover_calls(tmp_path, None) == ""
