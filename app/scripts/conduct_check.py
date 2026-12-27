@@ -525,6 +525,13 @@ def rerun_queued_while_idle(events, _):
 CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
 
 
+def rerun_blocked_app_free(events, _):
+    free = any(x.get("kind") == "app_free" for x in events)
+    return [f"REQ-0841 rerun {x['id']} failed with a 403 and the App is free; re-dispatch it" for x in events if x.get("kind") == "rerun_failed_403" and free]
+
+CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
+
+
 OPUS_CAP_PER_H = 8.0
 BURN_CAP_PER_H = 16.0
 
