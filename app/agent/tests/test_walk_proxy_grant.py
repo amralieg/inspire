@@ -180,6 +180,9 @@ class WalkProxyGrant(unittest.TestCase):
         self.ws.server.shutdown()
 
     def node(self, body):
+        import _agentload
+        if not _agentload.node_runs():
+            self.skipTest("node is not installed or cannot run")
         head = (f"const UP = {json.dumps(self.ws.origin)}; const GB = {json.dumps(GRANT_BODY)}; const REAL_GUESS = {json.dumps(REAL)};\n"
                 f"const LIB = {json.dumps('file://' + os.path.join(LIVE, 'walkSql.mjs'))};\n")
         with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False) as f:

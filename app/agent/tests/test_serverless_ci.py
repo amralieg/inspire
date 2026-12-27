@@ -1402,3 +1402,22 @@ def test_cisp01_scripts_py_tests_are_selected_by_the_scripts_suite():
     assert r.select_paths(paths, "scripts") == ["app/scripts/test/test_conduct_check.py"]
     assert r.select_paths(paths, "appzip") == ["app/scripts/test/appzip.test.mjs"]
     assert r.select_paths(paths, "py") == ["app/agent/tests/test_a.py"]
+
+
+def test_c172_q07_walk_proxy_grant_node_skips_when_the_node_on_path_cannot_execute(tmp_path, monkeypatch):
+    import unittest
+    import test_walk_proxy_grant as w
+    node = tmp_path / "node"
+    node.write_bytes(b"\x7fELF not an executable image")
+    node.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    case = w.WalkProxyGrant("test_child_env_holds_no_token")
+    with pytest.raises(unittest.SkipTest):
+        case.node("console.log(1)")
+
+
+def test_c172_q07_a_template_interpolation_is_not_a_bare_package(tmp_path):
+    f = tmp_path / "t.mjs"
+    f.write_text("const H = `import { a } from '${lib('x.mjs')}';\\n`;\nimport { b } from 'real-pkg';\n")
+    rel, bare = _node_imports(str(f))
+    assert bare == ["real-pkg"]
