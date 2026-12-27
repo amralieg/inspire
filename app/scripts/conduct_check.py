@@ -4,7 +4,7 @@ import json
 import pathlib
 import sys
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import builder_sweep
@@ -580,6 +580,17 @@ def rerun_blocked_app_free(events, _):
 CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
 
 
+def down_without_revive_delivery(events, _):
+    revived = {x.get("id") for x in events if x.get("kind") == "revived"}
+    delivered = {x.get("id") for x in events if x.get("kind") == "delivered"}
+    return [f"REQ-0839 REQ-0840 {x.get('id')}: " + ("shut down and never revived" if x.get("id") not in revived else "revived but no delivery shown")
+            for x in events if x.get("kind") == "session_down" and x.get("id") not in delivered]
+
+CHECKS["down_without_revive_delivery"] = down_without_revive_delivery
+
+REVIVE_DELIVERY_SECONDS = 1800
+
+
 OPUS_CAP_PER_H = 8.0
 BURN_CAP_PER_H = 16.0
 
@@ -713,6 +724,7 @@ def state_gates(s, now, fleet=False):
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
         + [f"REQ-1092 run {w['run']} succeeded, continuation not launched: {coord_status.continuation(w, w['state'])}" for w in s.get("waiting_walks", []) if coord_status.continuation(w, w["state"]) and not w.get("continued")]
+        + coord_status.merge_or_reason_violations(s.get("merge_requests", [])),
     }
 
 
@@ -762,6 +774,9 @@ def emit(folder, kind, fields, now=None):
     event = {"t": stamped or utc, "kind": kind, **({"utc": utc} if kind == "stamp" else {}), **fields}
     with open(pathlib.Path(folder) / "events.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(event) + "\n")
+    if kind in ("revived", "delivered") and "id" in fields:
+        at = now.replace(tzinfo=timezone.utc).timestamp() if now else time.time()
+        milestone(folder, "deliver:" + str(fields["id"]), at + REVIVE_DELIVERY_SECONDS, done=kind == "delivered")
     return event
 
 
@@ -786,7 +801,18 @@ def require(folder, name, spec):
     path.write_text(json.dumps(cfg), encoding="utf-8")
 
 
+def milestone(folder, name, deadline_at, done=False):
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    rest = [m for m in state.get("milestones", []) if m.get("name") != name]
+    state["milestones"] = rest + [{"name": name, "deadline_at": deadline_at, "done": done}]
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
 def main(argv):
+    if argv[1:2] == ["milestone"] and len(argv) > 4:
+        milestone(argv[2], argv[3], float(argv[4]), "--done" in argv)
+        return 0
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
         return 0

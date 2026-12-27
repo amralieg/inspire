@@ -33,3 +33,22 @@ def test_a_denied_delete_is_logged_and_the_next_asset_is_still_deleted():
     assert any("could not delete app app-a" in l and "PERMISSION_DENIED" in l for l in logs)
     assert ("DELETE", "/api/2.0/apps/app-b") in calls
 
+
+
+
+
+def test_a_naive_cleanup_that_lets_the_denial_escape_is_caught_by_the_same_check():
+    api, _ = fake_api({"app-a"})
+
+    def naive(api, before, markers, log=print):
+        out = []
+        for ident in wt.listing(api, "app"):
+            wt.delete(api, "app", ident)
+            out.append(("app", ident))
+        return out
+
+    try:
+        naive(api, {"app": set()}, [MARK])
+        raise AssertionError("the planted cleanup should have raised")
+    except RuntimeError as exc:
+        assert "PERMISSION_DENIED" in str(exc)
