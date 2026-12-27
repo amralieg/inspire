@@ -7,7 +7,6 @@ import { icon, iconDisc } from './icons.js';
 import { iconFor } from '../../../iconWords.js';
 import { kpiWords } from '../../docText.js';
 import { storyOf } from './story.js';
-import { baseContent } from './content.js';
 import { BRAND_NAME, NOVA_SVG, useCaseUrl } from '../../../brand.js';
 import { moneyText } from '../../../valueWizard.js';
 import { METRIC_HEX } from '../../../metricStyle.js';
@@ -75,7 +74,7 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
   const fy = 190; const fh = 110; const fw = (W - 2 * M - 3 * GAP) / 4;
   const shot = S.screen || S.kind;
   const steps = [
-    ['Data', baseContent(row).tables.map((t) => t.split('.').pop()).slice(0, 2).join(', ') || 'Source data', 'database'],
+    ['Data', 'Source data', 'database'],
     ['Technique', S.technique || S.kind || 'Model', iconFor(S.technique, 'brain')],
     ['Output', shot || 'Result', iconFor(shot, 'monitor')],
     ['Acts', S.who || S.sponsor || 'The team', 'users'],
