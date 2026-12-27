@@ -1,6 +1,7 @@
 // REQ-1542 (D-C127-2): the value wizard follows wireframe option A: the steps stand in a side column and a live value box stays in view.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { VALUE_STEPS } from '../../src/lib/valueSteps.js';
 import { closeBrowser } from './uiSupport.mjs';
 import { goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mjs';
 
@@ -16,7 +17,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }])
       await steps.waitFor({ timeout: 15000 });
       const [railBox, bodyBox, listBox] = await Promise.all([dialog.locator('[data-wizard-rail]').boundingBox(), dialog.locator('[data-wizard-body]').boundingBox(), steps.boundingBox()]);
       assert.ok(railBox.x + railBox.width <= bodyBox.x + 1, 'the side column is left of the body');
-      assert.ok(listBox.height > 8 * 20, 'the 8 steps are stacked in a column, not one row');
+      assert.ok(listBox.height > VALUE_STEPS.length * 20, 'the steps are stacked in a column, not one row');
       const live = dialog.locator('[data-value-side-box]');
       await live.waitFor();
       assert.match(await live.innerText(), /Pick the records first/, 'no money before the Data step is done');
