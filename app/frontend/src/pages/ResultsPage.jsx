@@ -1419,10 +1419,23 @@ export default function ResultsPage({
   const gen = listGen.gen;
   const [rowsShown, setRowsShown] = useState({ gen, limit: ROW_CHUNK });
   const rowLimit = rowsShown.gen === gen ? rowsShown.limit : ROW_CHUNK;
+  const lastInput = useRef(0);
+  useEffect(() => {
+    const mark = () => { lastInput.current = performance.now(); };
+    const kinds = ['scroll', 'wheel', 'pointerdown', 'keydown'];
+    kinds.forEach((k) => window.addEventListener(k, mark, { capture: true, passive: true }));
+    return () => kinds.forEach((k) => window.removeEventListener(k, mark, { capture: true }));
+  }, []);
   useEffect(() => {
     if (rowLimit >= filteredUseCases.length) return undefined;
     // REQ-619 d: each step is a transition, so a click, a scroll or a filter is answered between steps instead of after them.
-    const timer = setTimeout(() => startTransition(() => setRowsShown((r) => ({ gen, limit: (r.gen === gen ? r.limit : ROW_CHUNK) + ROW_STEP }))), rowLimit === ROW_CHUNK ? 1500 : 0);
+    let timer;
+    const step = () => {
+      const wait = lastInput.current + 1500 - performance.now();
+      if (wait > 0) { timer = setTimeout(step, wait); return; }
+      startTransition(() => setRowsShown((r) => ({ gen, limit: (r.gen === gen ? r.limit : ROW_CHUNK) + ROW_STEP })));
+    };
+    timer = setTimeout(step, rowLimit === ROW_CHUNK ? 1500 : 0);
     return () => clearTimeout(timer);
   }, [rowLimit, gen, filteredUseCases.length]);
   const fullRows = rowLimit;
@@ -1430,10 +1443,10 @@ export default function ResultsPage({
   const lightChunks = useRef(new Map()).current;
   const openLight = useCallback((key) => setExpandedUseCase((k) => (k === key ? null : key)), []);
   const listRows = (ucs) => {
-    const out = []; let run = [];
+    const out = []; let run = []; let part = 0;
     const flush = () => {
       if (!run.length) return;
-      const id = run[0].rowAttrs['data-row-key'];
+      const id = `${Math.floor((run[0].index - ROW_CHUNK) / LIGHT_CHUNK)}:${part++}`;
       const hit = lightChunks.get(id);
       const same = hit && hit.length === run.length && hit.every((r, i) => r.uc === run[i].uc && r.index === run[i].index);
       if (!same) lightChunks.set(id, run);
@@ -1442,7 +1455,7 @@ export default function ResultsPage({
     };
     ucs.forEach((uc, idx) => {
       const key = cardKeys.get(uc);
-      if (idx >= fullRows && key !== expandedUseCase) { if ((idx - ROW_CHUNK) % LIGHT_CHUNK === 0) flush(); run.push({ uc, index: idx, rowAttrs: { ...rowAttrsOf(uc), 'data-row-key': key } }); return; }
+      if (idx >= fullRows && key !== expandedUseCase) { if ((idx - ROW_CHUNK) % LIGHT_CHUNK === 0) { flush(); part = 0; } run.push({ uc, index: idx, rowAttrs: { ...rowAttrsOf(uc), 'data-row-key': key } }); return; }
       flush();
       out.push(rowElement(key, stableRowProps(uc, idx, key)));
     });
