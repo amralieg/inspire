@@ -42,6 +42,10 @@ class DistFresh(unittest.TestCase):
         commit(self.d, "src/a.js", "1")
         self.assertEqual(check(self.d).returncode, 1)
 
+    def test_1131_premerge_runs_the_check_on_the_frontend_build(self):
+        line = open(os.path.join(os.path.dirname(__file__), "..", "premerge-check.sh")).read()
+        self.assertIn("scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/index.html --dist frontend/dist", line)
+
 
 if __name__ == "__main__":
     unittest.main()
