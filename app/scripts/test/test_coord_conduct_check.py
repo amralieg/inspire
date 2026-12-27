@@ -194,6 +194,11 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-1298" in v for v in violations({"runs": [{"id": "v03", "ended": True}]})))
         self.assertEqual(violations({"runs": [{"id": "v02", "ended": True, "next_phase_dispatched": True}, {"id": "v04"}]}), [])
 
+    def test_req1298_plain_run_ids_are_accepted_and_malformed_entries_are_named(self):
+        self.assertEqual(violations({"runs": ["v02", "v04"]}), [])
+        got = violations({"runs": ["v02", None, 7, ["x"]]})
+        self.assertEqual(len([v for v in got if "REQ-1298" in v and "neither a run id" in v]), 3)
+
     def test_state_gates_run_the_new_checks(self):
         import conduct_check
         got = conduct_check.state_gates({"branches": [{"name": "m6", "ci": "green"}]}, 0)["coord_conduct_check"]
