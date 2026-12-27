@@ -3509,7 +3509,7 @@ export function principalSearchUrl(query, text, kind) {
   return `/api/inspire/implement/principals?${query}&q=${encodeURIComponent(text)}&type=${type}`;
 }
 
-export const GENIE_NOTEBOOK_POINTER = 'Want the Genie Code notebook instead? Open Launch and choose Operation: Generate.';
+export const GENIE_NOTEBOOK_POINTER = 'Want the Databricks AI notebook instead? Open Launch and choose Operation: Generate.';
 
 export function genieNotebookPointer(features) {
   const verdict = features && features.genie_code;
