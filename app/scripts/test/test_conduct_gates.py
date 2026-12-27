@@ -128,3 +128,17 @@ def test_must_keep_REQ_1455_to_1465_a_compliant_state_passes():
     ok = {"profiles": [{"name": "p", "active_ci": 4}], "open_feature_rows": 1, "open_high_issues": 1, "builders": [{"state": "running"}, {"state": "running"}], "delivered_1h": 4, "beat_posted": True,
           "coordinators": [{"name": "C1", "host": "arclet-x"}], "resume": {k: True for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first")}}
     assert C.capacity_floors(ok) == [] and C.capacity_floors({}) == []
+
+
+def test_must_fail_REQ_1306_REQ_1332_premerge_runs_both_blocked_checks(tmp_path):
+    lines = (SCRIPTS / "premerge-check.sh").read_text().splitlines()
+    for var, script, bad in (("REPORT_TSV", "blocked_tsv_check.py", "REQ-1\tBLOCKED-RUN\tabc1234\t\tno build\n"),
+                             ("RELAY_TEXT", "blocked_relay_check.py", "fix1 BLOCKED no installable build\n")):
+        line = next((l for l in lines if script in l and var in l), None)
+        assert line, f"premerge-check.sh does not run {script} on ${var}"
+        f = tmp_path / f"in {var}"
+        for text, rc in ((bad, 1), ("fix1 DONE\n", 0)):
+            f.write_text(text)
+            r = subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", var: str(f)})
+            assert r.returncode == rc, (var, text, r.stdout + r.stderr)
+        assert subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, env={"PATH": "/usr/bin:/bin"}).returncode == 0
