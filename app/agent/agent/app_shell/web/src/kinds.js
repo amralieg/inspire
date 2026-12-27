@@ -9,9 +9,18 @@ export const kindOf = (id) => byId(REGISTRY.kinds, id);
 export const familyOf = (id) => byId(REGISTRY.families, id);
 export const contractOf = (id) => (id && REGISTRY.contracts?.[id]) || null;
 
+let techniqueIndex = null;
+const techniqueNames = () => {
+  if (!techniqueIndex) {
+    techniqueIndex = new Map();
+    for (const name of Object.keys(REGISTRY.technique_kind)) if (!techniqueIndex.has(name.toLowerCase())) techniqueIndex.set(name.toLowerCase(), name);
+  }
+  return techniqueIndex;
+};
+
 export function kindForTechnique(technique) {
   const label = techniqueKey(technique);
-  const key = Object.keys(REGISTRY.technique_kind).find((name) => name.toLowerCase() === label);
+  const key = techniqueNames().get(label);
   return key ? kindOf(REGISTRY.technique_kind[key]) : null;
 }
 
