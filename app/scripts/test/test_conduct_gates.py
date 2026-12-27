@@ -116,3 +116,22 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_1018_evidence_gate_fires_on_the_fixture_and_go_quiet_without_their_input(tmp_path):
+    import shutil
+    found = C.gates(FIXTURE, now=2_000_000_000)
+    assert found["evidence_lines_check"] == ["REQ-9004: no evidence line"]
+    shutil.copytree(FIXTURE, tmp_path / "f")
+    state = json.loads((tmp_path / "f" / "state.json").read_text())
+    state["evidence"] = {"tsv": "REQ-9004\tCODED\tabc1234\ta/b.py:3\tdone", "rows": ["REQ-9004"]}
+    (tmp_path / "f" / "state.json").write_text(json.dumps(state))
+    quiet = C.gates(tmp_path / "f", now=2_000_000_000)
+    assert quiet["evidence_lines_check"] == [] and "dev_ci_green" not in found and "ci_proof_gate" not in found
+
+
+def test_must_fail_duplicate_wired_test_is_gone_and_its_neighbours_carry_no_comment_lines():
+    unit = SCRIPTS.parent / "agent" / "tests" / "unit"
+    assert not (unit / "req1018_req0841_wired_test.py").exists()
+    for name in ("ledger_publish_refusal_test.py", "d_scope_2a_test.py"):
+        assert not [n for n, line in enumerate((unit / name).read_text(encoding="utf-8").splitlines(), 1) if line.lstrip().startswith("#")], name
