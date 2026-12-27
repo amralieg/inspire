@@ -76,3 +76,11 @@ def test_must_fail_REQ_1226_undeletable_scratch_app_without_amr_asks_step_runs_t
     assert any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
     s["scratch_apps"][0]["amr_asks_step"] = 6
     assert not any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry():
+    s = {"beat": {"posted": True}, "rollovers": [{"to": "C85"}], "takeover": {"idle_builders": ["b"], "resolved_builders": []}, "non_admin_403s": [{"path": "/x"}]}
+    got = C.state_gates(s, 2_000_000_000)["coord_conduct_check"]
+    for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
+        assert any(l.startswith(tag) for l in got), tag
+    assert not C.state_gates({"beat": {"posted": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"]
