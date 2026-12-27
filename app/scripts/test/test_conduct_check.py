@@ -497,6 +497,17 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_REQ_0916_selfwake_sweep_ticks_pass(self):
         self.assertEqual(C.selfwake_halts_work([{"t": "2026-12-14T04:19Z", "kind": "selfwake", "action": "sweep"}], None), [])
 
+    # REQ-1453: a failing run is not relaunched without a named root cause (fix commit or defect id); wired through gates() with no config.
+    def test_must_fail_REQ_1453_rerun_without_a_fix_is_flagged_by_gates(self):
+        import json, pathlib, tempfile
+        events = [{"t": "2026-12-17T05:10Z", "kind": "failure", "id": "walk1396c", "defect_id": "D-98"}, {"t": "2026-12-17T05:12Z", "kind": "rerun", "id": "walk1396d"}, {"t": "2026-12-17T05:15Z", "kind": "failure", "id": "cired2"}]
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            out = C.gates(d)["conduct_check"]
+        self.assertIn("walk1396d: rerun without a fix", out)
+        self.assertIn("cired2: failure has no fix commit or defect id", out)
+        self.assertFalse(any(v.startswith("walk1396c") for v in out))
+
 
 if __name__ == "__main__":
     unittest.main()
