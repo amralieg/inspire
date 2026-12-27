@@ -32569,6 +32569,11 @@ def implement_held_back_fact(shell_sql) -> str:
             "it in run_tier. Answer a question about the impact of this use case by comparing the flagged records shown to people "
             "(held_back = FALSE) with the records held back (held_back = TRUE).")
 
+IMPLEMENT_OPEN_WORK_SCOPE = ("D-SCOPE2: open work is a current record (is_current = TRUE, change_source <> 'delete') whose data_quality_flag = 'ok', "
+                             "that is not held back (held_back = FALSE) and not snoozed. A record whose data_quality_flag is anything else could not "
+                             "be checked and is never open work: count it separately as could not be checked. Count held back records separately "
+                             "too, and name them when a question is about all candidates.")
+
 def implement_kept_records_fact(result_table: str) -> str:
     person, since = INSPIRE_KEPT_NAMES
     return (f"In `{_implement_plain_table(result_table)}`, a current record whose {since} is set is one the App tags "
@@ -66357,8 +66362,8 @@ class JobLauncher:
 
     def _implement_held_fact(self, context: dict) -> str:
         if not implement_holdout_share((context.get("spec") or {}).get("holdout")):
-            return ""
-        return implement_held_back_fact(self._implement_app_shell()[1]["shell_sql"])
+            return IMPLEMENT_OPEN_WORK_SCOPE
+        return f"{IMPLEMENT_OPEN_WORK_SCOPE} {implement_held_back_fact(self._implement_app_shell()[1]['shell_sql'])}"
 
     def _implement_kept_fact(self, context: dict) -> str:
         return "" if implement_replace_edits(context.get("spec")) else implement_kept_records_fact(context["result_table"])
