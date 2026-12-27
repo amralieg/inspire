@@ -485,6 +485,18 @@ class ConductCheck(unittest.TestCase):
         out = C.text_gates("", "coordinator C92 stalled for 70 min", None, None)["relay_check"]
         self.assertTrue(any(v.startswith("req1444") for v in out))
 
+    def test_must_fail_REQ_1340(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "reply", "id": "gov08", "text": "4 closed\nlive 13/14"}]
+        self.assertEqual(C.violations(events, reply_not_one_line=True), ["gov08: status reply has 2 lines, send one"])
+        import json, pathlib, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events), encoding="utf-8")
+            self.assertIn("gov08: status reply has 2 lines, send one", C.gates(d)["conduct_check"])
+
+    def test_must_keep_REQ_1340(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "reply", "id": "gov08", "text": "4 closed, live 13/14"}]
+        self.assertEqual(C.violations(events, reply_not_one_line=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
