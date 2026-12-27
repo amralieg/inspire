@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import pathlib
 import posixpath
 import re
 import subprocess
@@ -93,7 +94,7 @@ def unproven(shards, results_text):
 def main(argv):
     repo, rev, results = argv[1], argv[2], argv[3] if len(argv) > 3 else ""
     shards = frontend_shards(repo, rev + "^1", rev)
-    text = open(results, encoding="utf-8").read() if results and os.path.exists(results) else ""
+    text = pathlib.Path(results).read_text(encoding="utf-8") if results and os.path.exists(results) else ""
     bad = unproven(shards, text)
     print("frontend shards %s: %s" % (",".join(shards) or "none", ("unproven " + ",".join(bad)) if bad else "all proven"))
     return 1 if bad else 0
