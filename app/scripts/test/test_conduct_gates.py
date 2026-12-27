@@ -136,3 +136,9 @@ def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagg
     lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
     assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
     assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1
+
+
+def test_must_fail_req1617_no_live_walk_asserts_the_superseded_column_only_data_filter():
+    walk = pathlib.Path(C.REPO_ROOT) / "app" / "scripts" / "live_walk"
+    stale = [f.name for f in walk.glob("walkbatch*.mjs") if "step('REQ-383'" in f.read_text() or "'REQ-383':" in f.read_text()]
+    assert stale == []
