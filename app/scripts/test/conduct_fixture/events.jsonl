@@ -1,3 +1,12 @@
 {"t": "2026-12-15T01:06Z", "kind": "blocked", "id": "walk1"}
 {"t": "2026-12-15T01:10Z", "kind": "walk_start", "id": "walk2"}
 {"t": "2026-12-15T01:11Z", "kind": "fixture_revoked", "id": "walk2"}
+
+{"t": "2026-12-15T02:00Z", "kind": "beat"}
+{"t": "2026-12-15T03:00Z", "kind": "beat"}
+{"t": "2026-12-15T02:00Z", "kind": "selfwake"}
+{"t": "2026-12-15T02:30Z", "kind": "selfwake"}
+{"t": "2026-12-15T02:00Z", "kind": "failure", "id": "F1"}
+{"t": "2026-12-15T02:05Z", "kind": "rerun", "id": "F1"}
+{"t": "2026-12-15T02:00Z", "kind": "ci_clean", "id": "L1"}
+{"t": "2026-12-15T02:00Z", "kind": "builders", "live": 1, "queued": 2}
