@@ -56,3 +56,9 @@ test('REQ-338 Full MVP steps check app_experience and every panel they show; a w
     assert.deepEqual(missing(checkedSections(m), need), ['app_experience'], 'must-fail: the real wizardSteps of a module without app_experience is caught');
   } finally { fs.rmSync(copy, { force: true }); }
 });
+
+test('REQ-338 the three files the App ships are byte copies of the agent build, so the shell pin in the App matches app_shell.b64', () => {
+  for (const f of ['inspire_discover.ipynb', 'inspire_generate.ipynb', 'inspire_lib.py']) {
+    assert.ok(fs.readFileSync(path.join(ROOT, f)).equals(fs.readFileSync(path.join(ROOT, 'agent', 'agent', f))), `${f} in the App differs from agent/agent/${f}: run node scripts/bundle-agent-notebook.mjs`);
+  }
+});
