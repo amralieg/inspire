@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Loader2,
   Filter,
+  Layers,
 } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { unusableReasonOf } from '../lib/tableUsability';
@@ -113,7 +114,7 @@ export default function TableBrowser({
       {/* Header */}
       <div className="px-4 py-3 border-b border-border">
         <div className="flex items-center gap-2 mb-3">
-          <UcIcon kind="table" size={16} className="text-db-red-fg" />
+          <Layers size={16} className="text-db-red-fg" />
           <h3 className="text-sm font-semibold text-text-primary">Table Browser</h3>
         </div>
 
