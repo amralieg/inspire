@@ -128,3 +128,11 @@ def test_must_keep_REQ_1455_to_1465_a_compliant_state_passes():
     ok = {"profiles": [{"name": "p", "active_ci": 4}], "open_feature_rows": 1, "open_high_issues": 1, "builders": [{"state": "running"}, {"state": "running"}], "delivered_1h": 4, "beat_posted": True,
           "coordinators": [{"name": "C1", "host": "arclet-x"}], "resume": {k: True for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first")}}
     assert C.capacity_floors(ok) == [] and C.capacity_floors({}) == []
+
+
+def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagged_through_the_entry():
+    ok = "wscale2 fixed X, Classify 504 open High; wscale3 continues\nother open Critical, dispatched cls5k\nall closed\n"
+    assert C.text_gates("", ok, None, C.date.today())["report_open_defect_check"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
+    assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
+    assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1
