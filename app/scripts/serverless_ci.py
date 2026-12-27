@@ -2,7 +2,7 @@
 """Run a repo test suite as a Databricks serverless job (no cluster), pinned to one commit.
 
   serverless_ci.py --profile P --sha S --suite py|installer|scripts|backend|shell|frontend|appzip|livewalk [--shard i/n] [--files globs] [--no-wait]
-  serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,backend,shell,frontend] [--no-wait]
+  serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,scripts,backend,shell,frontend] [--no-wait]
     REQ-1474: the per-merge gate. Submits the four CLAUDE.md section 3 suites (py in 4 shards) spread over the profiles, waits,
     prints one PASS|FAIL line per suite with its run ids and profiles, exits 0 only when every suite is TERMINATED SUCCESS.
 
@@ -35,7 +35,7 @@ from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFIC
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
-GATE_SUITES = ("py", "backend", "shell", "frontend")
+GATE_SUITES = ("py", "scripts", "backend", "shell", "frontend")
 GATE_PROFILES = ("my-uae", "my-aws")
 GATE_PY_SHARDS = 4
 BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
