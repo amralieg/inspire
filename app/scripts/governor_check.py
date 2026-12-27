@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import datetime
 import json
 import sys
 
@@ -45,11 +46,26 @@ def sweep_coverage(d):
     return [f"{b}: live builder missing from the sweep" for b in d["live"] if b not in set(d["swept"])]
 
 
+FORMAT = "%Y-%m-%dT%H:%MZ"
+
+
+def _t(text):
+    return datetime.datetime.strptime(text, FORMAT)
+
+
+def feature_done_by(rows, deadline, now):
+    if _t(now) < _t(deadline):
+        return []
+    done = [r for r in rows if r.get("kind") == "feature" and r.get("state") == "DONE" and r.get("done_at", "9") <= deadline]
+    return [] if done else [f"no feature DONE by {deadline}"]
+
+
 def violations(g):
     return ([f"REQ-1068 {v}" for v in fleet(g["fleet"])] if "fleet" in g else []) \
         + ([f"REQ-1069 {v}" for v in finish_by(g["finish"])] if "finish" in g else []) \
         + ([f"REQ-1070 {v}" for v in sweep_coverage(g["sweep"])] if "sweep" in g else []) \
         + ([f"REQ-1067 {v}" for v in spend_rate(g["spend"])] if "spend" in g else []) \
+        + ([f"REQ-1062 {v}" for v in feature_done_by(g["feature"]["rows"], g["feature"]["deadline"], g["feature"]["now"])] if "feature" in g else []) \
         + ([f"REQ-1076 {v}" for v in beat_check(g["beat"])] if "beat" in g else [])
 
 

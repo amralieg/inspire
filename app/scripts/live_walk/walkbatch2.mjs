@@ -127,10 +127,11 @@ const STEPS = {
     c.ok(!g.scrollX && !g.secX, 'sideways scroll on the page or the section');
     c.note(JSON.stringify(g));
   },
-  'REQ-383': async (page, a, c) => { // Data filter is only a column-name search
+  'REQ-122': async (page, a, c) => { // Data filter is a column search plus a read-only catalog, schema, table tree (D-G53-12)
     await openDataManagement(page, a);
     const sec = page.locator('[data-section="data-filter"]');
     c.ok((await sec.locator('button[title]').count()) === 0, 'a tree or picker button is in the Data filter section');
+    c.ok((await sec.locator('[data-table-tree] [data-tree-table]').count()) > 0, 'the read-only tree of picked tables is missing');
     const before = await sec.innerText();
     c.ok(!/Pick tables, schemas or catalogs|table picker|read whole/i.test(before), 'picker text is in the section');
     await page.getByRole('searchbox', { name: 'Search column names' }).fill(a.col || 'customer_id');

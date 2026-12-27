@@ -2,6 +2,7 @@ from datetime import datetime
 
 
 import re
+import time
 
 import governance_ops_check
 
@@ -9,7 +10,8 @@ OPUS_TASKS = ("design", "hard", "gate-failed-twice", "review", "spec", "tests")
 
 
 
-def violations(state, fleet=False):
+def violations(state, fleet=False, now=None):
+    now = time.time() if now is None else now
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -26,7 +28,7 @@ def violations(state, fleet=False):
     for b in state.get("builders", []):
         if b.get("state") == "waiting" and not b.get("waiting_on"):
             out.append(f"REQ-0829 builder {b.get('name')} is waiting without naming the build or run it waits on")
-    if state.get("last_dev_merge_age_s", 0) > 3600:
+    if not isinstance(state.get("hour"), dict) and state.get("last_dev_merge_age_s", 0) > 3600:
         out.append(f"REQ-1192 no merge to dev for {state['last_dev_merge_age_s'] // 60} minutes; one merge per hour is owed, this hour is red")
     if state.get("features_done") is not None and state.get("features_target") and state["features_done"] < state["features_target"]:
         out.append(f"REQ-1192 features done {state['features_done']} is under the target {state['features_target']}")
@@ -69,14 +71,17 @@ def violations(state, fleet=False):
             out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
         else:
             for b in live:
-                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded"):
+                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded", "offline"):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
-            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
+            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded", "offline")]
             if state["backlog"] > 0 and len(active) < cap:
                 out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
+    for m in state.get("milestones", []):
+        if m.get("deadline_at") is not None and m["deadline_at"] < now and not m.get("done"):
+            out.append(f"REQ-0931 milestone {m.get('name')} passed its deadline and is not done")
     if len(state.get("criticals_named", [])) < state.get("criticals_open", 0):
         out.append(f"REQ-1245 {state['criticals_open']} Criticals open, {len(state.get('criticals_named', []))} named")
     for m in state.get("merges", []):
@@ -119,9 +124,18 @@ def violations(state, fleet=False):
     for a in state.get("amr_asks", []):
         if a.get("marked_done") and a.get("in_script"):
             out.append(f"REQ-0996 amr-asks ask {a.get('n')} is done but still in the script")
-    for a in state.get("amr_asks_scripts", []):
-        if a.get("reads_stdin") and not a.get("takes_args"):
-            out.append(f"REQ-1254 amr-asks script {a.get('name')} reads keyboard input and takes no answer arguments; it exits at the first question under !")
+    script = state.get("amr_asks_script")
+    if script:
+        try:
+            with open(script, errors="replace") as fh:
+                text = fh.read()
+        except OSError:
+            out.append(f"REQ-1254 amr-asks script {script} cannot be read; the check derives stdin and argument use from it")
+        else:
+            if re.search(r"^\s*read\b|\|\s*read\b", text, re.M):
+                out.append("REQ-1254 amr-asks script reads stdin; under `!` there is no keyboard, take the answers as arguments")
+            if not re.search(r"\$[1-9@*]|\$\{[1-9@*]", text):
+                out.append("REQ-1254 amr-asks script takes no arguments; answers must come as arguments")
     for b in state.get("briefs", []):
         if "amr must run" in b.get("text", "").lower():
             out.append(f"REQ-0997 brief {b.get('name')} parks a step as Amr must run; do it yourself")
@@ -304,4 +318,32 @@ def violations(state, fleet=False):
         out.append(f"REQ-1259 {state.get('ready_briefs')} ready briefs held, target {state.get('ready_briefs_target', 14)}")
     if state.get("ready_briefs", 1) == 0 and state.get("open_feature_rows", 0) > 0 and not state.get("scout_dispatched"):
         out.append(f"REQ-1261 briefs exhausted with {state['open_feature_rows']} open feature rows and no scout sent to find more")
+    return out + hourly(state, fleet and state.get("coordinator") is True)
+
+
+def hourly(state, fleet=False):
+    out = []
+    for key, need in (("hour", "REQ-1448"), ("takeover", "REQ-1449"), ("cap_reply", "REQ-1450")):
+        if fleet and not isinstance(state.get(key), dict):
+            out.append(f"{need} state has no {key}")
+    hr = state.get("hour")
+    if isinstance(hr, dict) and "elapsed" not in hr and fleet:
+        out.append("REQ-1448 hour has no elapsed")
+    if isinstance(hr, dict) and hr.get("elapsed"):
+        if hr.get("dev_merges", 0) < 1:
+            out.append("REQ-1448 REQ-1192 no dev merge in the hour")
+        if hr.get("serverless_runs", 0) < 1:
+            out.append("REQ-1448 no serverless run in the hour")
+    tk = state.get("takeover")
+    if isinstance(tk, dict):
+        for need in ("heartbeat_live", "builders_visible"):
+            if not tk.get(need):
+                out.append(f"REQ-1449 takeover has no {need}")
+    cr = state.get("cap_reply")
+    if isinstance(cr, dict):
+        for need in ("titles", "merge_planned", "rc_eta"):
+            if not cr.get(need):
+                out.append(f"REQ-1450 cap reply omits {need}")
+        if cr.get("slot_cap") is not None and len(cr.get("titles") or []) < cr["slot_cap"]:
+            out.append(f"REQ-1450 {len(cr.get('titles') or [])} visible builders, below the slot cap of {cr['slot_cap']}")
     return out

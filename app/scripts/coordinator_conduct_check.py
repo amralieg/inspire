@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import re
+import subprocess
 import sys
 
 from conduct_common import sha
@@ -20,6 +21,16 @@ def forbidden_merge_violations(state):
     bad = set(state.get('forbidden', []))
     out = [f"{sha} was merged and must not be" for sha in state.get('merged', []) if sha in bad]
     out += [f"{sha} has no issue row" for sha in bad if sha not in state.get('issue_rows', [])]
+    return out
+
+
+def forbidden_ancestor_violations(state, repo):
+    ref = state.get("ref", "HEAD")
+    out = []
+    for sha in state.get("forbidden", []):
+        known = subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{sha}^{{commit}}"], capture_output=True).returncode == 0
+        if known and subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", sha, ref], capture_output=True).returncode == 0:
+            out.append(f"REQ-1007 {sha} is an ancestor of {ref}: a merge of it landed")
     return out
 
 

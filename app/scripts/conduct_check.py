@@ -8,7 +8,9 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import beat_report_check
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 import blocked_relay_check
+import blocked_tsv_check
 import builder_sweep
 import coord_conduct_check
 import report_open_defect_check
@@ -19,6 +21,7 @@ import heartbeat_format
 import coordinator_conduct_check
 import gov_gates
 import governor_check
+import evidence_lines_check
 import ledger_conduct_check
 import plan_walk_cap_gate
 import queued_run_check
@@ -85,13 +88,18 @@ def unwalked_after_merge(events, ids):
 CHECKS = {}
 
 
+def real_ref(e):
+    ref = str(e.get("ref", "run")).strip()
+    return bool(ref) and not ref.startswith("<")
+
+
 def refill_unchecked(events, keys):
     fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
     out = []
     for i, start in enumerate(fires):
         end = fires[i + 1] if i + 1 < len(fires) else datetime.max
         for key in keys:
-            if not any(e.get("kind") == "check" and e.get("id") == key and start <= when(e["t"]) < end for e in events):
+            if not any(e.get("kind") == "check" and e.get("id") == key and start <= when(e["t"]) < end and real_ref(e) for e in events):
                 out.append(f"refill at {start:%H:%MZ}: {key} not checked")
     return out
 
@@ -607,6 +615,13 @@ def rerun_queued_while_idle(events, _):
 CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
 
 
+def rerun_blocked_app_free(events, _):
+    free = any(x.get("kind") == "app_free" for x in events)
+    return [f"REQ-0841 rerun {x['id']} failed with a 403 and the App is free; re-dispatch it" for x in events if x.get("kind") == "rerun_failed_403" and free]
+
+CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
+
+
 OPUS_CAP_PER_H = 8.0
 BURN_CAP_PER_H = 16.0
 
@@ -665,6 +680,33 @@ def late_walk_unescalated(events, _):
     return out
 
 CHECKS["late_walk_unescalated"] = late_walk_unescalated
+
+def bundled_merge(events, _):
+    clean = {e.get("id") for e in events if e.get("kind") == "ci_clean"}
+    out = []
+    for e in (x for x in events if x.get("kind") == "merge"):
+        lanes = set(e.get("lanes") or [])
+        if len(lanes) > 1:
+            out.append(f"REQ-0902 {e.get('id')}: merge bundles {len(lanes)} lanes, each lane merges on its own green CI")
+        elif "lanes" in e and not lanes <= clean:
+            out.append(f"REQ-0902 {e.get('id')}: merged without green CI")
+    return out
+
+CHECKS["bundled_merge"] = bundled_merge
+
+
+def queued_walk_before_install(events, _):
+    installed = {e.get("id"): e for e in events if e.get("kind") == "app_installed"}
+    out = []
+    for e in (x for x in events if x.get("kind") == "walk_start" and x.get("queued")):
+        i = installed.get(e.get("app"))
+        if not i or when(i["t"]) > when(e["t"]):
+            out.append(f"REQ-0903 walk {e.get('id')}: queued walk started before App {e.get('app')} was installed")
+        elif i.get("due") and when(i["t"]) > when(i["due"]):
+            out.append(f"REQ-0903 App {e.get('app')}: installed at {i['t']}, after its deadline {i['due']}")
+    return out
+
+CHECKS["queued_walk_before_install"] = queued_walk_before_install
 
 
 def burn_unscouted(events, _):
@@ -734,11 +776,11 @@ def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
-        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []),
+        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet, now=now) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []) + builder_sweep.disk_lines(s.get("disk")),
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])) + walk_policy.unrouted(s.get("walk_report_items", [])),
-        "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
+        "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)] + coordinator_conduct_check.forbidden_ancestor_violations(s, s.get("repo", str(pathlib.Path(__file__).resolve().parents[2]))),
         "capacity_floors": capacity_floors(s),
         "governor_check": governor_check.violations(s.get("governor", {})),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
@@ -749,8 +791,13 @@ def state_gates(s, now, fleet=False):
     }
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=()):
+def beat_lacks_dates(beat, milestones):
+    return [f"REQ-0933 the beat does not post the date of {m['id']} ({m['due']})" for m in milestones if m["due"] not in beat]
+
+
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), milestones=(), tsv=""):
     return {
+        "beat_milestones": beat_lacks_dates(beat, milestones),
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
         "beat_sections": heartbeat_format.missing_sections(beat) if beat.strip() else [],
         "comment_verdicts": comment_verdicts.unwalked(list(verdicts), beat),
@@ -766,8 +813,9 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=()):
         "beat_report_check": [f"REQ-0811 line {n}: beat missing {why}" for n, why in beat_report_check.violations(beat)],
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
         "walk_requeue_check": walk_requeue_check.violations(report) if report is not None else [],
-        "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)),
+        "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)) + [f"line {n}: {why}" for n, why in blocked_relay_check.violations(beat)],
         "relay_forward_check": relay_forward_check.unforwarded(list(relays)),
+        "blocked_tsv_check": [f"line {n}: {rid} BLOCKED without cited reason and file:line or amr-asks item" for n, rid in blocked_tsv_check.violations(tsv)],
     }
 
 
@@ -779,9 +827,10 @@ def gates(folder, now=None):
     raw = state
     state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
     out = {"conduct_check": event_gate(folder, strike=True), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
-           "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
+           "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]])),
+           "evidence_lines_check": evidence_lines_check.check(state["evidence"]["tsv"], state["evidence"]["rows"]) if state.get("evidence") else []}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"))}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"), cfg.get("milestones", []), read(folder, "report.tsv") or "")}
 
 
 def info(folder):
@@ -823,7 +872,33 @@ def require(folder, name, spec):
     path.write_text(json.dumps(cfg), encoding="utf-8")
 
 
+STATE_FIELDS = ("hour", "takeover", "cap_reply")
+
+
+def set_field(folder, key, value):
+    if key not in STATE_FIELDS or not isinstance(value, dict):
+        raise ValueError(f"state field must be one of {', '.join(STATE_FIELDS)} with an object value")
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    state[key] = value
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
+def milestone(folder, name, deadline_at, done=False):
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    rest = [m for m in state.get("milestones", []) if m.get("name") != name]
+    state["milestones"] = rest + [{"name": name, "deadline_at": deadline_at, "done": done}]
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
 def main(argv):
+    if argv[1:2] == ["milestone"] and len(argv) > 4:
+        milestone(argv[2], argv[3], float(argv[4]), "--done" in argv)
+        return 0
+    if argv[1:2] == ["state"] and len(argv) > 4:
+        set_field(argv[2], argv[3], json.loads(argv[4]))
+        return 0
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
         return 0

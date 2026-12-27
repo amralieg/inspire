@@ -2,7 +2,7 @@ import os
 import unittest
 
 SCRIPT_TESTS = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "test")
-FILES = ("test_coord_conduct_check.py", "test_conduct_check.py")
+FILES = ("test_coord_conduct_check.py", "test_conduct_check.py", "test_builder_relay_1313.py")
 
 
 def test_relay_and_conduct_script_tests_pass():

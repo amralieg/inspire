@@ -67,13 +67,18 @@ export async function openFeatures(page) {
 export const rag = (failures, log) => (!failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL');
 
 export const discoverEnded = (state) => ['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'].includes(String((state || {}).life_cycle_state || ''));
-export async function waitDiscoverEnd({ runId, getState, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), pollMs = 15000, timeoutMs = 3600000 }) {
-  for (let waited = 0; waited <= timeoutMs; waited += pollMs) {
+export async function waitDiscoverEnd({ runId, getState, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), pollMs = 15000, timeoutMs = 3600000, extendMs = timeoutMs, log = console.log }) {
+  let decided = false;
+  for (let waited = 0; waited <= timeoutMs + (decided ? extendMs : 0); waited += pollMs) {
     const st = await getState(runId);
     if (discoverEnded(st)) return st;
+    if (!decided && waited + pollMs > timeoutMs && ['PENDING', 'RUNNING', 'QUEUED'].includes(String((st || {}).life_cycle_state || ''))) {
+      decided = true;
+      log(`WAIT decided: continue (default, no coordinator needed); Discover run ${runId} still ${st.life_cycle_state} at ${Math.round(timeoutMs / 60000)} minutes, waiting ${Math.round(extendMs / 60000)} more`);
+    }
     await sleep(pollMs);
   }
-  throw new Error(`Discover run ${runId} did not end within ${Math.round(timeoutMs / 60000)} minutes; the wizard rows were not walked`);
+  throw new Error(`Discover run ${runId} did not end within ${Math.round((timeoutMs + (decided ? extendMs : 0)) / 60000)} minutes; the wizard rows were not walked`);
 }
 
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
