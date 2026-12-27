@@ -497,6 +497,18 @@ def event_gate(folder):
     return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
 
 
+def capacity_floors(s):
+    floor, rows = int(s.get("ci_floor", 4)), int(s.get("open_feature_rows", 0)) + int(s.get("open_high_issues", 0))
+    live = sum(1 for b in s.get("builders", []) if b.get("state") == "running")
+    out = [f"REQ-1456 profile {p['name']} has {p['active_ci']} active CI jobs, {floor} wanted" for p in s.get("profiles", []) if int(p.get("active_ci", 0)) < floor]
+    out += [f"REQ-1455 REQ-1458 REQ-1459 {live} builders live, {min(28, rows)} wanted for {rows} open feature rows and High issues"] if "builders" in s and live < min(28, rows) else []
+    out += [f"REQ-1461 delivered_1h {s['delivered_1h']}, 4 wanted"] if "delivered_1h" in s and int(s["delivered_1h"]) < 4 else []
+    out += [f"REQ-1462 {s['open_feature_rows']} open feature rows and no beat posted"] if int(s.get("open_feature_rows", 0)) and "beat_posted" in s and not s["beat_posted"] else []
+    out += [f"REQ-1465 coordinator {c['name']} runs on {c.get('host')}, not an Arclet" for c in s.get("coordinators", []) if not str(c.get("host", "")).startswith("arclet")]
+    out += [f"REQ-1463 resume missing {k}" for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first") if "resume" in s and not s["resume"].get(k)]
+    return out
+
+
 def state_gates(s, now):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
@@ -506,6 +518,7 @@ def state_gates(s, now):
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])],
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
+        "capacity_floors": capacity_floors(s),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
     }
