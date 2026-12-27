@@ -24,6 +24,18 @@ RULES = {
         "needs": [("the fix sha", SHA), ("the passing test count", r"\b\d+\s+passed")],
         "ancestry": True,
     },
+    "req1435": {
+        "trigger": r"blocked by Discover|still in Live Preview",
+        "needs": [("the rerun walk", r"rerun\s+\S+"), ("the run ids it waits on", r"\bruns?\s*[:#]?\s*\d{5,}"), ("the D-33 cleanup", r"D-33")],
+    },
+    "req1436": {
+        "trigger": r"stray\b",
+        "needs": [("the stray run id", r"\bbuild\s*[:#]?\s*\d{5,}"), ("the cancel or its end", r"cancel(?:l?ed)?|ended|stopped"), ("the D-33 cleanup", r"D-33")],
+    },
+    "req1439": {
+        "trigger": r"chip answer|\bB01b\b",
+        "needs": [("the MVP build run ids", r"\bbuilds?\s*[:#]?\s*\d{5,}"), ("the walk to run after", r"\bafter\b[^\n]*\bend"), ("the D-33 cleanup", r"D-33")],
+    },
 }
 
 
