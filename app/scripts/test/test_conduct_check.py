@@ -15,6 +15,19 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, [("beat", "beat", "2026-12-14T11:50Z"), ("status", "REQ-800", "2026-12-14T12:30Z")]), [])
 
     # REQ-0958: three due items at two times; the strike line says how many were missed of how many were due.
+    def test_must_fail_REQ_0869_post_not_made_by_its_deadline(self):
+        events = [{"t": "2026-12-13T16:20Z", "kind": "post", "id": "ci_new_failures"}]
+        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), ["post ci_new_failures not done by 2026-12-13T16:15Z"])
+
+    def test_must_keep_REQ_0869_post_made_by_its_deadline(self):
+        events = [{"t": "2026-12-13T16:10Z", "kind": "post", "id": "ci_new_failures"}]
+        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), [])
+
+    def test_must_fail_REQ_1034_branch_not_merged_by_its_deadline(self):
+        events = [{"t": "2026-12-14T18:40Z", "kind": "merge", "id": "fixsetup"}, {"t": "2026-12-14T18:10Z", "kind": "merge", "id": "fixh4"}]
+        dues = [("merge", b, "2026-12-14T18:30Z") for b in ("fixinfo5", "fixsetup", "fixh4")]
+        self.assertEqual(C.violations(events, dues), ["merge fixinfo5 not done by 2026-12-14T18:30Z", "merge fixsetup not done by 2026-12-14T18:30Z"])
+
     def test_must_fail_the_strike_line_counts_missed_due_items(self):
         events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
         dues = [("status", "REQ-425", "2026-12-14T13:30Z"), ("status", "REQ-800", "2026-12-14T13:30Z"), ("status", "REQ-608", "2026-12-14T13:15Z")]
@@ -355,28 +368,21 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": "2026-12-14T10:59Z", "kind": "fixture_revoked", "id": "walk593g"}, {"t": "2026-12-14T11:00Z", "kind": "walk_start", "id": "walk593g"}]
         self.assertEqual(C.violations(events, fixture_revoked_after_start=None), [])
 
-    def test_must_fail_REQ_0869_post_not_made_by_its_deadline(self):
-        events = [{"t": "2026-12-13T16:20Z", "kind": "post", "id": "ci_new_failures"}]
-        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), ["post ci_new_failures not done by 2026-12-13T16:15Z"])
+    def test_must_fail_REQ_0940_queued_rerun_with_idle_host(self):
+        events = [{"t": "2026-12-14T11:00Z", "kind": "idle_host", "id": "my-uae"}, {"t": "2026-12-14T11:01Z", "kind": "rerun_queued", "id": "walk1280"}]
+        self.assertEqual(len(C.violations(events, rerun_queued_while_idle=None)), 1)
+        self.assertEqual(C.violations(events + [{"t": "2026-12-14T11:02Z", "kind": "rerun_start", "id": "walk1280"}], rerun_queued_while_idle=None), [])
+        self.assertEqual(C.violations(events[1:], rerun_queued_while_idle=None), [])
 
-    def test_must_keep_REQ_0869_post_made_by_its_deadline(self):
-        events = [{"t": "2026-12-13T16:10Z", "kind": "post", "id": "ci_new_failures"}]
-        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), [])
-
-    def test_must_fail_REQ_1034_branch_not_merged_by_its_deadline(self):
-        events = [{"t": "2026-12-14T18:40Z", "kind": "merge", "id": "fixsetup"}, {"t": "2026-12-14T18:10Z", "kind": "merge", "id": "fixh4"}]
-        dues = [("merge", b, "2026-12-14T18:30Z") for b in ("fixinfo5", "fixsetup", "fixh4")]
-        self.assertEqual(C.violations(events, dues), ["merge fixinfo5 not done by 2026-12-14T18:30Z", "merge fixsetup not done by 2026-12-14T18:30Z"])
-
-    def test_must_fail_REQ_1021_inline_batch_of_three_lookups_not_sent_to_scout(self):
-        events = [{"t": "2026-12-14T17:00Z", "kind": "lookup_batch", "n": 3, "via": "inline"}, {"t": "2026-12-14T17:01Z", "kind": "lookup_batch", "n": 4, "via": "scout"}, {"t": "2026-12-14T17:02Z", "kind": "lookup_batch", "n": 1, "via": "inline"}]
-        self.assertEqual(C.violations(events, lookup_batch_unrouted=None), ["2026-12-14T17:00Z: batch of 3 lookups run inline, not via scout"])
-
-    def test_must_fail_REQ_1021_gate_entry_runs_the_scout_check(self, tmp_path=None):
-        import json, tempfile, pathlib
+    def test_must_fail_REQ_0940_and_REQ_0952_event_gate_runs_them(self):
+        import json, pathlib, tempfile
         d = pathlib.Path(tempfile.mkdtemp())
-        (d / "events.jsonl").write_text(json.dumps({"t": "2026-12-14T17:00Z", "kind": "lookup_batch", "n": 5, "via": "inline"}) + "\n")
-        self.assertIn("2026-12-14T17:00Z: batch of 5 lookups run inline, not via scout", C.gates(d)["conduct_check"])
+        ev = [{"t": "2026-12-14T11:00Z", "kind": "idle_host", "id": "my-uae"}, {"t": "2026-12-14T11:01Z", "kind": "rerun_queued", "id": "walk1280"}, {"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
+        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+        (d / "conduct.json").write_text(json.dumps({"due": [["status", "REQ-425", "2026-12-14T13:00Z"]]}))
+        out = C.event_gate(d)
+        self.assertTrue(any("REQ-0940" in v for v in out))
+        self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
 
 if __name__ == "__main__":

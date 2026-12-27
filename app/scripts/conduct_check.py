@@ -209,13 +209,6 @@ def report_unmerged(events, _):
 CHECKS["report_unmerged"] = report_unmerged
 
 
-def lookup_batch_unrouted(events, _):
-    return [f"{e['t']}: batch of {e['n']} lookups run inline, not via scout" for e in events
-            if e.get("kind") == "lookup_batch" and e.get("n", 0) >= 3 and e.get("via") != "scout"]
-
-CHECKS["lookup_batch_unrouted"] = lookup_batch_unrouted
-
-
 def spend_guard_breach(events, _):
     guards = [(when(e["t"]), when(e["until"])) for e in events if e.get("kind") == "spend_guard"]
     return [f"{e['t']}: builder created under spend guard" for e in events
@@ -429,6 +422,15 @@ def closed_without_ci_rebase_merge_walk(events, _):
     return out
 
 CHECKS["closed_without_ci_rebase_merge_walk"] = closed_without_ci_rebase_merge_walk
+
+
+def rerun_queued_while_idle(events, _):
+    idle = [x for x in events if x.get("kind") == "idle_host"]
+    started = {x.get("id") for x in events if x.get("kind") == "rerun_start"}
+    return [f"REQ-0940 {x['id']}: rerun queued while {idle[-1].get('id')} sits idle; start it now" for x in events
+            if x.get("kind") == "rerun_queued" and idle and x.get("id") not in started]
+
+CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
 
 
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):

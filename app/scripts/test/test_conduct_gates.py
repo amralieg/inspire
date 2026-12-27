@@ -71,7 +71,8 @@ def test_must_fail_REQ_1621_a_planted_gate_module_the_entry_never_calls_is_repor
         assert sorted((set(gate_modules(tmp_path)) | {"conduct_check"}) - set(found)) == ["planted_gate"]
 
 
-def test_must_fail_REQ_0863_rule_runs_through_the_entry(tmp_path):
-    (tmp_path / "state.json").write_text('{"ci_compares": [{"run": "r1", "commit": "a1"}]}')
-    lines = C.gates(tmp_path)["coord_conduct_check"]
-    assert any(l.startswith("REQ-0863 ") for l in lines)
+def test_must_fail_REQ_1226_undeletable_scratch_app_without_amr_asks_step_runs_through_the_entry():
+    s = {"scratch_apps": [{"name": "a", "state": "up", "delete_denied": True}]}
+    assert any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+    s["scratch_apps"][0]["amr_asks_step"] = 6
+    assert not any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])

@@ -1,6 +1,7 @@
 import { CalendarDays, CircleDollarSign, Clock, ShieldCheck, TrendingUp } from 'lucide-react';
 import { moneyText } from './ValueBox';
 import ValueHow from './ValueHow';
+import ConfidenceMeter from './valueWizard/ConfidenceMeter.jsx';
 import { dataShareOf, projectionRows, ragOf, totalFormulaOf } from '../lib/valueModel.js';
 
 // REQ-1541 (option A, D-C123-1): the value page in plain words. One big number, two small tiles, one trust tile and a bar for each year;
@@ -33,6 +34,7 @@ export default function ValueBigNumber({ yearly, answers, onOpen }) {
         <div data-value-big-head="" className="flex items-center gap-2"><CircleDollarSign size={24} className="shrink-0 text-text-secondary" aria-hidden="true" />
         <p data-value-big-number="" className="text-3xl font-extrabold tabular-nums text-text-primary">{`${moneyText(unit, yearly.total.amount)} a year`}</p></div>
         <p className="text-sm text-text-secondary">This is our best guess of what this use case is worth.</p>
+        <p data-value-confidence="" className="text-sm"><ConfidenceMeter level={answers?.confidence} /></p>
       </div>
       <div className="flex flex-wrap gap-2">
         {costed && finite(payback) && (
