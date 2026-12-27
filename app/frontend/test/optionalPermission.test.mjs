@@ -15,10 +15,17 @@ test('a required grant has a short heading with its principal', () => {
   assert.equal(grantAsk({ statements: [] }), 'For your admin');
 });
 
-// D-OPTGRANT: the inline note is marked optional in plain words when every grant in it is optional.
 import { permissionNoteHeading } from '../src/lib/permissionBus.js';
 test('the permission note says Optional permission only when every grant is optional', () => {
   assert.equal(permissionNoteHeading([{ optional: true }, { optional: true }]), 'Optional permission');
   assert.equal(permissionNoteHeading([{ optional: true }, { statements: ['GRANT SELECT'] }]), 'Permission needed');
   assert.equal(permissionNoteHeading([]), 'Permission needed');
+});
+
+import { readFileSync } from 'node:fs';
+test('the Implement page headline of the permission note comes from permissionNoteHeading', () => {
+  const page = readFileSync(new URL('../src/pages/ImplementPage.jsx', import.meta.url), 'utf8');
+  assert.match(page, /import \{[^}]*permissionNoteHeading[^}]*\} from '..\/lib\/permissionBus'/);
+  assert.match(page, /\{permissionNoteHeading\(noteGrants\)\}/);
+  assert.doesNotMatch(page, /<p[^>]*>Permission needed<\/p>/);
 });
