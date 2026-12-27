@@ -1,7 +1,7 @@
 import re
 
 
-def violations(state):
+def violations(state, fleet=False):
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -39,8 +39,12 @@ def violations(state):
     for w in state.get("walk_done", []):
         if not w.get("build") or w.get("on_dev") is None:
             out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
-    if any(k in state for k in ("cap", "ready", "refill_cron_min")):
-        missing = [k for k in ("cap", "backlog", "ready", "refill_cron_min") if state.get(k) is None]
+    slots = state.get("slots") or {}
+    if fleet or slots or any(k in state for k in ("cap", "ready", "refill_cron_min")):
+        cap = state["cap"] if state.get("cap") is not None else slots.get("ready_min")
+        ready = state["ready"] if state.get("ready") is not None else slots.get("ready")
+        have = {"cap": cap, "backlog": state.get("backlog"), "ready": ready, "refill_cron_min": state.get("refill_cron_min")}
+        missing = [k for k, v in have.items() if v is None]
         if missing:
             out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
         else:
@@ -49,10 +53,10 @@ def violations(state):
                 if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded"):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
             active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
-            if state["backlog"] > 0 and len(active) < state["cap"]:
-                out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {state['cap']} builder slots live with work waiting; refill")
-            if len(state["ready"]) < state["cap"]:
-                out.append(f"REQ-1235 REQ-1238 {len(state['ready'])} of {state['cap']} ready briefs")
+            if state["backlog"] > 0 and len(active) < cap:
+                out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
+            if len(ready) < cap:
+                out.append(f"REQ-1235 REQ-1238 {len(ready)} of {cap} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
     for m in state.get("merges", []):
