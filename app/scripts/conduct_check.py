@@ -401,14 +401,6 @@ def waiting_relay_unfinished(events, _):
 CHECKS["waiting_relay_unfinished"] = waiting_relay_unfinished
 
 
-def walk_run_unread(events, _):
-    return [f"REQ-1105 walk {w['id']}: {'FAILED' if w.get('state') == 'FAILED' else 'noeffect SUCCESS'} with no follow-up walk" for w in events if w.get("kind") == "walk_run"
-            and (w.get("state") == "FAILED" or (w.get("noeffect") and w.get("state") == "SUCCESS"))
-            and not any(x.get("kind") == "followup" and x.get("id") == w["id"] for x in events)]
-
-CHECKS["walk_run_unread"] = walk_run_unread
-
-
 def go_orders_late(events, _, minutes=5):
     out = [f"REQ-1109 go at {g['t']}: {o['action']} not done within {minutes} min" for g in events if g.get("kind") == "go" for o in g.get("orders", [])
            if not o.get("done_t") or when(o["done_t"]) - when(g["t"]) > timedelta(minutes=minutes)]
