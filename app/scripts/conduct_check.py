@@ -626,7 +626,7 @@ def stall_unhandled(events, _):
     ids = lambda kind: {e.get("id") for e in events if e.get("kind") == kind}
     out = [f"{i}: INTERNAL_ERROR not resubmitted" for i in sorted(ids("internal_error") - ids("resubmit"))]
     out += [f"{i}: stalled, not archived" for i in sorted(ids("stalled") - ids("archive"))]
-    return out + ([] if any(e.get("kind") == "watcher" for e in events) else ["watcher not live"])
+    return out + (["watcher not live"] if (ids("internal_error") or ids("stalled")) and not ids("watcher") else [])
 
 CHECKS["stall_unhandled"] = stall_unhandled
 

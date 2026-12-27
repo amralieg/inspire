@@ -11,6 +11,11 @@ def test_stall_unhandled_flags_each_gap():
     assert C.violations(events, stall_unhandled=True) == ["r: INTERNAL_ERROR not resubmitted", "s: stalled, not archived", "watcher not live"]
 
 
+def test_stall_unhandled_silent_without_stall_events_through_the_entry(tmp_path):
+    (tmp_path / "events.jsonl").write_text(json.dumps({"t": "2026-12-15T00:40Z", "kind": "merge", "id": "dev"}))
+    assert "watcher not live" not in C.event_gate(tmp_path)
+
+
 def test_stall_unhandled_clean_when_handled():
     events = [{"t": "2026-12-15T00:40Z", "kind": "internal_error", "id": "r"}, {"t": "2026-12-15T00:41Z", "kind": "resubmit", "id": "r"},
               {"t": "2026-12-15T00:40Z", "kind": "stalled", "id": "s"}, {"t": "2026-12-15T00:42Z", "kind": "archive", "id": "s"}, {"t": "2026-12-15T00:43Z", "kind": "watcher", "id": "w"}]
