@@ -115,10 +115,10 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   }
 
   // REQ-418, REQ-803: whether the table carries a native row filter or column mask, read as the App. The schema listing the check already made
-  // (the same per-request cache the scope listing and the read plan share, one listing per schema) carries each table's row_filter and column
-  // masks, so a launch costs no read per table. A table that listing does not carry (no person token, a failed or partial listing) reads its own info.
+  // (the per-request cache, one listing per schema) carries each table's row_filter and column masks, so a launch costs no read per table. The check
+  // asks it only for tables the App reads: a denied table stops the launch on its grant offer first. A table the listing does not carry reads its own info.
   async function listedInfo(req, table) {
-    const token = P.forwardedTokenOf(req) || await appTokenOf(req);
+    const token = await appTokenOf(req);
     const [catalog, schema, ...rest] = String(table).replace(/`/g, '').split('.');
     if (!token || !catalog || !schema || !rest.length || typeof req !== 'object') return null;
     try {
@@ -161,7 +161,9 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
         token = String(body.next_page_token || '');
         if (!token) break;
       }
-      return { unreadable: false, policied: policied || await nativePolicied(req, app, table) };
+      const probed = req.appProbe && req.appProbe.tables.indexOf(table);
+      const appReads = !(probed >= 0) || !(await req.appProbe.done)[probed];
+      return { unreadable: false, policied: policied || (appReads && await nativePolicied(req, app, table)) };
     } catch (error) {
       logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table}: ${redactSecrets(String((error && error.message) || error)).slice(0, 300)}`);
       return { unreadable: true, policied: false };
@@ -186,7 +188,11 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   // REQ-1260: `scope` may be a function; it runs only when an offer is built, so a check whose sources all read never pays its SQL.
   async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}, perTable = false) {
-    const probeTables = (...args) => probeChunks(...args, !perTable);
+    const probeTables = (r, reader, wh, list) => {
+      const done = probeChunks(r, reader, wh, list, !perTable);
+      r.appProbe = { tables: list, done: done.catch(() => []) };
+      return done;
+    };
     const app = await appTokenOf(req);
     const reader = app;
     if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };

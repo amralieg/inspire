@@ -50,7 +50,7 @@ function answer(call, broken = {}) {
     const found = sees.tables[scope];
     const browse = url.searchParams.get('include_browse') === 'true';
     const hidden = (sees.browseOnly || {})[scope] || [];
-    return found ? [200, { tables: found.filter((name) => browse || !hidden.includes(name)).map((name) => ({ name, full_name: `${scope}.${name}` })) }]
+    return found ? [200, { tables: found.filter((name) => browse || !hidden.includes(name)).map((name) => ({ name, full_name: `${scope}.${name}`, ...(browse && hidden.includes(name) ? { browse_only: true } : {}) })) }]
       : [403, { error_code: 'PERMISSION_DENIED', message: 'User does not have USE SCHEMA' }];
   }
   const one = /^\/api\/2\.1\/unity-catalog\/tables\/(.+)$/.exec(url.pathname);
@@ -369,4 +369,13 @@ test('table reads say N source tables and never name the id in the sentence; the
     "You can't read 2 source tables; ask the owner for SELECT");
   assert.doesNotMatch(U.runUnreadableTablesText(['main.s.a', 'main.s.b']), /main\.s\./);
   assert.equal(U.runUnreadableText(['/Workspace/Users/someone/strategy.json']), cannotRead('/Workspace/Users/someone/strategy.json'));
+});
+
+test('REQ-803, D-C176-4: a row the browse listing flags browse_only is never readable, even when the plain listing also returns it', async () => {
+  const { runReadPlan } = require('../lib/ucReads');
+  const rows = [{ name: 'orders', full_name: 'main.s.orders' }, { name: 'salaries', full_name: 'main.s.salaries', browse_only: true }];
+  const dbFetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ tables: rows }), json: async () => ({ tables: rows }) });
+  const got = await runReadPlan(dbFetch, { dbHost: 'https://ws.example', dbToken: PERSON, headers: {} }, { schemas: ['main.s'] });
+  assert.deepEqual(got.skipped, ['main.s.salaries']);
+  assert.equal(got.scope, 'main.s.orders');
 });
