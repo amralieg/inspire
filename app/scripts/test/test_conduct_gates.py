@@ -178,3 +178,19 @@ def test_must_fail_REQ_0933_a_beat_missing_a_milestone_date_is_flagged_through_t
     assert any("REQ-0933" in v and "RC2" in v for v in C.gates(tmp_path)["beat_milestones"])
     (tmp_path / "beat.txt").write_text("RC2 due 2026-01-09T12:00Z")
     assert C.gates(tmp_path)["beat_milestones"] == []
+
+
+def test_must_fail_REQ_1007_a_forbidden_commit_that_is_an_ancestor_of_the_ref_runs_through_the_entry(tmp_path):
+    import subprocess
+    def git(*a):
+        return subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, text=True, check=True).stdout.strip()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    git("commit", "-q", "--allow-empty", "-m", "banned")
+    banned = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "after")
+    s = {"forbidden": [banned], "issue_rows": [banned], "repo": str(tmp_path)}
+    assert any("is an ancestor of HEAD" in l for l in C.state_gates(s, 2_000_000_000)["coordinator_conduct_rulings"])
+    git("checkout", "-q", "-b", "side", "HEAD~2")
+    s["ref"] = "side"
+    assert not any("ancestor" in l for l in C.state_gates(s, 2_000_000_000)["coordinator_conduct_rulings"])
