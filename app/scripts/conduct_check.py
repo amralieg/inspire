@@ -750,8 +750,9 @@ def ttfuc_rerun(d):
     out = []
     if d["state"] == "FAILED" and not d.get("rerun_submitted"):
         out.append("failed run has no rerun")
-    if d.get("measured") is not None and d["measured"] > d.get("baseline", TTFUC_BASELINE_S):
-        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], d.get("baseline", TTFUC_BASELINE_S)))
+    baseline = d.get("baseline", TTFUC_BASELINE_S)
+    if d.get("measured") is not None and d["measured"] > baseline:
+        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], baseline))
     return out
 
 

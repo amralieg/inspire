@@ -486,5 +486,13 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any(v.startswith("req1444") for v in out))
 
 
+class TtfucBaseline(unittest.TestCase):
+    def test_the_baseline_default_is_one_constant_used_when_a_run_names_none(self):
+        self.assertEqual(open(C.__file__).read().count(str(C.TTFUC_BASELINE_S)), 1)
+        self.assertEqual(C.ttfuc_rerun({"state": "OK", "measured": C.TTFUC_BASELINE_S}), [])
+        self.assertEqual(C.ttfuc_rerun({"state": "OK", "measured": C.TTFUC_BASELINE_S + 1}), ["TTFUC %ds is over the %ds baseline" % (C.TTFUC_BASELINE_S + 1, C.TTFUC_BASELINE_S)])
+        self.assertEqual(C.ttfuc_rerun({"state": "OK", "measured": 100, "baseline": 50}), ["TTFUC 100s is over the 50s baseline"])
+
+
 if __name__ == "__main__":
     unittest.main()
