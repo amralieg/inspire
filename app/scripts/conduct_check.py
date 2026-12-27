@@ -228,8 +228,11 @@ def idle_open(events, minutes):
 CHECKS["idle_open"] = idle_open
 
 
+REQ_1190_PROFILES = ("my-uae", "my-gcp", "my-adp", "my-aws")
+
+
 def cleanup_counts_missing(events, _):
-    need = ("my-uae", "my-gcp", "my-adp", "my-aws")
+    need = REQ_1190_PROFILES
     return [f"{e.get('id', 'cleanup')}: no before/after count for {pr}" for e in events if e.get("kind") == "cleanup"
             for pr in need if not all(isinstance(e.get(side, {}).get(pr), int) for side in ("before", "after"))]
 

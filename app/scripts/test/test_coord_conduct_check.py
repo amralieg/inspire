@@ -199,6 +199,15 @@ class CoordConductCheck(unittest.TestCase):
         got = conduct_check.state_gates({"branches": [{"name": "m6", "ci": "green"}]}, 0)["coord_conduct_check"]
         self.assertTrue(any("REQ-1292" in v for v in got))
 
+    def test_req1298_malformed_run_entry_is_flagged_not_skipped(self):
+        self.assertTrue(any("REQ-1298" in v and "not a record" in v for v in violations({"runs": ["v09"]})))
+
+    def test_req1191_builder_brief_without_cleanup_rule_blocks(self):
+        import builder_sweep
+        bad = {"builders": [{"name": "b2", "id": "b2", "brief": "goal only"}]}
+        self.assertTrue(any("REQ-1191" in v and "b2" in v for v in violations(bad)))
+        self.assertEqual(violations({"builders": [{"name": "b1", "id": "b1", "brief": "goal. " + builder_sweep.CLEANUP_RULE}]}), [])
+
     def test_req1308_waiting_report_carries_a_run_id(self):
         self.assertTrue(any("REQ-1308" in v for v in violations({"reports": [dict(self.FULL, status="waiting", run_id=None)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting")]}), [])

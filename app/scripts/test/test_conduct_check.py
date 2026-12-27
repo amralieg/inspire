@@ -411,6 +411,13 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
+    def test_req1190_profile_list_is_defined_once_and_tagged(self):
+        import pathlib
+        lines = [l for l in pathlib.Path(C.__file__).read_text(encoding="utf-8").splitlines() if '"my-uae", "my-gcp", "my-adp", "my-aws"' in l]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("1190", lines[0])
+        self.assertEqual(C.REQ_1190_PROFILES, ("my-uae", "my-gcp", "my-adp", "my-aws"))
+
     def test_req1190_cleanup_event_needs_before_and_after_counts_on_every_profile(self):
         import json, tempfile, pathlib
         full = {p: 1 for p in ("my-uae", "my-gcp", "my-adp", "my-aws")}
