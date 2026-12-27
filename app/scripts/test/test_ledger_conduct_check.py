@@ -147,6 +147,7 @@ def test_d_gap_1_flags_an_out_row_that_cites_no_decision_directive_or_supersedin
     decided = "| REQ-75 | Not Urgent | Important | OUT | OUT (decided D-G54-4) |\n| REQ-76 | a | b | OUT | Amr decision: drop |\n| REQ-77 | a | b | OUT | Superseded by REQ-514 |\n"
     live = "| REQ-78 | a | b | OPEN | no cite needed |\n"
     assert c.out_without_cited_reason(bare + decided + live) == ["REQ-74"]
+    assert c.out_without_cited_reason("| REQ-79 | a | b | OUT | OUT per D-C154-3 |\n") == ["REQ-79"]
 
 
 def test_d_gap_1_is_wired_into_the_conduct_gates_ledger_check(tmp_path):
