@@ -316,3 +316,21 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only({"passed": True, "clean_merges": [{"sha": sha}]}))
         self.assertEqual(only({"passed": True, "clean_merges": [{"sha": sha, "ls_remote": True}]}), [])
         self.assertEqual(only({"passed": False}), [])
+
+
+class Req1254AmrAsksScript(unittest.TestCase):
+    def _v(self, body):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as f:
+            f.write(body)
+        return violations({"amr_asks_script": f.name})
+
+    def test_stdin_reading_script_is_flagged_with_no_state_flag_needed(self):
+        self.assertTrue(any("REQ-1254" in v and "reads stdin" in v for v in self._v('#!/bin/bash\nread -p "ok? " a\necho $1\n')))
+
+    def test_script_without_arguments_is_flagged(self):
+        self.assertTrue(any("takes no arguments" in v for v in self._v("#!/bin/bash\necho hi\n")))
+
+    def test_argument_taking_script_passes_and_missing_file_is_flagged(self):
+        self.assertEqual(self._v('#!/bin/bash\na="$1"\necho "$a"\n'), [])
+        self.assertTrue(any("cannot be read" in v for v in violations({"amr_asks_script": "/nonexistent/amr-asks.sh"})))
