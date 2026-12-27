@@ -76,3 +76,10 @@ def test_must_fail_REQ_1226_undeletable_scratch_app_without_amr_asks_step_runs_t
     assert any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
     s["scratch_apps"][0]["amr_asks_step"] = 6
     assert not any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_0810_disk_below_floor_and_finished_folders_reach_the_builder_gate():
+    state = {"disk": {"free_pct": 12, "finished": ["wt-done1"]}}
+    lines = C.state_gates(state, 0)["builder_sweep"]
+    assert any("12% free" in l for l in lines) and any(l.startswith("wt-done1:") for l in lines)
+    assert C.state_gates({"disk": {"free_pct": 60, "finished": []}}, 0)["builder_sweep"] == []
