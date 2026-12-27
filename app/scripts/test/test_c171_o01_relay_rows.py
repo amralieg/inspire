@@ -1,11 +1,17 @@
-import os, sys, unittest
+import json
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import walk_policy
 import builder_sweep
+import conduct_check
+import walk_policy
 
 
 class T(unittest.TestCase):
-    def test_req_1199_dashboard_401_is_blocked_not_a_plain_red(self):
+    def test_req_1231_dashboard_401_is_blocked_not_a_plain_red(self):
         r = walk_policy.red_reason("walk634r.mjs", 1, ["GET /workspaces 401\n"])
         self.assertIn("blocked: dashboard host needs a signed-in browser", r)
         self.assertIn("blocked: dashboard host", walk_policy.red_reason("w.mjs", 1, ["redirected to https://accounts.google.com/signin\n"]))
@@ -15,7 +21,7 @@ class T(unittest.TestCase):
         r = walk_policy.red_reason("fix800d.mjs", 1, ["seed schema refused\n"])
         self.assertTrue(r.endswith("fixture: seed schema refused, seed through Discover on samples data"))
 
-    def test_req_1199_and_1267_combine_with_privilege_fault(self):
+    def test_req_1231_and_privilege_combine_with_privilege_fault(self):
         r = walk_policy.red_reason("w.mjs", 1, ["User does not have SELECT on Table 'c.s.t'.\n", "seed schema denied\n"])
         self.assertEqual(r.count(";"), 2)
 
@@ -26,6 +32,18 @@ class T(unittest.TestCase):
         self.assertIn("replace", builder_sweep.line(b, 1100))
         self.assertEqual(builder_sweep.status({**b, "host_up": True}, 1100), "LIVE")
         self.assertEqual(builder_sweep.status({**b, "state": "DONE"}, 1100), "DONE")
+
+    def test_req_0839_producer_writes_host_up_and_gates_replace(self):
+        with tempfile.TemporaryDirectory() as d:
+            conduct_check.main(["x", "builder", d, "id=b1", "state=RUNNING", "started=0", "last_push=1000", "host_up=false"])
+            row = json.loads(pathlib.Path(d, "state.json").read_text())["builders"][0]
+            self.assertIs(row["host_up"], False)
+            self.assertEqual(builder_sweep.action(row, 1100), "replace")
+            conduct_check.main(["x", "builder", d, "id=b1", "host_up=true"])
+            state = json.loads(pathlib.Path(d, "state.json").read_text())
+            self.assertEqual(len(state["builders"]), 1)
+            self.assertEqual(builder_sweep.status(state["builders"][0], 1100), "LIVE")
+            self.assertEqual(conduct_check.state_gates({"builders": [dict(state["builders"][0], host_up=False)]}, 1100)["builder_sweep"][0].split(": ")[1][:7], "OFFLINE")
 
 
 if __name__ == "__main__":
