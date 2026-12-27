@@ -757,8 +757,13 @@ def state_gates(s, now, fleet=False):
     }
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=()):
+def beat_lacks_dates(beat, milestones):
+    return [f"REQ-0933 the beat does not post the date of {m['id']} ({m['due']})" for m in milestones if m["due"] not in beat]
+
+
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), milestones=()):
     return {
+        "beat_milestones": beat_lacks_dates(beat, milestones),
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
         "beat_sections": heartbeat_format.missing_sections(beat) if beat.strip() else [],
         "comment_verdicts": comment_verdicts.unwalked(list(verdicts), beat),
@@ -790,7 +795,7 @@ def gates(folder, now=None):
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]])),
            "evidence_lines_check": evidence_lines_check.check(state["evidence"]["tsv"], state["evidence"]["rows"]) if state.get("evidence") else []}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"))}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"), cfg.get("milestones", []))}
 
 
 def info(folder):

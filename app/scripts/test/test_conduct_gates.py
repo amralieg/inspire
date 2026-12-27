@@ -170,3 +170,11 @@ def test_must_fail_REQ_0810_disk_below_floor_and_finished_folders_reach_the_buil
     lines = C.state_gates(state, 0)["builder_sweep"]
     assert any("12% free" in l for l in lines) and any(l.startswith("wt-done1:") for l in lines)
     assert C.state_gates({"disk": {"free_pct": 60, "finished": []}}, 0)["builder_sweep"] == []
+
+
+def test_must_fail_REQ_0933_a_beat_missing_a_milestone_date_is_flagged_through_the_entry(tmp_path):
+    (tmp_path / "conduct.json").write_text('{"milestones": [{"id": "RC2", "due": "2026-01-09T12:00Z"}]}')
+    (tmp_path / "beat.txt").write_text("all quiet")
+    assert any("REQ-0933" in v and "RC2" in v for v in C.gates(tmp_path)["beat_milestones"])
+    (tmp_path / "beat.txt").write_text("RC2 due 2026-01-09T12:00Z")
+    assert C.gates(tmp_path)["beat_milestones"] == []
