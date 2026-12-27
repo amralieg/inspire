@@ -43,8 +43,21 @@ def check_reply(text):
     return out
 
 
+MEASURED = (
+    ("measured ETA from rate", r"\bETA\b.*\d.*\brate\b|\brate\b.*\d.*\bETA\b"),
+    ("measured disk", r"\bdisk\b\D{0,20}\d"),
+    ("measured family burn per hour", r"\bburn\b\D{0,20}\$?\d+(\.\d+)?\s*/\s*h"),
+)
+
+
 def missing_sections(text):
-    return [f"beat lacks {name}" for name, rx in (("features", r"\bfeatures?\b"), ("RC ETA", r"\bRC ETA\b")) if not re.search(rx, text, re.I)]
+    out = [f"beat lacks {name}" for name, rx in (("features", r"\bfeatures?\b"), ("RC ETA", r"\bRC ETA\b")) if not re.search(rx, text, re.I)]
+    for n, line in enumerate(text.splitlines(), 1):
+        if re.match(r"\s*(beat|heartbeat)\b", line, re.I):
+            miss = [k for k, rx in MEASURED if not re.search(rx, line, re.I)]
+            if miss:
+                out.append(f"REQ-0811 line {n}: beat missing {', '.join(miss)}")
+    return out
 
 
 def main(argv):
