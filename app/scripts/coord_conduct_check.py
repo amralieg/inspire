@@ -329,6 +329,9 @@ def hourly(state, fleet=False):
         for need in ("heartbeat_live", "builders_visible"):
             if not tk.get(need):
                 out.append(f"REQ-1449 takeover has no {need}")
+    ch = state.get("children")
+    if isinstance(ch, dict) and ch.get("cap") is not None and ch.get("visible", 0) < ch["cap"]:
+        out.append(f"REQ-1451 {ch.get('visible', 0)} visible children, below the cap of {ch['cap']}")
     cr = state.get("cap_reply")
     if isinstance(cr, dict):
         for need in ("titles", "merge_planned", "rc_eta"):
