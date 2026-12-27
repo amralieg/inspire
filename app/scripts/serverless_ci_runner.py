@@ -310,6 +310,27 @@ def suite_shard_count(suite, paths, durations=None):
     return max(1, len(plan_shards(paths, file_costs(suite, paths, durations))))
 
 
+BROWSER_SUITES = ("frontend", "shell")
+TIMED_ASSERT = re.compile(r"assert[^;\n]*\b\w*(?:ms|Ms|MS)\b[^;\n]*[<>]|\b\w*(?:ms|Ms|MS)\b\s*<=?\s*[\w.]+\s*\*")
+TIMED_IMPORT = re.compile(r"""^import\s+['"](\./[^'"]+\.test\.mjs)['"]""", re.M)
+
+
+def timed_files(root, files):
+    """A file that asserts on elapsed time (or only imports one that does) runs alone: three browser files at once starve it (REQ-806, REQ-1257)."""
+    def text(path):
+        try:
+            with open(os.path.join(root, path), encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            return ""
+    out = []
+    for f in files:
+        src = text(f)
+        if TIMED_ASSERT.search(src) or any(TIMED_ASSERT.search(text(os.path.join(os.path.dirname(f), m))) for m in TIMED_IMPORT.findall(src)):
+            out.append(f)
+    return out
+
+
 def shard_timeout(estimate_s):
     return max(TEST_TIMEOUT + 600, int(2 * estimate_s))
 
@@ -613,7 +634,13 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
         progress = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], use, i, n)) if snapshot.startswith("/Workspace/") else None
         print("PROGRESS %s" % (progress or "none"))
-        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env, progress)
+        timed = timed_files(root, mine) if use in BROWSER_SUITES else []
+        rel = lambda fs: [os.path.relpath(os.path.join(root, f), cwd) for f in fs]  # noqa: E731
+        code, out = run(list(cmd) + rel([f for f in mine if f not in timed]), cwd, env, progress) if len(timed) < len(mine) else (0, "")
+        if timed:
+            alone = [a for a in cmd if not a.startswith("--test-concurrency=")] + ["--test-concurrency=1"]
+            tcode, tout = run(alone + rel(timed), cwd, env, progress)
+            code, out = code or tcode, out + "\n" + tout
     text = summarize(code, out, junit if use in PY_SUITES and not collect_only else None)
     if collect_only:
         ids = sorted(line for line in out.splitlines() if "::" in line)
