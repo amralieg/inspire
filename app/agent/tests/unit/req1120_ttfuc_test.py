@@ -27,3 +27,21 @@ def test_an_instance_built_without_init_records_no_time_to_first_use_case_and_do
     assert "_run_started_at" not in obj.__dict__
     obj._emit_use_case_card({"No": "UC-1", "Name": "first"})
     assert "time_to_first_use_case" not in obj._merge_run_outcome_into_results()
+
+
+def test_init_records_the_run_start_before_it_reads_any_widget(fresh_ns):
+    class Stop(Exception):
+        pass
+
+    def stop(*_):
+        raise Stop
+
+    fresh_ns.update(spark=None, dbutils=None, inspire_priority_list=stop)
+    cls = fresh_ns["DatabricksInspire"]
+    obj = cls.__new__(cls)
+    before = time.time()
+    try:
+        cls.__init__(obj)
+    except Stop:
+        pass
+    assert before <= obj.__dict__["_run_started_at"] <= time.time()
