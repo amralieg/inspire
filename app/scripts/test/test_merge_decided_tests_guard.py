@@ -59,6 +59,37 @@ class MergeDecidedTests(unittest.TestCase):
         r = self.guard("--decided", "HEAD^2")
         self.assertEqual(r.returncode, 0)
 
+    def two_sided(self, resolution=None):
+        git(self.repo, "checkout", "-q", "--orphan", "x")
+        git(self.repo, "rm", "-rfq", ".")
+        (self.repo / "tests").mkdir(exist_ok=True)
+        self.t.write_text("l1\nl2\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "b2")
+        git(self.repo, "checkout", "-qb", "side2")
+        self.t.write_text("l1\nl2\nbottom\n")
+        git(self.repo, "commit", "-qam", "append")
+        git(self.repo, "checkout", "-q", "x")
+        self.t.write_text("top\nl1\nl2\n")
+        git(self.repo, "commit", "-qam", "prepend")
+        git(self.repo, "merge", "--no-commit", "side2")
+        if resolution is not None:
+            self.t.write_text(resolution)
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "merge2")
+
+    def test_clean_two_sided_append_passes(self):
+        self.two_sided()
+        self.assertEqual(self.t.read_text(), "top\nl1\nl2\nbottom\n")
+        r = self.guard()
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_merge_dropping_a_decided_assertion_fails(self):
+        self.two_sided("l1\nl2\nbottom\n")
+        r = self.guard()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("tests/a.test.js", r.stdout)
+
     def test_non_merge_commit_passes(self):
         r = self.guard()
         self.assertEqual(r.returncode, 0)

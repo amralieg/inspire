@@ -1,7 +1,11 @@
 import argparse
+import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from merge_notebook_guard import dropped  # noqa: E402
 
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)test_[^/]*$|[._]tests?\.[a-z]+$")
 
@@ -22,7 +26,7 @@ def overridden(repo, rev, decided):
     other = next(p for p in parents if p != decided_sha)
     base = git(repo, "merge-base", decided_sha, other).strip()
     contested = changed(repo, base, decided_sha) & changed(repo, base, other)
-    return sorted(contested & changed(repo, decided_sha, rev))
+    return sorted({path for path, _, _ in dropped(repo, rev, sorted(contested), sides=[decided_sha])})
 
 
 def main(argv):
