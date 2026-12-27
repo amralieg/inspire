@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a repo test suite as a Databricks serverless job (no cluster), pinned to one commit.
 
-  serverless_ci.py --profile P --sha S --suite py|installer|backend|shell|frontend|appzip|livewalk [--shard i/n] [--files globs] [--no-wait]
+  serverless_ci.py --profile P --sha S --suite py|installer|scripts|backend|shell|frontend|appzip|livewalk [--shard i/n] [--files globs] [--no-wait]
   serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,backend,shell,frontend] [--no-wait]
     REQ-1474: the per-merge gate. Submits the four CLAUDE.md section 3 suites (py in 4 shards) spread over the profiles, waits,
     prints one PASS|FAIL line per suite with its run ids and profiles, exits 0 only when every suite is TERMINATED SUCCESS.
@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -444,7 +444,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     cache_dir = getattr(args, "deps_cache", None) or DEPS_CACHE_DEFAULT
     deps_builder = deps_builder or (lambda repo, sha, suite, dest, machine: cached_deps_bundle(repo, sha, suite, dest, machine, cache_dir))
     deps = ",".join("%s=%s" % (m, upload_deps(api, base, args.repo, args.sha, args.suite, m, deps_builder)) for m in NODE_TARGET) if node_deps else ""
-    wheels = bool(getattr(args, "wheel_bundle", False)) and args.suite in ("py", "installer")
+    wheels = bool(getattr(args, "wheel_bundle", False)) and args.suite in PY_SUITES
     wheel_dir = snap_dir + "/" + WHEEL_BUNDLE
     if wheels and not api.exists(wheel_dir + "/manifest.json"):
         upload_parts(api, wheel_dir, wheeler)
