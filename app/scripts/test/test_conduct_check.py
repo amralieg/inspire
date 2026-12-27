@@ -460,6 +460,17 @@ class ConductCheck(unittest.TestCase):
         out = C.gates(d)["conduct_check"]
         self.assertTrue(any("REQ-0984" in l for l in out) and any("REQ-0991" in l for l in out))
 
+    def test_req1190_cleanup_event_needs_before_and_after_counts_on_every_profile(self):
+        import json, tempfile, pathlib
+        full = {p: 1 for p in ("my-uae", "my-gcp", "my-adp", "my-aws")}
+        bad = [{"t": "2026-12-15T11:15Z", "kind": "cleanup", "id": "c81", "before": full, "after": {"my-uae": 0}}]
+        self.assertEqual(C.violations(bad, cleanup_counts_missing=None), ["c81: no before/after count for my-gcp", "c81: no before/after count for my-adp", "c81: no before/after count for my-aws"])
+        good = [{"t": "2026-12-15T11:15Z", "kind": "cleanup", "id": "c81", "before": full, "after": {p: 0 for p in full}}]
+        self.assertEqual(C.violations(good, cleanup_counts_missing=None), [])
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "events.jsonl").write_text(json.dumps(bad[0]))
+        self.assertTrue(any("no before/after count for my-adp" in v for v in C.event_gate(d)))
+
     def test_must_fail_REQ_1000_REQ_1001_deadline_and_builder_floor_run_through_the_gate_entry(self):
         import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())

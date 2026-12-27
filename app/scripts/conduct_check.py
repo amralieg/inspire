@@ -229,6 +229,14 @@ def idle_open(events, minutes):
 CHECKS["idle_open"] = idle_open
 
 
+def cleanup_counts_missing(events, _):
+    need = ("my-uae", "my-gcp", "my-adp", "my-aws")
+    return [f"{e.get('id', 'cleanup')}: no before/after count for {pr}" for e in events if e.get("kind") == "cleanup"
+            for pr in need if not all(isinstance(e.get(side, {}).get(pr), int) for side in ("before", "after"))]
+
+CHECKS["cleanup_counts_missing"] = cleanup_counts_missing
+
+
 def features_unclosed(events, _):
     out = []
     for d in (e for e in events if e.get("kind") == "features_due"):
@@ -660,7 +668,7 @@ def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
+        "coord_conduct_check": coord_conduct_check.violations(s, now, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
         "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
@@ -668,7 +676,8 @@ def state_gates(s, now, fleet=False):
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
-        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
+        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
+        + coord_status.merge_or_reason_violations(s.get("merge_requests", [])),
     }
 
 
@@ -727,7 +736,33 @@ def require(folder, name, spec):
     path.write_text(json.dumps(cfg), encoding="utf-8")
 
 
+STATE_FIELDS = ("hour", "takeover", "cap_reply")
+
+
+def set_field(folder, key, value):
+    if key not in STATE_FIELDS or not isinstance(value, dict):
+        raise ValueError(f"state field must be one of {', '.join(STATE_FIELDS)} with an object value")
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    state[key] = value
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
+def milestone(folder, name, deadline_at, done=False):
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    rest = [m for m in state.get("milestones", []) if m.get("name") != name]
+    state["milestones"] = rest + [{"name": name, "deadline_at": deadline_at, "done": done}]
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
 def main(argv):
+    if argv[1:2] == ["milestone"] and len(argv) > 4:
+        milestone(argv[2], argv[3], float(argv[4]), "--done" in argv)
+        return 0
+    if argv[1:2] == ["state"] and len(argv) > 4:
+        set_field(argv[2], argv[3], json.loads(argv[4]))
+        return 0
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
         return 0

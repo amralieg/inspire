@@ -2,11 +2,13 @@ from datetime import datetime
 
 
 import re
+import time
 
 import governance_ops_check
 
 
-def violations(state, fleet=False):
+def violations(state, now=None, fleet=False):
+    now = time.time() if now is None else now
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -57,14 +59,17 @@ def violations(state, fleet=False):
         else:
             live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
             for b in live:
-                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded"):
+                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded", "offline"):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
-            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
+            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded", "offline")]
             if state["backlog"] > 0 and len(active) < cap:
                 out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
+    for m in state.get("milestones", []):
+        if m.get("deadline_at") is not None and m["deadline_at"] < now and not m.get("done"):
+            out.append(f"REQ-0931 milestone {m.get('name')} passed its deadline and is not done")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
@@ -253,4 +258,32 @@ def violations(state, fleet=False):
         out += [f"REQ-1288 idle builder {n} neither merged nor closed at takeover" for n in t.get("idle_builders", []) if n not in t.get("resolved_builders", [])]
         if t.get("eta_sent") and not t.get("eta_reply"):
             out.append("REQ-1288 governor ETA has no AGREE or counter reply")
+    return out + hourly(state, fleet)
+
+
+def hourly(state, fleet=False):
+    out = []
+    for key, need in (("hour", "REQ-1448"), ("takeover", "REQ-1449"), ("cap_reply", "REQ-1450")):
+        if fleet and not isinstance(state.get(key), dict):
+            out.append(f"{need} state has no {key}")
+    hr = state.get("hour")
+    if isinstance(hr, dict) and "elapsed" not in hr and fleet:
+        out.append("REQ-1448 hour has no elapsed")
+    if isinstance(hr, dict) and hr.get("elapsed"):
+        if hr.get("dev_merges", 0) < 1:
+            out.append("REQ-1448 REQ-1192 no dev merge in the hour")
+        if hr.get("serverless_runs", 0) < 1:
+            out.append("REQ-1448 no serverless run in the hour")
+    tk = state.get("takeover")
+    if isinstance(tk, dict):
+        for need in ("heartbeat_live", "builders_visible"):
+            if not tk.get(need):
+                out.append(f"REQ-1449 takeover has no {need}")
+    cr = state.get("cap_reply")
+    if isinstance(cr, dict):
+        for need in ("titles", "merge_planned", "rc_eta"):
+            if not cr.get(need):
+                out.append(f"REQ-1450 cap reply omits {need}")
+        if cr.get("slot_cap") is not None and len(cr.get("titles") or []) < cr["slot_cap"]:
+            out.append(f"REQ-1450 {len(cr.get('titles') or [])} visible builders, below the slot cap of {cr['slot_cap']}")
     return out
