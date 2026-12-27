@@ -7,6 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from conduct_common import sha
 
 SHA = sha()
+SWEEP_BEAT = r"(?m)^\W*(?:C\d+\s+)?sweep\b"
 RULES = {
     "req1011": {
         "trigger": r"judged not caused|not caused by|merge",
@@ -33,11 +34,11 @@ RULES = {
         "needs": [("the stray run id", r"\bbuild\s*[:#]?\s*\d{5,}"), ("the cancel or its end", r"cancel(?:l?ed)?|ended|stopped"), ("the D-33 cleanup", r"D-33")],
     },
     "req1397": {
-        "trigger": r"\bsweep\b",
+        "trigger": SWEEP_BEAT,
         "needs": [("the sweep time", r"\b\d{1,2}:\d{2}Z"), ("the closed sessions", r"\bclosed\b"), ("the dispatched sessions", r"\bdispatched\b")],
     },
     "req1399": {
-        "trigger": r"WAITING",
+        "trigger": SWEEP_BEAT + r"[\s\S]*(?-i:\bWAITING\b)",
         "needs": [("the branch and sha", r"\S+\s*@\s*[0-9a-f]{7,40}"), ("the run id", r"\b\d{5,}\b"), ("the D-33 cleanup", r"D-33")],
     },
     "req1439": {
