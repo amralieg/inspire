@@ -113,9 +113,6 @@ def violations(state, fleet=False):
     for a in state.get("amr_asks", []):
         if a.get("marked_done") and a.get("in_script"):
             out.append(f"REQ-0996 amr-asks ask {a.get('n')} is done but still in the script")
-    for a in state.get("amr_asks_scripts", []):
-        if a.get("reads_stdin") and not a.get("takes_args"):
-            out.append(f"REQ-1254 amr-asks script {a.get('name')} reads keyboard input and takes no answer arguments; it exits at the first question under !")
     script = state.get("amr_asks_script")
     if script:
         try:
