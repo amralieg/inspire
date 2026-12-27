@@ -9,3 +9,8 @@ def walked_line(rows):
 
 def walk_workspaces(stats, max_fail=0.5):
     return [w for w, (bad, runs) in stats.items() if not runs or bad / runs <= max_fail]
+
+
+def merge_or_reason_violations(requests):
+    return [f"{r['id']}: due and neither merged nor given a reason with owner and ETA" for r in requests
+            if not r.get("merged") and not (r.get("reason") and r.get("owner") and r.get("eta"))]
