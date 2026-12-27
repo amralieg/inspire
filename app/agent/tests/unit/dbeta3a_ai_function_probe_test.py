@@ -1,6 +1,4 @@
-"""D-BETA-3A (Amr): use Beta AI functions behind a per-workspace probe with an ai_query fallback (REQ-415).
-Row-named entry point: runs the real probe path of req415_ai_function_probe_test (stubbed workspace, no network)."""
-from req415_ai_function_probe_test import (  # noqa: F401  (ns and fresh are fixtures the imported tests need)
+from req415_ai_function_probe_test import (
     ns,
     fresh,
     test_the_cache_is_per_workspace as test_dbeta3a_the_probe_result_is_cached_per_workspace,
