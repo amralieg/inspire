@@ -617,9 +617,13 @@ export function liveVersionForVibes(history) {
 }
 
 // REQ-241: the Build page's version lines. 'Live' is the version that serves the live App name; 'Side App' is the newest build's App until it is published as live.
+export function shownSideAppVersion(history) {
+  return sideAppVersion(history) ?? (liveAppVersion(history) == null ? newestAppVersion(history) : null);
+}
+
 export function appVersionLines(history) {
   const live = liveAppVersion(history);
-  const side = sideAppVersion(history) ?? (live == null ? newestAppVersion(history) : null);
+  const side = shownSideAppVersion(history);
   return {
     live: live != null ? `Live: v${live}` : '',
     side: side != null ? `Side App: v${side} (not live yet)` : '',
