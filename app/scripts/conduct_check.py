@@ -593,7 +593,7 @@ def state_gates(s, now):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + ledger_conduct_check.idle_sessions(s.get("idle_sessions", [])),
+        "coord_conduct_check": coord_conduct_check.violations(s) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
         "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])) + walk_policy.unrouted(s.get("walk_report_items", [])),

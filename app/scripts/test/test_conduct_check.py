@@ -415,7 +415,7 @@ class ConductCheck(unittest.TestCase):
         import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
         (d / "state.json").write_text(json.dumps({"live_sessions": 14, "idle_sessions": [{"name": "s0", "idle_min": 21}, {"name": "s1", "idle_min": 3}]}))
-        self.assertEqual(C.gates(d)["coord_conduct_check"], ["s0: idle 21 min, close it"])
+        self.assertEqual(C.gates(d)["coord_conduct_check"], ["s0: idle 21 min and not closed"])
         (d / "state.json").write_text(json.dumps({"live_sessions": 14, "idle_sessions": [{"name": "s1", "idle_min": 3}]}))
         self.assertEqual(C.gates(d)["coord_conduct_check"], [])
 
