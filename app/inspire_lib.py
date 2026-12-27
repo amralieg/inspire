@@ -24686,7 +24686,7 @@ def implement_scope_fact(result_table: str, columns) -> str:
     held_group = "the records held back (held_back = TRUE, kept off the to fix list on purpose), " if "held_back" in named else ""
     status = "action_status is 'New' or 'In progress' (NULL counts as New) and " if "action_status" in named else ""
     snoozed = "snooze_until is empty or on or before CURRENT_DATE() and " if "snooze_until" in named else ""
-    snoozed_group = "the records snoozed until a later date, " if "snooze_until" in named else ""
+    snoozed_group = "the records snoozed until a later date (Wake now in the App brings one back to open work), " if "snooze_until" in named else ""
     closed_group = "the records already done, dismissed or could not be fixed (action_status Done, Dismissed or Could not fix), " if "action_status" in named else ""
     return (f"Open work in `{_implement_plain_table(result_table)}` is the current rows (is_current = TRUE and change_source <> 'delete') "
             f"with {status}{held}{snoozed}data_quality_flag = 'ok'. Answer how many records need action, and which ones, from those rows only. "
@@ -24695,7 +24695,7 @@ def implement_scope_fact(result_table: str, columns) -> str:
             "When the question asks for the total of all flagged candidates, give the open count first, then the total as "
             "'N flagged, M still open'. "
             "When a question asks about all candidates, name each group separately in plain words: the open records, "
-            f"{held_group}{snoozed_group}{closed_group}and the records that could not be checked (data_quality_flag is not 'ok'; say the reason the flag gives). "
+            f"{held_group}{snoozed_group}{closed_group}and the records that could not be checked (data_quality_flag is not 'ok'; say the reason the flag gives; the App lists them under its Could not be checked filter). "
             "Never count a record that could not be checked as open work.")
 
 def implement_run_scope_fact(scope, run_tables=None) -> str:
