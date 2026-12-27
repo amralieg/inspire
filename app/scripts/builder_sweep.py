@@ -70,12 +70,12 @@ def due_line(req, due, now):
 FEATURE_FLOOR = 4
 
 
+def below_floor(builders, now, floor=6, kind=None):
+    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED") and (kind is None or (b.get("kind") or "feature") == kind)))
+
+
 def below_feature_floor(builders, now, floor=FEATURE_FLOOR):
-    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED") and (b.get("kind") or "feature") == "feature"))
-
-
-def below_floor(builders, now, floor=6):
-    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
+    return below_floor(builders, now, floor, "feature")
 
 
 def handover_next(h):
