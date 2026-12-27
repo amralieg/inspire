@@ -115,8 +115,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   }
 
   // REQ-418, REQ-803: whether the table carries a native row filter or column mask, read as the App. The schema listing the check already made
-  // (the same per-request cache the scope listing and the read plan share, one listing per schema) carries each table's row_filter and column
-  // masks, so a launch costs no read per table. A table that listing does not carry (no person token, a failed or partial listing) reads its own info.
+  // (the per-request cache, one listing per schema) carries each table's row_filter and column masks, so a launch costs no read per table. The check
+  // asks it only for tables the App reads: a denied table stops the launch on its grant offer first. A table the listing does not carry reads its own info.
   async function listedInfo(req, table) {
     const token = await appTokenOf(req);
     const [catalog, schema, ...rest] = String(table).replace(/`/g, '').split('.');
@@ -142,7 +142,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   }
 
   // { unreadable, policied }: whether the App could read the table's ABAC policies, and whether the table has a row filter or column mask.
-  async function abacRead(req, app, table) {
+  async function abacRead(req, app, table, appReads = async () => true) {
     try {
       let policied = false;
       let token = '';
@@ -161,7 +161,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
         token = String(body.next_page_token || '');
         if (!token) break;
       }
-      return { unreadable: false, policied: policied || await nativePolicied(req, app, table) };
+      return { unreadable: false, policied: policied || (await appReads() && await nativePolicied(req, app, table)) };
     } catch (error) {
       logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table}: ${redactSecrets(String((error && error.message) || error)).slice(0, 300)}`);
       return { unreadable: true, policied: false };
@@ -191,7 +191,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const reader = app;
     if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };
     // REQ-324: the probes and the policy reads are independent of each other, so they run together, not one after another.
-    const [probes, reads] = await Promise.all([probeTables(req, reader, warehouseId, tables), inPool(tables, POLICY_PARALLEL, (t) => abacRead(req, reader, t))]);
+    const probing = probeTables(req, reader, warehouseId, tables);
+    const [probes, reads] = await Promise.all([probing, inPool(tables, POLICY_PARALLEL, (t, i) => abacRead(req, reader, t, () => probing.then((p) => !p[i])))]);
     const lost = probes.filter(Boolean);
     const policyLost = tables.filter((_t, i) => reads[i].unreadable);
     const policied = tables.filter((_t, i) => reads[i].policied);
