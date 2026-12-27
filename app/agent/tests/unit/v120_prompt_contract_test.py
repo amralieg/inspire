@@ -85,7 +85,8 @@ NEW_PROMPTS = {"USE_CASE_FULL_TEXT_PROMPT": {"business_name", "business_context"
                "SIGNAL_CHECK_PROMPT": {"schema_details", "use_cases_listing", "generation_instructions_section"},
                "DATA_FILTER_LABEL_RENAME_PROMPT": {"label_intro", "label_rule", "strategy_name_rule", "names_json", "retry_note",
                                               "generation_instructions_section"},  # sync REQ-613 724d8492c
-               "LOSS_POOL_CANDIDATE_PROMPT": {"business_name", "generation_instructions_section", "pools_json", "techniques"}}
+               "LOSS_POOL_CANDIDATE_PROMPT": {"business_name", "generation_instructions_section", "pools_json", "techniques"},
+               "deep_value": set()}
 
 
 @pytest.fixture(scope="module")
