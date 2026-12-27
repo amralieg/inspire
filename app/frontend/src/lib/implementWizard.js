@@ -596,6 +596,10 @@ export function sideAppVersion(history) {
   return Number.isInteger(version) && version > 0 ? version : null;
 }
 
+export function shownSideAppVersion(history) {
+  return sideAppVersion(history) ?? (liveAppVersion(history) == null ? newestAppVersion(history) : null);
+}
+
 export function newestAppVersion(history) {
   const rows = [...(history || [])].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0));
   const row = rows.find((r) => r?.asset_status?.app && typeof r.asset_status.app === 'object');
