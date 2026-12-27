@@ -22,6 +22,12 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0828" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
 
+    def test_req0845_green_lane_must_be_merged(self):
+        bad = {"lanes": [{"name": "datastep", "ci_new": 0}]}
+        good = {"lanes": [{"name": "datastep", "ci_new": 0, "merged_sha": "abc1234"}, {"name": "late", "ci_new": 3}]}
+        self.assertTrue(any("REQ-0845" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
+
     def test_req0829_waiting_builder_names_what_it_waits_on(self):
         bad = {"builders": [{"name": "w", "state": "waiting", "run_id": "r1"}]}
         good = {"builders": [{"name": "w", "state": "waiting", "run_id": "r1", "waiting_on": "r2"}]}
