@@ -22,6 +22,12 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0828" in v for v in violations(bad)))
         self.assertEqual(violations(good), [])
 
+    def test_req0845_green_lane_must_be_merged(self):
+        bad = {"lanes": [{"name": "datastep", "ci_new": 0}]}
+        good = {"lanes": [{"name": "datastep", "ci_new": 0, "merged_sha": "abc1234"}, {"name": "late", "ci_new": 3}]}
+        self.assertTrue(any("REQ-0845" in v for v in violations(bad)))
+        self.assertEqual(violations(good), [])
+
     def test_req0829_waiting_builder_names_what_it_waits_on(self):
         bad = {"builders": [{"name": "w", "state": "waiting", "run_id": "r1"}]}
         good = {"builders": [{"name": "w", "state": "waiting", "run_id": "r1", "waiting_on": "r2"}]}
@@ -216,3 +222,40 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only(dict(w, sha=None)))
         self.assertEqual(only(w), [])
         self.assertEqual(only(dict(self.FULL, status="done")), [])
+
+    def test_req1014_burn_cap_refill_choice_and_ceiling(self):
+        only = lambda s: [v for v in violations(s) if "REQ-1014" in v]
+        self.assertTrue(only({"burn_cap": 16, "burn_per_hour": 16.5}))
+        self.assertEqual(only({"burn_cap": 16, "burn_per_hour": 15}), [])
+        cands = [{"name": "a", "minutes_to_done": 30}, {"name": "b", "minutes_to_done": 5}]
+        self.assertTrue(only({"refill": {"picked": "a", "candidates": cands}}))
+        self.assertEqual(only({"refill": {"picked": "b", "candidates": cands}}), [])
+        self.assertTrue(only({"max_builders": 6, "refill": {"live_before": 6}}))
+        self.assertEqual(only({"max_builders": 6, "refill": {"live_before": 5}}), [])
+
+    def test_req1019_required_row_must_be_done_in_the_ledger(self):
+        only = lambda s: [v for v in violations(s) if "REQ-1019" in v]
+        self.assertEqual(len(only({"required_done_rows": ["REQ-812", "REQ-813"], "ledger_states": {"REQ-812": "OPEN"}})), 2)
+        self.assertEqual(only({"required_done_rows": ["REQ-812"], "ledger_states": {"REQ-812": "DONE"}}), [])
+
+    def test_req1045_feature_done_by_the_deadline(self):
+        only = lambda d: [v for v in violations({"feature_done_deadline": d}) if "REQ-1045" in v]
+        self.assertTrue(only({"passed": True, "done": 0, "required": 1}))
+        self.assertEqual(only({"passed": True, "done": 1, "required": 1}), [])
+        self.assertEqual(only({"passed": False, "done": 0, "required": 1}), [])
+
+    def test_req1047_beat_sent_and_no_builder_paused_or_stopped(self):
+        only = lambda s: [v for v in violations(s) if "REQ-1047" in v]
+        self.assertTrue(only({"beat": {"due_passed": True, "sent": False}}))
+        self.assertEqual(only({"beat": {"due_passed": True, "sent": True}}), [])
+        self.assertTrue(only({"builders": [{"name": "w", "state": "paused", "run_id": "r"}]}))
+        self.assertTrue(only({"builders": [{"name": "w", "state": "stopped"}]}))
+
+    def test_req1053_clean_merge_with_remote_sha_by_the_deadline(self):
+        only = lambda m: [v for v in violations({"merge_deadline": m}) if "REQ-1053" in v]
+        sha = "a" * 40
+        self.assertTrue(only({"passed": True, "clean_merges": []}))
+        self.assertTrue(only({"passed": True, "clean_merges": [{"sha": "abc", "ls_remote": True}]}))
+        self.assertTrue(only({"passed": True, "clean_merges": [{"sha": sha}]}))
+        self.assertEqual(only({"passed": True, "clean_merges": [{"sha": sha, "ls_remote": True}]}), [])
+        self.assertEqual(only({"passed": False}), [])

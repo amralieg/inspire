@@ -26,6 +26,10 @@ import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
 import walk_row_check
+import re
+
+LEDGER_ROW = re.compile(r"^\|\s*(REQ-[A-Za-z0-9-]+)\s*\|", re.M)
+CITED_ID = re.compile(r"\bREQ-[A-Z]\d+-\d+\b")
 
 
 def when(text):
@@ -227,6 +231,26 @@ def report_unmerged(events, _):
             if e.get("kind") == "report" and e.get("state") == "DONE" and e.get("id") not in merged]
 
 CHECKS["report_unmerged"] = report_unmerged
+
+
+def strike_followups_missed(events, _):
+    landed = {}
+    for e in events:
+        if e.get("kind") == "lane_on_dev" and e.get("ls_remote"):
+            landed.setdefault(e.get("lane"), []).append(e["t"])
+    closed = {e.get("id") for e in events if e.get("kind") == "close"}
+    late = [f"{e['lane']}: not on dev (ls-remote verified) by {e['deadline']}" for e in events if e.get("kind") == "lane_deadline"
+            and not any(when(t) <= when(e["deadline"]) for t in landed.get(e["lane"], []))]
+    return late + [f"{e['id']}: strike close ordered and not closed" for e in events if e.get("kind") == "strike_close" and e["id"] not in closed]
+
+CHECKS["strike_followups_missed"] = strike_followups_missed
+
+
+def answer_file_forged(events, _):
+    return [f"{e['t']}: answer file {e.get('path', '?')} written by {e.get('writer', '?')}, not Amr's own run" for e in events
+            if e.get("kind") == "answer_file" and e.get("writer") != "amr"]
+
+CHECKS["answer_file_forged"] = answer_file_forged
 
 
 def spend_guard_breach(events, _):
@@ -479,6 +503,41 @@ def rerun_queued_while_idle(events, _):
 CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
 
 
+OPUS_CAP_PER_H = 8.0
+BURN_CAP_PER_H = 16.0
+
+
+def unclosed_sessions(events, _):
+    closed = {x.get("id") for x in events if x.get("kind") == "close"}
+    return [f"REQ-0876 {x['id']}: {x['kind']} and never closed" for x in events if x.get("kind") in ("done", "close_request") and x.get("id") not in closed]
+
+CHECKS["unclosed_sessions"] = unclosed_sessions
+
+
+def opus_over_cap(events, _):
+    return [f"REQ-0878 {x['t']}: Opus spend {x['per_h']}/h is over {OPUS_CAP_PER_H}/h" for x in events if x.get("kind") == "opus_spend" and x["per_h"] > OPUS_CAP_PER_H]
+
+CHECKS["opus_over_cap"] = opus_over_cap
+
+
+def unscouted_lookup(events, _):
+    return [f"REQ-0886 {x['t']}: batch of {x['size']} lookups not sent to the Haiku scout" for x in events if x.get("kind") == "lookup" and x["size"] >= 3 and not x.get("scout")]
+
+CHECKS["unscouted_lookup"] = unscouted_lookup
+
+
+def beat_cost_breach(events, _):
+    out = []
+    for x in (x for x in events if x.get("kind") == "beat"):
+        if "haiku_share" in x and not x["haiku_share"]:
+            out.append(f"REQ-0886 {x['t']}: beat shows no Haiku share")
+        if x.get("burn_per_h", 0) > BURN_CAP_PER_H and not x.get("paused"):
+            out.append(f"REQ-0888 {x['t']}: burn {x['burn_per_h']}/h is over {BURN_CAP_PER_H}/h and no builder is named as paused")
+    return out
+
+CHECKS["beat_cost_breach"] = beat_cost_breach
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
@@ -514,7 +573,7 @@ def state_gates(s, now):
     return {
         "coord_conduct_check": coord_conduct_check.violations(s) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
         "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
-        "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])],
+        "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
@@ -543,6 +602,8 @@ def gates(folder, now=None):
     folder = pathlib.Path(folder)
     state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
     spec = json.loads(read(folder, "req_tests.json") or '{"reqs": [], "test_dirs": []}')
+    ledger, beat, report = read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", read(folder, "walk_report.md") or ""
+    state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
     out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
@@ -605,6 +666,33 @@ def stall_unhandled(events, _):
     return out + ([] if any(e.get("kind") == "watcher" for e in events) else ["watcher not live"])
 
 CHECKS["stall_unhandled"] = stall_unhandled
+
+
+def unwatched_runs(events, _):
+    watched = {e.get("run") for e in events if e.get("kind") == "watcher"}
+    return [f"REQ-1366 run {e['id']} is running with no watcher" for e in events if e.get("kind") == "run" and e.get("state") == "running" and e["id"] not in watched]
+
+
+CHECKS["unwatched_runs"] = unwatched_runs
+
+
+def ci_unsubmitted(events, _):
+    ci = {e.get("branch") for e in events if e.get("kind") == "ci_submit"}
+    out = [f"REQ-1362 builder {e['id']} is DONE and full CI for {e['branch']} is not submitted" for e in events if e.get("kind") == "builder_done" and e["branch"] not in ci]
+    return out + [f"REQ-1360 CI for {e['branch']} has no dev baseline to compare" for e in events if e.get("kind") == "ci_submit" and not e.get("baseline")]
+
+
+CHECKS["ci_unsubmitted"] = ci_unsubmitted
+
+
+def walk_gaps(events, _):
+    clean = {e.get("id") for e in events if e.get("kind") == "ci_clean"}
+    out = [f"REQ-1363 WAITING walk {e['id']} is redispatched without {k}" for e in events if e.get("kind") == "walk_waiting" for k in ("build_run", "app", "row") if not e.get(k)]
+    out += [f"REQ-1365 walk {e['id']} PASS and CI not clean" for e in events if e.get("kind") == "walk_pass" and e["id"] not in clean]
+    return out + [f"REQ-1361 redispatch of {e['from']} is named {e['name']}, want {walk_policy.redispatch_name(e['from'])}" for e in events if e.get("kind") == "redispatch" and e["name"] != walk_policy.redispatch_name(e["from"])]
+
+
+CHECKS["walk_gaps"] = walk_gaps
 
 
 if __name__ == "__main__":

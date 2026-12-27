@@ -3,7 +3,7 @@
 # or a company name. Usage: from the repo root, after the merge and before the push: bash app/scripts/premerge-check.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js
+node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js backend/test/notebookContract.test.js
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
@@ -12,3 +12,5 @@ python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
+if [ -n "${DECK_PPTX:-}" ]; then python3 scripts/deck_check.py "$DECK_PPTX"; fi
+if [ -n "${LEGAL_DOC:-}" ]; then python3 scripts/legal_doc_check.py "$LEGAL_DOC" ${LEGAL_COMPETITORS:+--competitors "$LEGAL_COMPETITORS"}; fi
