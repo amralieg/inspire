@@ -16,3 +16,14 @@ test('REQ-041: an owner email in a refusal reads "your data owner" and moves to 
 test('REQ-041: text that is not a refusal keeps its email', () => {
   assert.equal(splitTechnical('Send the report to jane.doe@example.com').plain, 'Send the report to jane.doe@example.com');
 });
+
+test('REQ-041: an owner email after a colon becomes your data owner', () => {
+  const r = splitTechnical('PERMISSION_DENIED: User does not have SELECT on Table main.s.t. Owner: jane.doe@corp.com');
+  assert.ok(!/@/.test(r.plain));
+  assert.match(r.plain, /your data owner/);
+});
+
+test('REQ-041: a refusal with no code still hides the owner email', () => {
+  const r = splitTechnical('Permission denied: not allowed to read main.s.t; contact owner jane@corp.com');
+  assert.ok(!/@/.test(r.plain));
+});
