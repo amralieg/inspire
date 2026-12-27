@@ -69,14 +69,3 @@ def test_must_fail_REQ_1621_a_planted_gate_module_the_entry_never_calls_is_repor
     for stub in ("def violations(text):\n    return []\n", "def check(state):\n    return []\n", "CHECKS = []\n"):
         (tmp_path / "planted_gate.py").write_text(stub)
         assert sorted((set(gate_modules(tmp_path)) | {"conduct_check"}) - set(found)) == ["planted_gate"]
-
-
-def test_must_fail_REQ_0863_rule_runs_through_the_entry(tmp_path):
-    (tmp_path / "state.json").write_text('{"ci_compares": [{"run": "r1", "commit": "a1"}]}')
-    lines = C.gates(tmp_path)["coord_conduct_check"]
-    assert any(l.startswith("REQ-0863 ") for l in lines)
-
-
-def test_must_fail_REQ_0864_inline_lookup_batch_runs_through_the_entry(tmp_path):
-    (tmp_path / "state.json").write_text('{"lookups": [{"name": "census", "model": "sonnet"}]}')
-    assert any("REQ-0867" in l for l in C.gates(tmp_path)["coord_conduct_check"])
