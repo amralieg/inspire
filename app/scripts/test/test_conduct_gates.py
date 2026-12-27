@@ -116,3 +116,9 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_req1617_no_live_walk_asserts_the_superseded_column_only_data_filter():
+    walk = pathlib.Path(C.REPO_ROOT) / "app" / "scripts" / "live_walk"
+    stale = [f.name for f in walk.glob("walkbatch*.mjs") if "step('REQ-383'" in f.read_text() or "'REQ-383':" in f.read_text()]
+    assert stale == []
