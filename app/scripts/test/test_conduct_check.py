@@ -505,6 +505,15 @@ class ConductCheck(unittest.TestCase):
         for want in ("w1: silent 11 min", "C78: resume at", "wsa: walk sent"):
             self.assertTrue(any(want in v for v in out), want)
 
+    def test_must_fail_REQ_1088_event_gate_runs_gate_wait_unclosed(self):
+        import json, pathlib, tempfile
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "events.jsonl").write_text(json.dumps({"t": "2026-12-14T21:40Z", "kind": "gate_wait", "id": "fix1"}))
+        (d / "conduct.json").write_text(json.dumps({"check": {"gate_wait_unclosed": 5}}))
+        self.assertTrue(any("fix1: gate-waiting builder has no ack" in v for v in C.event_gate(d)))
+        (d / "conduct.json").write_text("{}")
+        self.assertFalse(any("gate-waiting" in v for v in C.event_gate(d)))
+
 
 if __name__ == "__main__":
     unittest.main()
