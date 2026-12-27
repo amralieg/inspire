@@ -65,6 +65,14 @@ def violations(state, fleet=False):
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
+    live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
+    for b in live:
+        if b.get("state") == "done" and not b.get("archived"):
+            out.append(f"REQ-1583 builder {b.get('name')} is done and not archived")
+        if b.get("state") == "done" and not b.get("result_read"):
+            out.append(f"REQ-1583 builder {b.get('name')} is done and its result was not read")
+    if len(state.get("criticals_named", [])) < state.get("criticals_open", 0):
+        out.append(f"REQ-1245 {state['criticals_open']} Criticals open, {len(state.get('criticals_named', []))} named")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
