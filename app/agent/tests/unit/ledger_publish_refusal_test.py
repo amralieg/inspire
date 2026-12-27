@@ -1,6 +1,6 @@
 import os, subprocess, sys, tempfile, unittest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ledger_publish.py")
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "scripts", "ledger_publish.py")
 
 
 def run(env_extra):
