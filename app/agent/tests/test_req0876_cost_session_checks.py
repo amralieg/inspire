@@ -1,5 +1,5 @@
-import json, os, sys, tempfile, unittest
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import json, os, pathlib, sys, tempfile, unittest
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
 import conduct_check as C
 
 BAD = [
