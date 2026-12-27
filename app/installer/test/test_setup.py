@@ -1381,8 +1381,22 @@ class DeployReturnsOnlyWhenRunningTest(unittest.TestCase):
         self.assertEqual(deploy_id, "d1")
         self.assertGreaterEqual(reads, 4)
 
-    def test_the_installer_waits_20_minutes_for_the_deploy_and_30_for_compute(self):
-        self.assertEqual((setup.DEPLOY_WAIT_MINUTES, setup.COMPUTE_WAIT_MINUTES), (20, 30))
+    def test_a_deploy_that_never_runs_is_polled_for_the_full_20_minute_window_then_errors(self):
+        reads = {"n": 0}
+
+        def api_get(path):
+            reads["n"] += 1
+            return {"app_status": {"state": "DEPLOYING"}}
+
+        saved = setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError) as caught:
+                setup._wait_app_running(api_get, "inspire-ai", {"app_status": {"state": "DEPLOYING"}}, APP_URL)
+        finally:
+            setup.time = saved
+        self.assertEqual(reads["n"], 20 * 60 // setup.WAIT_POLL_SECONDS)
+        self.assertIn("after 20 minutes", str(caught.exception))
 
     def test_a_crashed_app_after_deploy_is_an_error(self):
         with self.assertRaises(RuntimeError) as caught:

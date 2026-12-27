@@ -11,3 +11,13 @@ def test_relay_and_conduct_script_tests_pass():
         suite.addTests(unittest.defaultTestLoader.discover(SCRIPT_TESTS, pattern=name, top_level_dir=SCRIPT_TESTS))
     result = unittest.TextTestRunner(verbosity=0).run(suite)
     assert result.testsRun >= 30 and result.wasSuccessful()
+
+
+def test_every_collected_script_test_runs_and_none_is_skipped():
+    suite = unittest.TestSuite()
+    for name in FILES:
+        found = unittest.defaultTestLoader.discover(SCRIPT_TESTS, pattern=name, top_level_dir=SCRIPT_TESTS)
+        assert found.countTestCases() > 0, name
+        suite.addTests(found)
+    result = unittest.TextTestRunner(verbosity=0).run(suite)
+    assert result.testsRun == suite.countTestCases() and not result.skipped and result.wasSuccessful()
