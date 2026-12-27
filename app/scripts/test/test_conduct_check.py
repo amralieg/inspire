@@ -461,6 +461,12 @@ class ConductCheck(unittest.TestCase):
         gate = (pathlib.Path(__file__).resolve().parent.parent / "premerge-check.sh").read_text()
         self.assertIn("unittest test_conduct_check", gate)
 
+    def test_req1202_1205_1222_relay_and_requeue_checks_are_wired_into_gates(self):
+        found = C.gates(os.path.join(os.path.dirname(os.path.abspath(__file__)), "conduct_fixture"))
+        self.assertTrue(any("REQ-1202 BLOCKED" in v for v in found["walk_requeue_check"]))
+        self.assertTrue(any("BLOCKED on harness" in v for v in found["blocked_relay_check"]))
+        self.assertTrue(any("not forwarded" in v for v in found["relay_forward_check"]))
+
 
 if __name__ == "__main__":
     unittest.main()
