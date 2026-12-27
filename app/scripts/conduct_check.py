@@ -301,6 +301,15 @@ def walk_after_run(events, _):
 CHECKS["walk_after_run"] = walk_after_run
 
 
+def walks_unrebuilt_after_script_fault(events, _):
+    rebuilt = {e.get("walk") for e in events if e.get("kind") == "walk_rebuilt"}
+    return [f"{e.get('walk')}: waiting on a script fault and not rebuilt" for e in events if e.get("kind") == "walk_report"
+            and e.get("status") == "WAITING" and e.get("root_cause") == "script_fault" and e.get("walk") not in rebuilt]
+
+
+CHECKS["walks_unrebuilt_after_script_fault"] = walks_unrebuilt_after_script_fault
+
+
 def walks_on_one_profile(events, _):
     by = {}
     for e in events:
