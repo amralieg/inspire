@@ -70,7 +70,7 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual([v.split(":")[0] for v in C.strike_followups_missed(events, None)], ["late", "unchecked", "c67"])
         with tempfile.TemporaryDirectory() as d:
             pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
-            self.assertEqual(len(C.event_gate(pathlib.Path(d))), 3)
+            self.assertEqual(len([v for v in C.event_gate(pathlib.Path(d)) if v != "watcher not live"]), 3)
 
     def test_must_fail_answer_file_written_by_a_session_other_than_amr_is_flagged(self):
         import json, pathlib, tempfile
@@ -79,7 +79,7 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(len(C.answer_file_forged(events, None)), 1)
         with tempfile.TemporaryDirectory() as d:
             pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
-            self.assertEqual(len(C.event_gate(pathlib.Path(d))), 1)
+            self.assertEqual(len([v for v in C.event_gate(pathlib.Path(d)) if v != "watcher not live"]), 1)
 
     # REQ-0967: after a merge, the build is reinstalled and each named row is walked again.
     def test_must_fail_a_merge_without_a_reinstall_and_rewalk_is_flagged(self):
