@@ -87,10 +87,13 @@ test('REQ-638 must-keep: an excluded item moved out by the person keeps its reas
   } finally { await ui.close(); }
 });
 
+const READY_RESULT = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', in: true, reason: 'x', tables: 3, children: [
+  { level: 'schema', name: 'sales', fqn: 'main.sales', in: true, reason: 'x', tables: 3, children: [t('main.sales', 'orders', true), t('main.sales', 'items', true), t('main.sales', 'mystery', false, 'Technical table')] }] }] };
+
 test('REQ-1629: the draft carries the classification in the same commit that reports the step ready', async () => {
   let release;
   const gate = new Promise((r) => { release = r; });
-  const ui = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', async (_req, res) => { await gate; res.json(DONE); }) });
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', async (_req, res) => { await gate; res.json(READY_RESULT); }) });
   try {
     await ui.page.evaluate(() => {
       window.__seen = [];
