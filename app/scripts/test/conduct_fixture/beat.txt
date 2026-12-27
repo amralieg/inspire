@@ -7,3 +7,4 @@ layout walk pass 1440x900
 beat 10:00Z rate 4 rows/h, disk 61% free
 
 wscale2 fixed X, Classify 504 open High
+beat 10:00Z rate 4 rows/h, disk 61% free

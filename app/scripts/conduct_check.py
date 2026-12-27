@@ -7,6 +7,7 @@ import time
 from datetime import date, datetime, timedelta
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import beat_report_check
 import blocked_relay_check
 import builder_sweep
 import coord_conduct_check
@@ -762,6 +763,7 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=()):
         "layout_viewport_guard": [f"line {n}: {why}" for n, why in layout_viewport_guard.violations(beat)],
         "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
         "report_open_defect_check": report_open_defect_check.violations(beat),
+        "beat_report_check": [f"REQ-0811 line {n}: beat missing {why}" for n, why in beat_report_check.violations(beat)],
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
         "walk_requeue_check": walk_requeue_check.violations(report) if report is not None else [],
         "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)),
