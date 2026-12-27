@@ -45,6 +45,19 @@ def violations(state):
             out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
     if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
         out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
+    fleet = state.get("fleet")
+    if fleet is not None:
+        target = fleet.get("target", 14)
+        for x in fleet.get("sessions", []):
+            if x.get("state") in ("DONE", "BLOCKED", "FAILED", "SUPERSEDED", "idle"):
+                out.append(f"REQ-1235 REQ-1236 REQ-1238 session {x.get('id')} is {x.get('state')} and still open; archive it")
+        running = sum(1 for x in fleet.get("sessions", []) if x.get("state") == "running")
+        if running < target:
+            out.append(f"REQ-1235 REQ-1236 REQ-1238 {running} of {target} sessions live; refill")
+        if len(fleet.get("ready", [])) < target:
+            out.append(f"REQ-1235 REQ-1238 {len(fleet.get('ready', []))} of {target} ready briefs")
+        if fleet.get("refill_cron_min", 5) > 5:
+            out.append(f"REQ-1235 REQ-1236 refill cron every {fleet['refill_cron_min']} min, want 5")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")

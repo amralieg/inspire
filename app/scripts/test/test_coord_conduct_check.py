@@ -181,6 +181,15 @@ class CoordConductCheck(unittest.TestCase):
         self.assertEqual(sum("REQ-1311" in v for v in found), 2)
         self.assertEqual(violations({"reports": [dict(self.FULL, product_defect=True, cleanup_owed=True)]}), [])
 
+    def test_req1235_fleet_is_full_clean_and_refilled_every_5_min(self):
+        run = [{"id": f"s{i}", "state": "running"} for i in range(14)]
+        good = {"fleet": {"sessions": run, "ready": list(range(14)), "refill_cron_min": 5}}
+        self.assertEqual(violations(good), [])
+        bad = {"fleet": {"sessions": run[:12] + [{"id": "d", "state": "DONE"}, {"id": "i", "state": "idle"}], "ready": [1], "refill_cron_min": 15}}
+        found = violations(bad)
+        self.assertEqual(sum("REQ-1235" in v for v in found), 5)
+        self.assertTrue(any("REQ-1238" in v and "12 of 14" in v for v in found))
+
     def test_req1312_finished_builders_get_a_refill(self):
         base = {"reports": [dict(self.FULL)], "free_slots": 1, "backlog": 2}
         self.assertTrue(any("REQ-1312" in v for v in violations(base)))
