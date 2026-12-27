@@ -108,3 +108,11 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
 def test_must_fail_req1335_beat_names_features_and_rc_eta_through_the_entry():
     assert C.text_gates("", "merged lane x", None, C.date.today())["beat_sections"] == ["beat lacks features", "beat lacks RC ETA"]
     assert C.text_gates("", "features: 3 RC ETA 18:40Z", None, C.date.today())["beat_sections"] == []
+
+
+def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry():
+    s = {"beat": {"sent": True}, "rollover": {"to": "C85"}, "takeover": {"idle_builders": ["b"], "resolved_builders": []}, "non_admin_403s": [{"path": "/x"}]}
+    got = C.state_gates(s, 2_000_000_000)["coord_conduct_check"]
+    for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
+        assert any(l.startswith(tag) for l in got), tag
+    assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])

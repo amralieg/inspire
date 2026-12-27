@@ -316,3 +316,44 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only({"passed": True, "clean_merges": [{"sha": sha}]}))
         self.assertEqual(only({"passed": True, "clean_merges": [{"sha": sha, "ls_remote": True}]}), [])
         self.assertEqual(only({"passed": False}), [])
+
+
+class Governor1264To1288(unittest.TestCase):
+    def only(self, tag, state):
+        return [v for v in violations(state) if tag in v]
+
+    def test_req1264_a_sent_beat_names_a_merge_or_blocking_ci(self):
+        self.assertTrue(self.only("REQ-1264", {"beat": {"sent": True}}))
+        self.assertEqual(self.only("REQ-1264", {"beat": {"sent": True, "blocking_ci": "run-9"}}), [])
+        self.assertEqual(self.only("REQ-1264", {"beat": {"sent": True, "merged": ["a"]}}), [])
+
+    def test_req1265_waiting_builder_has_a_followup(self):
+        w = {"state": "waiting", "run_id": "r", "waiting_on": "r"}
+        got = self.only("REQ-1265", {"builders": [dict(w, name="w1", followups=[]), dict(w, name="w2", followups=["x"])]})
+        self.assertEqual(len(got), 1)
+        self.assertIn("w1", got[0])
+
+    def test_req1270_rollover_needs_received(self):
+        self.assertEqual(self.only("REQ-1270", {"rollover": {"to": "C85", "received": False}}), ["REQ-1270 rollover to C85 has no RECEIVED reply"])
+        self.assertEqual(self.only("REQ-1270", {"rollover": {"to": "C85", "received": True, "go_sent": True, "crons": ["HEARTBEAT", "SELFWAKE"]}}), [])
+
+    def test_req1274_held_briefs_while_short_and_relay_to_successor(self):
+        self.assertTrue(self.only("REQ-1274", {"builders_live": 13, "builders_target": 14, "briefs_held_on_runs": 6}))
+        self.assertEqual(self.only("REQ-1274", {"builders_live": 14, "builders_target": 14, "briefs_held_on_runs": 6}), [])
+        rep = {"status": "waiting", "run_id": "r", "build": "b", "branch": "x", "sha": "s", "at": "t"}
+        got = self.only("REQ-1274", {"successor": "C85", "reports": [dict(rep, name="f1", relayed_to="C84"), dict(rep, name="f2", relayed_to="C85")]})
+        self.assertEqual(len(got), 1)
+        self.assertIn("f1", got[0])
+
+    def test_req1282_ff_dev_beat_gap_and_non_admin_403(self):
+        got = self.only("REQ-1282", {
+            "merge4green": [{"branch": "a", "ff_dev": True, "full_ci": False}, {"branch": "b", "ff_dev": True, "full_ci": True}],
+            "beat_times": ["2026-12-15T10:00:00", "2026-12-15T10:20:00", "2026-12-15T11:00:00"],
+            "non_admin_403s": [{"path": "/x", "logged": False}, {"path": "/y", "logged": True}]})
+        self.assertEqual(len(got), 3)
+        self.assertEqual(self.only("REQ-1282", {"beat_times": ["2026-12-15T10:00:00", "2026-12-15T10:30:00"]}), [])
+
+    def test_req1288_takeover_resolves_idle_builders_and_answers_eta(self):
+        got = self.only("REQ-1288", {"takeover": {"idle_builders": ["b1", "b2"], "resolved_builders": ["b1"], "eta_sent": True, "eta_reply": None}})
+        self.assertEqual(len(got), 2)
+        self.assertEqual(self.only("REQ-1288", {"takeover": {"idle_builders": ["b1"], "resolved_builders": ["b1"], "eta_sent": True, "eta_reply": "AGREE"}}), [])
