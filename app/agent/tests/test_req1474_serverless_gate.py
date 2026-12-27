@@ -14,3 +14,10 @@ from test_serverless_ci import (  # noqa: F401
     test_archive_from_a_subdirectory_still_snapshots_the_whole_tree,
     test_full_python_suite_budget_exceeds_the_measured_72_minutes,
 )
+
+
+def test_must_fail_req1081_gate_spreads_over_every_my_profile_but_the_barred_one():
+    from test_serverless_ci import ci
+    assert set(ci.GATE_PROFILES) == {"my-uae", "my-aws", "my-gcp"}
+    assert not set(ci.GATE_PROFILES) & set(ci.BARRED_PROFILES)
+    assert ci.gate_profiles(",".join(ci.GATE_PROFILES)) == list(ci.GATE_PROFILES)
