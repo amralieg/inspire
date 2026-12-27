@@ -14,3 +14,4 @@ python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
 if [ -n "${DECK_PPTX:-}" ]; then python3 scripts/deck_check.py "$DECK_PPTX"; fi
 if [ -n "${LEGAL_DOC:-}" ]; then python3 scripts/legal_doc_check.py "$LEGAL_DOC" ${LEGAL_COMPETITORS:+--competitors "$LEGAL_COMPETITORS"}; fi
+if git describe --exact-match --tags HEAD 2>/dev/null | grep -q rc; then python3 scripts/ledger_publish.py --handover --out "${HANDOVER_LEDGER:-docs/requirements/ledger.md}"; fi
