@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import os
 import re
 import sys
 
@@ -20,6 +21,17 @@ def forbidden_merge_violations(state):
     bad = set(state.get('forbidden', []))
     out = [f"{sha} was merged and must not be" for sha in state.get('merged', []) if sha in bad]
     out += [f"{sha} has no issue row" for sha in bad if sha not in state.get('issue_rows', [])]
+    return out
+
+
+FIX616_CLEAN_FILES = ("README.md", "submit_walk.py", "wait.sh", "walk616.mjs", "walk_job.py", "walk_task.sh", "walklib.mjs")
+
+
+def fix616_clean_diff_problems(root):
+    walk = os.path.join(root, "app", "scripts", "live_walk")
+    out = [f"REQ-1007 fix616 clean diff file missing: {f}" for f in FIX616_CLEAN_FILES if not os.path.isfile(os.path.join(walk, f))]
+    if os.path.isdir(os.path.join(root, "reports", "c73", "fix616_shots")):
+        out.append("REQ-1007 fix616 screenshots were merged")
     return out
 
 
