@@ -43,6 +43,11 @@ def check_reply(text):
     return out
 
 
+def missing_sections(text):
+    """REQ-1335: a beat names the features and the RC ETA."""
+    return [f"beat lacks {name}" for name, rx in (("features", r"\bfeatures?\b"), ("RC ETA", r"\bRC ETA\b")) if not re.search(rx, text, re.I)]
+
+
 def main(argv):
     if len(argv) != 1:
         print(__doc__)

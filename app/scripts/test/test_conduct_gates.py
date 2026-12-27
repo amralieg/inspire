@@ -76,3 +76,8 @@ def test_must_fail_REQ_1226_undeletable_scratch_app_without_amr_asks_step_runs_t
     assert any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
     s["scratch_apps"][0]["amr_asks_step"] = 6
     assert not any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_req1335_beat_names_features_and_rc_eta_through_the_entry():
+    assert C.text_gates("", "merged lane x", None, C.date.today())["beat_sections"] == ["beat lacks features", "beat lacks RC ETA"]
+    assert C.text_gates("", "features: 3 RC ETA 18:40Z", None, C.date.today())["beat_sections"] == []

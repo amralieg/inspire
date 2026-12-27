@@ -479,6 +479,7 @@ def state_gates(s, now):
 def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
     return {
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
+        "beat_sections": heartbeat_format.missing_sections(beat) if beat.strip() else [],
         "comment_verdicts": comment_verdicts.unwalked(list(verdicts), beat),
         "ledger_conduct_check": [f"{c.__name__}: {r}" for c in ledger_conduct_check.CHECKS for r in c(ledger)],
         "relay_rows_check": [f"{r}: relay row open with no concrete run or dispatch id" for r in relay_rows_check.violations(ledger)],
