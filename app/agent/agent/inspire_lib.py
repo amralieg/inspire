@@ -2936,11 +2936,11 @@ RUNTIME_OVERRIDE_FILL_RANGE = (0.1, 0.95)
 def runtime_setting(key, default=None):
     """TECHNICAL_CONTEXT.runtime[key], unless the run's runtime_override parameter (JSON, read through inspire_widget) sets it."""
     value = TECHNICAL_CONTEXT.get("runtime", {}).get(key, default)
-    reader = globals().get("inspire_widget")
-    if key not in RUNTIME_OVERRIDE_KEYS or reader is None:
+    read_widget = globals().get("inspire_widget")
+    if key not in RUNTIME_OVERRIDE_KEYS or read_widget is None:
         return value
     try:
-        raw = json.loads(str(reader(RUNTIME_OVERRIDE_PARAM, "") or "").strip() or "{}")
+        raw = json.loads(str(read_widget(RUNTIME_OVERRIDE_PARAM, "") or "").strip() or "{}")
     except ValueError:
         return value
     given = raw.get(key) if isinstance(raw, dict) else None
