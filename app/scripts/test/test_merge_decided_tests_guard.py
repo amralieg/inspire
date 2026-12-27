@@ -90,6 +90,38 @@ class MergeDecidedTests(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("tests/a.test.js", r.stdout)
 
+    def contested_line(self, decided, other, resolution):
+        git(self.repo, "checkout", "-q", "--orphan", "y")
+        git(self.repo, "rm", "-rfq", ".")
+        (self.repo / "tests").mkdir(exist_ok=True)
+        self.t.write_text("assert f(a)\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "b3")
+        git(self.repo, "checkout", "-qb", "side3")
+        self.t.write_text(other)
+        git(self.repo, "commit", "-qam", "other")
+        git(self.repo, "checkout", "-q", "y")
+        self.t.write_text(decided)
+        git(self.repo, "commit", "-qam", "decided")
+        git(self.repo, "merge", "--no-commit", "side3", check=False)
+        self.t.write_text(resolution)
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "merge3")
+        return self.guard()
+
+    def test_keep_both_sides_on_one_contested_line_passes(self):
+        r = self.contested_line('{"a": 1, "x": 2}\n', '{"a": 1, "y": 3}\n', '{"a": 1, "x": 2, "y": 3}\n')
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_stricter_merged_condition_passes(self):
+        r = self.contested_line("assert f(a) and g(a)\n", "assert f(a) and h(a)\n", "assert f(a) and g(a) and h(a)\n")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_weakened_decided_line_is_flagged(self):
+        r = self.contested_line("assert f(a) == 2\n", "assert f(a) >= 1\n", "assert f(a) >= 1\n")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("tests/a.test.js", r.stdout)
+
     def test_non_merge_commit_passes(self):
         r = self.guard()
         self.assertEqual(r.returncode, 0)

@@ -24,7 +24,7 @@ def added_lines(repo, base, parent, path):
     return [l[1:] for l in out.splitlines() if l.startswith("+") and not l.startswith("+++")]
 
 
-def dropped(repo, rev, paths, allowed=frozenset(), sides=None):
+def dropped(repo, rev, paths, allowed=frozenset()):
     parents = git(repo, "rev-list", "--parents", "-n", "1", rev).split()[1:]
     if len(parents) < 2:
         return []
@@ -35,7 +35,7 @@ def dropped(repo, rev, paths, allowed=frozenset(), sides=None):
             merged = set(git(repo, "show", f"{rev}:{path}").splitlines())
         except RuntimeError:
             continue  # file absent in the merge result and not a notebook merge
-        for parent in sides or parents:
+        for parent in parents:
             for line in added_lines(repo, base, parent, path):
                 if line.strip() and line not in merged and line not in allowed:
                     found.append((path, parent[:9], line))

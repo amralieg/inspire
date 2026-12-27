@@ -5,8 +5,9 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from merge_notebook_guard import dropped  # noqa: E402
+from merge_notebook_guard import added_lines  # noqa: E402
 
+TOKEN = re.compile(r"\w+|[^\w\s]")
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)test_[^/]*$|[._]tests?\.[a-z]+$")
 
 
@@ -18,6 +19,15 @@ def changed(repo, a, b):
     return {f for f in git(repo, "diff", "--name-only", "--no-renames", a, b).splitlines() if TEST_PATH.search(f)}
 
 
+def kept(line, merged):
+    want = TOKEN.findall(line)
+    for m in merged:
+        it = iter(TOKEN.findall(m))
+        if all(t in it for t in want):
+            return True
+    return False
+
+
 def overridden(repo, rev, decided):
     parents = git(repo, "rev-list", "--parents", "-n", "1", rev).split()[1:]
     if len(parents) < 2:
@@ -26,7 +36,16 @@ def overridden(repo, rev, decided):
     other = next(p for p in parents if p != decided_sha)
     base = git(repo, "merge-base", decided_sha, other).strip()
     contested = changed(repo, base, decided_sha) & changed(repo, base, other)
-    return sorted({path for path, _, _ in dropped(repo, rev, sorted(contested), sides=[decided_sha])})
+    bad = set()
+    for path in sorted(contested):
+        try:
+            merged = git(repo, "show", f"{rev}:{path}").splitlines()
+        except subprocess.CalledProcessError:
+            continue
+        exact = set(merged)
+        if any(l.strip() and l not in exact and not kept(l, merged) for l in added_lines(repo, base, decided_sha, path)):
+            bad.add(path)
+    return sorted(bad)
 
 
 def main(argv):
