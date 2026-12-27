@@ -162,7 +162,7 @@ def violations(state):
             out.append(f"REQ-1019 {i} has no DONE row in the ledger")
     d = state.get("feature_done_deadline")
     if d and d.get("passed") and d.get("done", 0) < d.get("required", 1):
-        out.append(f"REQ-1045 {d.get('done', 0)} of {d.get('required', 1)} feature rows DONE at the deadline")
+        out.append(f"REQ-1045 REQ-1054 {d.get('done', 0)} of {d.get('required', 1)} feature rows DONE at the deadline")
     b = state.get("beat")
     if b and b.get("due_passed") and not b.get("sent"):
         out.append("REQ-1047 the beat due at the deadline was not sent")
