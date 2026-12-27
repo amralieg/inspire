@@ -120,6 +120,10 @@ def selfwake_gaps(events, _):
     return kind_gaps(events, "selfwake", 10, "SELFWAKE sweep")
 
 
+def selfwake_halts_work(events, _):
+    return [f"{e.get('id', e['t'])}: SELFWAKE tick ({e['t']}) {e['action']}d work; a sweep never pauses or stops work (REQ-0148)" for e in events if e.get("kind") == "selfwake" and e.get("action") in ("pause", "stop")]
+
+
 def failure_triage(events, _):
     return [f"{e['id']}: failure has no fix commit or defect id" for e in events if e.get("kind") == "failure" and not (e.get("fix_commit") or e.get("defect_id"))] + [
         f"{e['id']}: rerun without a fix" for e in events if e.get("kind") == "rerun" and not e.get("fix_commit")]
@@ -127,6 +131,7 @@ def failure_triage(events, _):
 
 CHECKS["beat_gaps"] = beat_gaps
 CHECKS["selfwake_gaps"] = selfwake_gaps
+CHECKS["selfwake_halts_work"] = selfwake_halts_work
 CHECKS["failure_triage"] = failure_triage
 
 
@@ -712,6 +717,20 @@ def emit(folder, kind, fields, now=None):
     return event
 
 
+def upsert_builder(folder, fields, now=None):
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(read(pathlib.Path(folder), "state.json") or "{}")
+    rows = state.setdefault("builders", [])
+    row = next((b for b in rows if b.get("id") == fields["id"]), None)
+    if row is None:
+        row = {"started": time.time() if now is None else now}
+        rows.append(row)
+    for k, v in fields.items():
+        row[k] = str(v).lower() in ("1", "true", "yes") if k == "host_up" else float(v) if k in ("started", "last_push") else v
+    path.write_text(json.dumps(state), encoding="utf-8")
+    return row
+
+
 def require(folder, name, spec):
     path = pathlib.Path(folder) / "conduct.json"
     cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -722,6 +741,9 @@ def require(folder, name, spec):
 def main(argv):
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
+        return 0
+    if argv[1:2] == ["builder"] and len(argv) > 3:
+        upsert_builder(argv[2], dict(a.split("=", 1) for a in argv[3:]))
         return 0
     if argv[1:2] == ["require"] and len(argv) > 4:
         require(argv[2], argv[3], json.loads(argv[4]))
