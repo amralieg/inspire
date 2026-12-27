@@ -3,7 +3,9 @@ import { DOMAIN_RULES } from '../../../shared/domainRules.mjs';
 // RC7W-W7-06: a server that stopped at its time budget names the tables it did not place; those are asked again, or in halves when it placed none.
 export async function askDomains(post, route, body) {
   const halves = async () => {
-    if (body.tables.length < 2) return post(route, body);
+    if (body.tables.length < 2) {
+      try { return await post(route, body); } catch (e) { if (e && typeof e === 'object') e.retried = true; throw e; }
+    }
     const mid = Math.ceil(body.tables.length / 2);
     const a = await askDomains(post, route, { ...body, tables: body.tables.slice(0, mid) });
     const b = await askDomains(post, route, { ...body, tables: body.tables.slice(mid) });
@@ -93,7 +95,7 @@ export async function proposeChunks({ tables, size, ask, keepOf, onAnswer, limit
     const keep = keepOf(r.found);
     try {
       const args = { tables: tables.slice(i * size, (i + 1) * size), ...(keep.length ? { domains: keep } : {}) };
-      const got = await ask(args).catch(() => ask(args));
+      const got = await ask(args).catch((e) => (e?.retried ? Promise.reject(e) : ask(args)));
       r.returned += (got.domains || []).length;
       r.found = joinDomains(r.found, got.domains || []);
     } catch (err) { r.skipped += 1; r.failure = err; }
