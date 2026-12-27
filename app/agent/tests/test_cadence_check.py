@@ -2,11 +2,11 @@ import json
 import pathlib
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
 import cadence_check as K  # noqa: E402
 import conduct_check as C  # noqa: E402
 
-FIXTURE = pathlib.Path(__file__).parent / "conduct_fixture"
+FIXTURE = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "test" / "conduct_fixture"
 
 
 def test_must_fail_REQ_0890_a_beat_gap_over_30_minutes_or_stale_last_beat_is_flagged():
