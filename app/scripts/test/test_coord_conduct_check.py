@@ -222,6 +222,12 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0856" in v for v in violations({"builders_target": 6, "builders_live": 4, "backlog": 3})))
         self.assertEqual(violations({"builders_target": 6, "builders_live": 6, "backlog": 3}), [])
 
+    def test_req1087_done_builder_left_open_and_req0931_missed_milestone(self):
+        self.assertTrue(any("REQ-1087" in v for v in violations({"builders": [{"name": "d", "state": "done"}]})))
+        self.assertEqual(violations({"builders": [{"name": "d", "state": "closed"}]}), [])
+        self.assertTrue(any("REQ-0931" in v for v in violations({"milestones": [{"name": "M4", "deadline_passed": True}]})))
+        self.assertEqual(violations({"milestones": [{"name": "M4", "deadline_passed": True, "done": True}]}), [])
+
     def test_req0928_done_report_fix_is_on_dev(self):
         self.assertTrue(any("REQ-0928" in v for v in violations({"reports": [dict(self.FULL, status="done", ci="green", fix_sha="1aa", fix_ci="green", fix_on_dev=False)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, status="done", ci="green", fix_sha="1aa", fix_ci="green", fix_on_dev=True)]}), [])

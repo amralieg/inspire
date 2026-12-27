@@ -43,6 +43,12 @@ def violations(state):
     for b in live:
         if b.get("state") == "idle":
             out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
+    for b in live:
+        if b.get("state") == "done":
+            out.append(f"REQ-1087 builder {b.get('name')} is done and not closed")
+    for m in state.get("milestones", []):
+        if m.get("deadline_passed") and not m.get("done"):
+            out.append(f"REQ-0931 milestone {m.get('name')} passed its deadline and is not done")
     if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
         out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
     for m in state.get("merges", []):
