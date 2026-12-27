@@ -46,3 +46,13 @@ export async function ownRunFolder({ host = process.env.WALK_HOST, token = curre
   await grantAppFolder({ host, token, appSp, folder: `/Workspace${folder}`, fetchImpl });
   return `/Workspace${folder}`;
 }
+
+export function fixtureSchemaName(stamp) { return `walk_fixture_${String(stamp).replace(/[^a-z0-9_]/gi, '').toLowerCase()}`; }
+export async function fixtureSchema({ host = process.env.WALK_HOST, token = currentToken(), catalog, stamp, fetchImpl = fetch }) {
+  if (!catalog) throw new Error('fixtureSchema needs --fixture-catalog <an existing catalog>: the metastore is at its catalog limit, so the walk makes a schema, not a catalog');
+  const name = fixtureSchemaName(stamp);
+  const r = await fetchImpl(`${String(host).replace(/\/$/, '')}/api/2.1/unity-catalog/schemas`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name, catalog_name: catalog }) });
+  const text = await r.text(); let data = {}; try { data = JSON.parse(text); } catch { data = { message: text }; }
+  if (!r.ok && !/already exists/i.test(String(data.message || ''))) throw new Error(`the walk could not make fixture schema ${catalog}.${name}: HTTP ${r.status}: ${scrub(String(data.message || data.error || text).slice(0, 200))}`);
+  return `${catalog}.${name}`;
+}
