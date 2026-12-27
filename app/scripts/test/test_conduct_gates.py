@@ -120,3 +120,10 @@ def test_must_fail_REQ_1018_evidence_gate_fires_on_the_fixture_and_go_quiet_with
     (tmp_path / "f" / "state.json").write_text(json.dumps(state))
     quiet = C.gates(tmp_path / "f", now=2_000_000_000)
     assert quiet["evidence_lines_check"] == [] and "dev_ci_green" not in found and "ci_proof_gate" not in found
+
+
+def test_must_fail_duplicate_wired_test_is_gone_and_its_neighbours_carry_no_comment_lines():
+    unit = SCRIPTS.parent / "agent" / "tests" / "unit"
+    assert not (unit / "req1018_req0841_wired_test.py").exists()
+    for name in ("ledger_publish_refusal_test.py", "d_scope_2a_test.py"):
+        assert not [n for n, line in enumerate((unit / name).read_text(encoding="utf-8").splitlines(), 1) if line.lstrip().startswith("#")], name
