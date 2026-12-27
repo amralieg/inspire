@@ -524,6 +524,7 @@ export async function openRow(page, what) {
   if (await row.count()) await row.click();
 }
 
+import { openFolded } from './foldSupport.mjs';
 export { openFolded } from './foldSupport.mjs';
 
 // Value at stake opens one part at a time (the others are one line each). Opens the part with this title: Change <title> when it is a
