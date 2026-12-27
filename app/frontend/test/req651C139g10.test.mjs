@@ -24,3 +24,7 @@ test('REQ-651 must-fail: an icon-only, unlabelled or faint Edit control is caugh
   assert.deepEqual(problems(box.replace('aria-label="Edit value"', ''), style), ['no label']);
   assert.deepEqual(problems(box, style.replace('!text-text-primary', 'text-text-disabled')), ['faint text colour', 'not primary text on the surface']);
 });
+
+const tall = (styleSrc) => /export const EDIT_BTN = '[^']*\bmin-h-7\b/.test(styleSrc);
+test('REQ-651 REQ-770 must-keep: the shared name and value Edit button is at least 28px tall (min-h-7)', () => assert.ok(tall(style)));
+test('REQ-651 REQ-770 must-fail: an Edit button without a 28px floor is caught', () => assert.ok(!tall(style.replace('min-h-7', ''))));
