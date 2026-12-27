@@ -6,6 +6,10 @@ import sys
 GOOD = {"success"}
 
 
+def has_green(runs):
+    return any((r or {}).get("conclusion") in GOOD for r in runs)
+
+
 def problems(runs, window=200):
     recent = [r for r in runs if r.get("status", "completed") == "completed"][:window]
     if not recent:

@@ -108,3 +108,18 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
 def test_must_fail_req1335_beat_names_features_and_rc_eta_through_the_entry():
     assert C.text_gates("", "merged lane x", None, C.date.today())["beat_sections"] == ["beat lacks features", "beat lacks RC ETA"]
     assert C.text_gates("", "features: 3 RC ETA 18:40Z", None, C.date.today())["beat_sections"] == []
+
+
+def test_must_fail_REQ_1530_REQ_1018_dev_ci_and_evidence_gates_fire_on_the_fixture_and_go_quiet_without_their_input(tmp_path):
+    import shutil
+    found = C.gates(FIXTURE, now=2_000_000_000)
+    assert found["dev_ci_green"] == ["0 of the last 200 dev CI runs succeeded"]
+    assert found["ci_proof_gate"] == ["REQ-9004 closed on CI evidence while dev CI has no green run"]
+    assert found["evidence_lines_check"] == ["REQ-9004: no evidence line"]
+    shutil.copytree(FIXTURE, tmp_path / "f")
+    state = json.loads((tmp_path / "f" / "state.json").read_text())
+    state["dev_ci_runs"][-1] = {"conclusion": "success"}
+    state["evidence"] = {"tsv": "REQ-9004\tCODED\tabc1234\ta/b.py:3\tdone", "rows": ["REQ-9004"]}
+    (tmp_path / "f" / "state.json").write_text(json.dumps(state))
+    quiet = C.gates(tmp_path / "f", now=2_000_000_000)
+    assert quiet["ci_proof_gate"] == [] and quiet["evidence_lines_check"] == []

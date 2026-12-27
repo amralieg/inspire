@@ -9,15 +9,15 @@ succeeded, every DONE row whose evidence cites CI and names no live walk is prin
 import argparse
 import json
 import re
+import pathlib
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from dev_ci_green import has_green
 
 ROW = re.compile(r"^\|\s*(REQ-[\w-]+)\s*\|(.*)$")
 CI = re.compile(r"\b(CI|workflow|github actions)\b", re.I)
 WALK = re.compile(r"\bwalk(ed)?\b", re.I)
-
-
-def dev_ci_green(runs):
-    return any((r or {}).get("conclusion") == "success" for r in runs)
 
 
 def ci_only_done_rows(text):
@@ -32,6 +32,10 @@ def ci_only_done_rows(text):
     return found
 
 
+def violations(runs, ledger_text, min_runs=200):
+    return [] if len(runs) < min_runs or has_green(runs) else ci_only_done_rows(ledger_text)
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", required=True)
@@ -39,9 +43,7 @@ def main(argv):
     ap.add_argument("--min-runs", type=int, default=200)
     a = ap.parse_args(argv)
     runs = json.load(open(a.runs))
-    if len(runs) < a.min_runs or dev_ci_green(runs):
-        return 0
-    rows = ci_only_done_rows(open(a.ledger, encoding="utf-8").read())
+    rows = violations(runs, open(a.ledger, encoding="utf-8").read(), a.min_runs)
     for row in rows:
         print("VIOLATION %s closed on CI evidence while dev CI has no green run in its last %d runs" % (row, len(runs)))
     return 1 if rows else 0
