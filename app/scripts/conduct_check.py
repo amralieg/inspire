@@ -30,6 +30,7 @@ import relay_forward_check
 import req_test_presence_check
 import relay_rows_check
 import walk_policy
+from conduct_common import VIEWPORTS
 import walk_report_check
 import walk_requeue_check
 import walk_revoke_order_guard
@@ -1062,15 +1063,20 @@ def prerelease_early(events, _):
 CHECKS["prerelease_early"] = prerelease_early
 
 
-TTFUC_BASELINE_S = 345
+
+
+def ttfuc_baseline():
+    text = (pathlib.Path(__file__).resolve().parent.parent / "inspire_lib.py").read_text(encoding="utf-8")
+    return int(re.search(r"^TTFUC_BASELINE_SECONDS = (\d+)", text, re.M).group(1))
 
 
 def ttfuc_rerun(d):
+    base = d.get("baseline", ttfuc_baseline())
     out = []
     if d["state"] == "FAILED" and not d.get("rerun_submitted"):
         out.append("failed run has no rerun")
-    if d.get("measured") is not None and d["measured"] > d.get("baseline", TTFUC_BASELINE_S):
-        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], d.get("baseline", TTFUC_BASELINE_S)))
+    if d.get("measured") is not None and d["measured"] > base:
+        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], base))
     return out
 
 
