@@ -1,4 +1,3 @@
-// REQ-1577: generating documents reads the saved value plans it is given and never plans a value: no file of the docs path names the case-plan route or the bulk value worker.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

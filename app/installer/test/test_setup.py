@@ -1384,6 +1384,27 @@ class DeployReturnsOnlyWhenRunningTest(unittest.TestCase):
     def test_the_installer_waits_20_minutes_for_the_deploy_and_30_for_compute(self):
         self.assertEqual((setup.DEPLOY_WAIT_MINUTES, setup.COMPUTE_WAIT_MINUTES), (20, 30))
 
+    def test_the_deploy_wait_gives_up_after_the_deploy_wait_polls(self):
+        with self.assertRaises(RuntimeError) as caught:
+            self.run_deploy(["DEPLOYING"])
+        self.assertIn(f"after {setup.DEPLOY_WAIT_MINUTES} minutes", str(caught.exception))
+
+    def test_the_deploy_wait_reads_the_app_once_per_poll(self):
+        reads = {"n": 0}
+
+        def api_get(path):
+            reads["n"] += 1
+            return {"app_status": {"state": "DEPLOYING"}}
+
+        saved = setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError):
+                setup._wait_app_running(api_get, "inspire-ai", {"app_status": {"state": "DEPLOYING"}}, APP_URL)
+        finally:
+            setup.time = saved
+        self.assertEqual(reads["n"], setup._wait_polls(setup.DEPLOY_WAIT_MINUTES))
+
     def test_a_crashed_app_after_deploy_is_an_error(self):
         with self.assertRaises(RuntimeError) as caught:
             self.run_deploy(["DEPLOYING", "CRASHED"])
