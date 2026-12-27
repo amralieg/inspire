@@ -128,6 +128,7 @@ export const AGENT_EN = {
   "doc_step_measure": "Measure and scale",
   "doc_step_measure_body": "Track the business value it delivers, then extend to the next use case.",
   "doc_step_schedule": "Schedule",
+  "doc_tech_title": "Technical architecture and data journey",
   "doc_step_schedule_body": "Run the notebook as a Databricks job that refreshes the result table.",
   "doc_step_select": "Select",
   "doc_step_select_body": "Pick the use cases with the strongest score and a clear sponsor.",
@@ -392,7 +393,7 @@ function useCaseView(uc, d, ctx) {
   return {
     uc: { ...uc, ...(uc.No != null ? { No: displayId(uc.No) } : {}), ...(uc.id != null ? { id: displayId(uc.id) } : {}) }, id: d.id, rank: rankOf.get(uc) ?? '', title: d.name || missing, subtitle: plainCamel(subtitle), domain: domainOf(uc), subdomain: d.subdomain, kind, quality, metrics, narrative: biz(narrative), facts: biz(facts),
     valueFacts: biz(valueFacts), panelKeys: PANEL_BUSINESS.map((p) => p.key).filter((k) => [...metrics, ...narrative, ...facts, ...valueFacts].some((e) => e[0] === k)), coverage, star, meetsBar: meetsBar(uc) ? T('doc_meets_bar') : '', notebook: Boolean(String(uc.notebook_path ?? '').trim() || hasShippedGenieCode(uc)),
-    value: valueView(d.value, T, language),
+    value: valueView(d.value, T, language), journey: d.journey || [],
   };
 }
 

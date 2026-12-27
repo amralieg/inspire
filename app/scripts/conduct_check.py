@@ -631,5 +631,32 @@ def stall_unhandled(events, _):
 CHECKS["stall_unhandled"] = stall_unhandled
 
 
+def unwatched_runs(events, _):
+    watched = {e.get("run") for e in events if e.get("kind") == "watcher"}
+    return [f"REQ-1366 run {e['id']} is running with no watcher" for e in events if e.get("kind") == "run" and e.get("state") == "running" and e["id"] not in watched]
+
+
+CHECKS["unwatched_runs"] = unwatched_runs
+
+
+def ci_unsubmitted(events, _):
+    ci = {e.get("branch") for e in events if e.get("kind") == "ci_submit"}
+    out = [f"REQ-1362 builder {e['id']} is DONE and full CI for {e['branch']} is not submitted" for e in events if e.get("kind") == "builder_done" and e["branch"] not in ci]
+    return out + [f"REQ-1360 CI for {e['branch']} has no dev baseline to compare" for e in events if e.get("kind") == "ci_submit" and not e.get("baseline")]
+
+
+CHECKS["ci_unsubmitted"] = ci_unsubmitted
+
+
+def walk_gaps(events, _):
+    clean = {e.get("id") for e in events if e.get("kind") == "ci_clean"}
+    out = [f"REQ-1363 WAITING walk {e['id']} is redispatched without {k}" for e in events if e.get("kind") == "walk_waiting" for k in ("build_run", "app", "row") if not e.get(k)]
+    out += [f"REQ-1365 walk {e['id']} PASS and CI not clean" for e in events if e.get("kind") == "walk_pass" and e["id"] not in clean]
+    return out + [f"REQ-1361 redispatch of {e['from']} is named {e['name']}, want {walk_policy.redispatch_name(e['from'])}" for e in events if e.get("kind") == "redispatch" and e["name"] != walk_policy.redispatch_name(e["from"])]
+
+
+CHECKS["walk_gaps"] = walk_gaps
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
