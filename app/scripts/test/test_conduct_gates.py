@@ -115,3 +115,11 @@ def test_must_fail_REQ_1092_a_succeeded_run_with_a_saved_continuation_not_launch
     got = C.state_gates({"waiting_walks": [w]}, 2_000_000_000)["coord_status"]
     assert got == ["REQ-1092 run r1 succeeded, continuation not launched: node g.mjs --dash D R01"]
     assert C.state_gates({"waiting_walks": [dict(w, continued=True), dict(w, state="RUNNING")]}, 2_000_000_000)["coord_status"] == []
+
+
+def test_must_fail_REQ_1152_unreadable_tables_and_walk593a_viewports_run_through_the_entry():
+    assert C.gates(FIXTURE, now=2_000_000_000)["unreadable_walk_rows"] == ["REQ-1152 data_access.tables_unreadable not named in the walk report", "REQ-1152 walk593a not walked at 1280x800"]
+
+
+def test_must_keep_REQ_1152_named_tables_and_both_viewports_pass():
+    assert C.unreadable_walk_rows({"unreadable_tables_named": True, "walk593a_viewports": ["1440x900", "1280x800"]}) == [] and C.unreadable_walk_rows({}) == []

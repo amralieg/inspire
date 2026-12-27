@@ -589,6 +589,13 @@ def event_gate(folder):
     return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
 
 
+def unreadable_walk_rows(s):
+    if "walk593a_viewports" not in s and "unreadable_tables_named" not in s:
+        return []
+    out = [] if s.get("unreadable_tables_named") else ["REQ-1152 data_access.tables_unreadable not named in the walk report"]
+    return out + [f"REQ-1152 walk593a not walked at {v}" for v in ("1440x900", "1280x800") if v not in s.get("walk593a_viewports", [])]
+
+
 def state_gates(s, now):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
@@ -598,6 +605,7 @@ def state_gates(s, now):
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
+        "unreadable_walk_rows": unreadable_walk_rows(s),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
