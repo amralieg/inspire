@@ -422,6 +422,18 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events + [{"t": "2026-12-14T11:02Z", "kind": "rerun_start", "id": "walk1280"}], rerun_queued_while_idle=None), [])
         self.assertEqual(C.violations(events[1:], rerun_queued_while_idle=None), [])
 
+    def test_must_fail_REQ_0841_rerun_blocked_while_app_free(self):
+        events = [{"t": "2026-12-13T13:45Z", "kind": "rerun_failed_403", "id": "mvpfix7b"}, {"t": "2026-12-13T13:50Z", "kind": "app_free"}]
+        self.assertEqual(len(C.violations(events, rerun_blocked_app_free=None)), 1)
+        self.assertIn("mvpfix7b", C.violations(events, rerun_blocked_app_free=None)[0])
+        self.assertEqual(C.violations(events[:1], rerun_blocked_app_free=None), [])
+
+    def test_REQ_0841_check_is_wired_into_the_event_gate(self):
+        import tempfile, pathlib, json
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "events.jsonl").write_text("\n".join(json.dumps(e) for e in [{"t": "2026-12-13T13:45Z", "kind": "rerun_failed_403", "id": "mvpfix7b"}, {"t": "2026-12-13T13:50Z", "kind": "app_free"}]))
+            self.assertTrue(any("REQ-0841" in v for v in C.event_gate(pathlib.Path(d))))
+
     def test_must_fail_REQ_0940_and_REQ_0952_event_gate_runs_them(self):
         import json, pathlib, tempfile
         d = pathlib.Path(tempfile.mkdtemp())
