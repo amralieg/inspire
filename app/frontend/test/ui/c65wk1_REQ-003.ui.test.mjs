@@ -72,3 +72,23 @@ test('REQ-003: a note that lands in the footer after the scroll leaves the last 
     await ui.close();
   }
 });
+
+test('REQ-003: the wizard body is watched for a height change once the use case has loaded', async () => {
+  const ui = await openUi('implement', STUDIO_STATE);
+  const { page } = ui;
+  try {
+    await page.locator('[data-asset-tiles]').waitFor({ timeout: 20000 });
+    await page.evaluate(() => {
+      window.__watched = [];
+      const observe = ResizeObserver.prototype.observe;
+      ResizeObserver.prototype.observe = function watch(target, ...rest) { window.__watched.push(target); return observe.call(this, target, ...rest); };
+    });
+    const wizard = await openSettings(page);
+    await goToStep(page, 'Review & build');
+    await wizard.locator('[data-wizard-body]').waitFor();
+    const watched = await page.evaluate(() => window.__watched.some((el) => el.isConnected && el.hasAttribute('data-wizard-body')));
+    assert.ok(watched, 'the connected wizard body has a resize watch');
+  } finally {
+    await ui.close();
+  }
+});
