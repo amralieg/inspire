@@ -109,3 +109,12 @@ def test_req252_an_app_or_dashboard_not_recorded_as_published_is_failed_even_wit
 @pytest.mark.parametrize("state, expected", [("ready", "ready"), ("ready_with_warnings", "ready_with_warnings")])
 def test_req252_a_published_app_keeps_its_status_must_keep(agent_ns, state, expected):
     assert agent_ns["implement_final_status"](["app"], {"app": {"state": state}}, {}, 4, ["Notebook: w"] if state != "ready" else []) == expected
+
+
+def test_d_incomplete_a_requested_output_not_built_ends_ready_with_warnings_and_names_it(agent_ns):
+    held = {"genie_space": "the Genie Agent could not be created"}
+    assert agent_ns["implement_final_status"](["genie_space"], {}, held, 5, []) == "ready_with_warnings"
+    delivery = agent_ns["implement_delivery"](["genie_space"], {}, held, 5)
+    assert [m["output"] for m in delivery["not_delivered"]] == ["genie_space"]
+    assert "Genie" in agent_ns["implement_delivery_lead"](delivery)
+    assert agent_ns["implement_final_status"](["genie_space"], {"genie_space": {"state": "ready"}}, {}, 5, []) == "ready"
