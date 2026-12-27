@@ -97,6 +97,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const headFill = (theme?.headFill || '#1B3139').replace('#', '');
   const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();
+  wb.creator = BRAND_NAME; wb.company = BRAND_NAME; wb.title = `${BRAND_NAME} use cases`;
   const us = model.useCases;
   const money = (n) => ({ value: moneyText(model.total?.currency, n, model.language), font: VALUE_FONT() });
 
@@ -150,7 +151,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   // Data used: one row per table, with the use cases that use it.
   const used = new Map();
   us.forEach((u) => (u.tables || []).forEach((t) => used.set(t, [...(used.get(t) || []), u.id])));
-  const data = [...used].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([t, ids]) => [{ value: t }, { value: ids.length }, { value: ids.join(', ') }]);
+  const data = [...used].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([t, ids]) => [{ value: t }, { value: ids.length }, link(runUrl(model.appUrl, model.sessionId), ids.join(', '))]);
   sheet(wb, 'Data used', ['Table', 'Use cases', 'Use case IDs'], data, { widths: [60, 12, 80], headFill, rtl: !!model.rtl });
 
   // exceljs writes the quotes of a formula as &quot;; plain quotes are valid in element text and keep the formulas readable to every reader (and to the tests).

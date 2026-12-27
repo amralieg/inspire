@@ -2,6 +2,7 @@
 // C28 (REQ-566): the pages are 16-colour indexed PNGs or JPEGs (pngIndexed.rasterPage). jsPDF re-filters every PNG it embeds and made the pages 25%
 // bigger, so those two kinds are written straight into the PDF (the PNG's own compressed rows, nothing re-encoded). Any other image goes through jsPDF.
 import { jsPDF } from 'jspdf';
+import { BRAND_NAME } from '../brand.js';
 import { fontFileFor, loadFont, subsetFont } from './fontSubset.js';
 
 const enc = new TextEncoder();
@@ -24,13 +25,13 @@ function indexedParts(bytes) {
 }
 
 // The file from its objects (each an array of strings or bytes): header, objects, cross-reference table, trailer. Object 1 is the catalog.
-function assemble(objs) {
+function assemble(objs, info = 0) {
   const out = [enc.encode('%PDF-1.4\n')]; const offs = []; let len = out[0].length;
   objs.forEach((parts, i) => {
     offs.push(len); const head = enc.encode(`${i + 1} 0 obj\n`); const tail = enc.encode('\nendobj\n');
     for (const p of [head, ...parts, tail]) { out.push(p); len += p.length; }
   });
-  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${len}\n%%EOF\n`;
+  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R${info ? ` /Info ${info} 0 R` : ''} >>\nstartxref\n${len}\n%%EOF\n`;
   out.push(enc.encode(xref));
   const all = new Uint8Array(out.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of out) { all.set(p, o); o += p.length; }
   return all;
@@ -107,7 +108,7 @@ async function directPdf(images, rtl = false) {
     if (kind.jpeg) add(`${px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${kind.jpeg.length} >>\nstream\n`, kind.jpeg, '\nendstream');
     else add(`${px} /ColorSpace [/Indexed /DeviceRGB ${kind.plte.length / 3 - 1} <${hex(kind.plte)}>] /BitsPerComponent ${kind.bits} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${kind.bits} /Columns ${img.px} >> /Length ${kind.data.length} >>\nstream\n`, kind.data, '\nendstream');
   });
-  return assemble(objs);
+  return assemble(objs, add(`<< /Title (${BRAND_NAME} use cases) /Author (${BRAND_NAME}) /Creator (${BRAND_NAME}) >>`));
 }
 
 // scale: raster pixels per page px (the page is placed at its natural size, so a raster drawn at scale 2 prints at twice the resolution).
@@ -133,6 +134,7 @@ export async function pdfFromImages(images, scale = 1, texts = [], links = [], r
     lines.forEach((l, k) => doc.text(l, TEXT_X, TEXT_TOP + k * step, { renderingMode: 'invisible' }));
   }
   if (!doc) doc = new jsPDF();
+  doc.setProperties({ title: `${BRAND_NAME} use cases`, author: BRAND_NAME, creator: BRAND_NAME });
   return new Uint8Array(doc.output('arraybuffer'));
 }
 
