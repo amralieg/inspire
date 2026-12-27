@@ -1,10 +1,12 @@
 import json
 import pathlib
+import sys
 import unittest
 
 APP = pathlib.Path(__file__).resolve().parents[2]
 DEMO = APP / "dbx_generate_demo_data.py"
 KINDS = APP / "agent" / "agent" / "app_shell" / "kinds.json"
+sys.path.insert(0, str(APP / "scripts"))
 
 
 def load_gen():
@@ -21,6 +23,10 @@ def ai_kinds():
 
 
 class AiKindDemoSignal(unittest.TestCase):
+    def test_kind_signal_check_script_finds_no_problem_on_the_real_demo_cell(self):
+        import kind_signal_check
+        self.assertEqual(kind_signal_check.problems(), [])
+
     def test_must_keep_every_ai_kind_has_a_planted_signal_and_exactly_one_passing_check(self):
         gen = load_gen()
         checks = gen["_kind_signal_checks"](gen["_kind_signal_frames"]())
