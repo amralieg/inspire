@@ -459,14 +459,6 @@ class ConductCheck(unittest.TestCase):
         (d / "events.jsonl").write_text("\n".join(json.dumps(x) for x in ev))
         out = C.gates(d)["conduct_check"]
         self.assertTrue(any("REQ-0984" in l for l in out) and any("REQ-0991" in l for l in out))
-    def test_must_fail_REQ_1175_idle_session_past_limit_is_flagged_through_the_gate_entry(self):
-        import json, tempfile, pathlib
-        d = pathlib.Path(tempfile.mkdtemp())
-        (d / "state.json").write_text(json.dumps({"cap": 0, "backlog": 0, "ready": [], "refill_cron_min": 5, "live_sessions": 14, "idle_sessions": [{"name": "s0", "idle_min": 21}, {"name": "s1", "idle_min": 3}]}))
-        self.assertEqual(C.gates(d)["coord_conduct_check"], ["s0: idle 21 min and not closed"])
-        (d / "state.json").write_text(json.dumps({"cap": 0, "backlog": 0, "ready": [], "refill_cron_min": 5, "live_sessions": 14, "idle_sessions": [{"name": "s1", "idle_min": 3}]}))
-        self.assertEqual(C.gates(d)["coord_conduct_check"], [])
-
     def test_must_fail_REQ_1131_red_walk_report_item_with_no_fix_is_flagged_through_the_gate_entry(self):
         import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
@@ -487,6 +479,23 @@ class ConductCheck(unittest.TestCase):
         d = pathlib.Path(tempfile.mkdtemp())
         (d / "events.jsonl").write_text(json.dumps(bad[0]))
         self.assertTrue(any("no before/after count for my-adp" in v for v in C.event_gate(d)))
+
+    def test_must_fail_REQ_1175_idle_session_past_limit_is_flagged_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "state.json").write_text(json.dumps({"live_sessions": 14, "cap": 0, "backlog": 0, "ready": [], "refill_cron_min": 5, "idle_sessions": [{"name": "s0", "idle_min": 21}, {"name": "s1", "idle_min": 3}]}))
+        self.assertEqual(C.gates(d)["coord_conduct_check"], ["s0: idle 21 min, close it"])
+        (d / "state.json").write_text(json.dumps({"live_sessions": 14, "cap": 0, "backlog": 0, "ready": [], "refill_cron_min": 5, "idle_sessions": [{"name": "s1", "idle_min": 3}]}))
+        self.assertEqual(C.gates(d)["coord_conduct_check"], [])
+
+    def test_must_fail_REQ_1131_red_walk_report_item_with_no_fix_is_flagged_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        items = [{"name": "a", "result": "FAILED"}, {"name": "b", "result": "RED", "fix": "f1"}, {"name": "c", "result": "CHANGES", "duplicate_of": "REQ-1"}, {"name": "d", "result": "PASS"}]
+        (d / "state.json").write_text(json.dumps({"walk_report_items": items}))
+        self.assertEqual(C.gates(d)["walk_policy"], ["a: FAILED with no fix dispatched or duplicate-of"])
+        (d / "state.json").write_text(json.dumps({"walk_report_items": items[1:]}))
+        self.assertEqual(C.gates(d)["walk_policy"], [])
 
     def test_must_fail_REQ_1000_REQ_1001_deadline_and_builder_floor_run_through_the_gate_entry(self):
         import json, tempfile, pathlib

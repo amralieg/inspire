@@ -10,6 +10,10 @@ def live_sessions(count, floor=LIVE_FLOOR):
     return [f"live sessions {count} below the required {floor}"] if count < floor else []
 
 
+def idle_sessions(sessions, limit=IDLE_LIMIT_MIN):
+    return [f"{s['name']}: idle {s['idle_min']} min, close it" for s in sessions if s["idle_min"] > limit]
+
+
 def rows(text):
     return [[c.strip() for c in l.strip().strip("|").split("|")] for l in text.splitlines() if l.startswith("| REQ-")]
 
