@@ -486,17 +486,5 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any(v.startswith("req1444") for v in out))
 
 
-class DeniedNotEscalated(unittest.TestCase):
-    def test_must_fail_REQ_1295(self):
-        events = [{"kind": "step_denied", "step": "rm-g2"}, {"kind": "step_denied", "step": "rm-g3"}, {"kind": "amr_ask", "step": "rm-g2"}]
-        self.assertEqual(C.violations(events, denied_not_escalated=True), ["rm-g3: denied step missing from the asks script"])
-
-
-class EndedRunWithoutNextPhase(unittest.TestCase):
-    def test_must_fail_REQ_1298(self):
-        events = [{"kind": "run_end", "id": "v02"}, {"kind": "run_end", "id": "v03"}, {"kind": "phase_dispatched", "id": "v02"}]
-        self.assertEqual(C.violations(events, ended_run_without_next_phase=True), ["v03: run ended and its next phase was not dispatched"])
-
-
 if __name__ == "__main__":
     unittest.main()

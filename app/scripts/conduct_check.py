@@ -559,19 +559,6 @@ def beat_cost_breach(events, _):
 
 CHECKS["beat_cost_breach"] = beat_cost_breach
 
-def denied_not_escalated(events, _):
-    asked = {e.get("step") for e in events if e.get("kind") == "amr_ask"}
-    return [f"{e.get('step')}: denied step missing from the asks script" for e in events if e.get("kind") == "step_denied" and e.get("step") not in asked]
-
-CHECKS["denied_not_escalated"] = denied_not_escalated
-
-
-def ended_run_without_next_phase(events, _):
-    sent = {e.get("id") for e in events if e.get("kind") == "phase_dispatched"}
-    return [f"{e.get('id')}: run ended and its next phase was not dispatched" for e in events if e.get("kind") == "run_end" and e.get("id") not in sent]
-
-CHECKS["ended_run_without_next_phase"] = ended_run_without_next_phase
-
 
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])

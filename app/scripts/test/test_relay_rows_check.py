@@ -54,3 +54,11 @@ def test_already_done_without_live_pass_is_flagged(tmp_path):
 def test_expired_hold_left_open_is_flagged(tmp_path):
     r = run(tmp_path, ['| REQ-9009 | d | Governor 06 00:53Z: "SPEND GUARD" | BUILDING | L | e | holds until 01:00Z check | r | | issue | Medium |\n'])
     assert "REQ-9009" in r.stdout
+
+
+def test_req1246_open_governor_handoff_row_without_concrete_check_is_flagged(tmp_path):
+    r = run(tmp_path, [
+        "| REQ-1246 | d | Governor 07 RECEIVED handoff (governance message, not an Inspire build ask) | OPEN | L | e | Done (GO sent) | r | | issue | Very Low |\n",
+        "| REQ-1246 | d | Governor 07 RECEIVED handoff (governance message, not an Inspire build ask) | OUT | L | e | Done (GO sent) | r | | issue | Very Low |\n",
+    ])
+    assert r.returncode == 1 and r.stdout.count("REQ-1246") == 1
