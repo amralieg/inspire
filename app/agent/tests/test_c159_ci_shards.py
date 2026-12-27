@@ -64,3 +64,5 @@ def test_c174_files_that_assert_on_elapsed_time_run_alone_not_beside_two_other_b
     repo = os.path.dirname(os.path.dirname(SCRIPTS))
     real = ["app/frontend/test/ui/w86Pdf600.ui.test.mjs", "app/frontend/test/ui/req1257Pdf600.ui.test.mjs", "app/frontend/test/ui/access.ui.test.mjs"]
     assert runner.timed_files(repo, real) == real[:2]
+    bar = ["app/frontend/test/ui/fx94BuildBareRoute.ui.test.mjs", "app/frontend/test/ui/access.ui.test.mjs"]
+    assert runner.timed_files(repo, bar) == bar[:1]

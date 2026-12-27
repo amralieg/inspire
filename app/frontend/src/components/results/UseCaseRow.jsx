@@ -196,6 +196,7 @@ export const LightRows = memo(function LightRows({ rows, onOpen }) {
       Object.entries(rowAttrs).forEach(([k, v]) => { if (v !== undefined && v !== null) row.setAttribute(k, String(v)); });
       row.tabIndex = 0;
       row.className = LIGHT_ROW;
+      row.style.contentVisibility = 'visible';
       const no = document.createElement('span');
       no.className = LIGHT_NO;
       no.textContent = String(index + 1);
