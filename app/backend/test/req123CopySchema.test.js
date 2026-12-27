@@ -25,7 +25,7 @@ test('REQ-123: the target schema is created before the sample is copied', async 
   const copy = sql.findIndex((s) => /^CREATE TABLE IF NOT EXISTS/.test(s));
   assert.ok(schema >= 0, `schema statement missing: ${sql.join(' | ')}`);
   assert.ok(copy > schema, 'the copy runs after the schema');
-  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
+  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse__sales');
 });
 
 test('REQ-123: a refused schema create is a plain sentence without the raw SQL error', async () => {
@@ -69,14 +69,14 @@ test('REQ-123: an earlier copy already in the target schema is reused, not a fai
   const executeSql = async (_h, token, _w, sql) => {
     ran.push(sql);
     if (/^SELECT \* FROM .* LIMIT 0$/.test(sql) && token === 'app') throw new Error('INSUFFICIENT_PERMISSIONS');
-    if (/^CREATE TABLE (?!IF NOT EXISTS)/.test(sql)) throw new Error('[TABLE_OR_VIEW_ALREADY_EXISTS] main.out.bakehouse_sales already exists');
+    if (/^CREATE TABLE (?!IF NOT EXISTS)/.test(sql)) throw new Error('[TABLE_OR_VIEW_ALREADY_EXISTS] main.out.bakehouse__sales already exists');
     return {};
   };
   const access = createSourceAccess({ executeSql, sqlResultToObjects: () => [{ id: 'app-id' }], dbFetch: async () => ({ ok: true, json: async () => ({ id: 'app-id' }) }), appToken: async () => 'app', logger: { warn() {}, log() {}, error() {} } });
   const req = { dbHost: 'h', headers: { 'x-forwarded-access-token': 'person' } };
   const spec = { config: { result_table: 'main.out.results' }, data: {} };
   const out = await access.copySamples(req, 'wh', spec, ['samples.bakehouse.sales']);
-  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
+  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse__sales');
   assert.ok(ran.some((s) => /^CREATE TABLE IF NOT EXISTS/.test(s)), 'the copy is idempotent');
 });
 
@@ -86,14 +86,14 @@ test('REQ-123 wired: a target schema and copy that already exist are reused, so 
     ran.push({ token, sql });
     if (/^SELECT \* FROM .* LIMIT 0$/.test(sql) && token === 'app') throw new Error('INSUFFICIENT_PERMISSIONS');
     if (/^SHOW SCHEMAS/.test(sql)) return { rows: [{ databaseName: 'out' }] };
-    if (/^SHOW TABLES/.test(sql)) return { rows: [{ tableName: 'bakehouse_sales' }] };
+    if (/^SHOW TABLES/.test(sql)) return { rows: [{ tableName: 'bakehouse__sales' }] };
     return {};
   };
   const access = createSourceAccess({ executeSql, sqlResultToObjects: (r) => (r && r.rows) || [], dbFetch: async () => ({ ok: true, json: async () => ({ id: 'app-id' }) }), appToken: async () => 'app', logger: { warn() {}, log() {}, error() {} } });
   const req = { dbHost: 'h', headers: { 'x-forwarded-access-token': 'person' } };
   const out = await access.copySamples(req, 'wh', { config: { result_table: 'main.out.results' }, data: {} }, ['samples.bakehouse.sales']);
   const sql = ran.filter((r) => r.token === 'person').map((r) => r.sql);
-  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
+  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse__sales');
   assert.deepEqual(sql.filter((s) => /^CREATE/.test(s)), []);
 });
 

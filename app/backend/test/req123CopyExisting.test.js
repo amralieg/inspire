@@ -32,7 +32,7 @@ test('REQ-123: copying again into a schema that already holds the copy reuses it
   const w = warehouse();
   const first = await w.run();
   const second = await w.run();
-  assert.equal(second.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
+  assert.equal(second.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse__sales');
   assert.deepEqual(second.data.tables, first.data.tables);
   assert.equal(w.tables.size, 1);
 });
@@ -40,6 +40,6 @@ test('REQ-123: copying again into a schema that already holds the copy reuses it
 test('REQ-123: a target schema that does not exist yet is created, then the copy lands in it', async () => {
   const w = warehouse();
   const out = await w.run();
-  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
+  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse__sales');
   assert.equal(w.tables.size, 1);
 });
