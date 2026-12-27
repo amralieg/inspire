@@ -98,7 +98,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
     });
 
-  async function probeTables(req, reader, warehouseId, tables, joined = false) {
+  async function probeChunks(req, reader, warehouseId, tables, joined) {
     const chunks = [];
     for (let i = 0; i < tables.length; i += PROBE_CHUNK) chunks.push(tables.slice(i, i + PROBE_CHUNK));
     const done = await inPool(chunks, 4, async (chunk) => {
@@ -185,12 +185,13 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // App's own; a person's grants are never asked. The person's sign-in is used only to run a grant (grantSourceAccess, appReads).
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   // REQ-1260: `scope` may be a function; it runs only when an offer is built, so a check whose sources all read never pays its SQL.
-  async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}, joined = false) {
+  async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}, perTable = false) {
+    const probeTables = (...args) => probeChunks(...args, !perTable);
     const app = await appTokenOf(req);
     const reader = app;
     if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };
     // REQ-324: the probes and the policy reads are independent of each other, so they run together, not one after another.
-    const [probes, reads] = await Promise.all([probeTables(req, reader, warehouseId, tables, joined), inPool(tables, POLICY_PARALLEL, (t) => abacRead(req, reader, t))]);
+    const [probes, reads] = await Promise.all([probeTables(req, reader, warehouseId, tables), inPool(tables, POLICY_PARALLEL, (t) => abacRead(req, reader, t))]);
     const lost = probes.filter(Boolean);
     const policyLost = tables.filter((_t, i) => reads[i].unreadable);
     const policied = tables.filter((_t, i) => reads[i].policied);

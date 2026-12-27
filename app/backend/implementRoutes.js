@@ -1352,7 +1352,7 @@ function registerImplementRoutes(app, deps) {
   async function sourceVerdict(req, warehouseId, useCase, latest, resultTable = '', scope = null) {
     const spec = latest && latest.spec_json;
     const withOutput = I.withResultTable(spec || {}, resultTable || (spec && spec.config && spec.config.result_table) || '');
-    return sourceAccess(req, warehouseId, I.checkedSourceTables(withOutput, I.useCaseTables(useCase || {})), 'build', scope || await buildScopeOf(req, warehouseId));
+    return sourceAccess(req, warehouseId, I.checkedSourceTables(withOutput, I.useCaseTables(useCase || {})), 'build', scope || await buildScopeOf(req, warehouseId), true);
   }
 
   const NO_READS = { refusal: null, skipped: [], uncheckedWarnings: [] };
@@ -1361,7 +1361,7 @@ function registerImplementRoutes(app, deps) {
     if (!sourcesReadBy(spec, history)) return { refusal: null, reads: NO_READS, app_unreadable: null };
     // REQ-324: the App's probes and the person's read plan are independent, so they run together.
     const tables = I.sourceTables(spec, I.useCaseTables(useCase));
-    const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', () => buildScopeOf(req, warehouseId), joined), U.runReadPlan(dbFetch, req, { tables })]);
+    const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', () => buildScopeOf(req, warehouseId), !joined), U.runReadPlan(dbFetch, req, { tables })]);
     const blocking = I.blockingMissingTables(sourced.missing, spec, useCase);
     const refusal = sourced.app_unreadable
       ? Object.assign(I.badRequest(sourced.app_unreadable.text, 409), { details: { missing_tables: sourced.missing, app_unreadable: sourced.app_unreadable } })
