@@ -1,3 +1,4 @@
+import json
 import pathlib
 import re
 import subprocess
@@ -76,3 +77,29 @@ def test_must_fail_REQ_1226_undeletable_scratch_app_without_amr_asks_step_runs_t
     assert any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
     s["scratch_apps"][0]["amr_asks_step"] = 6
     assert not any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+
+
+def run_events(tmp_path, events):
+    (tmp_path / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    return C.gates(tmp_path)["conduct_check"]
+
+
+def test_must_fail_REQ_1360_1361_1362_1363_1365_1366_rules_run_through_the_entry(tmp_path):
+    lines = run_events(tmp_path, [
+        {"kind": "run", "id": "r1", "state": "running", "t": "2026-12-27T00:00Z"},
+        {"kind": "builder_done", "id": "b1", "branch": "fix/x", "t": "2026-12-27T00:00Z"},
+        {"kind": "ci_submit", "branch": "fix/y", "t": "2026-12-27T00:00Z"},
+        {"kind": "walk_waiting", "id": "w1", "build_run": "1", "t": "2026-12-27T00:00Z"},
+        {"kind": "walk_pass", "id": "w2", "t": "2026-12-27T00:00Z"},
+        {"kind": "redispatch", "from": "walk445i", "name": "walk445i", "t": "2026-12-27T00:00Z"}])
+    for rid in ("1366", "1362", "1360", "1363", "1365", "1361"):
+        assert any(f"REQ-{rid} " in l for l in lines), rid
+
+
+def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
+    assert run_events(tmp_path, [
+        {"kind": "run", "id": "r1", "state": "running", "t": "2026-12-27T00:00Z"}, {"kind": "watcher", "run": "r1", "t": "2026-12-27T00:00Z"},
+        {"kind": "builder_done", "id": "b1", "branch": "fix/x", "t": "2026-12-27T00:00Z"}, {"kind": "ci_submit", "branch": "fix/x", "baseline": "9", "t": "2026-12-27T00:00Z"},
+        {"kind": "walk_waiting", "id": "w1", "build_run": "1", "app": "a", "row": "REQ-1", "t": "2026-12-27T00:00Z"},
+        {"kind": "walk_pass", "id": "w2", "t": "2026-12-27T00:00Z"}, {"kind": "ci_clean", "id": "w2", "t": "2026-12-27T00:00Z"},
+        {"kind": "redispatch", "from": "walk445i", "name": "walk445i2", "t": "2026-12-27T00:00Z"}]) == []
