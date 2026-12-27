@@ -669,6 +669,20 @@ def emit(folder, kind, fields, now=None):
     return event
 
 
+def upsert_builder(folder, fields, now=None):
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(read(pathlib.Path(folder), "state.json") or "{}")
+    rows = state.setdefault("builders", [])
+    row = next((b for b in rows if b.get("id") == fields["id"]), None)
+    if row is None:
+        row = {"started": time.time() if now is None else now}
+        rows.append(row)
+    for k, v in fields.items():
+        row[k] = str(v).lower() in ("1", "true", "yes") if k == "host_up" else float(v) if k in ("started", "last_push") else v
+    path.write_text(json.dumps(state), encoding="utf-8")
+    return row
+
+
 def require(folder, name, spec):
     path = pathlib.Path(folder) / "conduct.json"
     cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -679,6 +693,9 @@ def require(folder, name, spec):
 def main(argv):
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
+        return 0
+    if argv[1:2] == ["builder"] and len(argv) > 3:
+        upsert_builder(argv[2], dict(a.split("=", 1) for a in argv[3:]))
         return 0
     if argv[1:2] == ["require"] and len(argv) > 4:
         require(argv[2], argv[3], json.loads(argv[4]))
