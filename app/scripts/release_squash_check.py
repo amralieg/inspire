@@ -1,6 +1,8 @@
+import os
 import re
 import subprocess
 import sys
+import tempfile
 
 
 def git(*args):
@@ -22,7 +24,27 @@ def squash_problems(base, ref, expected_tree, private_names):
     return out
 
 
+def self_test():
+    with tempfile.TemporaryDirectory() as d:
+        run = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.com", *a], capture_output=True, text=True, check=True).stdout.strip()
+        run("init", "-q")
+        for i in range(3):
+            open(os.path.join(d, "f"), "w").write(str(i))
+            run("add", "f")
+            run("commit", "-qm", f"c{i}")
+        cwd = os.getcwd()
+        os.chdir(d)
+        try:
+            found = squash_problems(run("rev-list", "--max-parents=0", "HEAD"), "HEAD", "0" * 40, [])
+        finally:
+            os.chdir(cwd)
+    print("release squash check fires" if found == ["commits_on_base=2", "tree_differs_from_walked"] else f"release squash check silent: {found}")
+    return 0 if found else 1
+
+
 def main(argv):
+    if argv[1:2] == ["--self-test"]:
+        return self_test()
     base, ref, tree, names_file = argv[1:5]
     with open(names_file, encoding="utf-8") as f:
         names = [n.strip() for n in f if n.strip()]
