@@ -23,6 +23,7 @@ import relay_check
 import req_test_presence_check
 import relay_rows_check
 import walk_policy
+from conduct_common import VIEWPORTS
 import walk_report_check
 import walk_revoke_order_guard
 import walk_result_guard
@@ -694,6 +695,20 @@ def capacity_floors(s):
     out += [f"REQ-1465 coordinator {c['name']} runs on {c.get('host')}, not an Arclet" for c in s.get("coordinators", []) if not str(c.get("host", "")).startswith("arclet")]
     out += [f"REQ-1463 resume missing {k}" for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first") if "resume" in s and not s["resume"].get(k)]
     return out
+def viewport_gaps(req, row, seen):
+    return [f"{req} {row} not walked at {v}" for v in VIEWPORTS if v not in seen]
+
+
+def unreadable_walk_rows(s):
+    if "walk593a_viewports" not in s and "unreadable_tables_named" not in s:
+        return []
+    out = [] if s.get("unreadable_tables_named") else ["REQ-1152 data_access.tables_unreadable not named in the walk report"]
+    return out + viewport_gaps("REQ-1152", "walk593a", s.get("walk593a_viewports", []))
+
+
+def walk1130_rows(s):
+    seen = s.get("walk1130_viewports")
+    return [] if seen is None else [g for r in ("REQ-024", "REQ-065", "REQ-048") for g in viewport_gaps("REQ-1130", r, seen.get(r, []))]
 
 
 def state_gates(s, now, fleet=False):
@@ -706,10 +721,14 @@ def state_gates(s, now, fleet=False):
         "walk_policy": walk_policy.unclean(s.get("walks", [])) + walk_policy.unrouted(s.get("walk_report_items", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "capacity_floors": capacity_floors(s),
+        "unreadable_walk_rows": unreadable_walk_rows(s),
+        "ttfuc_rerun": [f"REQ-1120 {d.get('run')}: {m}" for d in s.get("ttfuc_runs", []) for m in ttfuc_rerun(d)],
+        "walk1130_rows": walk1130_rows(s),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
-        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
+        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
+        + [f"REQ-1092 run {w['run']} succeeded, continuation not launched: {coord_status.continuation(w, w['state'])}" for w in s.get("waiting_walks", []) if coord_status.continuation(w, w["state"]) and not w.get("continued")]
     }
 
 
@@ -920,6 +939,23 @@ def prerelease_early(events, _):
 
 
 CHECKS["prerelease_early"] = prerelease_early
+
+
+
+
+def ttfuc_baseline():
+    text = (pathlib.Path(__file__).resolve().parent.parent / "inspire_lib.py").read_text(encoding="utf-8")
+    return int(re.search(r"^TTFUC_BASELINE_SECONDS = (\d+)", text, re.M).group(1))
+
+
+def ttfuc_rerun(d):
+    base = d.get("baseline", ttfuc_baseline())
+    out = []
+    if d["state"] == "FAILED" and not d.get("rerun_submitted"):
+        out.append("failed run has no rerun")
+    if d.get("measured") is not None and d["measured"] > base:
+        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], base))
+    return out
 
 
 if __name__ == "__main__":
