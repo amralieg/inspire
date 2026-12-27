@@ -39,6 +39,12 @@ class Heartbeat(unittest.TestCase):
         line = next(l for l in doc.splitlines() if l.startswith("ETA (REQ-AUD-17)"))
         self.assertEqual(line.count("missing input"), 1)
 
+    def test_repo_claude_md_gates_big_benchmark_on_green_small_one(self):
+        doc = open(os.path.join(REPO, "CLAUDE.md"), encoding="utf-8").read()
+        line = next(l for l in doc.splitlines() if l.startswith("- **Small before big (B-216).**"))
+        self.assertIn("100% green", line)
+        self.assertIn("blocks the big one", line)
+
 
 class CommentVerdicts(unittest.TestCase):
     # REQ-759

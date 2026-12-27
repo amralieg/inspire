@@ -57,6 +57,7 @@ Four local suites; each also runs as the same command on Databricks serverless.
 Installer changes also run `app/installer/test` (pytest).
 
 - **Slot discipline.** At most three test files per local run, through the coordinator's slot wrapper; full suites run on Databricks serverless in a `my-*` profile, never GitHub Actions.
+- **Small before big (B-216).** A big benchmark or full-scale run starts only after the small benchmark of the same flow is 100% green on the same build; a red or partial small run blocks the big one.
 - **Fail-pre, pass-post.** Each guard test has a must-fail case (planted bad input caught) and a must-keep case (good input passes). Prefer a test that runs the code path over a grep for a string.
 
 ### Notebook and generated files (after every merge and agent change)
