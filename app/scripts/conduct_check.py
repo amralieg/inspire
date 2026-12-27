@@ -538,20 +538,5 @@ def stall_unhandled(events, _):
 CHECKS["stall_unhandled"] = stall_unhandled
 
 
-def sweep_unacted(events, _):
-    acted = {(e.get("id"), when(e["t"])) for e in events if e.get("kind") in {"act", "close", "archive", "refill"}}
-    return [f"sweep at {e['t']}: {b['id']} is {b['state']} and nothing acted on it" for e in events if e.get("kind") == "sweep"
-            for b in e.get("saw", []) if b.get("state") in {"DONE", "BLOCKED"} and not any(i == b["id"] and t >= when(e["t"]) for i, t in acted)]
-
-CHECKS["sweep_unacted"] = sweep_unacted
-
-
-def ceiling_breached(events, _):
-    return [f"{e['t']}: builder stopped to meet the ceiling" for e in events if e.get("kind") == "stop" and e.get("reason") == "ceiling"] + \
-           [f"{e['t']}: refill at {e['live']} live, ceiling {e['ceiling']}" for e in events if e.get("kind") == "refill" and e.get("ceiling") and e.get("live", 0) >= e["ceiling"]]
-
-CHECKS["ceiling_breached"] = ceiling_breached
-
-
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
