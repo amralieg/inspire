@@ -7,6 +7,7 @@ import time
 from datetime import date, datetime, timedelta
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import blocked_relay_check
 import builder_sweep
 import coord_conduct_check
 import report_open_defect_check
@@ -20,10 +21,12 @@ import ledger_conduct_check
 import plan_walk_cap_gate
 import queued_run_check
 import relay_check
+import relay_forward_check
 import req_test_presence_check
 import relay_rows_check
 import walk_policy
 import walk_report_check
+import walk_requeue_check
 import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
@@ -717,7 +720,7 @@ def beat_lacks_dates(beat, milestones):
     return [f"REQ-0933 the beat does not post the date of {m['id']} ({m['due']})" for m in milestones if m["due"] not in beat]
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=(), milestones=()):
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), milestones=()):
     return {
         "beat_milestones": beat_lacks_dates(beat, milestones),
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
@@ -733,6 +736,9 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=(), milestones=()
         "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
         "report_open_defect_check": report_open_defect_check.violations(beat),
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
+        "walk_requeue_check": walk_requeue_check.violations(report) if report is not None else [],
+        "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)),
+        "relay_forward_check": relay_forward_check.unforwarded(list(relays)),
     }
 
 
@@ -746,7 +752,7 @@ def gates(folder, now=None):
     out = {"conduct_check": event_gate(folder), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), cfg.get("milestones", []))}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"), cfg.get("milestones", []))}
 
 
 def info(folder):
