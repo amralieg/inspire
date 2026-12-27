@@ -11,6 +11,7 @@ test('REQ-142: a step opens with its first section unfolded, and each Next folds
     init: (p) => p.route('**/api/grouping/profile', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PROFILE) })),
   });
   const { page } = ui;
+  page.on('response', (r) => { if (r.status() === 503) ui.pageErrors.push('DBG503 ' + r.url() + ' ' + (r.request().headers()['x-inspire-ui'] ?? 'noheader')); });
   try {
     const folded = () => page.evaluate(() => [...document.querySelectorAll('[data-fold-line]')].map((e) => e.dataset.foldLine));
     const steps = await page.locator('[data-wizard-header] ol li').count();
