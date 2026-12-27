@@ -260,7 +260,8 @@ def test_a_run_never_migrates_a_table_built_without_the_change_history(agent_ns)
     assert rows == 3 and tables.index(f"MERGE INTO {QUOTED} ") is not None, "the run merges as into any table this version built"
     for migration in ("ADD COLUMNS (record_key", "ADD COLUMNS (action_", "INSERT OVERWRITE", "is_current IS NULL"):
         assert migration not in statements, migration
-    assert not any(p.startswith(("Change history:", "Actions: added")) for p in printed)
+    assert not any(p.startswith("Change history:") for p in printed)
+    assert any(p.startswith("Actions: added action_owner") for p in printed), "the run adds the Actions columns (D-C149-3)"
 
 
 def test_a_merge_that_meets_a_concurrent_app_edit_runs_again_and_any_other_failure_stops(fresh_ns, monkeypatch):
