@@ -163,3 +163,10 @@ def test_must_fail_REQ_1018_evidence_gate_fires_on_the_fixture_and_go_quiet_with
     (tmp_path / "f" / "state.json").write_text(json.dumps(state))
     quiet = C.gates(tmp_path / "f", now=2_000_000_000)
     assert quiet["evidence_lines_check"] == [] and "dev_ci_green" not in found and "ci_proof_gate" not in found
+
+
+def test_must_fail_REQ_0810_disk_below_floor_and_finished_folders_reach_the_builder_gate():
+    state = {"disk": {"free_pct": 12, "finished": ["wt-done1"]}}
+    lines = C.state_gates(state, 0)["builder_sweep"]
+    assert any("12% free" in l for l in lines) and any(l.startswith("wt-done1:") for l in lines)
+    assert C.state_gates({"disk": {"free_pct": 60, "finished": []}}, 0)["builder_sweep"] == []
