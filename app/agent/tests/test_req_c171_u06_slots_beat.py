@@ -21,6 +21,13 @@ def test_must_fail_REQ_1096_ready_queue_defaults_to_14_when_no_minimum_is_given(
     assert G.ready_queue_lines({"ready": ["a"] * 14}) == []
 
 
+def test_must_fail_REQ_1096_state_with_no_slots_is_not_a_ready_queue_violation(tmp_path):
+    assert G.ready_queue_lines({}) == []
+    assert G.violations({}, NOW) == []
+    assert C.main(["conduct_check.py", "gates", str(tmp_path)]) == 0
+    assert G.violations({"slots": {"ready": []}}, NOW) == ["REQ-1096 ready queue 0 of 14"]
+
+
 def test_must_fail_REQ_0901_fewer_than_four_feature_builders_with_work_waiting():
     three = [feat(i) for i in "abc"] + [feat("d", kind="fix")]
     assert B.below_feature_floor(three, NOW) == 1
