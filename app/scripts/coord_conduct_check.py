@@ -140,4 +140,10 @@ def violations(state):
             out.append(f"REQ-1017 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
         if m.get("merged") and not m.get("ls_remote"):
             out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
+    for c in state.get("ci_compares", []):
+        if not (c.get("commit") and c.get("baseline") and c.get("new_failures") is not None):
+            out.append(f"REQ-0863 CI comparison {c.get('run')} names no commit, no baseline commit, or no new-failure list")
+    for l in state.get("lookups", []):
+        if l.get("count", 0) >= 3 and l.get("via") != "scout":
+            out.append(f"REQ-0864 {l.get('count')} lookups ({l.get('name')}) ran inline; route batches of 3 or more through one scout")
     return out

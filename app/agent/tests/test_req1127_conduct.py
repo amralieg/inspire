@@ -42,3 +42,15 @@ def test_req0983_walks_all_on_one_profile_are_flagged_through_the_entry(tmp_path
     ev[1]["profile"] = "my-uae"
     (tmp_path / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
     assert [v for v in C.event_gate(tmp_path) if v.startswith("REQ-800")] == []
+
+
+def test_req0863_ci_comparison_without_baseline_or_new_failures_is_reported_by_the_gates(tmp_path):
+    (tmp_path / "state.json").write_text('{"ci_compares": [{"run": "r1", "commit": "703fe10e8", "baseline": "0cf32b90e", "new_failures": []}, {"run": "r2", "commit": "a1"}]}')
+    lines = C.gates(tmp_path)["coord_conduct_check"]
+    assert [l for l in lines if l.startswith("REQ-0863 ")] == ["REQ-0863 CI comparison r2 names no commit, no baseline commit, or no new-failure list"]
+
+
+def test_req0864_inline_lookup_batch_of_three_is_reported_by_the_gates(tmp_path):
+    (tmp_path / "state.json").write_text('{"lookups": [{"name": "census", "count": 3, "via": "inline"}, {"name": "scan", "count": 3, "via": "scout"}, {"name": "one", "count": 2, "via": "inline"}]}')
+    lines = C.gates(tmp_path)["coord_conduct_check"]
+    assert [l for l in lines if l.startswith("REQ-0864 ")] == ["REQ-0864 3 lookups (census) ran inline; route batches of 3 or more through one scout"]
