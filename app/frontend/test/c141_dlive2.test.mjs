@@ -14,3 +14,11 @@ test('D-LIVE2: a served live App keeps its Live line and adds no fallback', () =
   assert.equal(lines.live, 'Live: v2');
   assert.equal(lines.side, '');
 });
+
+test('D-LIVE2: the Build page app card shows the newest build App as its side App when no App has served', async () => {
+  const { vibeCards } = await import('../src/lib/implementControl.js');
+  const older = { spec_version: 1, status: 'ready', spec_json: { outputs: { app: true } }, asset_status: { app: { state: 'ready', spec_version: 1, snapshot: true } } };
+  const newest = { spec_version: 2, status: 'ready', spec_json: { outputs: { app: true } }, asset_status: { app: { state: 'failed', spec_version: 2 } } };
+  const card = vibeCards([older, newest], newest).find((c) => c.id === 'app' && c.output === 'app');
+  assert.deepEqual(card.side, { version: 2, at: '' });
+});
