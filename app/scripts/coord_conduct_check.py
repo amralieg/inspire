@@ -140,4 +140,17 @@ def violations(state):
             out.append(f"REQ-1017 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
         if m.get("merged") and not m.get("ls_remote"):
             out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
+    beat = state.get("beat_done")
+    if beat and state.get("live_builders", 0) < state.get("refill_target", 14):
+        out.append(f"REQ-1252 {state.get('live_builders', 0)} live builders after the beat, refill target {state.get('refill_target', 14)}")
+    for b in state.get("builders", []):
+        if beat and b.get("state") in ("DONE", "BLOCKED", "IDLE") and not b.get("archived"):
+            out.append(f"REQ-1255 builder {b.get('id')} is {b.get('state')} and still not archived after the beat")
+    for b in state.get("branches", []):
+        if beat and b.get("ci_clean") and not b.get("merged"):
+            out.append(f"REQ-1258 branch {b.get('name')} is green and was not merged at the beat")
+    if beat and state.get("ready_briefs", 14) < state.get("ready_briefs_target", 14):
+        out.append(f"REQ-1259 {state.get('ready_briefs')} ready briefs held, target {state.get('ready_briefs_target', 14)}")
+    if state.get("ready_briefs", 1) == 0 and state.get("open_feature_rows", 0) > 0 and not state.get("scout_dispatched"):
+        out.append(f"REQ-1261 briefs exhausted with {state['open_feature_rows']} open feature rows and no scout sent to find more")
     return out

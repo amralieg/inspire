@@ -216,3 +216,26 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only(dict(w, sha=None)))
         self.assertEqual(only(w), [])
         self.assertEqual(only(dict(self.FULL, status="done")), [])
+
+    def test_req1252_beat_leaves_fourteen_builders(self):
+        self.assertTrue(any("REQ-1252" in v for v in violations({"beat_done": True, "live_builders": 12})))
+        self.assertEqual(violations({"beat_done": True, "live_builders": 14}), [])
+
+    def test_req1255_finished_builders_are_archived_at_the_beat(self):
+        bad = {"beat_done": True, "builders": [{"id": "b1", "state": "DONE"}, {"id": "b2", "state": "BLOCKED", "archived": True}]}
+        self.assertEqual(sum("REQ-1255" in v for v in violations(bad)), 1)
+        self.assertEqual(violations({"builders": [{"id": "b1", "state": "DONE"}]}), [])
+
+    def test_req1258_green_branch_is_merged_at_the_beat(self):
+        bad = {"beat_done": True, "branches": [{"name": "fix/a", "ci_clean": True}]}
+        self.assertTrue(any("REQ-1258" in v for v in violations(bad)))
+        self.assertEqual(violations({"beat_done": True, "live_builders": 14, "branches": [{"name": "fix/a", "ci_clean": True, "merged": True}]}), [])
+
+    def test_req1259_beat_holds_fourteen_ready_briefs(self):
+        self.assertTrue(any("REQ-1259" in v for v in violations({"beat_done": True, "ready_briefs": 9})))
+        self.assertEqual(violations({"beat_done": True, "live_builders": 14, "ready_briefs": 14}), [])
+
+    def test_req1261_exhausted_briefs_with_open_rows_send_a_scout(self):
+        bad = {"ready_briefs": 0, "open_feature_rows": 3}
+        self.assertTrue(any("REQ-1261" in v for v in violations(bad)))
+        self.assertEqual(violations(dict(bad, scout_dispatched=True)), [])
