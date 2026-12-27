@@ -205,17 +205,18 @@ export default function RelationshipsSection({ tables, relationships, onRelation
   const closeDialog = () => setDialog(null);
   const pickSide = (side, column) => setDialog((prev) => ({ ...prev, [side === 'source' ? 'pickSource' : 'pickTarget']: column }));
   // Every link is written at once: a link already listed is not added twice, in either direction (REQ-394).
-  const commitLinks = (added) => {
+  const commitLinks = (added, replacing = null) => {
+    if (replacing) {
+      const others = relationships.filter((l) => l !== replacing);
+      onRelationships(others.some((l) => sameLink(l, added[0])) ? others : [...others, added[0]]);
+      return;
+    }
     const next = linksToSave(relationships, added);
     if (next) onRelationships(next);
   };
   const nameOf = nameOfIn(tables);
   const linkPicked = () => {
-    const made = { from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget }, source: PERSON };
-    if (dialog.replacing) {
-      const others = relationships.filter((l) => l !== dialog.replacing);
-      onRelationships(others.some((l) => sameLink(l, made)) ? others : [...others, made]);
-    } else commitLinks([made]);
+    commitLinks([{ from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget }, source: PERSON }], dialog.replacing);
     setDialog((prev) => ({ ...prev, pickSource: '', pickTarget: '', replacing: null }));
   };
   const linkReason = !source || !target ? 'Pick one source table and one target table to link them.' : '';
