@@ -39,3 +39,7 @@ def test_must_fail_the_gate_entry_runs_all_five_checks_and_breaks_when_unwired(m
         assert any(l.startswith(r) for l in found), r
     monkeypatch.setattr(C.governance_ops_check, "violations", lambda s, now: [])
     assert C.main(["conduct_check.py", "gates", str(FIXTURE), "--self-test"]) == 1
+
+
+def test_req1096_ready_queue_lines_takes_the_caller_wording():
+    assert G.ready_queue_lines({"ready": [1], "ready_min": 2}, "REQ-1238 {} of {} ready briefs") == ["REQ-1238 1 of 2 ready briefs"]

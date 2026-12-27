@@ -29,3 +29,21 @@ def test_req1236_refill_cron_over_5_min_is_flagged_on_real_state(tmp_path):
 def test_req1235_slots_ready_at_ready_min_passes(tmp_path):
     found = lines(tmp_path, {"builders": [], "backlog": 0, "refill_cron_min": 5, "slots": {"ready": list(range(14)), "ready_min": 14}})
     assert [v for v in found if "REQ-1245" in v or "REQ-1238" in v or "REQ-1236" in v] == []
+
+
+def test_req1245_empty_state_json_runs_no_fleet_check(tmp_path):
+    assert lines(tmp_path, {}) == []
+
+
+def test_req1096_ready_target_is_slots_ready_min_not_the_builder_cap(tmp_path):
+    state = {"builders": [{"name": "a", "state": "running", "run_id": "r"}], "cap": 3, "backlog": 1, "refill_cron_min": 5, "slots": {"ready": [1, 2, 3], "ready_min": 14}}
+    found = lines(tmp_path, state)
+    assert any("3 of 14 ready briefs" in v for v in found)
+    assert any("1 of 3 builder slots" in v for v in found)
+
+
+def test_req1245_cap_is_not_taken_from_ready_min_when_work_waits(tmp_path):
+    state = {"builders": [], "backlog": 2, "refill_cron_min": 5, "slots": {"ready": list(range(14)), "ready_min": 14}}
+    found = lines(tmp_path, state)
+    assert any("omits cap" in v for v in found)
+    assert not any("builder slots" in v for v in found)

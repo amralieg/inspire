@@ -589,11 +589,11 @@ def event_gate(folder):
     return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
 
 
-def state_gates(s, now):
+def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s, fleet=True) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
+        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
         "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
@@ -626,8 +626,9 @@ def gates(folder, now=None):
     state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
     spec = json.loads(read(folder, "req_tests.json") or '{"reqs": [], "test_dirs": []}')
     ledger, beat, report = read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", read(folder, "walk_report.md") or ""
+    raw = state
     state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
-    out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
+    out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
                              read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}

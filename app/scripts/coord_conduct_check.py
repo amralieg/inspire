@@ -1,5 +1,7 @@
 import re
 
+import governance_ops_check
+
 
 def violations(state, fleet=False):
     out = []
@@ -41,9 +43,11 @@ def violations(state, fleet=False):
             out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
     slots = state.get("slots") or {}
     if fleet or slots or any(k in state for k in ("cap", "ready", "refill_cron_min")):
-        cap = state["cap"] if state.get("cap") is not None else slots.get("ready_min")
+        cap = state.get("cap")
         ready = state["ready"] if state.get("ready") is not None else slots.get("ready")
-        have = {"cap": cap, "backlog": state.get("backlog"), "ready": ready, "refill_cron_min": state.get("refill_cron_min")}
+        queue = {"ready": ready or [], "ready_min": slots["ready_min"] if slots.get("ready_min") is not None else cap}
+        need_cap = queue["ready_min"] is None or (state.get("backlog") or 0) > 0
+        have = {"cap": cap if need_cap else 0, "backlog": state.get("backlog"), "ready": ready, "refill_cron_min": state.get("refill_cron_min")}
         missing = [k for k, v in have.items() if v is None]
         if missing:
             out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
@@ -55,8 +59,7 @@ def violations(state, fleet=False):
             active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
             if state["backlog"] > 0 and len(active) < cap:
                 out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
-            if len(ready) < cap:
-                out.append(f"REQ-1235 REQ-1238 {len(ready)} of {cap} ready briefs")
+            out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
     for m in state.get("merges", []):

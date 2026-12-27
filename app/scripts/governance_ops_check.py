@@ -1,6 +1,6 @@
-def ready_queue_lines(slots):
+def ready_queue_lines(slots, fmt="REQ-1096 ready queue {} of {}"):
     ready, want = len(slots.get("ready", [])), slots.get("ready_min", 0)
-    return [f"REQ-1096 ready queue {ready} of {want}"] if ready < want else []
+    return [fmt.format(ready, want)] if ready < want else []
 
 
 def eta_lines(eta, now):
