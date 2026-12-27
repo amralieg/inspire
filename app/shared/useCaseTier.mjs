@@ -1,9 +1,18 @@
 // REQ-813/814/815: the one place that knows which tier a use case is in: the bands of the wave chart (x = Inspire Score, y = value a year,
-// feasibility when no use case has a value). Both axes are normalised over the run's use cases; three superellipse curves from the bottom-left corner cut four bands.
+// feasibility when no use case has a value). Both axes are normalised over the run's use cases; three arcs centred on the bottom-left corner, radii in a geometric progression, cut four bands (the outermost, top-right, is Invest).
 // Shared by the docgen chart and the App (filter, badge). `portfolio` and each use case are facts: { score, priority, feasibility, amount }.
 export const TIERS = ['Investigate', 'Explore', 'Plan', 'Invest']; // innermost (bottom-left) to outermost (top-right)
-export const TIER_PW = 3.2;
-export const TIER_RADII = [0.425, 0.65, 0.875];
+export const TIER_PW = 2;
+export const TIER_RATIO = 2;
+export const TIER_RADII = [0.8 / TIER_RATIO ** 2, 0.8 / TIER_RATIO, 0.8];
+
+export const tierArc = (r, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * Math.PI / 2; return [r * Math.cos(t) ** (2 / TIER_PW), r * Math.sin(t) ** (2 / TIER_PW)]; });
+export function tierBand(i, n = 48) {
+  const last = TIER_RADII.length - 1;
+  const outer = i <= last ? tierArc(TIER_RADII[i], n) : [...tierArc(TIER_RADII[last], n).slice(0, 1), [1, 0], [1, 1], [0, 1], ...tierArc(TIER_RADII[last], n).slice(-1)];
+  const inner = i === 0 ? [[0, 0]] : tierArc(TIER_RADII[i - 1], n).reverse();
+  return [...outer, ...inner];
+}
 
 const sc = (f) => f.score ?? f.priority;
 const cache = new WeakMap();
