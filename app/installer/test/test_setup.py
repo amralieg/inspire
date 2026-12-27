@@ -1381,6 +1381,9 @@ class DeployReturnsOnlyWhenRunningTest(unittest.TestCase):
         self.assertEqual(deploy_id, "d1")
         self.assertGreaterEqual(reads, 4)
 
+    def test_the_installer_waits_20_minutes_for_the_deploy_and_30_for_compute(self):
+        self.assertEqual((setup.DEPLOY_WAIT_MINUTES, setup.COMPUTE_WAIT_MINUTES), (20, 30))
+
     def test_a_crashed_app_after_deploy_is_an_error(self):
         with self.assertRaises(RuntimeError) as caught:
             self.run_deploy(["DEPLOYING", "CRASHED"])
