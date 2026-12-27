@@ -46,10 +46,11 @@ const SETTINGS = { ...HARNESS_SETTINGS, ...AUTH };
 function MonitorHarness({ run }) {
   const bare = run === 'bare';
   const [runId, setRunId] = useState(run === 'none' || bare ? null : '777');
+  const [launchNotes, setLaunchNotes] = useState({ runId: run === 'launched' ? '777' : null, notes: [] });
   return (
     <ThemeProvider><ValueBulkRunProvider>
-      <MonitorPage key={runId ?? ''} settings={SETTINGS} update={() => {}} sessionId={bare ? null : HARNESS_SESSION_ID} runId={runId} onComplete={() => {}}
-        onResultsSession={() => {}} onOpenImplement={() => {}} onOpenRuns={() => { window.__runsOpened = true; }} onGenerateData={() => { window.__generateOpened = true; }} onRunAgain={(_sid, rid) => setRunId(String(rid))} />
+      <MonitorPage key={runId ?? ''} settings={SETTINGS} update={() => {}} sessionId={bare ? null : HARNESS_SESSION_ID} runId={runId} launchedHere={launchNotes.runId === runId} onComplete={() => {}}
+        onResultsSession={() => {}} onOpenImplement={() => {}} onOpenRuns={() => { window.__runsOpened = true; }} onGenerateData={() => { window.__generateOpened = true; }} onRunAgain={(_sid, rid) => { setLaunchNotes({ runId: null, notes: [] }); setRunId(String(rid)); }} />
     </ValueBulkRunProvider></ThemeProvider>
   );
 }
