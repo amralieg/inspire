@@ -63,6 +63,21 @@ def close_issue_awaits_ci(row, age, max_age):
     return row["state"] in OPEN_STATES and age > max_age and re.search(r"close the issue when .*CI", row["text"]) is not None
 
 
+@rule("no-row-walked")
+def no_row_walked(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"no REQ-[\w-]+ row walked", row["text"]) is not None
+
+
+@rule("discover-run-waiting")
+def discover_run_waiting(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"WAITING Discover run", row["text"]) is not None
+
+
+@rule("failed-run-compute-starting")
+def failed_run_compute_starting(row, age, max_age):
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"first run failed,? compute STARTING", row["text"]) is not None
+
+
 def unknown_ids(row, known):
     return [i for i in re.findall(r"REQ-[\w-]+", row["text"]) if i != row["id"] and i not in known]
 
