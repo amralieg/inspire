@@ -14,3 +14,9 @@ def walk_workspaces(stats, max_fail=0.5):
 def merge_or_reason_violations(requests):
     return [f"{r['id']}: due and neither merged nor given a reason with owner and ETA" for r in requests
             if not r.get("merged") and not (r.get("reason") and r.get("owner") and r.get("eta"))]
+
+
+def continuation(waiting, state):
+    if state != "SUCCESS":
+        return None
+    return f"{waiting['cmd'].format(**waiting['args'])} {waiting['rows']}"
