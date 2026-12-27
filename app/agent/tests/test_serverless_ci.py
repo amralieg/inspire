@@ -882,7 +882,7 @@ def _node_imports(path):
     specs = re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text)
     rel = [x for x in specs if x.startswith(".")]
     static = re.findall(r"""(?:\bfrom\s*|^\s*import\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text, re.M)
-    bare = [x for x in static if not x.startswith((".", "/", "node:", "$")) and x.split("/")[0] not in NODE_BUILTINS and re.match(r"[@a-z0-9]", x)]
+    bare = [x for x in static if "${" not in x and not x.startswith((".", "/", "node:", "$")) and x.split("/")[0] not in NODE_BUILTINS and re.match(r"[@a-z0-9]", x)]
     return rel, bare
 
 
@@ -1402,3 +1402,21 @@ def test_cisp01_scripts_py_tests_are_selected_by_the_scripts_suite():
     assert r.select_paths(paths, "scripts") == ["app/scripts/test/test_conduct_check.py"]
     assert r.select_paths(paths, "appzip") == ["app/scripts/test/appzip.test.mjs"]
     assert r.select_paths(paths, "py") == ["app/agent/tests/test_a.py"]
+
+
+def test_c172_q23_a_template_interpolated_specifier_is_not_a_package_import(tmp_path):
+    f = tmp_path / "t.test.mjs"
+    f.write_text("const H = `import { a } from '${lib('x.mjs')}';`;\nimport { b } from 'express';\n")
+    assert _node_imports(str(f))[1] == ["express"]
+
+
+def test_c172_q23_the_py_suite_ships_node_so_the_node_spawning_tests_do_not_hit_the_image_stub(tmp_path):
+    import serverless_ci_runner as r
+    tree = TREE + ["app/agent/tests/test_a.py"]
+    seen = []
+    api = WorkspaceApi(str(tmp_path / "ws"))
+    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "py"]), api, archiver=lambda r_, s, d: open(d, "w").close(),
+              lister=lambda r_, s: tree, deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
+    assert api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    assert sorted(seen) == sorted(ci.NODE_TARGET) and "py" in r.NODE_ONLY_SUITES and "py" not in r.DEPS_DIRS
+    assert ci.deps_key(".", SHA, "py", "x86_64") != ci.deps_key(".", SHA, "backend", "x86_64")
