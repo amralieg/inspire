@@ -97,12 +97,34 @@ def refill_short(events, want):
 CHECKS["refill_short"] = refill_short
 
 
+def kind_gaps(events, kind, minutes, label):
+    fires = sorted(when(e["t"]) for e in events if e.get("kind") == kind)
+    return [f"{label} missed: {int((b - a).total_seconds() // 60)} min between {a:%H:%MZ} and {b:%H:%MZ}" for a, b in zip(fires, fires[1:]) if (b - a).total_seconds() > minutes * 60]
+
+
 def refill_gaps(events, minutes):
-    fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
-    return [f"refill cron missed: {int((b - a).total_seconds() // 60)} min between {a:%H:%MZ} and {b:%H:%MZ}" for a, b in zip(fires, fires[1:]) if (b - a).total_seconds() > minutes * 60]
+    return kind_gaps(events, "refill", minutes, "refill cron")
 
 
 CHECKS["refill_gaps"] = refill_gaps
+
+
+def beat_gaps(events, _):
+    return kind_gaps(events, "beat", 30, "beat")
+
+
+def selfwake_gaps(events, _):
+    return kind_gaps(events, "selfwake", 10, "SELFWAKE sweep")
+
+
+def failure_triage(events, _):
+    return [f"{e['id']}: failure has no fix commit or defect id" for e in events if e.get("kind") == "failure" and not (e.get("fix_commit") or e.get("defect_id"))] + [
+        f"{e['id']}: rerun without a fix" for e in events if e.get("kind") == "rerun" and not e.get("fix_commit")]
+
+
+CHECKS["beat_gaps"] = beat_gaps
+CHECKS["selfwake_gaps"] = selfwake_gaps
+CHECKS["failure_triage"] = failure_triage
 
 
 def live_in_states(events, states, why):
