@@ -108,3 +108,10 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
 def test_must_fail_req1335_beat_names_features_and_rc_eta_through_the_entry():
     assert C.text_gates("", "merged lane x", None, C.date.today())["beat_sections"] == ["beat lacks features", "beat lacks RC ETA"]
     assert C.text_gates("", "features: 3 RC ETA 18:40Z", None, C.date.today())["beat_sections"] == []
+
+
+def test_must_fail_REQ_1409_REQ_1411_walk_close_blockers_viewport_gaps_and_owed_cleanup_run_through_the_entry():
+    s = {"walk_rows": {"R05": "pass", "R07": "pending"}, "walk_results": {"R05": {"desktop": "pass"}}, "walk_status": [{"id": "w1", "state": "PASS", "cleanup": "owed"}]}
+    lines = C.state_gates(s, 2_000_000_000)["coord_status"]
+    assert "walk close blocked: R07" in lines and "walk viewport gap: R05 laptop" in lines and "walk cleanup owed: w1" in lines
+    assert C.state_gates({"walk_rows": {"R05": "pass"}, "walk_results": {"R05": {"desktop": "pass", "laptop": "pass"}}}, 2_000_000_000)["coord_status"] == []
