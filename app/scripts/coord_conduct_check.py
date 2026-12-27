@@ -222,4 +222,32 @@ def violations(state, fleet=False):
     for a in added:
         if a.get("model") != "sonnet" or a.get("kind") != "feature":
             out.append(f"REQ-1063 added builder {a.get('id')} is not a Sonnet builder on a feature row")
+    return out + hourly(state, fleet)
+
+
+def hourly(state, fleet=False):
+    out = []
+    for key, need in (("hour", "REQ-1448"), ("takeover", "REQ-1449"), ("cap_reply", "REQ-1450")):
+        if fleet and not isinstance(state.get(key), dict):
+            out.append(f"{need} state has no {key}")
+    hr = state.get("hour")
+    if isinstance(hr, dict) and "elapsed" not in hr and fleet:
+        out.append("REQ-1448 hour has no elapsed")
+    if isinstance(hr, dict) and hr.get("elapsed"):
+        if hr.get("dev_merges", 0) < 1:
+            out.append("REQ-1448 REQ-1192 no dev merge in the hour")
+        if hr.get("serverless_runs", 0) < 1:
+            out.append("REQ-1448 no serverless run in the hour")
+    tk = state.get("takeover")
+    if isinstance(tk, dict):
+        for need in ("heartbeat_live", "builders_visible"):
+            if not tk.get(need):
+                out.append(f"REQ-1449 takeover has no {need}")
+    cr = state.get("cap_reply")
+    if isinstance(cr, dict):
+        for need in ("titles", "merge_planned", "rc_eta"):
+            if not cr.get(need):
+                out.append(f"REQ-1450 cap reply omits {need}")
+        if cr.get("slot_cap") is not None and len(cr.get("titles") or []) < cr["slot_cap"]:
+            out.append(f"REQ-1450 {len(cr.get('titles') or [])} visible builders, below the slot cap of {cr['slot_cap']}")
     return out
