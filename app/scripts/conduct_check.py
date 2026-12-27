@@ -25,6 +25,10 @@ import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
 import walk_row_check
+import re
+
+LEDGER_ROW = re.compile(r"^\|\s*(REQ-[A-Za-z0-9-]+)\s*\|", re.M)
+CITED_ID = re.compile(r"\bREQ-[A-Z]\d+-\d+\b")
 
 
 def when(text):
@@ -561,6 +565,8 @@ def gates(folder, now=None):
     folder = pathlib.Path(folder)
     state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
     spec = json.loads(read(folder, "req_tests.json") or '{"reqs": [], "test_dirs": []}')
+    ledger, beat, report = read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", read(folder, "walk_report.md") or ""
+    state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
     out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
