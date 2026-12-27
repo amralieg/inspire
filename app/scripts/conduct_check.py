@@ -618,6 +618,7 @@ def state_gates(s, now):
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "unreadable_walk_rows": unreadable_walk_rows(s),
+        "ttfuc_rerun": [f"REQ-1120 {d.get('run')}: {m}" for d in s.get("ttfuc_runs", []) for m in ttfuc_rerun(d)],
         "walk1130_rows": walk1130_rows(s),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
@@ -740,7 +741,7 @@ def walk_gaps(events, _):
 
 CHECKS["walk_gaps"] = walk_gaps
 
-@rule("ttfuc_rerun")
+
 def ttfuc_rerun(d):
     out = []
     if d["state"] == "FAILED" and not d.get("rerun_submitted"):
