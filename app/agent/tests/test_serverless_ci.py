@@ -1393,3 +1393,38 @@ def test_two_submits_sharing_a_deps_key_never_leave_a_part_that_mismatches_the_m
 
 def test_deps_format_retires_the_folders_whose_parts_were_overwritten_by_a_concurrent_upload():
     assert ci.DEPS_FORMAT >= 9
+
+
+def test_req1587_missing_browser_libs_are_named_and_a_bundle_that_lacks_them_is_refused(tmp_path):
+    import json
+    import tarfile
+    r = _runner()
+    exe = tmp_path / "br" / "chromium-1" / "chrome-linux"
+    exe.mkdir(parents=True)
+    (exe / "headless_shell").write_text("x")
+    (exe / "headless_shell").chmod(0o755)
+    out = "\tlibc.so.6 => /lib/libc.so.6 (0x1)\n\tlibatk-1.0.so.0 => not found\n\tlibcups.so.2 => not found\n"
+    assert r.missing_browser_libs(str(tmp_path / "br"), "", ldd=lambda e, env: out) == {"libatk-1.0.so.0": "headless_shell", "libcups.so.2": "headless_shell"}
+    assert r.missing_browser_libs(str(tmp_path / "br"), "", ldd=lambda e, env: "\tlibc.so.6 => /lib/libc.so.6 (0x1)\n") == {}
+    src = tmp_path / "src"
+    (src / r.NODE_DIR / "bin").mkdir(parents=True)
+    (src / r.NODE_DIR / "bin" / "node").write_text("#!/bin/sh\n")
+    (src / r.BROWSERS_DIR / "chromium-1" / "chrome-linux").mkdir(parents=True)
+    fake = src / r.BROWSERS_DIR / "chromium-1" / "chrome-linux" / "headless_shell"
+    fake.write_text("#!/bin/sh\n")
+    fake.chmod(0o755)
+    tgz = tmp_path / "deps.tgz"
+    with tarfile.open(tgz, "w:gz") as tf:
+        tf.add(str(src), arcname=".")
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    (ws / "manifest.json").write_text(json.dumps(r.split_parts(str(tgz), str(ws))))
+    root, work = tmp_path / "root", tmp_path / "work"
+    root.mkdir(), work.mkdir()
+    real = r.missing_browser_libs
+    r.missing_browser_libs = lambda b, ld="": real(b, ld, ldd=lambda e, env: out)
+    try:
+        with pytest.raises(RuntimeError, match="libatk-1.0.so.0, libcups.so.2"):
+            r.install_bundle(str(ws / "manifest.json"), str(root), str(work))
+    finally:
+        r.missing_browser_libs = real
