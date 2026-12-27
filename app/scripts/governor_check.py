@@ -11,6 +11,8 @@ def fleet(d):
             out.append(f"{b['id']} on a row that is neither a feature nor Critical/High")
         if b.get("model") != "sonnet":
             out.append(f"{b['id']} is not Sonnet")
+        if "parent" in d and b.get("parent") != d["parent"]:
+            out.append(f"{b['id']} is not a visible child of session {d['parent']}")
     return out
 
 
@@ -32,6 +34,13 @@ def beat_check(d):
     return out
 
 
+def spend_rate(d):
+    rate = d["usd"] / d["hours"]
+    if rate > d.get("share", 26):
+        return [f"spend ${rate:.0f}/h is over the ${d.get('share', 26)}/h share"]
+    return [f"spend ${rate:.0f}/h is under the ${d.get('floor', 21)}/h floor"] if rate < d.get("floor", 21) else []
+
+
 def sweep_coverage(d):
     return [f"{b}: live builder missing from the sweep" for b in d["live"] if b not in set(d["swept"])]
 
@@ -40,6 +49,7 @@ def violations(g):
     return ([f"REQ-1068 {v}" for v in fleet(g["fleet"])] if "fleet" in g else []) \
         + ([f"REQ-1069 {v}" for v in finish_by(g["finish"])] if "finish" in g else []) \
         + ([f"REQ-1070 {v}" for v in sweep_coverage(g["sweep"])] if "sweep" in g else []) \
+        + ([f"REQ-1067 {v}" for v in spend_rate(g["spend"])] if "spend" in g else []) \
         + ([f"REQ-1076 {v}" for v in beat_check(g["beat"])] if "beat" in g else [])
 
 
