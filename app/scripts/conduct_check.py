@@ -635,19 +635,6 @@ def unclosed_sessions(events, _):
 CHECKS["unclosed_sessions"] = unclosed_sessions
 
 
-def burn_unscouted(events, _):
-    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
-            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
-
-CHECKS["burn_unscouted"] = burn_unscouted
-
-
-def selfwake_not_scout(events, _):
-    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
-
-CHECKS["selfwake_not_scout"] = selfwake_not_scout
-
-
 def opus_over_cap(events, _):
     return [f"REQ-0878 {x['t']}: Opus spend {x['per_h']}/h is over {OPUS_CAP_PER_H}/h" for x in events if x.get("kind") == "opus_spend" and x["per_h"] > OPUS_CAP_PER_H]
 
@@ -949,6 +936,19 @@ def walk_gaps(events, _):
 
 
 CHECKS["walk_gaps"] = walk_gaps
+
+def burn_unscouted(events, _):
+    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
+            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
+
+CHECKS["burn_unscouted"] = burn_unscouted
+
+
+def selfwake_not_scout(events, _):
+    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
+
+CHECKS["selfwake_not_scout"] = selfwake_not_scout
+
 
 def silent_walker(events, minutes):
     last, now = {}, max((when(e["t"]) for e in events), default=None)

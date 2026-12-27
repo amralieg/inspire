@@ -496,7 +496,6 @@ class ConductCheck(unittest.TestCase):
         out = C.gates(d)["conduct_check"]
         self.assertTrue(any("REQ-0984" in l for l in out) and any("REQ-0991" in l for l in out))
     def test_must_fail_REQ_1175_idle_session_past_limit_is_flagged_through_the_gate_entry(self):
-        import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
         (d / "state.json").write_text(json.dumps({"cap": 0, "backlog": 0, "ready": [], "refill_cron_min": 5, "live_sessions": 14, "idle_sessions": [{"name": "s0", "idle_min": 21}, {"name": "s1", "idle_min": 3}]}))
         self.assertEqual(C.gates(d)["coord_conduct_check"], ["s0: idle 21 min and not closed"])
@@ -504,7 +503,6 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.gates(d)["coord_conduct_check"], [])
 
     def test_must_fail_REQ_1131_red_walk_report_item_with_no_fix_is_flagged_through_the_gate_entry(self):
-        import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
         items = [{"name": "a", "result": "FAILED"}, {"name": "b", "result": "RED", "fix": "f1"}, {"name": "c", "result": "CHANGES", "duplicate_of": "REQ-1"}, {"name": "d", "result": "PASS"}]
         (d / "state.json").write_text(json.dumps({"walk_report_items": items}))
@@ -553,7 +551,6 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any(l.startswith("REQ-1002 ") for l in lines) and any(l.startswith("REQ-1005 ") for l in lines))
 
     def test_must_fail_REQ_1006_REQ_1021_REQ_1034_REQ_1035_run_through_the_gate_entry(self):
-        import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
         ev = [{"t": "2026-12-14T16:00Z", "kind": "ci_clean", "id": "fixinfo4"}, {"t": "2026-12-14T17:00Z", "kind": "lookup", "size": 3},
               {"t": "2026-12-14T18:40Z", "kind": "merge", "id": "fixsetup"}, {"t": "2026-12-14T18:40Z", "kind": "feature_done", "id": "REQ-1"}]
@@ -566,7 +563,6 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("feature_done REQ-1 not done by 2026-12-14T18:30Z", lines)
 
     def test_must_fail_REQ_1034_merge_evidence_runs_through_the_gate_entry(self):
-        import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
         data = {"required": ["a", "d"], "merges": [{"branch": "a", "sha": "s1", "at": "18:40"}, {"branch": "c", "sha": "s3", "at": "18:10"}], "remote_shas": ["s1"], "deadline": "18:30"}
         (d / "merge_evidence.json").write_text(json.dumps(data))
@@ -665,7 +661,6 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(ev, walk_on_failing_workspace=None), ["wsa: walk sent to a workspace that failed most runs"])
 
     def test_must_fail_REQ_1085_to_REQ_1091_event_gate_runs_the_new_checks(self):
-        import json, pathlib, tempfile
         d = pathlib.Path(tempfile.mkdtemp())
         ev = [{"t": "2026-12-14T22:00Z", "kind": "walk_start", "id": "w1"}, {"t": "2026-12-14T22:11Z", "kind": "resume", "id": "C78"},
               {"t": "2026-12-14T22:11Z", "kind": "ws_stats", "id": "wsa", "bad": 9, "runs": 10}, {"t": "2026-12-14T22:11Z", "kind": "walk_dispatch", "id": "wsa"}]
@@ -676,7 +671,6 @@ class ConductCheck(unittest.TestCase):
             self.assertTrue(any(want in v for v in out), want)
 
     def test_must_fail_REQ_1088_event_gate_runs_gate_wait_unclosed(self):
-        import json, pathlib, tempfile
         d = pathlib.Path(tempfile.mkdtemp())
         (d / "events.jsonl").write_text(json.dumps({"t": "2026-12-14T21:40Z", "kind": "gate_wait", "id": "fix1"}))
         (d / "conduct.json").write_text(json.dumps({"check": {"gate_wait_unclosed": 5}}))
