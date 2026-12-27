@@ -282,6 +282,12 @@ class CoordConductCheck(unittest.TestCase):
         bad = {"ready_briefs": 0, "open_feature_rows": 3}
         self.assertTrue(any("REQ-1261" in v for v in violations(bad)))
         self.assertEqual(violations(dict(bad, scout_dispatched=True)), [])
+    def test_req0931_milestone_deadline_is_computed_from_time_not_a_flag(self):
+        late = {"milestones": [{"name": "M4", "deadline_at": 100, "deadline_passed": False}]}
+        self.assertTrue(any("REQ-0931" in v for v in violations(late, now=200)))
+        self.assertEqual(violations(late, now=50), [])
+        self.assertEqual(violations({"milestones": [{"name": "M4", "deadline_at": 100, "done": True}]}, now=200), [])
+        self.assertEqual(violations({"milestones": [{"name": "M4", "deadline_passed": True}]}, now=200), [])
 
     def test_req0928_done_report_fix_is_on_dev(self):
         self.assertTrue(any("REQ-0928" in v for v in violations({"reports": [dict(self.FULL, status="done", ci="green", fix_sha="1aa", fix_ci="green", fix_on_dev=False)]})))
@@ -398,3 +404,61 @@ class Governor1264To1288(unittest.TestCase):
         self.assertEqual(violations({"polls": [good]}), [])
         for bad in (dict(good, background=False), dict(good, max_polls=0), dict(good, max_polls=61), dict(good, exits_on_empty=False)):
             self.assertTrue(any("REQ-0911" in v for v in violations({"polls": [bad]})))
+
+    def test_req1448_hour_has_a_dev_merge_and_a_serverless_run(self):
+        only = lambda h: [v for v in violations({"hour": h}) if "REQ-1448" in v]
+        self.assertEqual(len(only({"elapsed": True, "dev_merges": 0, "serverless_runs": 0})), 2)
+        self.assertEqual(only({"elapsed": True, "dev_merges": 1, "serverless_runs": 3}), [])
+        self.assertEqual(only({"elapsed": False, "dev_merges": 0}), [])
+
+    def test_req1449_takeover_has_heartbeat_and_visible_builders(self):
+        only = lambda t: [v for v in violations({"takeover": t}) if "REQ-1449" in v]
+        self.assertEqual(len(only({"heartbeat_live": False, "builders_visible": False})), 2)
+        self.assertEqual(only({"heartbeat_live": True, "builders_visible": True}), [])
+
+    def test_req1450_cap_reply_names_titles_merge_and_eta(self):
+        only = lambda c: [v for v in violations({"cap_reply": c}) if "REQ-1450" in v]
+        self.assertEqual(len(only({"slot_cap": 11, "titles": ["a"]})), 3)
+        self.assertEqual(only({"slot_cap": 2, "titles": ["a", "b"], "merge_planned": "03:00Z", "rc_eta": "05:00Z"}), [])
+
+
+class HourlyFieldsThroughTheGateEntry(unittest.TestCase):
+    GOOD = {
+        "hour": {"elapsed": True, "dev_merges": 1, "serverless_runs": 2},
+        "takeover": {"heartbeat_live": True, "builders_visible": True},
+        "cap_reply": {"slot_cap": 1, "titles": ["a"], "merge_planned": "03:00Z", "rc_eta": "05:00Z"},
+    }
+
+    def gate(self, state):
+        import json, pathlib, tempfile
+        import conduct_check
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "state.json").write_text(json.dumps(state))
+            return conduct_check.gates(d)["coord_conduct_check"]
+
+    def only(self, state, req):
+        return [v for v in self.gate(state) if req in v]
+
+    def test_req1448_fails_without_hour_and_passes_with_it(self):
+        self.assertTrue(self.only({k: v for k, v in self.GOOD.items() if k != "hour"}, "REQ-1448"))
+        self.assertTrue(self.only(dict(self.GOOD, hour={"dev_merges": 1}), "REQ-1448"))
+        self.assertEqual(self.only(self.GOOD, "REQ-1448"), [])
+
+    def test_req1192_shares_the_hourly_dev_merge_check(self):
+        self.assertTrue(self.only({k: v for k, v in self.GOOD.items() if k != "hour"}, "REQ-1448"))
+        self.assertTrue(self.only(dict(self.GOOD, hour={"elapsed": True, "serverless_runs": 2}), "REQ-1192"))
+        self.assertTrue(self.only(dict(self.GOOD, hour={"elapsed": True, "dev_merges": 0, "serverless_runs": 2}), "REQ-1192"))
+        self.assertEqual(self.only(self.GOOD, "REQ-1192"), [])
+        self.assertEqual(self.only({"last_dev_merge_age_s": 99999, **self.GOOD}, "REQ-1192"), [])
+
+    def test_req1449_req1450_empty_objects_fail(self):
+        self.assertTrue(self.only(dict(self.GOOD, takeover={}), "REQ-1449"))
+        self.assertTrue(self.only(dict(self.GOOD, cap_reply={}), "REQ-1450"))
+
+    def test_req1449_fails_without_takeover_and_passes_with_it(self):
+        self.assertTrue(self.only({k: v for k, v in self.GOOD.items() if k != "takeover"}, "REQ-1449"))
+        self.assertEqual(self.only(self.GOOD, "REQ-1449"), [])
+
+    def test_req1450_fails_without_cap_reply_and_passes_with_it(self):
+        self.assertTrue(self.only({k: v for k, v in self.GOOD.items() if k != "cap_reply"}, "REQ-1450"))
+        self.assertEqual(self.only(self.GOOD, "REQ-1450"), [])
