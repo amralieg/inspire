@@ -42,13 +42,17 @@ class Api:
         return {"run_id": 7}
 
 
+def _fake_deps(repo, sha, suite, dest, machine):
+    open(dest, "wb").close()
+
+
 def _args(*extra):
     return ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "py", "--shard", "1/4", "--repo", "."] + list(extra))
 
 
 def _submit(*extra):
     api, seen = Api(), []
-    ci.submit(_args(*extra), api, archiver=lambda r, s, d: open(d, "wb").close(), lister=lambda r, s: ["app/agent/tests/test_a.py"], wheeler=lambda d: seen.append(d) or open(d, "wb").close())
+    ci.submit(_args(*extra), api, archiver=lambda r, s, d: open(d, "wb").close(), lister=lambda r, s: ["app/agent/tests/test_a.py"], wheeler=lambda d: seen.append(d) or open(d, "wb").close(), deps_builder=_fake_deps)
     return api, seen
 
 
@@ -65,7 +69,7 @@ def test_a_wheel_bundle_over_the_import_cap_ships_in_parts_under_the_cap():
             self.uploads.append((path, os.path.getsize(local)))
     api = Sized()
     big = lambda d: open(d, "wb").write(b"w" * (runner.IMPORT_CAP + 1))
-    ci.submit(_args("--wheel-bundle"), api, archiver=lambda r, s, d: open(d, "wb").close(), lister=lambda r, s: ["app/agent/tests/test_a.py"], wheeler=big)
+    ci.submit(_args("--wheel-bundle"), api, archiver=lambda r, s, d: open(d, "wb").close(), lister=lambda r, s: ["app/agent/tests/test_a.py"], wheeler=big, deps_builder=_fake_deps)
     wheel = [(p, n) for p, n in api.uploads if "/%s/" % runner.WHEEL_BUNDLE in p]
     assert len(wheel) >= 3 and all(n <= runner.IMPORT_CAP for _, n in wheel)
 
