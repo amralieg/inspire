@@ -433,6 +433,41 @@ def rerun_queued_while_idle(events, _):
 CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
 
 
+OPUS_CAP_PER_H = 8.0
+BURN_CAP_PER_H = 16.0
+
+
+def unclosed_sessions(events, _):
+    closed = {x.get("id") for x in events if x.get("kind") == "close"}
+    return [f"REQ-0876 {x['id']}: {x['kind']} and never closed" for x in events if x.get("kind") in ("done", "close_request") and x.get("id") not in closed]
+
+CHECKS["unclosed_sessions"] = unclosed_sessions
+
+
+def opus_over_cap(events, _):
+    return [f"REQ-0878 {x['t']}: Opus spend {x['per_h']}/h is over {OPUS_CAP_PER_H}/h" for x in events if x.get("kind") == "opus_spend" and x["per_h"] > OPUS_CAP_PER_H]
+
+CHECKS["opus_over_cap"] = opus_over_cap
+
+
+def unscouted_lookup(events, _):
+    return [f"REQ-0886 {x['t']}: batch of {x['size']} lookups not sent to the Haiku scout" for x in events if x.get("kind") == "lookup" and x["size"] >= 3 and not x.get("scout")]
+
+CHECKS["unscouted_lookup"] = unscouted_lookup
+
+
+def beat_cost_breach(events, _):
+    out = []
+    for x in (x for x in events if x.get("kind") == "beat"):
+        if "haiku_share" in x and not x["haiku_share"]:
+            out.append(f"REQ-0886 {x['t']}: beat shows no Haiku share")
+        if x.get("burn_per_h", 0) > BURN_CAP_PER_H and not x.get("paused"):
+            out.append(f"REQ-0888 {x['t']}: burn {x['burn_per_h']}/h is over {BURN_CAP_PER_H}/h and no builder is named as paused")
+    return out
+
+CHECKS["beat_cost_breach"] = beat_cost_breach
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
