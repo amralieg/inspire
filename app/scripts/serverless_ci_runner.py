@@ -32,6 +32,7 @@ SUITE_ROOT = {
     "livewalk": ("app/scripts/live_walk/test", ("*.test.mjs",)),
 }
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend"), "livewalk": ("app/frontend",)}
+NODE_ONLY_SUITES = ("py",)
 BROWSER_FILE_CONCURRENCY = 3
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
 NODE_CMD = {
@@ -585,7 +586,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
+        env = pre_314_env(test_host_env(dict(node_env or os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
         for attempt in (1, 2):
             mode = ["--collect-only", "-q"] if collect_only else ["-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit]
             code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider"] + mode + mine, root, env)

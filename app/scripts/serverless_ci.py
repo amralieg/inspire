@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -180,7 +180,7 @@ def tree_paths(repo, sha):
 
 
 DEPS_FORMAT = 9
-ALWAYS_NODE_DEPS = ("livewalk",)
+ALWAYS_NODE_DEPS = ("livewalk",) + NODE_ONLY_SUITES
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
 
 
@@ -198,7 +198,7 @@ def _git_show(repo, sha, path):
 def deps_key(repo, sha, suite, machine):
     h = hashlib.sha256(("%s|%s|%s|%s|%s" % (DEPS_FORMAT, suite, node_version(),
                                          platform.system(), machine)).encode())
-    for d in DEPS_DIRS[suite]:
+    for d in DEPS_DIRS.get(suite, ()):
         for f in ("package.json", "package-lock.json"):
             h.update(b"\0" + (_git_show(repo, sha, "%s/%s" % (d, f)) or b""))
     return h.hexdigest()[:24]
@@ -306,7 +306,7 @@ def relocate_office(dest):
 def build_deps(repo, sha, suite, dest, machine):
     target = node_target(machine)
     with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as td_node:
-        for d in DEPS_DIRS[suite]:
+        for d in DEPS_DIRS.get(suite, ()):
             os.makedirs(os.path.join(td, d))
             for f in ("package.json", "package-lock.json"):
                 body = _git_show(repo, sha, "%s/%s" % (d, f))
@@ -427,7 +427,7 @@ def cancel_run(api):
 
 
 def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=None, wheeler=build_wheel_bundle):
-    node_deps = (getattr(args, "node_deps", False) or args.suite in ALWAYS_NODE_DEPS) and args.suite in DEPS_DIRS
+    node_deps = (getattr(args, "node_deps", False) or args.suite in ALWAYS_NODE_DEPS) and (args.suite in DEPS_DIRS or args.suite in NODE_ONLY_SUITES)
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, node_deps)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
