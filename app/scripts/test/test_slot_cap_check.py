@@ -4,7 +4,6 @@ from slot_cap_check import main, over_cap
 
 
 class SlotCap(unittest.TestCase):
-    # D-SL-13: the shared test-slot cap is 3, not 8.
     def test_four_live_slots_flagged(self):
         self.assertEqual(over_cap(["a", "b", "c", "d"]), 1)
 
