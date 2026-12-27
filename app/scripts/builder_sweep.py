@@ -8,12 +8,14 @@ def status(builder, now):
     state = str(builder.get("state") or "").upper()
     if state in ("DONE", "BLOCKED", "WAITING"):
         return state
+    if builder.get("host_up") is False:
+        return "OFFLINE"
     if now - float(builder.get("started") or 0) < YOUNG_LAUNCH_S:
         return "LIVE"
     return "STALLED" if now - float(builder.get("last_push") or 0) > STALL_AFTER_S else "LIVE"
 
 
-ACTIONS = {"DONE": "close", "WAITING": "close", "BLOCKED": "escalate", "STALLED": "resume"}
+ACTIONS = {"DONE": "close", "WAITING": "close", "BLOCKED": "escalate", "STALLED": "resume", "OFFLINE": "replace"}
 NEVER = ("pause", "stop")
 assert not set(ACTIONS.values()) & set(NEVER)
 
@@ -65,8 +67,15 @@ def due_line(req, due, now):
     return f"{req} due {due}: " + ("OVERDUE" if str(now) > str(due) else "on time")
 
 
-def below_floor(builders, now, floor=6):
-    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
+FEATURE_FLOOR = 4
+
+
+def below_floor(builders, now, floor=6, kind=None):
+    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED") and (kind is None or (b.get("kind") or "feature") == kind)))
+
+
+def below_feature_floor(builders, now, floor=FEATURE_FLOOR):
+    return below_floor(builders, now, floor, "feature")
 
 
 def handover_next(h):

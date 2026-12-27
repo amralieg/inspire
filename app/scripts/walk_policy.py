@@ -69,10 +69,21 @@ def missing_privileges(text):
     return seen
 
 
+DASHBOARD_SIGNIN = re.compile(r"\b401\b[^\n]*/(?:workspaces|telemetry)\b|/(?:workspaces|telemetry)\b[^\n]*\b401\b|accounts\.google\.com", re.IGNORECASE)
+
+
+def blocked_reasons(text):
+    out = []
+    if DASHBOARD_SIGNIN.search(text):
+        out.append("blocked: dashboard host needs a signed-in browser, the SP bearer gets 401")
+    return out
+
+
 def red_reason(script, rc, lines):
     base = f"walk {script} red rc={rc}"
-    fault = fixture_fault(missing_privileges("".join(lines)))
-    return f"{base}; {fault}" if fault else base
+    text = "".join(lines)
+    parts = [f for f in [fixture_fault(missing_privileges(text))] + blocked_reasons(text) if f]
+    return "; ".join([base] + parts)
 
 
 GRANT_STATEMENT = re.compile(r"""(?:^|[`'"\s(;])GRANT\s+[A-Z_ ,]+\s+ON\s+(?:ANY|CATALOG|SCHEMA|DATABASE|TABLE|VIEW|VOLUME|FUNCTION|EXTERNAL|STORAGE|CONNECTION|METASTORE|SHARE|RECIPIENT|PROVIDER|MATERIALIZED|MODEL|REGISTERED)\b""", re.I | re.M)
