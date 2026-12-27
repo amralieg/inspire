@@ -116,3 +116,14 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_1411_an_ended_walk_owing_cleanup_runs_through_the_entry():
+    assert "walk cleanup owed: w1" in C.state_gates({"walk_status": [{"id": "w1", "state": "PASS", "cleanup": "owed"}]}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"walk_status": [{"id": "w1", "state": "PASS", "cleanup": "done"}]}, 2_000_000_000)["coord_status"] == []
+
+
+def test_must_fail_REQ_1401_a_refill_reply_short_of_the_live_target_runs_through_the_entry():
+    assert "REQ-1401 live short by 3" in C.state_gates({"live_reply": "LIVE 11/14", "live_target": 14}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"live_reply": "LIVE 14/14", "live_target": 14}, 2_000_000_000)["coord_status"] == []
+    assert "REQ-1401 live short by 14" in C.state_gates({"live_reply": "no count", "live_target": 14}, 2_000_000_000)["coord_status"]
