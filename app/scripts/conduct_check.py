@@ -666,6 +666,14 @@ def selfwake_not_scout(events, _):
 CHECKS["selfwake_not_scout"] = selfwake_not_scout
 
 
+def reply_not_one_line(events, _):
+    return [f"{e.get('id', 'reply')}: status reply has {n} lines, send one" for e in events if e.get("kind") == "reply"
+            for n in [len([l for l in str(e.get("text", "")).splitlines() if l.strip()])] if n != 1]
+
+
+CHECKS["reply_not_one_line"] = reply_not_one_line
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
