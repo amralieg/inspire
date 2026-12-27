@@ -560,9 +560,9 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
         prof = profiles[k % len(profiles)]
         args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo] + (["--node-deps"] if node_deps else []) + (["--wheel-bundle"] if wheel_bundle else []) + ["--deps-cache", deps_cache])
         try:
-            runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof]), "res": None})
+            runs.append({"suite": suite, "shard": shard, "profile": prof, "run_id": submit(args, apis[prof]), "res": None})
         except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
-            runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
+            runs.append({"suite": suite, "shard": shard, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
         except BaseException:
             for r in runs:
                 if r["run_id"]:
@@ -594,7 +594,7 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
                                        " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
                                        "".join(" [%s@%s: %s | %s]" % (r["run_id"], r["profile"], r["res"], r_verdict(apis, r)) for r in bad)))
     if results:
-        dev_green_gate.write_results(results, sha, codes, {s: [str(r["run_id"]) for r in runs if r["suite"] == s and r["run_id"]] for s in suites})
+        dev_green_gate.write_results(results, sha, codes, {s: [str(r["run_id"]) for r in runs if r["suite"] == s and r["run_id"]] for s in suites}, {s: {r["shard"]: int(r["res"] != "SUCCESS") for r in runs if r["suite"] == s} for s in suites})
     return 1 if rc else 0
 
 

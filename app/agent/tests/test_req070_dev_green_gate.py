@@ -71,3 +71,24 @@ def test_gate_writes_the_results_file_the_premerge_gate_accepts(tmp_path, monkey
 def test_premerge_check_does_not_abort_on_an_unset_variable():
     text = (pathlib.Path(dev_green_gate.__file__).parent / "premerge-check.sh").read_text(encoding="utf-8")
     assert "DEV_GREEN_RESULTS:?" not in text
+
+
+def test_strict_gate_names_a_missing_or_red_frontend_shard(tmp_path):
+    import subprocess
+
+    repo = _repo(tmp_path)
+    sha = dev_green_gate.git(str(repo), "rev-parse", "HEAD")
+    script = pathlib.Path(dev_green_gate.__file__)
+    full = {"py": {"%d/4" % i: 0 for i in range(1, 5)}, "backend": {"1/1": 0}, "shell": {"1/1": 0}, "frontend": {"%d/47" % i: 0 for i in range(1, 48)}}
+    missing = dict(full, frontend={k: v for k, v in full["frontend"].items() if k != "13/47"})
+    red = dict(full, frontend=dict(full["frontend"], **{"5/47": 1}))
+    files = {}
+    for name, shards in (("full", full), ("missing", missing), ("red", red), ("none", None)):
+        files[name] = tmp_path / (name + ".json")
+        dev_green_gate.write_results(str(files[name]), sha, ALL_OK, RUNS, shards)
+    run = lambda n: subprocess.run([sys.executable, str(script), "--require-shards", str(files[n]), str(repo)], stdout=subprocess.PIPE, text=True)
+    assert [run(n).returncode for n in ("full", "missing", "red", "none")] == [0, 1, 1, 1]
+    assert "suite frontend shard 13/47 has no result" in run("missing").stdout
+    assert "suite frontend shard 5/47 red" in run("red").stdout
+    text = (script.parent / "premerge-check.sh").read_text(encoding="utf-8")
+    assert "dev_green_gate.py --require-shards" in text
