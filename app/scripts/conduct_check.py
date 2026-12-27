@@ -780,7 +780,7 @@ def walk_gaps(events, _):
 CHECKS["walk_gaps"] = walk_gaps
 
 
-TTFUC_BASELINE_S = 345
+TTFUC_BASELINE_S = int(re.search(r"^TTFUC_BASELINE_SECONDS = (\d+)", (pathlib.Path(__file__).resolve().parent.parent / "agent" / "agent" / "inspire_lib.py").read_text(encoding="utf-8"), re.M).group(1))
 
 
 def ttfuc_rerun(d):
