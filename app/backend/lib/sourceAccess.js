@@ -118,7 +118,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // (the same per-request cache the scope listing and the read plan share, one listing per schema) carries each table's row_filter and column
   // masks, so a launch costs no read per table. A table that listing does not carry (no person token, a failed or partial listing) reads its own info.
   async function listedInfo(req, table) {
-    const token = P.forwardedTokenOf(req) || await appTokenOf(req);
+    const token = await appTokenOf(req);
     const [catalog, schema, ...rest] = String(table).replace(/`/g, '').split('.');
     if (!token || !catalog || !schema || !rest.length || typeof req !== 'object') return null;
     try {
