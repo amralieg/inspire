@@ -46,6 +46,10 @@ class FakeApi:
         return {"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}
 
 
+def _fake_deps(repo, sha, suite, dest, machine):
+    open(dest, "wb").close()
+
+
 def _args(*extra):
     return ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "py", *extra])
 
@@ -103,7 +107,7 @@ def test_shards_partition_the_files_exactly_once():
 
 def test_submit_uploads_once_then_posts_one_serverless_run():
     api, uploads = FakeApi(), []
-    run_id = ci.submit(_args("--shard", "3/4"), api, archiver=lambda repo, sha, dest: uploads.append(sha) or open(dest, "wb").close())
+    run_id = ci.submit(_args("--shard", "3/4"), api, archiver=lambda repo, sha, dest: uploads.append(sha) or open(dest, "wb").close(), deps_builder=_fake_deps)
     assert run_id == 4242 and uploads == [SHA] and [c for c in api.calls if c[0] == "upload"]
     path, body = api.posts[0]
     assert path == "/api/2.2/jobs/runs/submit" and body["tasks"][0]["notebook_task"]["base_parameters"]["shard"] == "3/4"
@@ -112,7 +116,7 @@ def test_submit_uploads_once_then_posts_one_serverless_run():
 
 def test_submit_skips_the_upload_when_the_sha_folder_exists():
     api = FakeApi(have_snapshot=True)
-    ci.submit(_args(), api, archiver=lambda *a: pytest.fail("must not archive again"))
+    ci.submit(_args(), api, archiver=lambda *a: pytest.fail("must not archive again"), deps_builder=_fake_deps)
     assert not [c for c in api.calls if c[0] == "upload"]
 
 
@@ -244,7 +248,7 @@ def test_classic_payload_is_one_capped_ephemeral_cluster_and_default_stays_serve
 
 def test_submit_posts_the_classic_cluster_when_asked():
     api = FakeApi()
-    ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close())
+    ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close(), deps_builder=_fake_deps)
     assert "new_cluster" in api.posts[0][1]["tasks"][0]
 
 
@@ -562,7 +566,7 @@ def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_
     for suite, tree in (("py", TREE), ("backend", TREE)):  # backend without declared packages, and py: runnable
         api = FakeApi()
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
-                  archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree)
+                  archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree, deps_builder=_fake_deps)
         assert api.posts, suite
 
 
