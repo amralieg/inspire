@@ -356,6 +356,17 @@ class HourlyFieldsThroughTheGateEntry(unittest.TestCase):
         self.assertTrue(self.only(dict(self.GOOD, hour={"dev_merges": 1}), "REQ-1448"))
         self.assertEqual(self.only(self.GOOD, "REQ-1448"), [])
 
+    def test_req1192_shares_the_hourly_dev_merge_check(self):
+        self.assertTrue(self.only({k: v for k, v in self.GOOD.items() if k != "hour"}, "REQ-1448"))
+        self.assertTrue(self.only(dict(self.GOOD, hour={"elapsed": True, "serverless_runs": 2}), "REQ-1192"))
+        self.assertTrue(self.only(dict(self.GOOD, hour={"elapsed": True, "dev_merges": 0, "serverless_runs": 2}), "REQ-1192"))
+        self.assertEqual(self.only(self.GOOD, "REQ-1192"), [])
+        self.assertEqual(self.only({"last_dev_merge_age_s": 99999, **self.GOOD}, "REQ-1192"), [])
+
+    def test_req1449_req1450_empty_objects_fail(self):
+        self.assertTrue(self.only(dict(self.GOOD, takeover={}), "REQ-1449"))
+        self.assertTrue(self.only(dict(self.GOOD, cap_reply={}), "REQ-1450"))
+
     def test_req1449_fails_without_takeover_and_passes_with_it(self):
         self.assertTrue(self.only({k: v for k, v in self.GOOD.items() if k != "takeover"}, "REQ-1449"))
         self.assertEqual(self.only(self.GOOD, "REQ-1449"), [])

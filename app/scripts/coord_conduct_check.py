@@ -233,18 +233,18 @@ def hourly(state, fleet=False):
     hr = state.get("hour")
     if isinstance(hr, dict) and "elapsed" not in hr and fleet:
         out.append("REQ-1448 hour has no elapsed")
-    if hr and hr.get("elapsed"):
+    if isinstance(hr, dict) and hr.get("elapsed"):
         if hr.get("dev_merges", 0) < 1:
-            out.append("REQ-1448 no dev merge in the hour")
+            out.append("REQ-1448 REQ-1192 no dev merge in the hour")
         if hr.get("serverless_runs", 0) < 1:
             out.append("REQ-1448 no serverless run in the hour")
     tk = state.get("takeover")
-    if tk:
+    if isinstance(tk, dict):
         for need in ("heartbeat_live", "builders_visible"):
             if not tk.get(need):
                 out.append(f"REQ-1449 takeover has no {need}")
     cr = state.get("cap_reply")
-    if cr:
+    if isinstance(cr, dict):
         for need in ("titles", "merge_planned", "rc_eta"):
             if not cr.get(need):
                 out.append(f"REQ-1450 cap reply omits {need}")
