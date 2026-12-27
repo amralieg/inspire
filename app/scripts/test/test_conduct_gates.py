@@ -123,3 +123,12 @@ def test_must_fail_REQ_1152_unreadable_tables_and_walk593a_viewports_run_through
 
 def test_must_keep_REQ_1152_named_tables_and_both_viewports_pass():
     assert C.unreadable_walk_rows({"unreadable_tables_named": True, "walk593a_viewports": ["1440x900", "1280x800"]}) == [] and C.unreadable_walk_rows({}) == []
+
+
+def test_must_fail_REQ_1130_rows_024_065_048_not_walked_at_both_viewports_run_through_the_entry():
+    assert C.gates(FIXTURE, now=2_000_000_000)["walk1130_rows"] == ["REQ-1130 REQ-065 not walked at 1280x800", "REQ-1130 REQ-048 not walked at 1440x900", "REQ-1130 REQ-048 not walked at 1280x800"]
+
+
+def test_must_keep_REQ_1130_all_rows_both_viewports_pass():
+    both = ["1440x900", "1280x800"]
+    assert C.walk1130_rows({"walk1130_viewports": {"REQ-024": both, "REQ-065": both, "REQ-048": both}}) == [] and C.walk1130_rows({}) == []
