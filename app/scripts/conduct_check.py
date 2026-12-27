@@ -11,6 +11,7 @@ import blocked_relay_check
 import builder_sweep
 import coord_conduct_check
 import comment_verdicts
+import coord_state_producer
 import coord_status
 import governance_ops_check
 import heartbeat_format
@@ -838,6 +839,8 @@ def main(argv):
     if argv[1:2] == ["builder"] and len(argv) > 3:
         upsert_builder(argv[2], dict(a.split("=", 1) for a in argv[3:]))
         return 0
+    if argv[1:2] == ["produce"] and len(argv) > 2:
+        return coord_state_producer.main(argv[2:])
     if argv[1:2] == ["require"] and len(argv) > 4:
         require(argv[2], argv[3], json.loads(argv[4]))
         return 0
