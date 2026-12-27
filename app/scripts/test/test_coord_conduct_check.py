@@ -284,3 +284,23 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only({"passed": True, "clean_merges": [{"sha": sha}]}))
         self.assertEqual(only({"passed": True, "clean_merges": [{"sha": sha, "ls_remote": True}]}), [])
         self.assertEqual(only({"passed": False}), [])
+
+    def test_req1583_done_builders_are_archived_and_read(self):
+        bad = {"builders": [{"name": "d", "state": "done"}]}
+        good = {"builders": [{"name": "d", "state": "done", "archived": True, "result_read": True}]}
+        self.assertEqual(sum("REQ-1583" in v for v in violations(bad)), 2)
+        self.assertEqual(violations(good), [])
+
+    def test_req1240_req1243_ready_briefs_kept_at_cap(self):
+        bad = {"cap": 14, "backlog": 20, "ready_briefs": 9, "builders": [{"name": f"b{i}", "state": "running", "run_id": "r"} for i in range(13)]}
+        self.assertTrue(any("REQ-1240" in v for v in violations(bad)))
+        self.assertFalse(any("REQ-1240" in v for v in violations(dict(bad, ready_briefs=14))))
+
+    def test_req1245_open_criticals_are_named(self):
+        self.assertTrue(any("REQ-1245" in v for v in violations({"criticals_open": 2, "criticals_named": ["a"]})))
+        self.assertEqual(violations({"criticals_open": 2, "criticals_named": ["a", "b"]}), [])
+
+    def test_req1245_gates_run_the_new_checks(self):
+        import conduct_check
+        got = conduct_check.state_gates({"criticals_open": 2, "builders": [{"name": "d", "state": "done"}]}, 0)["coord_conduct_check"]
+        self.assertTrue(any("REQ-1245" in v for v in got) and any("REQ-1583" in v for v in got))

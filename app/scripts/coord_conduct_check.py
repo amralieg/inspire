@@ -45,6 +45,15 @@ def violations(state):
             out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
     if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
         out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
+    for b in live:
+        if b.get("state") == "done" and not b.get("archived"):
+            out.append(f"REQ-1583 builder {b.get('name')} is done and not archived")
+        if b.get("state") == "done" and not b.get("result_read"):
+            out.append(f"REQ-1583 builder {b.get('name')} is done and its result was not read")
+    if state.get("cap") and state.get("backlog", 0) > 0 and len(live) < state["cap"] and state.get("ready_briefs", state["cap"]) < state["cap"]:
+        out.append(f"REQ-1240 {state.get('ready_briefs')} of {state['cap']} ready briefs; write more")
+    if len(state.get("criticals_named", [])) < state.get("criticals_open", 0):
+        out.append(f"REQ-1245 {state['criticals_open']} Criticals open, {len(state.get('criticals_named', []))} named")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
