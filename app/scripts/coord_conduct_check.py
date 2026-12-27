@@ -2,11 +2,13 @@ from datetime import datetime
 
 
 import re
+import time
 
 import governance_ops_check
 
 
-def violations(state, fleet=False):
+def violations(state, fleet=False, now=None):
+    now = time.time() if now is None else now
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -44,6 +46,9 @@ def violations(state, fleet=False):
     for w in state.get("walk_done", []):
         if not w.get("build") or w.get("on_dev") is None:
             out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
+    for m in state.get("milestones", []):
+        if m.get("deadline_at") is not None and m["deadline_at"] < now and not m.get("done"):
+            out.append(f"REQ-0931 milestone {m.get('name')} passed its deadline and is not done")
     slots = state.get("slots") or {}
     if fleet or slots or any(k in state for k in ("cap", "ready", "refill_cron_min")):
         cap = state.get("cap")
