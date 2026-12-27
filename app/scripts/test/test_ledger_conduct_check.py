@@ -140,3 +140,13 @@ def test_req1433_walk_pass_without_both_viewports():
     ask = "| REQ-9 | walkw0509 DONE: dev 22b3898d0 installed, W03/W05 PASS 1440x900 | DONE |"
     assert c.walk_pass_without_both_viewports(ask) == ["REQ-9"]
     assert c.walk_pass_without_both_viewports(ask.replace("1440x900", "1440x900+1280x800")) == []
+
+
+def test_req1018_flags_open_row_past_its_stated_deadline_and_keeps_others():
+    from datetime import datetime, timezone
+    row = "| REQ-1018 | 2026-12-14T17:00Z | opus800 pushes evidence and reports by 17:30Z | OPEN |  |  | In Progress |\n"
+    at = lambda h, m: datetime(2026, 12, 14, h, m, tzinfo=timezone.utc)
+    assert c.open_past_deadline(row, at(18, 0)) == ["REQ-1018"]
+    assert c.open_past_deadline(row, at(17, 10)) == []
+    assert c.open_past_deadline(row.replace("| OPEN |", "| DONE |"), at(23, 0)) == []
+    assert c.open_past_deadline in c.CHECKS
