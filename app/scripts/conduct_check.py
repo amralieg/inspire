@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import beat_report_check
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 import blocked_relay_check
 import builder_sweep
 import coord_conduct_check

@@ -895,6 +895,12 @@ def _package_dir(repo, path):
     return None
 
 
+def test_req1587_template_literal_import_specifier_is_not_a_bare_package(tmp_path):
+    f = tmp_path / "a.mjs"
+    f.write_text("const H = `import { x } from '${lib('w.mjs')}';`;\nimport pw from 'playwright';\nimport fs from 'node:fs';\n")
+    assert _node_imports(str(f))[1] == ["playwright"]
+
+
 def test_req1587_every_package_a_node_suite_imports_is_in_its_deps_bundle():
     import glob as g
     import serverless_ci_runner as r

@@ -212,3 +212,9 @@ def test_must_keep_REQ_0902_REQ_0903_single_lane_green_merge_and_walk_after_inst
         {"kind": "ci_clean", "id": "l1", "t": "2026-12-14T01:00Z"}, {"kind": "merge", "id": "m1", "lanes": ["l1"], "t": "2026-12-14T01:05Z"},
         {"kind": "app_installed", "id": "g", "t": "2026-12-14T01:50Z", "due": "2026-12-14T02:00Z"},
         {"kind": "walk_start", "id": "w1", "app": "g", "queued": True, "t": "2026-12-14T02:05Z"}]) if "REQ-090" in l] == []
+
+
+def test_must_fail_req1617_no_live_walk_asserts_the_superseded_column_only_data_filter():
+    walk = pathlib.Path(C.REPO_ROOT) / "app" / "scripts" / "live_walk"
+    stale = [f.name for f in walk.glob("walkbatch*.mjs") if "step('REQ-383'" in f.read_text() or "'REQ-383':" in f.read_text()]
+    assert stale == []
