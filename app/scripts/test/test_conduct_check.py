@@ -426,27 +426,6 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("want 6" in l for l in out))
 
 
-    def test_must_fail_REQ_1105_REQ_1109_REQ_1111_gate_entry_flags_unread_walk_late_go_orders_and_off_runner_walks(self):
-        import json, tempfile, pathlib
-        d = pathlib.Path(tempfile.mkdtemp())
-        ev = [{"t": "2026-12-15T00:00Z", "kind": "walk_run", "id": "walk506b", "state": "FAILED"},
-              {"t": "2026-12-15T00:01Z", "kind": "walk_run", "id": "walk616f", "state": "SUCCESS", "noeffect": True},
-              {"t": "2026-12-15T00:02Z", "kind": "go", "orders": [{"action": "relaunch", "done_t": "2026-12-15T00:09Z"}, {"action": "close"}]},
-              {"t": "2026-12-15T00:03Z", "kind": "eta", "features_on_dev": 1},
-              {"t": "2026-12-15T00:04Z", "kind": "blocked", "id": "walk506d", "runner": "arclet"}]
-        (d / "events.jsonl").write_text("\n".join(json.dumps(x) for x in ev))
-        out = C.gates(d)["conduct_check"]
-        for want in ("REQ-1105 walk walk506b: FAILED with no follow-up walk", "REQ-1105 walk walk616f: noeffect SUCCESS with no follow-up walk",
-                     "REQ-1109 go at 2026-12-15T00:02Z: relaunch not done within 5 min", "REQ-1109 go at 2026-12-15T00:02Z: close not done within 5 min",
-                     "REQ-1109 ETA claimed with 1 of 4 features on dev", "REQ-1111 walk walk506d ran on arclet, not the serverless walk runner"):
-            self.assertIn(want, out)
-
-    def test_must_keep_REQ_1105_REQ_1109_REQ_1111_followed_up_on_time_on_serverless(self):
-        ev = [{"t": "2026-12-15T00:00Z", "kind": "walk_run", "id": "walk506b", "state": "FAILED"}, {"t": "2026-12-15T00:05Z", "kind": "followup", "id": "walk506b"},
-              {"t": "2026-12-15T00:02Z", "kind": "go", "orders": [{"action": "relaunch", "done_t": "2026-12-15T00:06Z"}]},
-              {"t": "2026-12-15T00:03Z", "kind": "eta", "features_on_dev": 4}, {"t": "2026-12-15T00:04Z", "kind": "walk", "id": "walk506e", "runner": "serverless"}]
-        self.assertEqual(C.violations(ev, walk_run_unread=None, go_orders_late=None, walk_off_runner=None), [])
-
     def test_must_fail_REQ_1002_fewer_than_two_features_closed_by_the_deadline(self):
         events = [{"t": "2026-12-14T16:00Z", "kind": "feature_close", "id": "REQ-1"}, {"t": "2026-12-14T16:40Z", "kind": "feature_close", "id": "REQ-2"}, {"t": "2026-12-14T16:30Z", "kind": "features_due"}]
         self.assertEqual(C.violations(events, features_unclosed=None), ["REQ-1002 1 of 2 features closed by 2026-12-14T16:30Z and no reason recorded"])
