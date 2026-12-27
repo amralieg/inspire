@@ -293,3 +293,19 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only(dict(w, sha=None)))
         self.assertEqual(only(w), [])
         self.assertEqual(only(dict(self.FULL, status="done")), [])
+
+    def test_req1448_hour_has_a_dev_merge_and_a_serverless_run(self):
+        only = lambda h: [v for v in violations({"hour": h}) if "REQ-1448" in v]
+        self.assertEqual(len(only({"elapsed": True, "dev_merges": 0, "serverless_runs": 0})), 2)
+        self.assertEqual(only({"elapsed": True, "dev_merges": 1, "serverless_runs": 3}), [])
+        self.assertEqual(only({"elapsed": False, "dev_merges": 0}), [])
+
+    def test_req1449_takeover_has_heartbeat_and_visible_builders(self):
+        only = lambda t: [v for v in violations({"takeover": t}) if "REQ-1449" in v]
+        self.assertEqual(len(only({"heartbeat_live": False, "builders_visible": False})), 2)
+        self.assertEqual(only({"heartbeat_live": True, "builders_visible": True}), [])
+
+    def test_req1450_cap_reply_names_titles_merge_and_eta(self):
+        only = lambda c: [v for v in violations({"cap_reply": c}) if "REQ-1450" in v]
+        self.assertEqual(len(only({"slot_cap": 11, "titles": ["a"]})), 3)
+        self.assertEqual(only({"slot_cap": 2, "titles": ["a", "b"], "merge_planned": "03:00Z", "rc_eta": "05:00Z"}), [])
