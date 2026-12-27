@@ -19,8 +19,8 @@ class SchemaGrant(unittest.TestCase):
         r = run("--schema", "sp-abc", "fx.sales", "fx.hr")
         self.assertEqual(r.returncode, 0)
         self.assertEqual(r.stdout.splitlines(), [
-            "GRANT USE SCHEMA, SELECT, READ METADATA ON SCHEMA `fx`.`sales` TO `sp-abc`",
-            "GRANT USE SCHEMA, SELECT, READ METADATA ON SCHEMA `fx`.`hr` TO `sp-abc`"])
+            "GRANT USE CATALOG, USE SCHEMA, SELECT, READ METADATA ON SCHEMA `fx`.`sales` TO `sp-abc`",
+            "GRANT USE CATALOG, USE SCHEMA, SELECT, READ METADATA ON SCHEMA `fx`.`hr` TO `sp-abc`"])
 
 
 if __name__ == "__main__":
