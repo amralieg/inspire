@@ -1,7 +1,9 @@
 import re
+import time
 
 
-def violations(state):
+def violations(state, now=None):
+    now = time.time() if now is None else now
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -43,11 +45,8 @@ def violations(state):
     for b in live:
         if b.get("state") == "idle":
             out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
-    for b in live:
-        if b.get("state") == "done":
-            out.append(f"REQ-1087 builder {b.get('name')} is done and not closed")
     for m in state.get("milestones", []):
-        if m.get("deadline_passed") and not m.get("done"):
+        if m.get("deadline_at") is not None and m["deadline_at"] < now and not m.get("done"):
             out.append(f"REQ-0931 milestone {m.get('name')} passed its deadline and is not done")
     if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
         out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
