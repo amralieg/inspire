@@ -22,3 +22,7 @@ test('REQ-1128: a Discover run still running at the wait limit is waited on by t
   assert.equal(lines.length, 1);
   assert.match(lines[0], /WAIT decided: continue .*run 4 still RUNNING/);
 });
+
+test('REQ-1128: a Discover run that outlives the extension names the full wait, extension included', async () => {
+  await assert.rejects(waitDiscoverEnd({ runId: 5, getState: async () => ({ life_cycle_state: 'RUNNING' }), sleep: async () => {}, pollMs: 60000, timeoutMs: 120000, extendMs: 180000, log: () => {} }), /Discover run 5 did not end within 5 minutes/);
+});

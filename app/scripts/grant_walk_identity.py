@@ -1,23 +1,14 @@
 #!/usr/bin/env python3
-"""REQ-822: print the read grants a walk identity needs on scale-fixture catalogs, so no grant is ever made by hand.
-
-Usage: python3 scripts/grant_walk_identity.py [--app] PRINCIPAL CATALOG [CATALOG...]
---app prints the plan for the App's service principal (REQ-1116): its source check also needs USE CATALOG and READ METADATA.
---have PRIV[,PRIV...] (REQ-1407) lists the privileges the signed-in user holds; when a needed one is missing it prints the fixture fault and exits 1, so a walk red from a missing privilege is named a fixture fault, not a product failure.
---schema PRINCIPAL CATALOG.SCHEMA... prints the App read grants on the fixture schemas only (REQ-1156: the new App SP reads the walk fixture, not the whole catalog).
---warehouse ID PRINCIPAL prints the CAN_MANAGE grant on a SQL warehouse (REQ-1157: the new MVP App's service principal needs it before the Genie walk).
-Prints one GRANT statement per line (run them in a SQL editor as a catalog owner). Offline; touches nothing.
-"""
 import json
 import sys
 
 READ = ("USE CATALOG", "BROWSE", "USE SCHEMA", "SELECT", "READ VOLUME")
-# REQ-1116: the App's source check (backend/lib/implementNeeds.js IMPLEMENT_SOURCE_NEEDS). Without READ METADATA or USE CATALOG the Build MVP wizard stops at "The App cannot read its sources yet".
 APP_READ = ("USE CATALOG", "USE SCHEMA", "SELECT", "READ METADATA")
+SCHEMA_READ = tuple(p for p in APP_READ if p != "USE CATALOG")
+USAGE = "usage: grant_walk_identity.py [--app] PRINCIPAL CATALOG... | --schema PRINCIPAL CATALOG.SCHEMA... | --warehouse ID PRINCIPAL | --have PRIV[,PRIV...]"
 
 
 def grant_plan(principal, catalogs):
-    """USE CATALOG and BROWSE on each catalog; USE SCHEMA, SELECT and READ VOLUME on it too (inherited by every schema and table)."""
     return [f"GRANT {', '.join(READ)} ON CATALOG `{c}` TO `{principal}`" for c in catalogs]
 
 
@@ -26,7 +17,9 @@ def app_grant_plan(principal, catalogs):
 
 
 def schema_plan(principal, schemas):
-    return [f"GRANT {', '.join(c for c in APP_READ)} ON SCHEMA `{c}`.`{x}` TO `{principal}`" for c, x in (q.split(".", 1) for q in schemas)]
+    pairs = [q.split(".", 1) for q in schemas]
+    return ([f"GRANT USE CATALOG ON CATALOG `{c}` TO `{principal}`" for c in dict.fromkeys(c for c, _ in pairs)]
+            + [f"GRANT {', '.join(SCHEMA_READ)} ON SCHEMA `{c}`.`{x}` TO `{principal}`" for c, x in pairs])
 
 
 def warehouse_plan(principal, warehouse_id):
@@ -50,7 +43,7 @@ def main(argv):
         print("\n".join(warehouse_plan(argv[2], argv[1])))
         return 0
     if len(argv) < 2:
-        print(__doc__)
+        print(USAGE, file=sys.stderr)
         return 2
     print("\n".join((app_grant_plan if app else grant_plan)(argv[0], argv[1:])))
     return 0

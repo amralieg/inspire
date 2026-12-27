@@ -78,7 +78,7 @@ export async function waitDiscoverEnd({ runId, getState, sleep = (ms) => new Pro
     }
     await sleep(pollMs);
   }
-  throw new Error(`Discover run ${runId} did not end within ${Math.round(timeoutMs / 60000)} minutes; the wizard rows were not walked`);
+  throw new Error(`Discover run ${runId} did not end within ${Math.round((timeoutMs + (decided ? extendMs : 0)) / 60000)} minutes; the wizard rows were not walked`);
 }
 
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.

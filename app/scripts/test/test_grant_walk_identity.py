@@ -16,11 +16,20 @@ class WarehouseGrant(unittest.TestCase):
 
 class SchemaGrant(unittest.TestCase):
     def test_1156_schema_flag_grants_app_read_on_each_schema_only(self):
-        r = run("--schema", "sp-abc", "fx.sales", "fx.hr")
+        r = run("--schema", "sp-abc", "fx.sales", "fx.hr", "gx.ops")
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(r.stdout.splitlines(), [
-            "GRANT USE CATALOG, USE SCHEMA, SELECT, READ METADATA ON SCHEMA `fx`.`sales` TO `sp-abc`",
-            "GRANT USE CATALOG, USE SCHEMA, SELECT, READ METADATA ON SCHEMA `fx`.`hr` TO `sp-abc`"])
+        lines = r.stdout.splitlines()
+        self.assertEqual(lines, [
+            "GRANT USE CATALOG ON CATALOG `fx` TO `sp-abc`",
+            "GRANT USE CATALOG ON CATALOG `gx` TO `sp-abc`",
+            "GRANT USE SCHEMA, SELECT, READ METADATA ON SCHEMA `fx`.`sales` TO `sp-abc`",
+            "GRANT USE SCHEMA, SELECT, READ METADATA ON SCHEMA `fx`.`hr` TO `sp-abc`",
+            "GRANT USE SCHEMA, SELECT, READ METADATA ON SCHEMA `gx`.`ops` TO `sp-abc`"])
+        self.assertFalse([l for l in lines if "ON SCHEMA" in l and "USE CATALOG" in l])
+
+    def test_1156_script_has_no_docstring(self):
+        import ast
+        self.assertIsNone(ast.get_docstring(ast.parse(open(S).read())))
 
 
 if __name__ == "__main__":
