@@ -236,6 +236,22 @@ def spend_guard_breach(events, _):
 CHECKS["spend_guard_breach"] = spend_guard_breach
 
 
+def clock_skew(events, _):
+    return [f"{e['t']}: stamped {abs((when(e['t']) - when(e['utc'])).total_seconds()) / 60:.0f} min off UTC {e['utc']}" for e in events
+            if e.get("kind") == "stamp" and abs((when(e["t"]) - when(e["utc"])).total_seconds()) > 60]
+
+CHECKS["clock_skew"] = clock_skew
+
+
+def closes_by_deadline(events, spec):
+    want, by = spec
+    closes = [e for e in events if e.get("kind") == "dev_close" and when(e["t"]) <= when(by)]
+    out = [f"{e.get('id', '?')}: dev close with no {f}" for e in closes for f in ("id", "sha") if not e.get(f)]
+    return out + ([f"{len(closes)} of {want} features closed on dev by {by}"] if len(closes) < want else [])
+
+CHECKS["closes_by_deadline"] = closes_by_deadline
+
+
 def one_viewport_walk(events, _):
     return [f"{e['id']}: walked at {', '.join(e.get('viewports', [])) or 'no viewport'}, owes {v}" for e in events
             if e.get("kind") == "walk_report" for v in ("1440x900", "1280x800") if v not in e.get("viewports", [])]
@@ -539,7 +555,29 @@ def info(folder):
     return ["info: " + l for l in [builder_sweep.summary(state.get("builders", []), now)] + builder_sweep.report(state, now) if l]
 
 
+def emit(folder, kind, fields, now=None):
+    utc = (now or datetime.utcnow()).strftime("%Y-%m-%dT%H:%MZ")
+    stamped = fields.pop("at", None)
+    event = {"t": stamped or utc, "kind": kind, **({"utc": utc} if kind == "stamp" else {}), **fields}
+    with open(pathlib.Path(folder) / "events.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(event) + "\n")
+    return event
+
+
+def require(folder, name, spec):
+    path = pathlib.Path(folder) / "conduct.json"
+    cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    cfg.setdefault("check", {})[name] = spec
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+
+
 def main(argv):
+    if argv[1:2] == ["emit"] and len(argv) > 3:
+        emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
+        return 0
+    if argv[1:2] == ["require"] and len(argv) > 4:
+        require(argv[2], argv[3], json.loads(argv[4]))
+        return 0
     if argv[1:2] == ["gates"] and len(argv) > 2:
         found = gates(argv[2])
         if "--self-test" in argv:
