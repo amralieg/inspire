@@ -58,5 +58,6 @@ def test_must_fail_REQ_1044_merge_or_quoted_red_runs_through_the_entry(tmp_path)
 
 
 def test_must_fail_REQ_1044_violation_names_the_row_through_the_entry(tmp_path):
-    assert has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True}]}), "REQ-1044")
-    assert not has(lines(tmp_path, {"merges": [{"name": "m", "deadline_passed": True, "merged": True}]}), "REQ-1044")
+    names = lambda state: any("REQ-1044" in l for l in lines(tmp_path, state))
+    assert names({"merges": [{"name": "m", "deadline_passed": True}]})
+    assert not names({"merges": [{"name": "m", "deadline_passed": True, "merged": True, "ls_remote": "abc"}]})
