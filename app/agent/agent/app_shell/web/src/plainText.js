@@ -30,6 +30,8 @@ export const COPY_SEND_LABEL = 'Copy what to send';
 export const COPIED_SEND_TEXT = 'Copied. Paste it to whoever looks after this App.';
 export const sendText = (plain, details) => [plain, ...details].filter(Boolean).join('\n');
 
+export const DENIED_TEST = /\bPERMISSION_DENIED\b|\bINSUFFICIENT_PERMISSIONS\b|\bInsufficient privileges\b|\bUser does not have\b|\(HTTP 403\)/i;
+const DENIED_BUILT_IN = [{ kind: 'denied', test: DENIED_TEST, text: () => 'access to what it needs was refused, so ask your data owner or a workspace admin to give you access' }];
 let causes = [];
 
 export function setFailureCauses(list) {
@@ -93,7 +95,7 @@ const capital = (s) => (s && !s.startsWith('go/inspire') ? s.charAt(0).toUpperCa
 
 function causeIn(raw) {
   const granted = Boolean(raw.match(STATEMENT)) || ASK_TO_RUN.test(raw);
-  return causes.find((c) => c.test.test(raw) && !(granted && c.kind === 'denied')) || null;
+  return (causes.length ? causes : DENIED_BUILT_IN).find((c) => c.test.test(raw) && !(granted && c.kind === 'denied')) || null;
 }
 
 export function failureCauseOf(text) {
