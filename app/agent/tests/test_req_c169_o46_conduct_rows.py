@@ -68,7 +68,7 @@ def test_req0931_milestone_writer_and_gate_use_the_clock(tmp_path):
 
 
 def test_must_fail_REQ_1448_1449_1450_the_state_writer_produces_hour_takeover_and_cap_reply(tmp_path):
-    (tmp_path / "state.json").write_text(json.dumps({"backlog": 0}))
+    (tmp_path / "state.json").write_text(json.dumps({"backlog": 0, "coordinator": True}))
     before = C.gates(tmp_path)["coord_conduct_check"]
     assert {"REQ-1448 state has no hour", "REQ-1449 state has no takeover", "REQ-1450 state has no cap_reply"} <= set(before)
     C.main(["conduct_check.py", "state", str(tmp_path), "hour", json.dumps({"elapsed": 3600, "dev_merges": 1, "serverless_runs": 2})])

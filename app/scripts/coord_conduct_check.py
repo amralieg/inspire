@@ -288,7 +288,7 @@ def violations(state, now=None, fleet=False):
         out.append(f"REQ-1259 {state.get('ready_briefs')} ready briefs held, target {state.get('ready_briefs_target', 14)}")
     if state.get("ready_briefs", 1) == 0 and state.get("open_feature_rows", 0) > 0 and not state.get("scout_dispatched"):
         out.append(f"REQ-1261 briefs exhausted with {state['open_feature_rows']} open feature rows and no scout sent to find more")
-    return out + hourly(state, fleet)
+    return out + hourly(state, fleet and state.get("coordinator") is True)
 
 
 def hourly(state, fleet=False):

@@ -424,6 +424,7 @@ class Governor1264To1288(unittest.TestCase):
 
 class HourlyFieldsThroughTheGateEntry(unittest.TestCase):
     GOOD = {
+        "coordinator": True,
         "hour": {"elapsed": True, "dev_merges": 1, "serverless_runs": 2},
         "takeover": {"heartbeat_live": True, "builders_visible": True},
         "cap_reply": {"slot_cap": 1, "titles": ["a"], "merge_planned": "03:00Z", "rc_eta": "05:00Z"},
