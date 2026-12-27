@@ -78,13 +78,18 @@ def unwalked_after_merge(events, ids):
 CHECKS = {}
 
 
+def real_ref(e):
+    ref = str(e.get("ref", "run")).strip()
+    return bool(ref) and not ref.startswith("<")
+
+
 def refill_unchecked(events, keys):
     fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
     out = []
     for i, start in enumerate(fires):
         end = fires[i + 1] if i + 1 < len(fires) else datetime.max
         for key in keys:
-            if not any(e.get("kind") == "check" and e.get("id") == key and start <= when(e["t"]) < end for e in events):
+            if not any(e.get("kind") == "check" and e.get("id") == key and start <= when(e["t"]) < end and real_ref(e) for e in events):
                 out.append(f"refill at {start:%H:%MZ}: {key} not checked")
     return out
 
