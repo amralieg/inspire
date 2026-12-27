@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, goToStep, openUi, stubMoney } from './uiSupport.mjs';
 import { PLAN, goTo, mountWizard, next, openCard, calcNowFrom, sleep } from './valueWizardSupport.mjs';
+import { VALUE_STEPS } from '../../src/lib/valueSteps.js';
 
 test.after(closeBrowser);
 
@@ -19,7 +20,7 @@ async function open(page, card) {
   await dialog.waitFor();
   return dialog;
 }
-const STEPS = ['Your data', 'What it is worth', 'Your own items', 'Timing and costs', 'Check and save'];
+const STEPS = VALUE_STEPS.filter((n) => n !== 'Market factors'); // PLAN has no economic factors, so no Market factors step
 // Every page from the current one to terms, the last page with a Next button (the Save page only follows the approval).
 const pagesOf = async (dialog) => {
   const seen = [];
@@ -57,6 +58,9 @@ test('D2: the first page lists every factor with an Include checkbox; unticking 
     for (let i = 0; i < 24 && !(await dialog.locator('[data-wizard-page="kinds"]').count()); i += 1) await dialog.getByRole('button', { name: 'Back', exact: true }).click();
     await dialog.getByRole('checkbox', { name: `Include ${PLAN.drivers[0].label}` }).uncheck();
     assert.ok(!(await pagesOf(dialog)).includes('driver:risk_avoided'), 'the unticked factor has no Each value page');
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+    await dialog.locator('[data-wizard-page="story:draft"]').waitFor();
+    assert.equal(await dialog.locator('[data-wizard-page="story:folds"] > details[data-story-fold="ramp-cost"] > summary').count(), 1, 'the Timing and costs content is reachable in the Value story fold Ramp and cost');
   } finally { await ui.close(); }
 });
 

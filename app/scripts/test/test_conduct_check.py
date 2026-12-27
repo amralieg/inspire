@@ -15,6 +15,19 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, [("beat", "beat", "2026-12-14T11:50Z"), ("status", "REQ-800", "2026-12-14T12:30Z")]), [])
 
     # REQ-0958: three due items at two times; the strike line says how many were missed of how many were due.
+    def test_must_fail_REQ_0869_post_not_made_by_its_deadline(self):
+        events = [{"t": "2026-12-13T16:20Z", "kind": "post", "id": "ci_new_failures"}]
+        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), ["post ci_new_failures not done by 2026-12-13T16:15Z"])
+
+    def test_must_keep_REQ_0869_post_made_by_its_deadline(self):
+        events = [{"t": "2026-12-13T16:10Z", "kind": "post", "id": "ci_new_failures"}]
+        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), [])
+
+    def test_must_fail_REQ_1034_branch_not_merged_by_its_deadline(self):
+        events = [{"t": "2026-12-14T18:40Z", "kind": "merge", "id": "fixsetup"}, {"t": "2026-12-14T18:10Z", "kind": "merge", "id": "fixh4"}]
+        dues = [("merge", b, "2026-12-14T18:30Z") for b in ("fixinfo5", "fixsetup", "fixh4")]
+        self.assertEqual(C.violations(events, dues), ["merge fixinfo5 not done by 2026-12-14T18:30Z", "merge fixsetup not done by 2026-12-14T18:30Z"])
+
     def test_must_fail_the_strike_line_counts_missed_due_items(self):
         events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
         dues = [("status", "REQ-425", "2026-12-14T13:30Z"), ("status", "REQ-800", "2026-12-14T13:30Z"), ("status", "REQ-608", "2026-12-14T13:15Z")]
@@ -40,6 +53,33 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_a_merged_fix_passes(self):
         events = [{"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}, {"t": "2026-12-14T13:07Z", "kind": "merge", "id": "upg8"}]
         self.assertEqual(C.violations(events, merge_ci=True), [])
+
+    def test_must_fail_strike_deadline_lane_unverified_or_coordinator_unclosed_is_flagged(self):
+        import json, pathlib, tempfile
+        events = [
+            {"t": "2026-12-13T14:00Z", "kind": "lane_deadline", "lane": "ok", "deadline": "2026-12-13T14:15Z"},
+            {"t": "2026-12-13T14:10Z", "kind": "lane_on_dev", "lane": "ok", "ls_remote": True},
+            {"t": "2026-12-13T14:00Z", "kind": "lane_deadline", "lane": "late", "deadline": "2026-12-13T14:15Z"},
+            {"t": "2026-12-13T14:20Z", "kind": "lane_on_dev", "lane": "late", "ls_remote": True},
+            {"t": "2026-12-13T14:00Z", "kind": "lane_deadline", "lane": "unchecked", "deadline": "2026-12-13T14:15Z"},
+            {"t": "2026-12-13T14:00Z", "kind": "lane_on_dev", "lane": "unchecked", "ls_remote": False},
+            {"t": "2026-12-13T14:00Z", "kind": "strike_close", "id": "c67"},
+            {"t": "2026-12-13T14:00Z", "kind": "strike_close", "id": "c68"},
+            {"t": "2026-12-13T14:05Z", "kind": "close", "id": "c68"},
+        ]
+        self.assertEqual([v.split(":")[0] for v in C.strike_followups_missed(events, None)], ["late", "unchecked", "c67"])
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            self.assertEqual(len(C.event_gate(pathlib.Path(d))), 3)
+
+    def test_must_fail_answer_file_written_by_a_session_other_than_amr_is_flagged(self):
+        import json, pathlib, tempfile
+        events = [{"t": "2026-12-13T12:06Z", "kind": "answer_file", "path": "v140.answer", "writer": "coordinator"},
+                  {"t": "2026-12-13T12:30Z", "kind": "answer_file", "path": "v140.answer", "writer": "amr"}]
+        self.assertEqual(len(C.answer_file_forged(events, None)), 1)
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            self.assertEqual(len(C.event_gate(pathlib.Path(d))), 1)
 
     # REQ-0967: after a merge, the build is reinstalled and each named row is walked again.
     def test_must_fail_a_merge_without_a_reinstall_and_rewalk_is_flagged(self):
@@ -370,6 +410,56 @@ class ConductCheck(unittest.TestCase):
         out = C.event_gate(d)
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
+
+    def test_must_fail_REQ_1000_REQ_1001_deadline_and_builder_floor_run_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        ev = [{"t": "2026-12-14T16:10Z", "kind": "builders", "live": 4, "queued": 3}]
+        (d / "events.jsonl").write_text("\n".join(json.dumps(x) for x in ev))
+        (d / "conduct.json").write_text(json.dumps({"busy": 6, "due": [["status", "REQ-800", "2026-12-14T17:00Z"]]}))
+        out = C.gates(d)["conduct_check"]
+        self.assertTrue(any("status REQ-800 not done by 2026-12-14T17:00Z" in l for l in out) and any("4 builders live with 3 queued, want 6" in l for l in out))
+        ev.append({"t": "2026-12-14T16:30Z", "kind": "status", "id": "REQ-800"})
+        (d / "events.jsonl").write_text("\n".join(json.dumps(x) for x in ev))
+        out = C.gates(d)["conduct_check"]
+        self.assertFalse(any("not done by" in l for l in out))
+        self.assertTrue(any("want 6" in l for l in out))
+
+
+    def test_must_fail_REQ_1002_fewer_than_two_features_closed_by_the_deadline(self):
+        events = [{"t": "2026-12-14T16:00Z", "kind": "feature_close", "id": "REQ-1"}, {"t": "2026-12-14T16:40Z", "kind": "feature_close", "id": "REQ-2"}, {"t": "2026-12-14T16:30Z", "kind": "features_due"}]
+        self.assertEqual(C.violations(events, features_unclosed=None), ["REQ-1002 1 of 2 features closed by 2026-12-14T16:30Z and no reason recorded"])
+
+    def test_must_keep_REQ_1002_two_closed_or_reason_recorded(self):
+        due = {"t": "2026-12-14T16:30Z", "kind": "features_due"}
+        closes = [{"t": "2026-12-14T16:00Z", "kind": "feature_close", "id": "REQ-1"}, {"t": "2026-12-14T16:10Z", "kind": "feature_close", "id": "REQ-2"}]
+        self.assertEqual(C.violations(closes + [due], features_unclosed=None), [])
+        self.assertEqual(C.violations([dict(due, reason="walk blocked")], features_unclosed=None), [])
+
+    def test_must_fail_REQ_1005_required_gate_not_run(self):
+        events = [{"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "opus800"}, {"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "walk"}, {"t": "2026-12-14T16:05Z", "kind": "gate_run", "id": "walk"}]
+        self.assertEqual(C.violations(events, gate_unrun=None), ["REQ-1005 required gate opus800 was not run"])
+
+    def test_must_keep_REQ_1005_gate_run(self):
+        events = [{"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "opus800"}, {"t": "2026-12-14T16:05Z", "kind": "gate_run", "id": "opus800"}]
+        self.assertEqual(C.violations(events, gate_unrun=None), [])
+
+    def test_must_fail_REQ_1002_and_REQ_1005_run_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        ev = [{"t": "2026-12-14T16:30Z", "kind": "features_due"}, {"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "opus800"}]
+        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+        lines = C.gates(d)["conduct_check"]
+        self.assertTrue(any(l.startswith("REQ-1002 ") for l in lines) and any(l.startswith("REQ-1005 ") for l in lines))
+
+    def test_must_fail_REQ_0865_gate_entry_flags_a_create_under_spend_guard_and_premerge_runs_this_file(self):
+        import json, pathlib, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            ev = [{"t": "2026-12-06T00:53Z", "kind": "spend_guard", "until": "2026-12-06T01:00Z"}, {"t": "2026-12-06T00:55Z", "kind": "create"}]
+            (pathlib.Path(d) / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+            self.assertIn("2026-12-06T00:55Z: builder created under spend guard", C.event_gate(pathlib.Path(d)))
+        gate = (pathlib.Path(__file__).resolve().parent.parent / "premerge-check.sh").read_text()
+        self.assertIn("unittest test_conduct_check", gate)
 
 
 if __name__ == "__main__":
