@@ -358,6 +358,8 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("refused_walk_gaps", C.CHECKS)
         self.assertTrue(C.arg_free("refused_walk_gaps"))
 
+
+
     def test_must_fail_D_EARLYWALK(self):
         events = [{"t": '2026-11-15T03:01Z', "kind": 'prerelease_publish'}, {"t": '2026-11-15T03:30Z', "kind": 'suites_green'}]
         self.assertEqual(C.violations(events, prerelease_early=True), ["D-EARLYWALK: pre-release published before suites was green", "D-EARLYWALK: pre-release published before early walk was green"])
@@ -686,6 +688,20 @@ class ConductCheck(unittest.TestCase):
             got = C.gates(f)["conduct_check"]
             for want in ["status REQ-608 not done by 2026-12-14T13:15Z", "upg8: CI clean at 2026-12-14T13:05Z and not merged", "strike: 1 of 1 due items missed"]:
                 self.assertIn(want, got)
+
+    def test_req0917_a_sweep_missing_from_the_ten_minute_slots_is_flagged(self):
+        events = [{"t": "2026-12-14T04:09Z", "kind": "sweep"}, {"t": "2026-12-14T04:19Z", "kind": "sweep"}]
+        slots = ["2026-12-14T04:09Z", "2026-12-14T04:19Z", "2026-12-14T04:29Z"]
+        self.assertEqual(len(C.violations(events, missing_sweep=slots)), 1)
+        self.assertEqual(C.violations(events, missing_sweep=slots[:2]), [])
+
+    def test_req0914_refill_with_fewer_than_four_on_open_features_flagged_by_default_gate(self):
+        import json, pathlib, tempfile
+        self.assertIn("refill_off_features", [k for k in C.CHECKS if C.arg_free(k)])
+        for n, want in ((3, 1), (4, 0)):
+            with tempfile.TemporaryDirectory() as d:
+                pathlib.Path(d, "events.jsonl").write_text(json.dumps({"t": "2026-12-14T04:00Z", "kind": "refill", "on_features": n}))
+                self.assertEqual(sum("on open features" in v for v in C.event_gate(pathlib.Path(d))), want)
 
 
 if __name__ == "__main__":
