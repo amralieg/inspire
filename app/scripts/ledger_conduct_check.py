@@ -3,10 +3,15 @@ import re
 from conduct_common import sha
 
 LIVE_FLOOR = 14
+IDLE_LIMIT_MIN = 15
 
 
 def live_sessions(count, floor=LIVE_FLOOR):
     return [f"live sessions {count} below the required {floor}"] if count < floor else []
+
+
+def idle_sessions(sessions, limit=IDLE_LIMIT_MIN):
+    return [f"{s['name']}: idle {s['idle_min']} min, close it" for s in sessions if s["idle_min"] > limit]
 
 
 def rows(text):
