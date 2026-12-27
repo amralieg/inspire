@@ -43,6 +43,18 @@ def summary(builders, now, limit=1024):
     return "\n".join(out)
 
 
+DISK_FREE_FLOOR_PCT = 20
+
+
+def disk_lines(disk, floor=DISK_FREE_FLOOR_PCT):
+    """REQ-0810: below the free floor, or with finished clean folders still on disk, ask their creators to clean up."""
+    out = []
+    if disk and float(disk.get("free_pct", 100)) < floor:
+        out.append(f"disk {disk['free_pct']}% free, under {floor}%: clean up finished work")
+    out += [f"{d}: finished and clean, creator removes it" for d in (disk or {}).get("finished", [])]
+    return out
+
+
 HANDOFF_COMPACTIONS = 5
 
 
