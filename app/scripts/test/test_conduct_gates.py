@@ -116,3 +116,17 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_1306_REQ_1332_premerge_runs_both_blocked_checks(tmp_path):
+    lines = (SCRIPTS / "premerge-check.sh").read_text().splitlines()
+    for var, script, bad in (("REPORT_TSV", "blocked_tsv_check.py", "REQ-1\tBLOCKED-RUN\tabc1234\t\tno build\n"),
+                             ("RELAY_TEXT", "blocked_relay_check.py", "fix1 BLOCKED no installable build\n")):
+        line = next((l for l in lines if script in l and var in l), None)
+        assert line, f"premerge-check.sh does not run {script} on ${var}"
+        f = tmp_path / f"in {var}"
+        for text, rc in ((bad, 1), ("fix1 DONE\n", 0)):
+            f.write_text(text)
+            r = subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", var: str(f)})
+            assert r.returncode == rc, (var, text, r.stdout + r.stderr)
+        assert subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, env={"PATH": "/usr/bin:/bin"}).returncode == 0
