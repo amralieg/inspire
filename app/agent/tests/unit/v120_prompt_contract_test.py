@@ -69,7 +69,7 @@ REMOVED_PLACEHOLDERS = {"SUMMARY_GEN_PROMPT": {"total_cases"}, "BASE_USE_CASE_GE
                         "COMBINED_VALUE_QUALITY_SCORE_PROMPT": STRATEGY_BLIND, "BEST_OF_BEST_SCORING_PROMPT": STRATEGY_BLIND,
                         "GOAL_ALIGNMENT_FILTER_PROMPT": {"goal_description"}}  # sync REQ-613 724d8492c: filter reads the verbatim text
 
-NEW_PROMPTS = {"USE_CASE_FULL_TEXT_PROMPT": {"business_name", "business_context", "generation_instructions_section", "use_cases_json"},
+NEW_PROMPTS = {"deep_value": set(), "USE_CASE_FULL_TEXT_PROMPT": {"business_name", "business_context", "generation_instructions_section", "use_cases_json"},
                "MATCH_BREAKDOWN_PROMPT": {"use_case_name", "use_case_description", "business_name", "generation_instructions_section"},
                "MATCH_PIECES_PROMPT": {"use_case_name", "use_case_description", "business_name", "generation_instructions_section",
                                        "pieces_json", "schema_markdown"},
