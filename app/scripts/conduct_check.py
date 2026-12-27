@@ -675,13 +675,14 @@ def read(folder, name):
     return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
 
 
-def event_gate(folder):
+def event_gate(folder, strike=False):
     text, cfg = read(folder, "events.jsonl"), json.loads(read(folder, "conduct.json") or "{}")
     if text is None:
         return []
     events = [json.loads(l) for l in text.splitlines() if l.strip()]
     extra = {**{k: None for k in CHECKS if arg_free(k)}, **cfg.get("check", {})}
-    return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
+    dues = [tuple(d) for d in cfg.get("due", [])]
+    return violations(events, dues, cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra) + ([l for l in [strike_line(events, dues)] if l] if strike else [])
 
 
 def capacity_floors(s):
@@ -738,7 +739,7 @@ def gates(folder, now=None):
     ledger, beat, report = read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", read(folder, "walk_report.md") or ""
     raw = state
     state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
-    out = {"conduct_check": event_gate(folder), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
+    out = {"conduct_check": event_gate(folder, strike=True), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
                              read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}
