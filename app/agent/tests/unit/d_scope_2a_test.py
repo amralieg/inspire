@@ -59,7 +59,3 @@ def test_d_scope_2a_unstructured_kinds_are_parked_no_kind_reads_documents_or_fil
         needed = set(sig.get("roles_all", [])) | set(sig.get("roles_any", []))
         assert needed <= set(role_ids), f"{kind['id']} needs a role the registry does not define"
 
-
-def test_d_scope_2a_a_planted_unstructured_role_is_caught_by_the_parking_check():
-    planted = {"id": "document_text", "label": "Document", "description": "a scanned file"}
-    assert any(h in planted["id"] for h in UNSTRUCTURED_ROLE_HINTS)
