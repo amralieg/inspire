@@ -103,3 +103,21 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
         {"kind": "walk_waiting", "id": "w1", "build_run": "1", "app": "a", "row": "REQ-1", "t": "2026-12-27T00:00Z"},
         {"kind": "walk_pass", "id": "w2", "t": "2026-12-27T00:00Z"}, {"kind": "ci_clean", "id": "w2", "t": "2026-12-27T00:00Z"},
         {"kind": "redispatch", "from": "walk445i", "name": "walk445i2", "t": "2026-12-27T00:00Z"}]) == []
+
+
+def test_must_fail_REQ_0902_REQ_0903_bundled_merge_and_early_queued_walk_run_through_the_entry(tmp_path):
+    lines = run_events(tmp_path, [
+        {"kind": "ci_clean", "id": "l1", "t": "2026-12-14T01:00Z"}, {"kind": "merge", "id": "m1", "lanes": ["l1", "l2"], "t": "2026-12-14T01:05Z"},
+        {"kind": "merge", "id": "m2", "lanes": ["l3"], "t": "2026-12-14T01:06Z"},
+        {"kind": "walk_start", "id": "w1", "app": "genapp", "queued": True, "t": "2026-12-14T01:30Z"},
+        {"kind": "app_installed", "id": "g2", "t": "2026-12-14T02:10Z", "due": "2026-12-14T02:00Z"},
+        {"kind": "walk_start", "id": "w2", "app": "g2", "queued": True, "t": "2026-12-14T02:20Z"}])
+    for needle in ("bundles 2 lanes", "merged without green CI", "before App genapp was installed", "after its deadline"):
+        assert any(needle in l for l in lines), needle
+
+
+def test_must_keep_REQ_0902_REQ_0903_single_lane_green_merge_and_walk_after_install_pass(tmp_path):
+    assert [l for l in run_events(tmp_path, [
+        {"kind": "ci_clean", "id": "l1", "t": "2026-12-14T01:00Z"}, {"kind": "merge", "id": "m1", "lanes": ["l1"], "t": "2026-12-14T01:05Z"},
+        {"kind": "app_installed", "id": "g", "t": "2026-12-14T01:50Z", "due": "2026-12-14T02:00Z"},
+        {"kind": "walk_start", "id": "w1", "app": "g", "queued": True, "t": "2026-12-14T02:05Z"}]) if "REQ-090" in l] == []

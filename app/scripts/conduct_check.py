@@ -537,6 +537,34 @@ def beat_cost_breach(events, _):
 CHECKS["beat_cost_breach"] = beat_cost_breach
 
 
+def bundled_merge(events, _):
+    clean = {e.get("id") for e in events if e.get("kind") == "ci_clean"}
+    out = []
+    for e in (x for x in events if x.get("kind") == "merge"):
+        lanes = set(e.get("lanes") or [])
+        if len(lanes) > 1:
+            out.append(f"REQ-0902 {e.get('id')}: merge bundles {len(lanes)} lanes, each lane merges on its own green CI")
+        elif "lanes" in e and not lanes <= clean:
+            out.append(f"REQ-0902 {e.get('id')}: merged without green CI")
+    return out
+
+CHECKS["bundled_merge"] = bundled_merge
+
+
+def queued_walk_before_install(events, _):
+    installed = {e.get("id"): e for e in events if e.get("kind") == "app_installed"}
+    out = []
+    for e in (x for x in events if x.get("kind") == "walk_start" and x.get("queued")):
+        i = installed.get(e.get("app"))
+        if not i or when(i["t"]) > when(e["t"]):
+            out.append(f"REQ-0903 walk {e.get('id')}: queued walk started before App {e.get('app')} was installed")
+        elif i.get("due") and when(i["t"]) > when(i["due"]):
+            out.append(f"REQ-0903 App {e.get('app')}: installed at {i['t']}, after its deadline {i['due']}")
+    return out
+
+CHECKS["queued_walk_before_install"] = queued_walk_before_install
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
