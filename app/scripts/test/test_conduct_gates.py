@@ -110,3 +110,9 @@ def test_must_fail_REQ_1409_REQ_1411_walk_close_blockers_viewport_gaps_and_owed_
     lines = C.state_gates(s, 2_000_000_000)["coord_status"]
     assert "walk close blocked: R07" in lines and "walk viewport gap: R05 laptop" in lines and "walk cleanup owed: w1" in lines
     assert C.state_gates({"walk_rows": {"R05": "pass"}, "walk_results": {"R05": {"desktop": "pass", "laptop": "pass"}}}, 2_000_000_000)["coord_status"] == []
+
+
+def test_must_fail_REQ_1401_a_refill_reply_short_of_the_live_target_runs_through_the_entry():
+    assert "REQ-1401 live short by 3" in C.state_gates({"live_reply": "LIVE 11/14", "live_target": 14}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"live_reply": "LIVE 14/14", "live_target": 14}, 2_000_000_000)["coord_status"] == []
+    assert "REQ-1401 live short by 14" in C.state_gates({"live_reply": "no count", "live_target": 14}, 2_000_000_000)["coord_status"]

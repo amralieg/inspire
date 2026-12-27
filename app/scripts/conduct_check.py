@@ -579,7 +579,8 @@ def state_gates(s, now):
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
         + [f"walk close blocked: {r}" for r in (coord_status.walk_close_blockers(s["walk_rows"]) if "walk_rows" in s else [])]
         + [f"walk viewport gap: {r} {v}" for r, v in coord_status.viewport_gaps(s.get("walk_results", {}))]
-        + [f"walk cleanup owed: {w}" for w in coordinator_conduct_check.owed_cleanup(s.get("walk_status", []))],
+        + [f"walk cleanup owed: {w}" for w in coordinator_conduct_check.owed_cleanup(s.get("walk_status", []))]
+        + ([f"REQ-1401 live short by {coordinator_conduct_check.live_shortfall(s['live_reply'], s['live_target'])}"] if "live_reply" in s and coordinator_conduct_check.live_shortfall(s["live_reply"], s["live_target"]) else []),
     }
 
 
