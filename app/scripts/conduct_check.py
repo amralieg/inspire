@@ -108,7 +108,15 @@ def refill_gaps(events, minutes):
     return kind_gaps(events, "refill", minutes, "refill cron")
 
 
+FEATURE_BUILDERS = 4
+
+
+def refill_off_features(events, _):
+    return [f"refill at {e['t']} left {e.get('on_features', 0)} builders on open features, want {FEATURE_BUILDERS}" for e in events if e.get("kind") == "refill" and "on_features" in e and e["on_features"] < FEATURE_BUILDERS]
+
+
 CHECKS["refill_gaps"] = refill_gaps
+CHECKS["refill_off_features"] = refill_off_features
 
 
 def beat_gaps(events, _):
