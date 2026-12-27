@@ -33,8 +33,8 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("stuck-run-not-cancelled", self.names(ledger("REQ-1390", "Cancelled walk runs")))
 
     def test_teardown_pending_flagged_and_kept(self):
-        self.assertIn("walk-teardown-pending", self.names(ledger("REQ-1391", "next journey rows, then D-33 cleanup")))
-        self.assertNotIn("walk-teardown-pending", self.names(ledger("REQ-1391", "cleanup done")))
+        self.assertIn("walk-teardown-pending", self.names(ledger("REQ-1409", "next journey rows, then D-33 cleanup")))
+        self.assertNotIn("walk-teardown-pending", self.names(ledger("REQ-1409", "cleanup done")))
 
     def test_rows_not_walked_flagged_and_kept(self):
         self.assertIn("walk-rows-not-walked", self.names(ledger("REQ-1393", "R03 generated App not walked; next review walk")))
@@ -48,8 +48,8 @@ class WalkRowCheck(unittest.TestCase):
 
 
     def test_viewport_pending_flagged_and_kept(self):
-        self.assertIn("walk-viewport-pending", self.names(ledger("REQ-1391", "R02 PASS; next infographic rows at 1440x900 and 1280x800")))
-        self.assertNotIn("walk-viewport-pending", self.names(ledger("REQ-1391", "rows walked at 1440x900 and 1280x800")))
+        self.assertIn("walk-viewport-pending", self.names(ledger("REQ-1409", "R02 PASS; next infographic rows at 1440x900 and 1280x800")))
+        self.assertNotIn("walk-viewport-pending", self.names(ledger("REQ-1409", "rows walked at 1440x900 and 1280x800")))
 
     def test_rows_pending_flagged_and_kept(self):
         self.assertIn("walk-rows-pending", self.names(ledger("REQ-1409", "install SUCCESS; R07 genie and R08 implement pending")))
