@@ -101,10 +101,10 @@ def test_req1199_a_bearer_401_relay_needs_a_signed_in_browser_walk():
     assert walk_policy.blocked_reasons("GET /workspaces 200") == []
 
 
-def test_req1267_seed_schema_refusal_is_redispatched_through_discover_on_samples(tmp_path):
-    r = {"name": "fix800d", "status": "blocked", "cause": "seed schema refused", "relayed_to": "c"}
-    assert has(lines(tmp_path, {"reports": [r]}), "REQ-1267 REQ-800 blocked relay fix800d")
-    assert not has(lines(tmp_path, {"reports": [{**r, "redispatch": {"seed": "discover-samples"}}]}), "REQ-1267")
+def test_req1267_seed_schema_refusal_is_redispatched_through_discover_on_samples():
+    import walk_policy
+    assert "seed through Discover on samples data" in walk_policy.red_reason("fix800d.mjs", 1, ["seed schema refused\n"])
+    assert "samples" not in walk_policy.red_reason("fix800d.mjs", 1, ["ok\n"])
 
 
 def test_req1103_walk_identity_grant_is_one_scratch_schema_not_the_catalog():

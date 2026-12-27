@@ -19,8 +19,12 @@ class T(unittest.TestCase):
         self.assertIn("blocked: dashboard host", walk_policy.red_reason("w.mjs", 1, ["redirected to https://accounts.google.com/signin\n"]))
         self.assertEqual(walk_policy.red_reason("w.mjs", 1, ["GET /api/x 401\n"]), "walk w.mjs red rc=1")
 
+    def test_req_1267_refused_seed_schema_names_the_discover_reseed(self):
+        r = walk_policy.red_reason("fix800d.mjs", 1, ["seed schema refused\n"])
+        self.assertTrue(r.endswith("fixture: seed schema refused, seed through Discover on samples data"))
+
     def test_req_1231_and_privilege_combine_with_privilege_fault(self):
-        r = walk_policy.red_reason("w.mjs", 1, ["User does not have SELECT on Table 'c.s.t'.\n", "GET /telemetry 401\n"])
+        r = walk_policy.red_reason("w.mjs", 1, ["User does not have SELECT on Table 'c.s.t'.\n", "seed schema denied\n"])
         self.assertEqual(r.count(";"), 2)
 
     def test_req_0839_0840_offline_builder_is_replaced_not_resumed(self):

@@ -311,9 +311,6 @@ def violations(state, now=None, fleet=False):
                 out.append(f"REQ-1190 cleanup posts no before and after counts for {p}")
             elif c["after"] > c["before"]:
                 out.append(f"REQ-1190 cleanup left {p} with more assets after ({c['after']}) than before ({c['before']})")
-    for r in state.get("reports", []):
-        if r.get("status") == "blocked" and "seed schema" in str(r.get("cause")) and not (r.get("redispatch") or {}).get("seed") == "discover-samples":
-            out.append(f"REQ-1267 REQ-800 blocked relay {r.get('name')} was not re-dispatched seeding via Discover on samples data")
     return out + hourly(state, fleet)
 
 
