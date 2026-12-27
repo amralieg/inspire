@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { dryRunSuite, logOn, expectOn } from './dryRun.mjs'; import { rag } from '../rowwalk.mjs';
 import { spec as rebuild } from '../walkrebuild.mjs'; import { spec as buildMvp } from '../walkbuildmvp.mjs'; import { spec as genApp } from '../walkgenapp.mjs';
-import { spec as genie } from '../walkgenieapp.mjs'; import { spec as vibe, WORDS } from '../walkvibe.mjs';
+import { spec as genie } from '../walkgenieapp.mjs'; import { spec as vibe, WORDS } from '../walkvibe.mjs'; import { spec as vibeApp, WORD } from '../walkvibeapp.mjs';
 const a = { session: 's1' };
 const tile = (id, link = true) => `<li data-asset-tile="${id}">${id} Running ${link ? '<a href="/x">Open</a>' : ''}</li>`;
 const tiles = (skip, noLink) => `<ul data-asset-tiles>${['app', 'dashboard', 'genie_space', 'alert', 'notebook', 'job'].filter((i) => i !== skip).map((i) => tile(i, i !== noLink)).join('')}</ul>`;
@@ -39,4 +39,13 @@ test('REQ-189 rows: a console error or page error on an otherwise good page is F
   assert.equal(rag([], await logOn('<script>console.error("boom")</script>')), 'FAIL');
   assert.equal(rag([], await logOn('<script>throw new Error("boom")</script>')), 'FAIL');
   assert.equal(rag(['x'], await logOn('<p>ok</p>')), 'FAIL');
+});
+
+const appPage = (t, extra = '') => `<header><h1>${t}</h1></header>${extra}`;
+dryRunSuite(test, assert, vibeApp, appPage(`Sales ${WORD}`), [
+  ['the title lacks the vibe word', appPage('Sales')], ['the App has no title', '<p>x</p>'], ['an error alert shows', appPage(`Sales ${WORD}`, err)],
+], a);
+test('REQ-189-VIBE-APP: the word to look for follows --vibe-word', async () => {
+  assert.deepEqual(await expectOn(vibeApp, appPage('Sales Wombat'), { ...a, 'vibe-word': 'wombat' }), []);
+  assert.ok((await expectOn(vibeApp, appPage(`Sales ${WORD}`), { ...a, 'vibe-word': 'wombat' })).length > 0);
 });
