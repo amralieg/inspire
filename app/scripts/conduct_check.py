@@ -16,6 +16,7 @@ import heartbeat_format
 import coordinator_conduct_check
 import gov_gates
 import ledger_conduct_check
+import plan_walk_cap_gate
 import queued_run_check
 import relay_check
 import req_test_presence_check
@@ -323,6 +324,15 @@ def walk_after_run(events, _):
 CHECKS["walk_after_run"] = walk_after_run
 
 
+def walks_unrebuilt_after_script_fault(events, _):
+    rebuilt = {e.get("walk") for e in events if e.get("kind") == "walk_rebuilt"}
+    return [f"{e.get('walk')}: waiting on a script fault and not rebuilt" for e in events if e.get("kind") == "walk_report"
+            and e.get("status") == "WAITING" and e.get("root_cause") == "script_fault" and e.get("walk") not in rebuilt]
+
+
+CHECKS["walks_unrebuilt_after_script_fault"] = walks_unrebuilt_after_script_fault
+
+
 def walks_on_one_profile(events, _):
     by = {}
     for e in events:
@@ -399,6 +409,21 @@ def waiting_relay_unfinished(events, _):
             if not any(x.get("kind") == need and x.get("id") == w["id"] for x in events)]
 
 CHECKS["waiting_relay_unfinished"] = waiting_relay_unfinished
+
+
+def go_orders_late(events, _, minutes=5):
+    out = [f"REQ-1109 go at {g['t']}: {o['action']} not done within {minutes} min" for g in events if g.get("kind") == "go" for o in g.get("orders", [])
+           if not o.get("done_t") or when(o["done_t"]) - when(g["t"]) > timedelta(minutes=minutes)]
+    return out + [f"REQ-1109 ETA claimed with {e.get('features_on_dev', 0)} of {e.get('need', 4)} features on dev" for e in events
+                  if e.get("kind") == "eta" and e.get("features_on_dev", 0) < e.get("need", 4)]
+
+CHECKS["go_orders_late"] = go_orders_late
+
+
+def walk_off_runner(events, _):
+    return [f"REQ-1111 walk {w['id']} ran on {w['runner']}, not the serverless walk runner" for w in events if w.get("kind") in ("walk", "blocked") and w.get("runner") not in (None, "serverless")]
+
+CHECKS["walk_off_runner"] = walk_off_runner
 
 
 def relay_not_archived_or_refilled(events, _):
@@ -560,6 +585,31 @@ def beat_cost_breach(events, _):
 CHECKS["beat_cost_breach"] = beat_cost_breach
 
 
+def walk_waits_on_sp_table(events, _):
+    return [f"{e['id']}: REQ-0984 walk plan waits on the SP-owned table, owes a Discover session with an unvalued row" for e in events
+            if e.get("kind") == "walk_plan" and e.get("waits_on_sp_table") and not e.get("discover_session_unvalued_row")]
+
+CHECKS["walk_waits_on_sp_table"] = walk_waits_on_sp_table
+
+
+def late_walk_unescalated(events, _):
+    out = []
+    for d in (x for x in events if x.get("kind") == "walk_due"):
+        i, by = d["id"], when(d["by"])
+        if any(x.get("kind") == "walk_done" and x.get("id") == i and when(x["t"]) <= by for x in events):
+            continue
+        late = [x for x in events if x.get("kind") == "walk_late" and x.get("id") == i]
+        ups = [x for x in events if x.get("kind") == "create" and x.get("for") == i and x.get("model") == "opus"
+               and x.get("tag") == "gate-failed-twice" and len(x.get("evidence", [])) >= 2]
+        if not any(x.get("why") for x in late):
+            out.append(f"{i}: REQ-0991 walk not done by {d['by']} and no reason recorded")
+        if not ups:
+            out.append(f"{i}: REQ-0991 walk not done by {d['by']} and no Opus gate-failed-twice builder with both failed walks' evidence")
+    return out
+
+CHECKS["late_walk_unescalated"] = late_walk_unescalated
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
@@ -589,17 +639,18 @@ def event_gate(folder):
     return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
 
 
-def state_gates(s, now):
+def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
+        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
         "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
+        "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
     }
 
@@ -626,8 +677,9 @@ def gates(folder, now=None):
     state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
     spec = json.loads(read(folder, "req_tests.json") or '{"reqs": [], "test_dirs": []}')
     ledger, beat, report = read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", read(folder, "walk_report.md") or ""
+    raw = state
     state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
-    out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
+    out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
                              read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}

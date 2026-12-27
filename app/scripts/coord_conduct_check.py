@@ -1,7 +1,12 @@
+from datetime import datetime
+
+
 import re
 
+import governance_ops_check
 
-def violations(state):
+
+def violations(state, fleet=False):
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -39,12 +44,27 @@ def violations(state):
     for w in state.get("walk_done", []):
         if not w.get("build") or w.get("on_dev") is None:
             out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
-    live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
-    for b in live:
-        if b.get("state") == "idle":
-            out.append(f"REQ-1245 builder {b.get('name')} is idle and not closed")
-    if state.get("backlog", 0) > 0 and len(live) < state.get("cap", 0):
-        out.append(f"REQ-1245 {len(live)} of {state.get('cap')} builder slots live with work waiting; refill")
+    slots = state.get("slots") or {}
+    if fleet or slots or any(k in state for k in ("cap", "ready", "refill_cron_min")):
+        cap = state.get("cap")
+        ready = state["ready"] if state.get("ready") is not None else slots.get("ready")
+        queue = {"ready": ready or [], "ready_min": slots["ready_min"] if slots.get("ready_min") is not None else cap}
+        need_cap = queue["ready_min"] is None or (state.get("backlog") or 0) > 0
+        have = {"cap": cap if need_cap else 0, "backlog": state.get("backlog"), "ready": ready, "refill_cron_min": state.get("refill_cron_min")}
+        missing = [k for k, v in have.items() if v is None]
+        if missing:
+            out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
+        else:
+            live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
+            for b in live:
+                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded"):
+                    out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
+            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
+            if state["backlog"] > 0 and len(active) < cap:
+                out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
+            out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
+            if state["refill_cron_min"] > 5:
+                out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
@@ -102,6 +122,8 @@ def violations(state):
         if not d.get("in_asks_script"):
             out.append(f"REQ-1295 denied step {d.get('step')} is missing from the asks script")
     for r in state.get("runs", []):
+        if not isinstance(r, dict):
+            continue
         if r.get("ended") and not r.get("next_phase_dispatched"):
             out.append(f"REQ-1298 run {r.get('id')} ended and its next phase was not dispatched")
     for r in state.get("reports", []):
@@ -174,7 +196,7 @@ def violations(state):
             out.append(f"REQ-1019 {i} has no DONE row in the ledger")
     d = state.get("feature_done_deadline")
     if d and d.get("passed") and d.get("done", 0) < d.get("required", 1):
-        out.append(f"REQ-1045 {d.get('done', 0)} of {d.get('required', 1)} feature rows DONE at the deadline")
+        out.append(f"REQ-1045 REQ-1054 {d.get('done', 0)} of {d.get('required', 1)} feature rows DONE at the deadline")
     b = state.get("beat")
     if b and b.get("due_passed") and not b.get("sent"):
         out.append("REQ-1047 the beat due at the deadline was not sent")
@@ -203,4 +225,30 @@ def violations(state):
     for a in added:
         if a.get("model") != "sonnet" or a.get("kind") != "feature":
             out.append(f"REQ-1063 added builder {a.get('id')} is not a Sonnet builder on a feature row")
+    b = state.get("beat")
+    if b and b.get("sent") and not (b.get("merged") or b.get("blocking_ci")):
+        out.append("REQ-1264 the beat names no merge and no blocking CI run")
+    for x in state.get("builders", []):
+        if x.get("state") == "waiting" and "followups" in x and not x["followups"]:
+            out.append(f"REQ-1265 waiting builder {x.get('name')} has no follow-up queued")
+    r = state.get("rollover")
+    if r and r.get("to") and not r.get("received"):
+        out.append(f"REQ-1270 rollover to {r['to']} has no RECEIVED reply")
+    if state.get("briefs_held_on_runs", 0) > 0 and state.get("builders_target") and state.get("builders_live", 0) < state["builders_target"]:
+        out.append(f"REQ-1274 {state['briefs_held_on_runs']} briefs held on runs while {state.get('builders_live', 0)} of {state['builders_target']} builders live")
+    if state.get("successor"):
+        for r in state.get("reports", []):
+            if r.get("status") == "waiting" and r.get("relayed_to") != state["successor"]:
+                out.append(f"REQ-1274 waiting report {r.get('name')} not relayed to {state['successor']}")
+    for m in state.get("merge4green", []):
+        if m.get("ff_dev") and not m.get("full_ci"):
+            out.append(f"REQ-1282 {m.get('branch')} fast-forwarded to dev without a full CI run on merge4green")
+    stamps = [datetime.fromisoformat(t) for t in state.get("beat_times", [])]
+    out += [f"REQ-1282 beat gap {a.isoformat()} -> {c.isoformat()} over 30 minutes" for a, c in zip(stamps, stamps[1:]) if (c - a).total_seconds() > 1800]
+    out += [f"REQ-1282 non-admin 403 on {e.get('path')} not logged" for e in state.get("non_admin_403s", []) if not e.get("logged")]
+    t = state.get("takeover")
+    if t:
+        out += [f"REQ-1288 idle builder {n} neither merged nor closed at takeover" for n in t.get("idle_builders", []) if n not in t.get("resolved_builders", [])]
+        if t.get("eta_sent") and not t.get("eta_reply"):
+            out.append("REQ-1288 governor ETA has no AGREE or counter reply")
     return out

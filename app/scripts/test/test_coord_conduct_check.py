@@ -74,10 +74,42 @@ class CoordConductCheck(unittest.TestCase):
         self.assertEqual(violations(good), [])
 
     def test_req1245_idle_builders_closed_and_slots_refilled(self):
-        bad = {"cap": 3, "backlog": 2, "builders": [{"name": "i", "state": "idle", "run_id": "r"}]}
-        good = {"cap": 1, "backlog": 2, "builders": [{"name": "i", "state": "closed"}, {"name": "r", "state": "running", "run_id": "r"}]}
+        ok = {"ready": [1, 2, 3], "refill_cron_min": 5}
+        bad = dict(ok, cap=3, backlog=2, builders=[{"name": "i", "state": "idle", "run_id": "r"}])
+        good = dict(ok, cap=1, backlog=2, builders=[{"name": "i", "state": "closed"}, {"name": "r", "state": "running", "run_id": "r"}])
         self.assertEqual(sum("REQ-1245" in v for v in violations(bad)), 2)
         self.assertEqual(violations(good), [])
+
+    def test_req1245_finished_states_are_flagged_until_closed(self):
+        ok = {"cap": 4, "backlog": 0, "ready": [1] * 4, "refill_cron_min": 5}
+        live = [{"name": f"r{i}", "state": "running", "run_id": "r"} for i in range(4)]
+        self.assertEqual(violations(dict(ok, builders=live)), [])
+        for st in ("DONE", "BLOCKED", "FAILED", "SUPERSEDED"):
+            found = violations(dict(ok, builders=live + [{"name": "x", "state": st}]))
+            self.assertEqual(sum("REQ-1235" in v and "builder x" in v for v in found), 1, st)
+            self.assertEqual(violations(dict(ok, builders=live + [{"name": "x", "state": "closed"}])), [])
+
+    def test_req1245_cap_comes_from_the_state_and_counts_only_active_builders(self):
+        ok = {"cap": 2, "backlog": 1, "ready": [1, 2], "refill_cron_min": 5}
+        one = [{"name": "a", "state": "running", "run_id": "r"}]
+        self.assertTrue(any("1 of 2 builder slots" in v for v in violations(dict(ok, builders=one))))
+        self.assertEqual(violations(dict(ok, builders=one * 2)), [])
+
+    def test_req1238_ready_briefs_match_the_cap(self):
+        ok = {"cap": 3, "backlog": 0, "ready": [1, 2, 3], "refill_cron_min": 5, "builders": []}
+        self.assertEqual(violations(ok), [])
+        self.assertTrue(any("REQ-1238" in v and "2 of 3 ready briefs" in v for v in violations(dict(ok, ready=[1, 2]))))
+
+    def test_req1236_refill_cron_runs_every_5_min(self):
+        ok = {"cap": 1, "backlog": 0, "ready": [1], "refill_cron_min": 5, "builders": []}
+        self.assertEqual(violations(ok), [])
+        self.assertTrue(any("REQ-1236" in v and "every 15 min" in v for v in violations(dict(ok, refill_cron_min=15))))
+
+    def test_req1245_state_missing_fields_fails_the_check(self):
+        full = {"cap": 1, "backlog": 0, "ready": [1], "refill_cron_min": 5, "builders": []}
+        for k in ("cap", "backlog", "ready", "refill_cron_min"):
+            found = violations({x: v for x, v in full.items() if x != k})
+            self.assertTrue(any("omits" in v and k in v for v in found), k)
 
     def test_req1250_merge_needs_opus_review_and_green_ci(self):
         bad = {"merges": [{"name": "m", "ci": "green"}]}
@@ -284,3 +316,44 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only({"passed": True, "clean_merges": [{"sha": sha}]}))
         self.assertEqual(only({"passed": True, "clean_merges": [{"sha": sha, "ls_remote": True}]}), [])
         self.assertEqual(only({"passed": False}), [])
+
+
+class Governor1264To1288(unittest.TestCase):
+    def only(self, tag, state):
+        return [v for v in violations(state) if tag in v]
+
+    def test_req1264_a_sent_beat_names_a_merge_or_blocking_ci(self):
+        self.assertTrue(self.only("REQ-1264", {"beat": {"sent": True}}))
+        self.assertEqual(self.only("REQ-1264", {"beat": {"sent": True, "blocking_ci": "run-9"}}), [])
+        self.assertEqual(self.only("REQ-1264", {"beat": {"sent": True, "merged": ["a"]}}), [])
+
+    def test_req1265_waiting_builder_has_a_followup(self):
+        w = {"state": "waiting", "run_id": "r", "waiting_on": "r"}
+        got = self.only("REQ-1265", {"builders": [dict(w, name="w1", followups=[]), dict(w, name="w2", followups=["x"])]})
+        self.assertEqual(len(got), 1)
+        self.assertIn("w1", got[0])
+
+    def test_req1270_rollover_needs_received(self):
+        self.assertEqual(self.only("REQ-1270", {"rollover": {"to": "C85", "received": False}}), ["REQ-1270 rollover to C85 has no RECEIVED reply"])
+        self.assertEqual(self.only("REQ-1270", {"rollover": {"to": "C85", "received": True, "go_sent": True, "crons": ["HEARTBEAT", "SELFWAKE"]}}), [])
+
+    def test_req1274_held_briefs_while_short_and_relay_to_successor(self):
+        self.assertTrue(self.only("REQ-1274", {"builders_live": 13, "builders_target": 14, "briefs_held_on_runs": 6}))
+        self.assertEqual(self.only("REQ-1274", {"builders_live": 14, "builders_target": 14, "briefs_held_on_runs": 6}), [])
+        rep = {"status": "waiting", "run_id": "r", "build": "b", "branch": "x", "sha": "s", "at": "t"}
+        got = self.only("REQ-1274", {"successor": "C85", "reports": [dict(rep, name="f1", relayed_to="C84"), dict(rep, name="f2", relayed_to="C85")]})
+        self.assertEqual(len(got), 1)
+        self.assertIn("f1", got[0])
+
+    def test_req1282_ff_dev_beat_gap_and_non_admin_403(self):
+        got = self.only("REQ-1282", {
+            "merge4green": [{"branch": "a", "ff_dev": True, "full_ci": False}, {"branch": "b", "ff_dev": True, "full_ci": True}],
+            "beat_times": ["2026-12-15T10:00:00", "2026-12-15T10:20:00", "2026-12-15T11:00:00"],
+            "non_admin_403s": [{"path": "/x", "logged": False}, {"path": "/y", "logged": True}]})
+        self.assertEqual(len(got), 3)
+        self.assertEqual(self.only("REQ-1282", {"beat_times": ["2026-12-15T10:00:00", "2026-12-15T10:30:00"]}), [])
+
+    def test_req1288_takeover_resolves_idle_builders_and_answers_eta(self):
+        got = self.only("REQ-1288", {"takeover": {"idle_builders": ["b1", "b2"], "resolved_builders": ["b1"], "eta_sent": True, "eta_reply": None}})
+        self.assertEqual(len(got), 2)
+        self.assertEqual(self.only("REQ-1288", {"takeover": {"idle_builders": ["b1"], "resolved_builders": ["b1"], "eta_sent": True, "eta_reply": "AGREE"}}), [])

@@ -80,3 +80,29 @@ test('REQ-362 (must-keep): a table with no relation to the pick gets no suggesti
     await ui.close();
   }
 });
+
+test('REQ-362: the person changes a kept relationship to other columns; the old pair is replaced, not duplicated', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page } = ui;
+  try {
+    await open(page);
+    await source(page, 'orders').click();
+    await target(page, 'customers').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).click();
+    const dialog = page.locator('[data-link-dialog]');
+    await dialog.getByRole('list', { name: 'Columns of orders' }).waitFor({ timeout: 15000 });
+    await dialog.getByRole('button', { name: `Add suggested link ${DECLARED}` }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: `Change relationship ${DECLARED}` }).click();
+    await dialog.getByRole('list', { name: 'Columns of orders' }).waitFor({ timeout: 15000 });
+    await dialog.getByRole('list', { name: 'Columns of orders' }).getByRole('button', { name: 'amount', exact: true }).click();
+    await dialog.getByRole('list', { name: 'Columns of customers' }).getByRole('button', { name: 'name', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Link', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    assert.equal(await page.locator(`[data-relationship="${DECLARED}"]`).count(), 0, 'the old pair is gone');
+    assert.equal(await page.locator('[data-relationship="orders.amount → customers.name"]').count(), 1, 'the changed pair is kept');
+    assert.equal(await page.locator('[data-relationship]').count(), 1, 'one link, not two');
+  } finally {
+    await ui.close();
+  }
+});

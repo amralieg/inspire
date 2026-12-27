@@ -18,8 +18,15 @@ NEVER = ("pause", "stop")
 assert not set(ACTIONS.values()) & set(NEVER)
 
 
+def restart_needed(app_state, walk_state):
+    return app_state == "STARTING" and walk_state == "WAITING"
+
+
 def action(builder, now):
-    return ACTIONS.get(status(builder, now))
+    state = status(builder, now)
+    if restart_needed(str(builder.get("app_state") or "").upper(), state):
+        return "restart"
+    return ACTIONS.get(state)
 
 
 def line(builder, now):

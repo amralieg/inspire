@@ -11,5 +11,5 @@ def test_must_fail_REQ_0824_REQ_0829_REQ_0830_rules_run_through_the_entry(tmp_pa
     assert any(l.startswith("REQ-0824 walk REQ-017") for l in lines)
     assert any(l.startswith("REQ-0829 builder w") for l in lines)
     assert any(l.startswith("REQ-0830 freeze") for l in lines)
-    (tmp_path / "state.json").write_text('{"walk_results": [{"row": "REQ-017", "result": "partial", "sent_back_to": "b"}], "builders": [{"name": "w", "state": "waiting", "run_id": "r1", "waiting_on": "r2"}], "freeze": true, "family_per_hour": 4.2}')
+    (tmp_path / "state.json").write_text('{"walk_results": [{"row": "REQ-017", "result": "partial", "sent_back_to": "b"}], "builders": [{"name": "w", "state": "waiting", "run_id": "r1", "waiting_on": "r2"}], "freeze": true, "family_per_hour": 4.2, "cap": 1, "backlog": 0, "ready": [1], "refill_cron_min": 5}')
     assert C.gates(tmp_path)["coord_conduct_check"] == []

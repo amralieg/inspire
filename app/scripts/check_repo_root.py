@@ -9,7 +9,8 @@ def stray_root_entries(paths):
 
 
 def main():
-    out = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
+    out = subprocess.run(["git", "ls-files"], cwd=top, capture_output=True, text=True, check=True).stdout.split("\n")
     stray = stray_root_entries([p for p in out if p])
     if stray:
         print("unexpected repo-root entries: " + ", ".join(stray))

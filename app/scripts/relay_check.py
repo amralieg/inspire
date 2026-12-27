@@ -40,6 +40,10 @@ RULES = {
         "trigger": r"no activity since|\bhung\b|\bcoordinator\s+\S+\s+(?:is\s+)?stalled\b",
         "needs": [("the successor session", r"\b(?:created|successor)\s+\S+"), ("the archived session", r"\barchived\b"), ("the heartbeat cron live", r"heartbeat[^\n]*\blive\b")],
     },
+    "req1400": {
+        "trigger": r"\bwalk\w*[^\n]*WAITING|WAITING[^\n]*\bwalk\w*",
+        "needs": [("the branch and sha", r"\S+\s*@\s*[0-9a-f]{7,40}"), ("the run ids", r"\b\d{5,}\b"), ("the D-33 cleanup", r"D-33")],
+    },
 }
 
 

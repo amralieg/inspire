@@ -47,5 +47,24 @@ class WalkRowCheck(unittest.TestCase):
         self.assertNotIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b WAITING: installer for a new scratch App', state="DONE")))
 
 
+    def test_no_row_walked_flagged_and_kept(self):
+        self.assertIn("no-row-walked", self.names(ledger("REQ-1194", 'walk078 WAITING: installer SUCCESS, no REQ-078 row walked')))
+        self.assertNotIn("no-row-walked", self.names(ledger("REQ-1194", 'walk078 REQ-078 row walked')))
+        self.assertNotIn("no-row-walked", self.names(ledger("REQ-1194", 'no REQ-078 row walked', state="DONE")))
+
+    def test_discover_run_waiting_flagged_and_kept(self):
+        self.assertIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi WAITING Discover run 123')))
+        self.assertNotIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi Discover run finished')))
+        self.assertNotIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi WAITING Discover run 123', state="DONE")))
+
+    def test_failed_run_compute_starting_flagged_and_kept(self):
+        self.assertIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'walk072b WAITING installer (first run failed, compute STARTING)')))
+        self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'installer first run failed, compute RUNNING')))
+        self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'a test failed; STARTING the next step')))
+        self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'walk072b WAITING installer (first run failed, compute STARTING)', state="DONE")))
+
+
+
+
 if __name__ == "__main__":
     unittest.main()
