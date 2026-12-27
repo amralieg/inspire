@@ -668,6 +668,18 @@ def require(folder, name, spec):
     path.write_text(json.dumps(cfg), encoding="utf-8")
 
 
+STATE_FIELDS = ("hour", "takeover", "cap_reply")
+
+
+def set_field(folder, key, value):
+    if key not in STATE_FIELDS or not isinstance(value, dict):
+        raise ValueError(f"state field must be one of {', '.join(STATE_FIELDS)} with an object value")
+    path = pathlib.Path(folder) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    state[key] = value
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
 def milestone(folder, name, deadline_at, done=False):
     path = pathlib.Path(folder) / "state.json"
     state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -679,6 +691,9 @@ def milestone(folder, name, deadline_at, done=False):
 def main(argv):
     if argv[1:2] == ["milestone"] and len(argv) > 4:
         milestone(argv[2], argv[3], float(argv[4]), "--done" in argv)
+        return 0
+    if argv[1:2] == ["state"] and len(argv) > 4:
+        set_field(argv[2], argv[3], json.loads(argv[4]))
         return 0
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))

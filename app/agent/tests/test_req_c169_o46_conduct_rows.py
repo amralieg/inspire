@@ -65,3 +65,20 @@ def test_req0931_milestone_writer_and_gate_use_the_clock(tmp_path):
     assert not any("REQ-0931" in v for v in C.gates(tmp_path, now=50)["coord_conduct_check"])
     C.milestone(tmp_path, "M4", 100.0, done=True)
     assert not any("REQ-0931" in v for v in C.gates(tmp_path, now=200)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_1448_1449_1450_the_state_writer_produces_hour_takeover_and_cap_reply(tmp_path):
+    (tmp_path / "state.json").write_text(json.dumps({"backlog": 0}))
+    before = C.gates(tmp_path)["coord_conduct_check"]
+    assert {"REQ-1448 state has no hour", "REQ-1449 state has no takeover", "REQ-1450 state has no cap_reply"} <= set(before)
+    C.main(["conduct_check.py", "state", str(tmp_path), "hour", json.dumps({"elapsed": 3600, "dev_merges": 1, "serverless_runs": 2})])
+    C.main(["conduct_check.py", "state", str(tmp_path), "takeover", json.dumps({"heartbeat_live": True, "builders_visible": True})])
+    C.main(["conduct_check.py", "state", str(tmp_path), "cap_reply", json.dumps({"titles": ["a"], "merge_planned": True, "rc_eta": "x", "slot_cap": 1})])
+    after = C.gates(tmp_path)["coord_conduct_check"]
+    assert not any(l.startswith(("REQ-1448", "REQ-1449", "REQ-1450")) for l in after)
+    assert json.loads((tmp_path / "state.json").read_text())["backlog"] == 0
+    try:
+        C.set_field(tmp_path, "builders", {})
+        raise AssertionError("an unknown field must be refused")
+    except ValueError:
+        pass
