@@ -38801,8 +38801,9 @@ class DatabricksInspire:
             results["metadata_unavailable"] = metadata_report
             results["llm_endpoint_health"] = endpoint_health
             first_card = self.__dict__.get("_first_card_at")
-            if first_card is not None:
-                seconds = round(first_card - self._run_started_at, 1)
+            run_started = self.__dict__.get("_run_started_at")
+            if first_card is not None and run_started is not None:
+                seconds = round(first_card - run_started, 1)
                 results["time_to_first_use_case"] = {"seconds": seconds, "baseline_seconds": TTFUC_BASELINE_SECONDS,
                                                      "delta_seconds": round(seconds - TTFUC_BASELINE_SECONDS, 1)}
             gate_drops = self._quality_gate_drop_list(results)
