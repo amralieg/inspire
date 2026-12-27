@@ -43,3 +43,18 @@ def test_must_fail_the_gate_entry_runs_all_five_checks_and_breaks_when_unwired(m
 
 def test_req1096_ready_queue_lines_takes_the_caller_wording():
     assert G.ready_queue_lines({"ready": [1], "ready_min": 2}, "REQ-1238 {} of {} ready briefs") == ["REQ-1238 1 of 2 ready briefs"]
+
+
+def test_must_fail_REQ_1605_idle_active_arclet_without_named_owner_runs_through_the_entry():
+    s = {"arclets": [{"name": "w16", "state": "ACTIVE", "sessions": 0}]}
+    assert any(l.startswith("REQ-1605 ") for l in C.state_gates(s, NOW)["coord_conduct_check"])
+    s["arclets"][0].update(owner="coordinator", work_or_stopped=True)
+    assert not any(l.startswith("REQ-1605 ") for l in C.state_gates(s, NOW)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_506_short_ready_queue_is_reported_once_through_the_entry():
+    s = {"slots": {"ready": ["a"], "ready_min": 3}, "cap": 2, "backlog": 0, "refill_cron_min": 5, "builders": []}
+    r = C.state_gates(s, NOW, fleet=True)
+    assert len(r["coord_conduct_check"]) + len(r["governance_ops_check"]) == 1
+    assert any("ready briefs" in l for l in r["coord_conduct_check"])
+    assert any(l.startswith("REQ-1096 ") for l in C.state_gates({"slots": {"ready": [], "ready_min": 2}}, NOW)["governance_ops_check"])
