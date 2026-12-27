@@ -102,7 +102,15 @@ def refill_gaps(events, minutes):
     return [f"refill cron missed: {int((b - a).total_seconds() // 60)} min between {a:%H:%MZ} and {b:%H:%MZ}" for a, b in zip(fires, fires[1:]) if (b - a).total_seconds() > minutes * 60]
 
 
+FEATURE_BUILDERS = 4
+
+
+def refill_off_features(events, _):
+    return [f"refill at {e['t']} left {e.get('on_features', 0)} builders on open features, want {FEATURE_BUILDERS}" for e in events if e.get("kind") == "refill" and "on_features" in e and e["on_features"] < FEATURE_BUILDERS]
+
+
 CHECKS["refill_gaps"] = refill_gaps
+CHECKS["refill_off_features"] = refill_off_features
 
 
 def live_in_states(events, states, why):

@@ -461,6 +461,20 @@ class ConductCheck(unittest.TestCase):
         gate = (pathlib.Path(__file__).resolve().parent.parent / "premerge-check.sh").read_text()
         self.assertIn("unittest test_conduct_check", gate)
 
+    def test_req0917_a_sweep_missing_from_the_ten_minute_slots_is_flagged(self):
+        events = [{"t": "2026-12-14T04:09Z", "kind": "sweep"}, {"t": "2026-12-14T04:19Z", "kind": "sweep"}]
+        slots = ["2026-12-14T04:09Z", "2026-12-14T04:19Z", "2026-12-14T04:29Z"]
+        self.assertEqual(len(C.violations(events, missing_sweep=slots)), 1)
+        self.assertEqual(C.violations(events, missing_sweep=slots[:2]), [])
+
+    def test_req0914_refill_with_fewer_than_four_on_open_features_flagged_by_default_gate(self):
+        import json, pathlib, tempfile
+        self.assertIn("refill_off_features", [k for k in C.CHECKS if C.arg_free(k)])
+        for n, want in ((3, 1), (4, 0)):
+            with tempfile.TemporaryDirectory() as d:
+                pathlib.Path(d, "events.jsonl").write_text(json.dumps({"t": "2026-12-14T04:00Z", "kind": "refill", "on_features": n}))
+                self.assertEqual(sum("on open features" in v for v in C.event_gate(pathlib.Path(d))), want)
+
 
 if __name__ == "__main__":
     unittest.main()
