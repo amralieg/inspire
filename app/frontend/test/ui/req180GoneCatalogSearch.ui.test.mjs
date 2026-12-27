@@ -36,6 +36,10 @@ test('REQ-180: a gone catalog in the column search names the picked table, never
     assert.match(line, /gone\.sales\.orders/);
     assert.doesNotMatch(line, /information_schema/);
     assert.equal(await missing.getByRole('button', { name: 'Try again' }).count(), 0, 'a gone catalog is permanent, Try again cannot change it');
+    const note = missing.locator('[role="status"]');
+    assert.equal(await note.count(), 1, 'the gone-catalog note is a status, not an alert');
+    assert.equal(await missing.locator('[role="alert"], .text-error-fg').count(), 0, 'the note is not in the error colour');
+    assert.notEqual(await note.evaluate((el) => getComputedStyle(el).color), await page.evaluate(() => { const probe = document.createElement('span'); probe.className = 'text-error-fg'; document.body.appendChild(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; }), 'the note colour differs from the error colour');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
