@@ -795,8 +795,10 @@ def capacity_floors(s):
 def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
+    coord = coord_conduct_check.violations(s, fleet=fleet, now=now)
+    gov_ops = [v for v in governance_ops_check.violations(s, now) if not (v.startswith("REQ-1096 ready queue") and any("ready briefs" in c for c in coord))]
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet, now=now) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
+        "coord_conduct_check": coord + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
         "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []) + builder_sweep.disk_lines(s.get("disk")),
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])) + walk_policy.unrouted(s.get("walk_report_items", [])),
@@ -807,7 +809,7 @@ def state_gates(s, now, fleet=False):
         "capacity_floors": capacity_floors(s),
         "governor_check": governor_check.violations(s.get("governor", {})),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
-        "governance_ops_check": governance_ops_check.violations(s, now),
+        "governance_ops_check": gov_ops,
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
         + coord_status.merge_or_reason_violations(s.get("merge_requests", []))
