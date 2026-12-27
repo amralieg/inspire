@@ -216,3 +216,10 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only(dict(w, sha=None)))
         self.assertEqual(only(w), [])
         self.assertEqual(only(dict(self.FULL, status="done")), [])
+
+    def test_req1192_hourly_dev_merge_and_feature_target(self):
+        only = lambda st: [v for v in violations(st) if "REQ-1192" in v]
+        self.assertTrue(only({"last_dev_merge_age_s": 3601}))
+        self.assertEqual(only({"last_dev_merge_age_s": 3600}), [])
+        self.assertTrue(only({"features_done": 400, "features_target": 447}))
+        self.assertEqual(only({"features_done": 447, "features_target": 447}), [])
