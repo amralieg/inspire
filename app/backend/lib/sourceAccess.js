@@ -117,7 +117,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // REQ-418, REQ-803: whether the table carries a native row filter or column mask, read as the App. The schema listing the check already made
   // (the same per-request cache the scope listing and the read plan share, one listing per schema) carries each table's row_filter and column
   // masks, so a launch costs no read per table. A table that listing does not carry (no person token, a failed or partial listing) reads its own info.
-  async function listedInfo(req, token, table) {
+  async function listedInfo(req, table) {
+    const token = await appTokenOf(req);
     const [catalog, schema, ...rest] = String(table).replace(/`/g, '').split('.');
     if (!token || !catalog || !schema || !rest.length || typeof req !== 'object') return null;
     try {
@@ -131,7 +132,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
 
   async function nativePolicied(req, app, table) {
     try {
-      const info = await listedInfo(req, app, table);
+      const info = await listedInfo(req, table);
       if (info) return tableInfoIsPolicied(info);
       const resp = await dbFetch(req.dbHost, app, `/api/2.1/unity-catalog/tables/${encodeURIComponent(table)}`);
       return resp.ok && tableInfoIsPolicied(parseExactJson((await resp.text()) || '{}'));
