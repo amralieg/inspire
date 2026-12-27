@@ -3767,8 +3767,10 @@ app.get('/api/inspire/run-figures', requireToken, async (req, res) => {
     const { inspire_database, warehouse_id, session_id } = req.query;
     const parsedDb = splitInspireDatabase(inspire_database);
     if (!parsedDb || !warehouse_id || invalidSessionId(session_id)) return res.status(400).json({ error: 'inspire_database, warehouse_id and a numeric session_id required.' });
+    const figures = runFigures((statement) => readValueRows(req, warehouse_id, statement.sql, statement.parameters), qualifiedInspireTable(parsedDb, '__inspire_usecases'), String(session_id).trim());
+    figures.catch(() => {});
     if (await refuseHiddenSession(req, res, session_id)) return;
-    res.json(await runFigures((statement) => readValueRows(req, warehouse_id, statement.sql, statement.parameters), qualifiedInspireTable(parsedDb, '__inspire_usecases'), String(session_id).trim()));
+    res.json(await figures);
   } catch (err) {
     PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), err.message);
   }

@@ -101,3 +101,11 @@ test('h1389o: a request that already names the pinned database and warehouse rea
   assert.equal(scope.depth, 1, trace.log.map((e) => `${e.depth} ${e.label}`).join('\n'));
   assert.ok(!acl || acl.depth >= scope.depth, 'the ACL is read beside, not before, the scope');
 });
+
+test('c167hp (REQ-1389): run-figures reads the figures and previews in the first round beside the scope and visibility reads, and waits in 3 rounds (4 before)', async () => {
+  const { got, trace } = await traced(`/api/inspire/run-figures?${Q}&session_id=6001`);
+  assert.equal(got.status, 200, got.text);
+  const detail = trace.log.map((e) => `${e.depth} ${e.label}`).join('\n');
+  for (const needle of ['usecase_count', 'name_with_technique, rn']) assert.equal(trace.log.find((e) => e.label.includes(needle)).depth, 1, `${needle} waits for no other read\n${detail}`);
+  assert.ok(trace.depth() <= 3 && trace.calls() <= 7, `rounds ${trace.depth()}, calls ${trace.calls()}\n${detail}`);
+});
