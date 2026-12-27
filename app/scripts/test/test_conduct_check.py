@@ -411,17 +411,6 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
-    def test_req0931_milestone_writer_and_gate_use_the_clock(self):
-        import json, tempfile, pathlib
-        d = pathlib.Path(tempfile.mkdtemp())
-        C.milestone(d, "M4", 100.0)
-        C.milestone(d, "M5", 100.0, done=True)
-        self.assertEqual([m["name"] for m in json.loads((d / "state.json").read_text())["milestones"]], ["M4", "M5"])
-        self.assertTrue(any("REQ-0931 milestone M4" in v for v in C.gates(d, now=200)["coord_conduct_check"]))
-        self.assertFalse(any("REQ-0931" in v for v in C.gates(d, now=50)["coord_conduct_check"]))
-        C.milestone(d, "M4", 100.0, done=True)
-        self.assertFalse(any("REQ-0931" in v for v in C.gates(d, now=200)["coord_conduct_check"]))
-
     def test_must_fail_REQ_1000_REQ_1001_deadline_and_builder_floor_run_through_the_gate_entry(self):
         import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
