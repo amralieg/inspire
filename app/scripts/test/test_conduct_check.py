@@ -556,6 +556,8 @@ class ConductCheck(unittest.TestCase):
         out = C.text_gates("", "coordinator C92 stalled for 70 min", None, None)["relay_check"]
         self.assertTrue(any(v.startswith("req1444") for v in out))
 
+
+
     def test_must_fail_REQ_1173(self):
         events = [{"kind": "walk_report", "walk": "a", "status": "WAITING", "root_cause": "script_fault"},
                   {"kind": "walk_report", "walk": "b", "status": "WAITING", "root_cause": "script_fault"},
@@ -621,6 +623,8 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("fix1: gate-waiting builder has no ack" in v for v in C.event_gate(d)))
         (d / "conduct.json").write_text("{}")
         self.assertFalse(any("gate-waiting" in v for v in C.event_gate(d)))
+
+
 
 
 if __name__ == "__main__":
