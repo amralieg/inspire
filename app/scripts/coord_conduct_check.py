@@ -72,6 +72,9 @@ def violations(state, fleet=False):
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
+    for w in state.get("arclets", []):
+        if str(w.get("state")).upper() == "ACTIVE" and not w.get("sessions") and not (w.get("owner") and w.get("work_or_stopped")):
+            out.append(f"REQ-1605 arclet {w.get('name')} is active with no sessions and no named owner who stopped it or gave it work")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
