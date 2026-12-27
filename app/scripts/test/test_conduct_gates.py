@@ -116,3 +116,10 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+def test_must_fail_REQ_0811_beat_without_measured_eta_disk_or_burn_runs_through_the_entry():
+    good = "beat 02:35Z rate 4 rows/h ETA 3.5h, disk 61% free, family burn $12/h incl builders\nfeatures 3 RC ETA 18:40Z\n"
+    assert C.text_gates("", good, None, C.date.today())["beat_sections"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["beat_sections"]
+    bad = [l for l in lines if l.startswith("REQ-0811 ")]
+    assert len(bad) == 1 and "ETA" in bad[0] and "burn" in bad[0]
