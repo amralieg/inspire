@@ -1672,6 +1672,11 @@ class DuplicateMessageFilter(logging.Filter):
             return True
         return (now - last) > self.window_seconds
 
+SDK_CONFIG_SUFFIX_RE = re.compile(r"\.?[ \t]*\bConfig: [a-z_]+=[^\n]*")
+
+def inspire_error_text(error) -> str:
+    return SDK_CONFIG_SUFFIX_RE.sub("", str(error or ""))
+
 def get_clean_error_message(exception: Exception, max_lines: int = 3, max_chars: int = 600) -> str:
     """
     Extract clean error message from exception without stack traces or embedded SQL.
@@ -1687,7 +1692,7 @@ def get_clean_error_message(exception: Exception, max_lines: int = 3, max_chars:
     if 'JVM stacktrace:' in error_str:
         error_str = error_str.split('JVM stacktrace:')[0].strip()
 
-    error_str = re.sub(r"\.?[ \t]*\bConfig: [a-z_]+=[^\n]*", "", error_str)
+    error_str = inspire_error_text(error_str)
 
     lines = []
     for line in error_str.split('\n'):
@@ -4876,7 +4881,7 @@ class RetryHandler:
                 return func()
             except Exception as e:
                 last_exception = e
-                error_str = str(e).lower()
+                error_str = inspire_error_text(e).lower()
                 if retry_if is not None and not retry_if(e):
                     raise
 
@@ -6234,7 +6239,7 @@ _CONTEXT_OVERFLOW_MARKERS = ('input is too long', 'too long for requested model'
 _NOT_CONTEXT_OVERFLOW_MARKERS = ('does not support the parameter', 'does not support the temperature parameter', 'invalid parameter') + _RESPONSE_FORMAT_ERROR_MARKERS
 
 def is_context_overflow_error(error_msg) -> bool:
-    text = str(error_msg or "").lower()
+    text = inspire_error_text(error_msg).lower()
     if any(marker in text for marker in _CONTEXT_OVERFLOW_MARKERS):
         return True
     if any(marker in text for marker in _NOT_CONTEXT_OVERFLOW_MARKERS):
@@ -6247,7 +6252,7 @@ def _classify_runtime_error(error) -> str:
         return "cancelled"
     if isinstance(error, SparkWorkTimeout):
         return "timeout"
-    text = str(error or "").lower()
+    text = inspire_error_text(error).lower()
     if "operation_canceled" in text or "operation has been canceled" in text or "cascade aborted" in text:
         return "cancelled"
     if inspire_temperature_rejected(text):
@@ -15292,7 +15297,7 @@ class AIAgent:
                     if _is_thread_cancelled():
                         raise
                     last_error = e
-                    error_msg = str(e).lower()
+                    error_msg = inspire_error_text(e).lower()
                     _error_kind = _classify_runtime_error(e)
 
                     _is_temperature_rejected = _error_kind == "temperature_unsupported"
@@ -15432,8 +15437,7 @@ class AIAgent:
                 continue
 
         if last_error:
-            _err_msg_lower = str(last_error).lower()
-            _is_timeout_exhaustion = any(_k in _err_msg_lower for _k in ('timeout', 'timed out', 'deadline', 'time limit'))
+            _is_timeout_exhaustion = any(_k in inspire_error_text(last_error).lower() for _k in _TIMEOUT_ERROR_MARKERS)
             if _is_timeout_exhaustion and len(model_cascade) > 0:
                 _smallest = min(model_cascade, key=lambda _m: _m.get("llm_input_context_tokens_count", 131000))
                 _smallest_limit_chars = get_context_limit_chars_for_model(_smallest, self.current_language)

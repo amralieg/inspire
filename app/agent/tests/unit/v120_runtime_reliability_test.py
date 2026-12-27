@@ -243,6 +243,10 @@ def test_L1_rate_limits_timeouts_and_server_errors_never_trip_the_breaker(fresh_
     assert spark.ops_for(BAD)[-1]["id"] == spark.ops[-1]["id"], "the endpoint keeps serving after transient errors"
 
 
+SDK_DENIED = ("Principal 'Ann' does not have READ METADATA on Table 'samples.tpcds_sf1.item'. Config: host=https://example.cloud.databricks.com, "
+              "workspace_id=7474654331476930, auth_type=runtime, retry_timeout_seconds=300")
+
+
 @pytest.mark.parametrize("message,kind", [
     (BATCH_REJECTION.format(ep=BAD), "endpoint_unusable"),
     ("RESOURCE_DOES_NOT_EXIST: Endpoint with name 'databricks-x' does not exist", "endpoint_unusable"),
@@ -256,9 +260,24 @@ def test_L1_rate_limits_timeouts_and_server_errors_never_trip_the_breaker(fresh_
     ("LLM call timed out after 300 seconds (model: claude-opus-4-8)", "timeout"),
     ("[gateway] 503 Service Unavailable", "server"),
     ("StatusCode.UNAVAILABLE: connection reset by peer", "server"),
+    (SDK_DENIED, "other"),
+    (SDK_DENIED.replace("READ METADATA", "SELECT").replace("retry_timeout_seconds=300", "http_timeout_seconds=600"), "other"),
+    ("LLM call timed out after 300 seconds. Config: host=https://example.cloud.databricks.com, auth_type=runtime", "timeout"),
 ])
 def test_L1_error_taxonomy_separates_capability_errors_from_transient_ones(agent_ns, message, kind):
     assert agent_ns["_classify_runtime_error"](RuntimeError(message)) == kind
+
+
+def test_L1_a_permission_denial_from_a_client_with_a_retry_timeout_is_raised_after_one_attempt(agent_ns):
+    calls = []
+
+    def denied():
+        calls.append(1)
+        raise RuntimeError(SDK_DENIED)
+    with pytest.raises(RuntimeError, match="READ METADATA"):
+        agent_ns["RetryHandler"].execute_with_retry(denied, max_attempts=5, base_delay=0.0, retry_if=agent_ns["implement_transient"])
+    assert len(calls) == 1
+    assert not agent_ns["is_context_overflow_error"](SDK_DENIED.replace("workspace_id=7474654331476930", "workspace_id=400 model"))
 
 
 def test_L1_error_taxonomy_types(agent_ns):
