@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const dir = fileURLToPath(new URL('../../../wireframes/', import.meta.url));
+const dir = fileURLToPath(new URL('../../wireframes/', import.meta.url));
 const VOID = new Set(['meta', 'br', 'img', 'input', 'link', 'hr', 'polyline']);
 const REQUIRED = ['agentic-chat', 'gain-top', 'user', 'gamify', 'buttons', 'list', 'comparison', 'chart'];
 
