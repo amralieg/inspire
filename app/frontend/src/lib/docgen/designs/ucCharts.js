@@ -5,7 +5,7 @@
 // Contract: each chart is a standalone <svg> string whose root carries data-chart="<type>" and, for one use case, data-uc="<id>".
 import { esc } from './core.js';
 import { LB } from '../docLabels.js';
-import { TIERS, TIER_PW, TIER_RADII, tierPlot, tierIndexOf, tierOf } from '../../../../../shared/useCaseTier.mjs';
+import { TIERS, TIER_RADII, tierArc, tierBand, tierPlot, tierIndexOf, tierOf } from '../../../../../shared/useCaseTier.mjs';
 import { ucPartOf } from '../../../../../shared/useCaseId.mjs';
 import { fieldOf, inspireScoreFromUc, scoreOf, trackingIdOf } from '../../useCaseFields.js';
 import { moneyText } from '../../valueWizard.js';
@@ -347,9 +347,11 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const { sc, yOf, anyValue, pts, strip, nx, ny } = tierPlot(list);
     const L = p.x + 30; const R = p.x + p.w - 10; const T = p.y; const B = p.y + p.h - 16; const SH = strip ? 22 : 0; const MB = B - SH - (strip ? 6 : 0);
     const X = (v) => L + nx(v) * (R - L); const Y = (v) => MB - ny(v) * (MB - T);
-    const PW = TIER_PW; const RS = TIER_RADII; const TN = TIERS; const TC = tierColors(P);
+    const RS = TIER_RADII; const TN = TIERS; const TC = tierColors(P);
     const yTitle = anyValue ? 'Value a year' : LB('Feasibility');
-    const curves = RS.map((r) => { const q = []; for (let i = 0; i <= 48; i += 1) { const t = (i / 48) * Math.PI / 2; const a = r * Math.cos(t) ** (2 / PW); const b = r * Math.sin(t) ** (2 / PW); q.push(`${r1(L + a * (R - L))} ${r1(MB - b * (MB - T))}`); } return `<path d="M${q.join(' L')}" fill="none" stroke="${P.muted}" stroke-width="1.5" stroke-dasharray="6 5" stroke-linecap="round"/>`; }).join('');
+    const pt = ([a, b]) => `${r1(L + a * (R - L))} ${r1(MB - b * (MB - T))}`;
+    const bands = TN.map((n, i) => `<path data-tier-band="${i}" d="M${tierBand(i).map(pt).join(' L')}Z" fill="${TC[i]}" fill-opacity="${[0.06, 0.12, 0.2, 0.3][i]}"/>`).join('');
+    const curves = bands + RS.map((r) => `<path d="M${tierArc(r).map(pt).join(' L')}" fill="none" stroke="${P.muted}" stroke-width="1.5" stroke-dasharray="6 5" stroke-linecap="round"/>`).join('');
     const axes = `${seg(L, B, R, B, P.muted, 1)}${seg(L, T, L, MB, P.muted, 1)}${strip ? `${box(L, MB + 6, R - L, SH, P.soft, { op: 0.7 })}${txt(L + 6, MB + 6 + SH / 2 + 4, 'No value yet', { size: 12, fill: P.muted })}` : ''}${txt(L + (R - L) / 2, p.y + p.h - 2, 'go/inspire Score', { size: 12, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yTitle, { size: 12, fill: P.muted })}`;
     // Bubble area follows the tables used (a minimum radius keeps the smallest visible). Each UCyyy label sits on a short leader; a label that would cover another label, a bubble or the plot edge slides along a spiral until it clears them.
     const tmax = Math.max(1, ...pts.map((f) => f.tables)); const rad = (f) => Math.sqrt(7 * 7 + (22 * 22 - 7 * 7) * (f.tables / tmax));
