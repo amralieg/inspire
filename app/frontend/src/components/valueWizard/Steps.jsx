@@ -79,12 +79,19 @@ export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearl
       <div className="lg:col-span-2">
         <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example="a quarter saved: 25%." />
       </div>
+<<<<<<< HEAD
       <div className="flex min-w-0 items-center gap-3 lg:col-span-2">
         <span aria-hidden="true" className="text-xl">{(() => { const I = DRIVER_ICONS[driver.id]; return I && <I size={24} />; })()}</span>
         <div className="flex min-w-0 flex-1 items-baseline gap-x-3"><h2 data-kind-title="" title={driver.label} className="min-w-0 flex-1 break-words text-2xl font-bold text-text-primary">{driver.label}</h2><p data-kind-count="" className="shrink-0 whitespace-nowrap text-sm text-text-secondary">{`Kind ${kindAt} of ${kindOf}`}</p></div>
       </div>
       <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-3">
       <div className="flex flex-wrap items-center justify-end gap-3">
+=======
+      <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <span aria-hidden="true" className="text-xl">{DRIVER_ICONS[driver.id] || ''}</span>
+        <div className="flex min-w-0 flex-1 basis-[calc(100%-2.5rem)] flex-wrap items-baseline gap-x-3"><h2 data-kind-title="" title={driver.label} className="min-w-0 break-words text-2xl font-bold text-text-primary">{driver.label}</h2><p data-kind-count="" className="shrink-0 whitespace-nowrap text-sm text-text-secondary">{`Kind ${kindAt} of ${kindOf}`}</p></div>
+>>>>>>> bc55276a1d (app: value dialog driver title row wraps its amount boxes under the title so 1440x900 fits; stale wizard step tests follow implement#2 A1 (REQ-328))
         <div className="rounded-lg border border-border px-3 py-0.5 text-end"><p data-kind-amount="" className="text-lg font-extrabold tabular-nums text-text-primary">{part ? moneyText(unit, part.amount) : stale ? 'Not set' : '...'}{part && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
         <div className="flex items-baseline gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><p className="text-sm uppercase tracking-wide text-text-secondary">Running total</p><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{stale ? liveTotal : held ?? liveTotal}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
       </div>
