@@ -170,8 +170,9 @@ def violations(state, fleet=False):
             missing = [k for k in ("run_id", "branch", "sha") if not r.get(k)]
             if missing:
                 out.append(f"REQ-1322 waiting relay {r.get('name')} omits {', '.join(missing)}")
-    if state.get("builders_target") and state.get("builders_live", 0) < state["builders_target"] and state.get("backlog", 0) > 0:
-        out.append(f"REQ-0856 builders ordered up to {state['builders_target']} but {state.get('builders_live', 0)} are live")
+    target = state.get("builders_target") or (14 if state.get("beat_done") else 0)
+    if target and state.get("builders_live", 0) < target and state.get("backlog", 0) > 0:
+        out.append(f"REQ-0856 REQ-1252 builders ordered up to {target} but {state.get('builders_live', 0)} are live")
     for r in state.get("reports", []):
         if r.get("status") == "done" and r.get("fix_sha") and not r.get("fix_on_dev"):
             out.append(f"REQ-0928 done report {r.get('name')} names fix {r.get('fix_sha')} that is not on dev")
@@ -251,4 +252,11 @@ def violations(state, fleet=False):
         out += [f"REQ-1288 idle builder {n} neither merged nor closed at takeover" for n in t.get("idle_builders", []) if n not in t.get("resolved_builders", [])]
         if t.get("eta_sent") and not t.get("eta_reply"):
             out.append("REQ-1288 governor ETA has no AGREE or counter reply")
+    for b in state.get("branches", []):
+        if state.get("beat_done") and b.get("ci_clean") and not b.get("merged"):
+            out.append(f"REQ-1258 branch {b.get('name')} is green and was not merged at the beat")
+    if state.get("beat_done") and state.get("ready_briefs", 14) < state.get("ready_briefs_target", 14):
+        out.append(f"REQ-1259 {state.get('ready_briefs')} ready briefs held, target {state.get('ready_briefs_target', 14)}")
+    if state.get("ready_briefs", 1) == 0 and state.get("open_feature_rows", 0) > 0 and not state.get("scout_dispatched"):
+        out.append(f"REQ-1261 briefs exhausted with {state['open_feature_rows']} open feature rows and no scout sent to find more")
     return out
