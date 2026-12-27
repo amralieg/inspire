@@ -2830,7 +2830,7 @@ _NOTEBOOK_WIDGET_NAMES = [
     "inspire_implement_spec_version",
 ]
 # REQ-1469: params the App sets on the job run only (no widget is created for them); the launcher forwards them to the child run it starts.
-_JOB_ONLY_PARAM_NAMES = ["20_readable_tables", "21_metadata_snapshot", "runtime_override"]
+_JOB_ONLY_PARAM_NAMES = ["20_readable_tables", "21_metadata_snapshot"]
 
 # COMMAND ----------
 
@@ -74605,6 +74605,10 @@ def main():
                     _job_widgets[_wn] = dbutils.widgets.get(_wn)
                 except Exception:
                     pass
+            try:
+                _job_widgets[RUNTIME_OVERRIDE_PARAM] = dbutils.widgets.get(RUNTIME_OVERRIDE_PARAM)
+            except Exception:
+                pass
             _job_widgets["14_session_id"] = _generated_sid
             _job_widgets.update(inspire_test_tags())
 
