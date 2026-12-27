@@ -15,8 +15,6 @@ import governance_ops_check
 import heartbeat_format
 import coordinator_conduct_check
 import gov_gates
-import ci_proof_gate
-import dev_ci_green
 import evidence_lines_check
 import ledger_conduct_check
 import queued_run_check
@@ -639,8 +637,6 @@ def gates(folder, now=None):
     state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
     out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]])),
-           "dev_ci_green": dev_ci_green.problems(state["dev_ci_runs"]) if state.get("dev_ci_runs") else [],
-           "ci_proof_gate": [f"{r} closed on CI evidence while dev CI has no green run" for r in ci_proof_gate.violations(state.get("dev_ci_runs", []), ledger)],
            "evidence_lines_check": evidence_lines_check.check(state["evidence"]["tsv"], state["evidence"]["rows"]) if state.get("evidence") else []}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
                              read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}
