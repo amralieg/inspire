@@ -136,3 +136,10 @@ def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagg
     lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
     assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
     assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1
+
+
+def test_must_fail_REQ_0810_disk_below_floor_and_finished_folders_reach_the_builder_gate():
+    state = {"disk": {"free_pct": 12, "finished": ["wt-done1"]}}
+    lines = C.state_gates(state, 0)["builder_sweep"]
+    assert any("12% free" in l for l in lines) and any(l.startswith("wt-done1:") for l in lines)
+    assert C.state_gates({"disk": {"free_pct": 60, "finished": []}}, 0)["builder_sweep"] == []
