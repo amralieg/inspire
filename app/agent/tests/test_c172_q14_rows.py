@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from datetime import datetime
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
 
 import conduct_check as C
 from coord_conduct_check import violations
