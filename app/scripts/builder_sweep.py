@@ -163,6 +163,8 @@ def report(data, now):
         out.append(beat_line(data["beat"]))
     out.extend(f"brief missing rule: {i}" for i in briefs_without_cleanup_rule(data.get("builders", [])))
     out.extend(f"close session {p['close']}: merge CI {p['ci']}, fast-forward at {p['fast_forward_at']}" for p in (close_plan(c["session"], c.get("ci")) for c in data.get("closes", [])))
+
+
     out.extend(f"close: {r['issue']} resolved on {r['resolved_on']}, no product change" for r in data.get("reviews", []) if close_if_resolved(r))
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
