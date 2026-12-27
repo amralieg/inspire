@@ -1,5 +1,10 @@
+READY_MIN = 14
+
+
 def ready_queue_lines(slots, fmt="REQ-1096 ready queue {} of {}"):
-    ready, want = len(slots.get("ready", [])), slots.get("ready_min", 0)
+    if not slots:
+        return []
+    ready, want = len(slots.get("ready", [])), slots.get("ready_min", READY_MIN)
     return [fmt.format(ready, want)] if ready < want else []
 
 

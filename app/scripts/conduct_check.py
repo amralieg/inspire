@@ -172,6 +172,18 @@ def go_unmet(events, _):
 CHECKS["go_unmet"] = go_unmet
 
 
+def go_refill_late(events, _):
+    out = []
+    for g in (e for e in events if e.get("kind") == "go" and e.get("slots")):
+        at = when(g["t"])
+        if not any(e.get("kind") == "refill" and e.get("live", 0) >= g.get("live", 0) + g["slots"] and at <= when(e["t"]) <= at + timedelta(minutes=5) for e in events):
+            out.append(f"REQ-1095 go at {g['t']}: {g['slots']} slots not refilled within 5 min")
+    return out
+
+
+CHECKS["go_refill_late"] = go_refill_late
+
+
 def stale_state(events, minutes):
     return [f"{e['id']} state file is {e['state_age_min']} min old, over {minutes}" for e in events if e.get("kind") == "check" and e.get("state_age_min", 0) > minutes]
 
@@ -674,7 +686,7 @@ def state_gates(s, now, fleet=False):
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
         "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
-        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []),
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
