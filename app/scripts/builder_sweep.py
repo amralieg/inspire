@@ -159,7 +159,3 @@ def continuation(steps, done):
 
 def cleanup_after_rerun(app, folder, rerun_state):
     return [f"delete app {app}", f"delete folder {folder}"] if str(rerun_state).upper() == "DONE" else []
-
-
-def missing_rows(reqs, ledger_ids):
-    return sorted(set(reqs) - set(ledger_ids))
