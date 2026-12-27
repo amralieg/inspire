@@ -116,3 +116,15 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_1455_to_1465_capacity_floors_run_through_the_entry():
+    lines = C.gates(FIXTURE, now=2_000_000_000)["capacity_floors"]
+    for tag in ("REQ-1456 profile my-uae has 2", "REQ-1455 REQ-1458 REQ-1459 1 builders live, 28 wanted", "REQ-1461 delivered_1h 1", "REQ-1462 19 open", "REQ-1465 coordinator C99 runs on mac", "REQ-1463 resume missing cron_recreated"):
+        assert any(l.startswith(tag) for l in lines), tag
+
+
+def test_must_keep_REQ_1455_to_1465_a_compliant_state_passes():
+    ok = {"profiles": [{"name": "p", "active_ci": 4}], "open_feature_rows": 1, "open_high_issues": 1, "builders": [{"state": "running"}, {"state": "running"}], "delivered_1h": 4, "beat_posted": True,
+          "coordinators": [{"name": "C1", "host": "arclet-x"}], "resume": {k: True for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first")}}
+    assert C.capacity_floors(ok) == [] and C.capacity_floors({}) == []
