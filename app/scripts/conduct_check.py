@@ -401,6 +401,29 @@ def waiting_relay_unfinished(events, _):
 CHECKS["waiting_relay_unfinished"] = waiting_relay_unfinished
 
 
+def walk_run_unread(events, _):
+    return [f"REQ-1105 walk {w['id']}: {'FAILED' if w.get('state') == 'FAILED' else 'noeffect SUCCESS'} with no follow-up walk" for w in events if w.get("kind") == "walk_run"
+            and (w.get("state") == "FAILED" or (w.get("noeffect") and w.get("state") == "SUCCESS"))
+            and not any(x.get("kind") == "followup" and x.get("id") == w["id"] for x in events)]
+
+CHECKS["walk_run_unread"] = walk_run_unread
+
+
+def go_orders_late(events, _, minutes=5):
+    out = [f"REQ-1109 go at {g['t']}: {o['action']} not done within {minutes} min" for g in events if g.get("kind") == "go" for o in g.get("orders", [])
+           if not o.get("done_t") or when(o["done_t"]) - when(g["t"]) > timedelta(minutes=minutes)]
+    return out + [f"REQ-1109 ETA claimed with {e.get('features_on_dev', 0)} of {e.get('need', 4)} features on dev" for e in events
+                  if e.get("kind") == "eta" and e.get("features_on_dev", 0) < e.get("need", 4)]
+
+CHECKS["go_orders_late"] = go_orders_late
+
+
+def walk_off_runner(events, _):
+    return [f"REQ-1111 walk {w['id']} ran on {w['runner']}, not the serverless walk runner" for w in events if w.get("kind") in ("walk", "blocked") and w.get("runner") not in (None, "serverless")]
+
+CHECKS["walk_off_runner"] = walk_off_runner
+
+
 def relay_not_archived_or_refilled(events, _):
     out = []
     for r in (x for x in events if x.get("kind") in ("done_relay", "waiting_relay")):
