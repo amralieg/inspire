@@ -1393,3 +1393,12 @@ def test_two_submits_sharing_a_deps_key_never_leave_a_part_that_mismatches_the_m
 
 def test_deps_format_retires_the_folders_whose_parts_were_overwritten_by_a_concurrent_upload():
     assert ci.DEPS_FORMAT >= 9
+
+
+def test_cisp01_scripts_py_tests_are_selected_by_the_scripts_suite():
+    import serverless_ci_runner as r
+    paths = ["app/scripts/test/test_conduct_check.py", "app/scripts/test/appzip.test.mjs", "app/scripts/test/conduct_fixture/x.py", "app/agent/tests/test_a.py"]
+    assert "scripts" in r.SUITES and "scripts" in r.PY_SUITES
+    assert r.select_paths(paths, "scripts") == ["app/scripts/test/test_conduct_check.py"]
+    assert r.select_paths(paths, "appzip") == ["app/scripts/test/appzip.test.mjs"]
+    assert r.select_paths(paths, "py") == ["app/agent/tests/test_a.py"]
