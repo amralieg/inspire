@@ -2836,7 +2836,7 @@ _NOTEBOOK_WIDGET_NAMES = [
     "inspire_implement_spec_version",
 ]
 # REQ-1469: params the App sets on the job run only (no widget is created for them); the launcher forwards them to the child run it starts.
-_JOB_ONLY_PARAM_NAMES = ["20_readable_tables", "21_metadata_snapshot"]
+_JOB_ONLY_PARAM_NAMES = ["20_readable_tables", "21_metadata_snapshot", "runtime_override"]
 
 # COMMAND ----------
 
@@ -2935,9 +2935,30 @@ def get_max_context_chars(language: str = "English", prompt_name: str = None) ->
     conservative_limit = int(max_tokens * 3.2)
     return min(char_limit, conservative_limit, context_budget_chars(max_tokens))
 
+RUNTIME_OVERRIDE_PARAM = "runtime_override"
+RUNTIME_OVERRIDE_KEYS = {"app_table_labels": bool, "ai_call_context_fill_max": float}
+RUNTIME_OVERRIDE_FILL_RANGE = (0.1, 0.95)
+
+def runtime_setting(key, default=None):
+    """TECHNICAL_CONTEXT.runtime[key], unless the run's runtime_override parameter (JSON, read through inspire_widget) sets it."""
+    value = TECHNICAL_CONTEXT.get("runtime", {}).get(key, default)
+    reader = globals().get("inspire_widget")
+    if key not in RUNTIME_OVERRIDE_KEYS or reader is None:
+        return value
+    try:
+        raw = json.loads(str(reader(RUNTIME_OVERRIDE_PARAM, "") or "").strip() or "{}")
+    except ValueError:
+        return value
+    given = raw.get(key) if isinstance(raw, dict) else None
+    if RUNTIME_OVERRIDE_KEYS[key] is bool:
+        return given if isinstance(given, bool) else value
+    if isinstance(given, (int, float)) and not isinstance(given, bool) and RUNTIME_OVERRIDE_FILL_RANGE[0] <= given <= RUNTIME_OVERRIDE_FILL_RANGE[1]:
+        return float(given)
+    return value
+
 def context_budget_chars(window_tokens: int) -> int:
     """The largest prompt sent to a window: ai_call_context_fill_max of it, at 3.2 chars per token."""
-    fill = float(TECHNICAL_CONTEXT.get("runtime", {}).get("ai_call_context_fill_max", 0.45))
+    fill = float(runtime_setting("ai_call_context_fill_max", 0.45))
     return int(int(window_tokens) * fill * 3.2)
 
 def get_context_limit_chars_for_model(model_config: dict, language: str = "English") -> int:
@@ -73274,7 +73295,7 @@ class JobLauncher:
     def _read_app_table_labels(self):
         """c37 / U8 v2: the labels the App wrote for this session to <inspire_db>.__inspire_table_labels, as
         {level: {object_fqn.lower(): (env, label)}}; None when the flag is off or there are no usable rows (WARNING, today's path)."""
-        if TECHNICAL_CONTEXT["runtime"].get("app_table_labels") is not True:
+        if runtime_setting("app_table_labels") is not True:
             return None
         try:
             writer = getattr(self, "atomic_writer", None)
