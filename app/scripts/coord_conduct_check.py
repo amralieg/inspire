@@ -51,6 +51,12 @@ def violations(state, fleet=False):
     for w in state.get("walk_done", []):
         if not w.get("build") or w.get("on_dev") is None:
             out.append(f"REQ-1244 walk {w.get('name')} reports done without naming its build and whether it is on dev")
+    live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
+    for b in live:
+        if b.get("state") == "done" and not b.get("archived"):
+            out.append(f"REQ-1583 builder {b.get('name')} is done and not archived")
+        if b.get("state") == "done" and not b.get("result_read"):
+            out.append(f"REQ-1583 builder {b.get('name')} is done and its result was not read")
     slots = state.get("slots") or {}
     if fleet or slots or any(k in state for k in ("cap", "ready", "refill_cron_min")):
         cap = state.get("cap")
@@ -62,7 +68,6 @@ def violations(state, fleet=False):
         if missing:
             out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
         else:
-            live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
             for b in live:
                 if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded"):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
@@ -72,6 +77,8 @@ def violations(state, fleet=False):
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
+    if len(state.get("criticals_named", [])) < state.get("criticals_open", 0):
+        out.append(f"REQ-1245 {state['criticals_open']} Criticals open, {len(state.get('criticals_named', []))} named")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
@@ -102,7 +109,6 @@ def violations(state, fleet=False):
         if p.get("due") and not (p.get("run_id") and p.get("cost") is not None):
             out.append(f"REQ-0990 walk {p.get('walk')} post is due without a run id and cost so far")
     if state.get("max_builders") is not None:
-        live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
         if len(live) > state["max_builders"]:
             out.append(f"REQ-0992 {len(live)} builders live, above the cap of {state['max_builders']}")
     if "sweeps_this_tick" in state and state["sweeps_this_tick"] != 1:
