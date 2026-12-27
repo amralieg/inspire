@@ -35,6 +35,29 @@ class AudChecksWired(unittest.TestCase):
             r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
             self.assertNotEqual(r.returncode, 0)
 
+    def test_failing_green_gate_runs_last_so_every_other_check_still_runs(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "app/scripts").mkdir(parents=True)
+            (root / "app/scripts/test").mkdir()
+            (root / "app/agent/agent").mkdir(parents=True)
+            (root / "app/scripts/premerge-check.sh").write_text(PREMERGE)
+            (root / "bin").mkdir()
+            log = root / "calls.log"
+            for name in ("python3", "node"):
+                stub = root / "bin" / name
+                stub.write_text('#!/usr/bin/env bash\necho "$0 $*" >> %s\ncase "$*" in *dev_green_gate.py*) exit 1;; esac\n' % log)
+                stub.chmod(0o755)
+            env = {k: v for k, v in os.environ.items() if k not in ("DEV_GREEN_RESULTS", "CONDUCT_STATE")}
+            env["PATH"] = "%s:%s" % (root / "bin", env["PATH"])
+            r = subprocess.run(["bash", str(root / "app/scripts/premerge-check.sh")], capture_output=True, text=True, env=env)
+            calls = log.read_text().splitlines()
+            self.assertEqual(r.returncode, 1)
+            self.assertTrue(any("merge_decided_tests_guard.py" in c for c in calls))
+            self.assertTrue(any("embed.py check" in c for c in calls))
+            self.assertTrue(any("gen_notebooks.py check" in c for c in calls))
+            self.assertIn("dev_green_gate.py --require-shards", calls[-1])
+
 
 if __name__ == "__main__":
     unittest.main()

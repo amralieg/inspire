@@ -12,7 +12,6 @@ python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/builder_host_probe.py "$CONDUCT_STATE"; fi
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
-python3 scripts/dev_green_gate.py --require-shards "${DEV_GREEN_RESULTS:-}" ..
 if [ -n "${DECK_PPTX:-}" ]; then python3 scripts/deck_check.py "$DECK_PPTX"; fi
 if [ -n "${LEGAL_DOC:-}" ]; then python3 scripts/legal_doc_check.py "$LEGAL_DOC" ${LEGAL_COMPETITORS:+--competitors "$LEGAL_COMPETITORS"}; fi
 python3 scripts/release_squash_check.py --self-test
@@ -23,3 +22,4 @@ python3 scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/i
 [ -z "${RELAY_TEXT:-}" ] || python3 scripts/blocked_relay_check.py "$RELAY_TEXT"
 python3 scripts/merge_decided_tests_guard.py --repo .. --rev HEAD
 (cd agent/agent && python3 app_shell/embed.py check && python3 gen_notebooks.py check)
+python3 scripts/dev_green_gate.py --require-shards "${DEV_GREEN_RESULTS:-}" ..
