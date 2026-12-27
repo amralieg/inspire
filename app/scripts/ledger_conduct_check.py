@@ -3,6 +3,7 @@ import re
 from conduct_common import sha
 
 LIVE_FLOOR = 14
+IDLE_LIMIT_MIN = 15
 
 
 def live_sessions(count, floor=LIVE_FLOOR):
