@@ -407,6 +407,20 @@ class Governor1264To1288(unittest.TestCase):
         for bad in (dict(good, background=False), dict(good, max_polls=0), dict(good, max_polls=61), dict(good, exits_on_empty=False)):
             self.assertTrue(any("REQ-0911" in v for v in violations({"polls": [bad]})))
 
+    def test_req1583_done_builders_are_archived_and_read(self):
+        bad = {"builders": [{"name": "d", "state": "done"}]}
+        good = {"builders": [{"name": "d", "state": "done", "archived": True, "result_read": True}]}
+        self.assertEqual(sum("REQ-1583" in v for v in violations(bad)), 2)
+        self.assertEqual(violations(good), [])
+
+    def test_req1245_open_criticals_are_named(self):
+        self.assertTrue(any("REQ-1245" in v for v in violations({"criticals_open": 2, "criticals_named": ["a"]})))
+        self.assertEqual(violations({"criticals_open": 2, "criticals_named": ["a", "b"]}), [])
+
+    def test_req1245_gates_run_the_new_checks(self):
+        import conduct_check
+        got = conduct_check.state_gates({"criticals_open": 2, "builders": [{"name": "d", "state": "done"}]}, 0)["coord_conduct_check"]
+        self.assertTrue(any("REQ-1245" in v for v in got) and any("REQ-1583" in v for v in got))
 
 class Req1254AmrAsksScript(unittest.TestCase):
     def _v(self, body):
