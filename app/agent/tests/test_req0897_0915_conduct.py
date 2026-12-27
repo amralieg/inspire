@@ -30,3 +30,8 @@ def test_must_fail_REQ_0915_selfwake_not_run_by_scout_runs_through_the_entry(tmp
     sw = {"t": "2026-12-14T04:09:00Z", "kind": "selfwake", "agent": "opus"}
     assert any(l.startswith("REQ-0915 ") for l in found(tmp_path, [sw]))
     assert not any(l.startswith("REQ-0915 ") for l in found(tmp_path, [{**sw, "agent": "scout"}]))
+
+
+def test_burn_cap_is_one_constant():
+    assert G.BURN_CAP_PER_H == C.BURN_CAP_PER_H
+    assert G.burn_beat.__defaults__ == (G.BURN_CAP_PER_H,)

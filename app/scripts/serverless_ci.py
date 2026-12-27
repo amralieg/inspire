@@ -35,7 +35,7 @@ from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFIC
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
-GATE_SUITES = ("py", "backend", "shell", "frontend")
+GATE_SUITES = ("py", "scripts", "backend", "shell", "frontend")
 GATE_PROFILES = ("my-uae", "my-aws")
 GATE_PY_SHARDS = 4
 BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp

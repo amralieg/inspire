@@ -1402,3 +1402,8 @@ def test_cisp01_scripts_py_tests_are_selected_by_the_scripts_suite():
     assert r.select_paths(paths, "scripts") == ["app/scripts/test/test_conduct_check.py"]
     assert r.select_paths(paths, "appzip") == ["app/scripts/test/appzip.test.mjs"]
     assert r.select_paths(paths, "py") == ["app/agent/tests/test_a.py"]
+
+
+def test_per_merge_gate_runs_the_scripts_suite_once():
+    assert "scripts" in ci.GATE_SUITES
+    assert ("scripts", "1/1") in ci.gate_jobs(ci.GATE_SUITES)
