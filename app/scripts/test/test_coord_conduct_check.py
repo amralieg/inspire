@@ -233,6 +233,12 @@ class CoordConductCheck(unittest.TestCase):
         good = {"coordinators": [{"name": "c", "close_ordered": True, "state": "closed"}], "merges": [{"name": "m", "ci": "green", "opus_review": True, "fast_forward": True, "ci_reported": True}]}
         self.assertEqual(violations(good), [])
 
+    def test_req1600_handoff_leaves_no_finished_builder_open(self):
+        done = {"required": True, "successor": "c152", "children_archived": True, "relays_forwarded": True}
+        found = violations({"handoff": {**done, "finished_left_open": ["h210", "rev4"]}})
+        self.assertEqual(len([v for v in found if "REQ-1600" in v]), 2)
+        self.assertEqual(violations({"handoff": {**done, "finished_left_open": []}}), [])
+
     def test_req1323_handoff_creates_successor_archives_and_forwards(self):
         found = violations({"handoff": {"required": True, "successor": "c87"}})
         self.assertEqual(sum("REQ-1323" in v for v in found), 2)

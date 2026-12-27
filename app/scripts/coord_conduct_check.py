@@ -163,6 +163,8 @@ def violations(state, now=None, fleet=False):
         for need in ("successor", "children_archived", "relays_forwarded"):
             if not h.get(need):
                 out.append(f"REQ-1323 hand off is required but {need} is not done")
+        for name in h.get("finished_left_open", []):
+            out.append(f"REQ-1600 hand off leaves finished builder {name} open for the successor; close it first")
     for r in state.get("reports", []):
         if r.get("status") == "blocked" and not (r.get("cause") and r.get("relayed_to")):
             out.append(f"REQ-1327 blocked relay {r.get('name')} names no cause or no coordinator it went to")
