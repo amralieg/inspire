@@ -465,6 +465,15 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("merge fixsetup not done by 2026-12-14T18:30Z", lines)
         self.assertIn("feature_done REQ-1 not done by 2026-12-14T18:30Z", lines)
 
+    def test_must_fail_REQ_1034_merge_evidence_runs_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        data = {"required": ["a", "d"], "merges": [{"branch": "a", "sha": "s1", "at": "18:40"}, {"branch": "c", "sha": "s3", "at": "18:10"}], "remote_shas": ["s1"], "deadline": "18:30"}
+        (d / "merge_evidence.json").write_text(json.dumps(data))
+        self.assertEqual(C.gates(d)["merge_evidence_check"], ["d: not merged", "a: merged after 18:30", "c: sha s3 not on the remote"])
+        (d / "merge_evidence.json").write_text(json.dumps(dict(data, required=["a"], merges=data["merges"][:1], deadline="19:00")))
+        self.assertEqual(C.gates(d)["merge_evidence_check"], [])
+
     def test_must_fail_REQ_0865_gate_entry_flags_a_create_under_spend_guard_and_premerge_runs_this_file(self):
         import json, pathlib, tempfile
         with tempfile.TemporaryDirectory() as d:
