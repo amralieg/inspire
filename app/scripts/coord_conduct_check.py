@@ -1,7 +1,7 @@
 import re
 
 
-def violations(state):
+def violations(state, required=False):
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -203,7 +203,17 @@ def violations(state):
     for a in added:
         if a.get("model") != "sonnet" or a.get("kind") != "feature":
             out.append(f"REQ-1063 added builder {a.get('id')} is not a Sonnet builder on a feature row")
+    return out + hourly(state, required)
+
+
+def hourly(state, required=False):
+    out = []
+    for key, need in (("hour", "REQ-1448"), ("takeover", "REQ-1449"), ("cap_reply", "REQ-1450")):
+        if required and not isinstance(state.get(key), dict):
+            out.append(f"{need} state has no {key}")
     hr = state.get("hour")
+    if isinstance(hr, dict) and "elapsed" not in hr and required:
+        out.append("REQ-1448 hour has no elapsed")
     if hr and hr.get("elapsed"):
         if hr.get("dev_merges", 0) < 1:
             out.append("REQ-1448 no dev merge in the hour")
