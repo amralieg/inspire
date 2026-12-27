@@ -6,3 +6,4 @@ REQ-9005 walk pass
 layout walk pass 1440x900
 
 wscale2 fixed X, Classify 504 open High
+fix585r9c BLOCKED no installable build

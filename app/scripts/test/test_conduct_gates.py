@@ -136,3 +136,17 @@ def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagg
     lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
     assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
     assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1
+
+
+def test_must_fail_REQ_1306_REQ_1332_premerge_runs_both_blocked_checks(tmp_path):
+    lines = (SCRIPTS / "premerge-check.sh").read_text().splitlines()
+    for var, script, bad in (("REPORT_TSV", "blocked_tsv_check.py", "REQ-1\tBLOCKED-RUN\tabc1234\t\tno build\n"),
+                             ("RELAY_TEXT", "blocked_relay_check.py", "fix1 BLOCKED no installable build\n")):
+        line = next((l for l in lines if script in l and var in l), None)
+        assert line, f"premerge-check.sh does not run {script} on ${var}"
+        f = tmp_path / f"in {var}"
+        for text, rc in ((bad, 1), ("fix1 DONE\n", 0)):
+            f.write_text(text)
+            r = subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", var: str(f)})
+            assert r.returncode == rc, (var, text, r.stdout + r.stderr)
+        assert subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, env={"PATH": "/usr/bin:/bin"}).returncode == 0
