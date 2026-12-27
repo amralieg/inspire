@@ -41,7 +41,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
       </div>
       <div data-accept-terms="" className="flex flex-1 flex-col justify-center rounded-lg border-2 border-warning bg-warning-bg px-3 py-0.5">
         <TermsHeading />
-        <ValueDisclaimer />
+        <ValueDisclaimer className="[&_p]:max-w-none [&_p]:leading-tight" />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
           <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-text-primary">
             <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => onAccepted(e.target.checked)} className="h-4 w-4" />
