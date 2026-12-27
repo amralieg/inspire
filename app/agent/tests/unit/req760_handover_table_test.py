@@ -35,3 +35,8 @@ def test_handover_exit_code(tmp_path):
     assert lp.main(["--handover", "--out", str(out)]) == 1
     out.write_text(row("REQ-1", f"{SHA} Walk GREEN w1 2026-12-02"), encoding="utf-8")
     assert lp.main(["--handover", "--out", str(out)]) == 0
+
+
+def test_premerge_check_runs_the_handover_gate():
+    text = (APP / "scripts" / "premerge-check.sh").read_text(encoding="utf-8")
+    assert any("ledger_publish.py --handover" in l and "HANDOVER_LEDGER" in l for l in text.splitlines())
