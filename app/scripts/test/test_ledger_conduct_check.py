@@ -154,3 +154,10 @@ def test_d_gap_1_is_wired_into_the_conduct_gates_ledger_check(tmp_path):
     import conduct_check as cc
     (tmp_path / "ledger.md").write_text("| REQ-74 | Not Urgent | Important | OUT | triage stale |\n")
     assert "REQ-74" in " ".join(cc.gates(tmp_path)["ledger_conduct_check"])
+
+
+def test_c172q17_d_gap_1_covers_the_out_parenthesis_variant_status():
+    bare = "| REQ-80 | a | b | OUT (stale triage) | no cite |\n"
+    cited = "| REQ-81 | a | b | OUT (decided D-G54-4) | x |\n| REQ-82 | a | b | OUT (Amr decision: drop) | x |\n"
+    other = "| REQ-83 | a | b | OUTSIDE | x |\n"
+    assert c.out_without_cited_reason(bare + cited + other) == ["REQ-80"]
