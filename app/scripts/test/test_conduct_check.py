@@ -15,6 +15,19 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, [("beat", "beat", "2026-12-14T11:50Z"), ("status", "REQ-800", "2026-12-14T12:30Z")]), [])
 
     # REQ-0958: three due items at two times; the strike line says how many were missed of how many were due.
+    def test_must_fail_REQ_0869_post_not_made_by_its_deadline(self):
+        events = [{"t": "2026-12-13T16:20Z", "kind": "post", "id": "ci_new_failures"}]
+        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), ["post ci_new_failures not done by 2026-12-13T16:15Z"])
+
+    def test_must_keep_REQ_0869_post_made_by_its_deadline(self):
+        events = [{"t": "2026-12-13T16:10Z", "kind": "post", "id": "ci_new_failures"}]
+        self.assertEqual(C.violations(events, [("post", "ci_new_failures", "2026-12-13T16:15Z")]), [])
+
+    def test_must_fail_REQ_1034_branch_not_merged_by_its_deadline(self):
+        events = [{"t": "2026-12-14T18:40Z", "kind": "merge", "id": "fixsetup"}, {"t": "2026-12-14T18:10Z", "kind": "merge", "id": "fixh4"}]
+        dues = [("merge", b, "2026-12-14T18:30Z") for b in ("fixinfo5", "fixsetup", "fixh4")]
+        self.assertEqual(C.violations(events, dues), ["merge fixinfo5 not done by 2026-12-14T18:30Z", "merge fixsetup not done by 2026-12-14T18:30Z"])
+
     def test_must_fail_the_strike_line_counts_missed_due_items(self):
         events = [{"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
         dues = [("status", "REQ-425", "2026-12-14T13:30Z"), ("status", "REQ-800", "2026-12-14T13:30Z"), ("status", "REQ-608", "2026-12-14T13:15Z")]
