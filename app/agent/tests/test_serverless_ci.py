@@ -882,7 +882,7 @@ def _node_imports(path):
     specs = re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text)
     rel = [x for x in specs if x.startswith(".")]
     static = re.findall(r"""(?:\bfrom\s*|^\s*import\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text, re.M)
-    bare = [x for x in static if not x.startswith((".", "/", "node:")) and x.split("/")[0] not in NODE_BUILTINS]
+    bare = [x for x in static if re.match(r"^(@[\w.-]+/)?[a-z0-9][\w.-]*(/|$)", x) and x.split("/")[0] not in NODE_BUILTINS]
     return rel, bare
 
 
@@ -893,6 +893,12 @@ def _package_dir(repo, path):
             return os.path.relpath(d, repo)
         d = os.path.dirname(d)
     return None
+
+
+def test_req1587_template_literal_import_specifier_is_not_a_bare_package(tmp_path):
+    f = tmp_path / "a.mjs"
+    f.write_text("const H = `import { x } from '${lib('w.mjs')}';`;\nimport pw from 'playwright';\nimport fs from 'node:fs';\n")
+    assert _node_imports(str(f))[1] == ["playwright"]
 
 
 def test_req1587_every_package_a_node_suite_imports_is_in_its_deps_bundle():
