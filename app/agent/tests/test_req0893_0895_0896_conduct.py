@@ -30,3 +30,12 @@ def test_req0893_req0896_run_through_the_gate_entry(tmp_path):
     (tmp_path / "conduct.json").write_text(json.dumps({"check": {"closes_by_deadline": [3, "2026-12-14T02:30Z"]}}))
     out = C.gates(tmp_path)["conduct_check"]
     assert any("off UTC" in l for l in out) and any("0 of 3" in l for l in out)
+
+
+def test_req0893_req0896_producers_write_what_the_gates_read(tmp_path):
+    assert C.main(["c", "emit", str(tmp_path), "stamp", "at=2026-12-14T00:29Z"]) == 0
+    assert C.main(["c", "require", str(tmp_path), "closes_by_deadline", '[1, "2099-01-01T00:00Z"]']) == 0
+    C.emit(tmp_path, "stamp", {"at": "2026-12-14T00:29Z"}, now=C.datetime(2026, 12, 14, 0, 13))
+    C.emit(tmp_path, "dev_close", {"id": "REQ-1", "sha": "abc"}, now=C.datetime(2026, 12, 14, 1, 0))
+    out = C.gates(tmp_path)["conduct_check"]
+    assert any("stamped 16 min off UTC" in l for l in out) and not any("features closed" in l for l in out)
