@@ -538,5 +538,67 @@ def stall_unhandled(events, _):
 CHECKS["stall_unhandled"] = stall_unhandled
 
 
+def silent_walker(events, minutes):
+    last, now = {}, max((when(e["t"]) for e in events), default=None)
+    ended = {e.get("id") for e in events if e.get("kind") in ("walk_end", "close")}
+    for e in (x for x in events if x.get("kind") in ("walk_start", "walker_output")):
+        last[e["id"]] = max(last.get(e["id"], when(e["t"])), when(e["t"]))
+    fresh = {e["id"]: when(e["t"]) for e in events if e.get("kind") == "relaunch"}
+    return [f"{i}: silent {int((now - t).total_seconds() // 60)} min, terminate and relaunch" for i, t in sorted(last.items())
+            if i not in ended and now - t > timedelta(minutes=minutes) and not fresh.get(i, t - timedelta(1)) >= t]
+
+CHECKS["silent_walker"] = silent_walker
+
+
+def gate_wait_unclosed(events, minutes):
+    out = []
+    for g in (x for x in events if x.get("kind") == "gate_wait"):
+        end = when(g["t"]) + timedelta(minutes=minutes)
+        within = lambda e: when(g["t"]) <= when(e["t"]) <= end
+        out += [f"{g['id']}: gate-waiting builder has no {k} within {minutes} min" for k in ("ack", "close")
+                if not any(e.get("kind") == k and e.get("id") == g["id"] and within(e) for e in events)]
+        if not any(e.get("kind") == "refill" and within(e) for e in events):
+            out.append(f"{g['id']}: gate-waiting builder's slot not refilled within {minutes} min")
+    return out
+
+CHECKS["gate_wait_unclosed"] = gate_wait_unclosed
+
+
+def resume_unordered(events, _):
+    out = []
+    for r in (x for x in events if x.get("kind") == "resume"):
+        mine = lambda kind: sorted((when(e["t"]) for e in events if e.get("kind") == kind and e.get("id") == r["id"] and when(e["t"]) >= when(r["t"])))
+        if not mine("received"):
+            out.append(f"{r['id']}: resume at {r['t']} has no RECEIVED reply")
+        go = mine("go")
+        out += [f"{r['id']}: work at {e['t']} before GO" for e in events if e.get("kind") == "work" and e.get("id") == r["id"]
+                and when(e["t"]) >= when(r["t"]) and (not go or when(e["t"]) < go[0])]
+    return out
+
+CHECKS["resume_unordered"] = resume_unordered
+
+
+def go_refill_wrong(events, _):
+    out = []
+    for g in (x for x in events if x.get("kind") == "go" and (x.get("first") or x.get("runs"))):
+        after = [e for e in events if when(e["t"]) >= when(g["t"])]
+        starts = [e for e in after if e.get("kind") == "refill_start"]
+        if g.get("first") and (not starts or starts[0].get("id") != g["first"]):
+            out.append(f"go at {g['t']}: first refill is not {g['first']}")
+        watch = [e for e in after if e.get("kind") == "watcher"]
+        out += [f"go at {g['t']}: run {r} missing from the watcher" for r in g.get("runs", []) if not watch or r not in watch[-1].get("runs", [])]
+    return out
+
+CHECKS["go_refill_wrong"] = go_refill_wrong
+
+
+def walk_on_failing_workspace(events, _):
+    stats = {e["id"]: (e["bad"], e["runs"]) for e in events if e.get("kind") == "ws_stats"}
+    ok = set(coord_status.walk_workspaces(stats))
+    return [f"{e['id']}: walk sent to a workspace that failed most runs" for e in events if e.get("kind") == "walk_dispatch" and e["id"] in stats and e["id"] not in ok]
+
+CHECKS["walk_on_failing_workspace"] = walk_on_failing_workspace
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

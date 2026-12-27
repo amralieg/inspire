@@ -371,6 +371,50 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
+    def test_must_fail_REQ_1085_REQ_1089_silent_walker_is_flagged_until_relaunched(self):
+        ev = [{"t": "2026-12-14T22:00Z", "kind": "walk_start", "id": "walke2e3"}, {"t": "2026-12-14T22:11Z", "kind": "beat"}]
+        self.assertEqual(C.violations(ev, silent_walker=10), ["walke2e3: silent 11 min, terminate and relaunch"])
+        self.assertEqual(C.violations(ev + [{"t": "2026-12-14T22:12Z", "kind": "relaunch", "id": "walke2e3"}], silent_walker=10), [])
+        self.assertEqual(C.violations(ev[:1] + [{"t": "2026-12-14T22:05Z", "kind": "walker_output", "id": "walke2e3"}, ev[1]], silent_walker=10), [])
+
+    def test_must_fail_REQ_1088_gate_waiting_builder_not_acked_closed_and_refilled(self):
+        g = {"t": "2026-12-14T21:40Z", "kind": "gate_wait", "id": "fix1"}
+        self.assertEqual(len(C.violations([g], gate_wait_unclosed=5)), 3)
+        ok = [g, {"t": "2026-12-14T21:41Z", "kind": "ack", "id": "fix1"}, {"t": "2026-12-14T21:41Z", "kind": "close", "id": "fix1"}, {"t": "2026-12-14T21:44Z", "kind": "refill", "live": 14}]
+        self.assertEqual(C.violations(ok, gate_wait_unclosed=5), [])
+        self.assertEqual(len(C.violations(ok[:3] + [dict(ok[3], t="2026-12-14T21:50Z")], gate_wait_unclosed=5)), 1)
+
+    def test_must_fail_REQ_1090_resume_without_received_or_work_before_go(self):
+        r = {"t": "2026-12-14T23:22Z", "kind": "resume", "id": "C78"}
+        self.assertEqual(C.violations([r], resume_unordered=None), ["C78: resume at 2026-12-14T23:22Z has no RECEIVED reply"])
+        rec = {"t": "2026-12-14T23:22Z", "kind": "received", "id": "C78"}
+        w = {"t": "2026-12-14T23:23Z", "kind": "work", "id": "C78"}
+        self.assertEqual(C.violations([r, rec, w], resume_unordered=None), ["C78: work at 2026-12-14T23:23Z before GO"])
+        self.assertEqual(C.violations([r, rec, {"t": "2026-12-14T23:22Z", "kind": "go", "id": "C78"}, w], resume_unordered=None), [])
+
+    def test_must_fail_REQ_1091_go_refill_must_start_with_named_row_and_watch_every_run(self):
+        go = {"t": "2026-12-14T23:23Z", "kind": "go", "first": "walk593b", "runs": ["r1", "r2"]}
+        bad = [go, {"t": "2026-12-14T23:24Z", "kind": "refill_start", "id": "other"}, {"t": "2026-12-14T23:25Z", "kind": "watcher", "runs": ["r1"]}]
+        self.assertEqual(C.violations(bad, go_refill_wrong=None), ["go at 2026-12-14T23:23Z: first refill is not walk593b", "go at 2026-12-14T23:23Z: run r2 missing from the watcher"])
+        ok = [go, {"t": "2026-12-14T23:24Z", "kind": "refill_start", "id": "walk593b"}, {"t": "2026-12-14T23:25Z", "kind": "watcher", "runs": ["r1", "r2"]}]
+        self.assertEqual(C.violations(ok, go_refill_wrong=None), [])
+
+    def test_must_fail_REQ_1086_walk_dispatched_to_a_failing_workspace(self):
+        ev = [{"t": "2026-12-14T21:00Z", "kind": "ws_stats", "id": "wsa", "bad": 35, "runs": 37}, {"t": "2026-12-14T21:00Z", "kind": "ws_stats", "id": "wsb", "bad": 1, "runs": 12},
+              {"t": "2026-12-14T21:01Z", "kind": "walk_dispatch", "id": "wsa"}, {"t": "2026-12-14T21:01Z", "kind": "walk_dispatch", "id": "wsb"}]
+        self.assertEqual(C.violations(ev, walk_on_failing_workspace=None), ["wsa: walk sent to a workspace that failed most runs"])
+
+    def test_must_fail_REQ_1085_to_REQ_1091_event_gate_runs_the_new_checks(self):
+        import json, pathlib, tempfile
+        d = pathlib.Path(tempfile.mkdtemp())
+        ev = [{"t": "2026-12-14T22:00Z", "kind": "walk_start", "id": "w1"}, {"t": "2026-12-14T22:11Z", "kind": "resume", "id": "C78"},
+              {"t": "2026-12-14T22:11Z", "kind": "ws_stats", "id": "wsa", "bad": 9, "runs": 10}, {"t": "2026-12-14T22:11Z", "kind": "walk_dispatch", "id": "wsa"}]
+        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+        (d / "conduct.json").write_text(json.dumps({"check": {"silent_walker": 10}}))
+        out = C.event_gate(d)
+        for want in ("w1: silent 11 min", "C78: resume at", "wsa: walk sent"):
+            self.assertTrue(any(want in v for v in out), want)
+
 
 if __name__ == "__main__":
     unittest.main()
