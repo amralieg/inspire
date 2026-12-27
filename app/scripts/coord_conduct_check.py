@@ -26,7 +26,7 @@ def violations(state, fleet=False):
     for b in state.get("builders", []):
         if b.get("state") == "waiting" and not b.get("waiting_on"):
             out.append(f"REQ-0829 builder {b.get('name')} is waiting without naming the build or run it waits on")
-    if state.get("last_dev_merge_age_s", 0) > 3600:
+    if not isinstance(state.get("hour"), dict) and state.get("last_dev_merge_age_s", 0) > 3600:
         out.append(f"REQ-1192 no merge to dev for {state['last_dev_merge_age_s'] // 60} minutes; one merge per hour is owed, this hour is red")
     if state.get("features_done") is not None and state.get("features_target") and state["features_done"] < state["features_target"]:
         out.append(f"REQ-1192 features done {state['features_done']} is under the target {state['features_target']}")
@@ -283,4 +283,32 @@ def violations(state, fleet=False):
         out.append(f"REQ-1259 {state.get('ready_briefs')} ready briefs held, target {state.get('ready_briefs_target', 14)}")
     if state.get("ready_briefs", 1) == 0 and state.get("open_feature_rows", 0) > 0 and not state.get("scout_dispatched"):
         out.append(f"REQ-1261 briefs exhausted with {state['open_feature_rows']} open feature rows and no scout sent to find more")
+    return out + hourly(state, fleet and state.get("coordinator") is True)
+
+
+def hourly(state, fleet=False):
+    out = []
+    for key, need in (("hour", "REQ-1448"), ("takeover", "REQ-1449"), ("cap_reply", "REQ-1450")):
+        if fleet and not isinstance(state.get(key), dict):
+            out.append(f"{need} state has no {key}")
+    hr = state.get("hour")
+    if isinstance(hr, dict) and "elapsed" not in hr and fleet:
+        out.append("REQ-1448 hour has no elapsed")
+    if isinstance(hr, dict) and hr.get("elapsed"):
+        if hr.get("dev_merges", 0) < 1:
+            out.append("REQ-1448 REQ-1192 no dev merge in the hour")
+        if hr.get("serverless_runs", 0) < 1:
+            out.append("REQ-1448 no serverless run in the hour")
+    tk = state.get("takeover")
+    if isinstance(tk, dict):
+        for need in ("heartbeat_live", "builders_visible"):
+            if not tk.get(need):
+                out.append(f"REQ-1449 takeover has no {need}")
+    cr = state.get("cap_reply")
+    if isinstance(cr, dict):
+        for need in ("titles", "merge_planned", "rc_eta"):
+            if not cr.get(need):
+                out.append(f"REQ-1450 cap reply omits {need}")
+        if cr.get("slot_cap") is not None and len(cr.get("titles") or []) < cr["slot_cap"]:
+            out.append(f"REQ-1450 {len(cr.get('titles') or [])} visible builders, below the slot cap of {cr['slot_cap']}")
     return out
