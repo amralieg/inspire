@@ -12,10 +12,10 @@ export default function ProjectionChart({ projection, economics, currency, showP
   const pct = (v) => `${Math.min(100, (100 * (Number(v) || 0)) / max)}%`;
   const payback = !projection || projection.gross_only ? undefined : projection.payback_months;
   return (
-    <section {...(embedded ? {} : { 'data-projection-chart': '' })} aria-label="Value over 3 years" className="min-w-0 space-y-1 rounded-lg border border-border px-3 py-1.5">
+    <section {...(embedded ? {} : { 'data-projection-chart': '' })} aria-label="Value over 3 years" className="min-w-0 space-y-1 rounded-lg border border-border px-3 py-1">
       <div className="grid grid-cols-3 gap-2">
         {rows.map((r, i) => (
-          <div key={r.year} {...(embedded ? {} : { 'data-projection-bar': r.year, 'data-projection-year': r.year })} className="min-w-0 text-sm">
+          <div key={r.year} {...(embedded ? {} : { 'data-projection-bar': r.year, 'data-projection-year': r.year })} className="min-w-0 text-sm leading-tight">
             <p className="font-semibold text-text-secondary">{`Y${r.year}`}</p>
             <div className="relative h-8 rounded-sm bg-bg-subtle">
               <span className="absolute inset-x-1 bottom-0 bg-ok transition-[height,width] duration-300" style={{ height: pct(r.gross) }} />
