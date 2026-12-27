@@ -51,3 +51,18 @@ def test_run_returns_when_the_command_ends_even_if_a_child_keeps_the_output_open
 
 def test_an_unreadable_commit_leaves_every_suite_one_shard():
     assert ci.node_shard_counts(".", "a" * 40, ["frontend"], lister=lambda r, s: None, shower=lambda r, s, p: "") == {}
+
+
+def test_c174_files_that_assert_on_elapsed_time_run_alone_not_beside_two_other_browser_files(tmp_path):
+    ui = tmp_path / "app/frontend/test/ui"
+    ui.mkdir(parents=True)
+    (ui / "slow.ui.test.mjs").write_text("assert.ok(out.ms < BUDGET_MS, `took ${out.ms} ms`);\n")
+    (ui / "again.ui.test.mjs").write_text("import './slow.ui.test.mjs';\n")
+    (ui / "plain.ui.test.mjs").write_text("assert.equal(a, b);\n")
+    names = ["app/frontend/test/ui/%s.ui.test.mjs" % n for n in ("slow", "again", "plain")]
+    assert runner.timed_files(str(tmp_path), names) == names[:2]
+    repo = os.path.dirname(os.path.dirname(SCRIPTS))
+    real = ["app/frontend/test/ui/w86Pdf600.ui.test.mjs", "app/frontend/test/ui/req1257Pdf600.ui.test.mjs", "app/frontend/test/ui/access.ui.test.mjs"]
+    assert runner.timed_files(repo, real) == real[:2]
+    bar = ["app/frontend/test/ui/fx94BuildBareRoute.ui.test.mjs", "app/frontend/test/ui/access.ui.test.mjs"]
+    assert runner.timed_files(repo, bar) == bar[:1]
