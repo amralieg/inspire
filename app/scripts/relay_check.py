@@ -32,6 +32,14 @@ RULES = {
         "trigger": r"stray\b",
         "needs": [("the stray run id", r"\bbuild\s*[:#]?\s*\d{5,}"), ("the cancel or its end", r"cancel(?:l?ed)?|ended|stopped"), ("the D-33 cleanup", r"D-33")],
     },
+    "req1397": {
+        "trigger": r"\bsweep\b",
+        "needs": [("the sweep time", r"\b\d{1,2}:\d{2}Z"), ("the closed sessions", r"\bclosed\b"), ("the dispatched sessions", r"\bdispatched\b")],
+    },
+    "req1399": {
+        "trigger": r"WAITING",
+        "needs": [("the branch and sha", r"\S+\s*@\s*[0-9a-f]{7,40}"), ("the run id", r"\b\d{5,}\b"), ("the D-33 cleanup", r"D-33")],
+    },
     "req1439": {
         "trigger": r"chip answer|\bB01b\b",
         "needs": [("the MVP build run ids", r"\bbuilds?\s*[:#]?\s*\d{5,}"), ("the walk to run after", r"\bafter\b[^\n]*\bend"), ("the D-33 cleanup", r"D-33")],
