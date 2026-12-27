@@ -2,11 +2,12 @@ from datetime import datetime
 
 
 import re
+import time
 
 import governance_ops_check
 
-
-def violations(state, fleet=False):
+def violations(state, fleet=False, now=None):
+    now = time.time() if now is None else now
     out = []
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
@@ -65,6 +66,9 @@ def violations(state, fleet=False):
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
+    for m in state.get("milestones", []):
+        if m.get("deadline_at") is not None and m["deadline_at"] < now and not m.get("done"):
+            out.append(f"REQ-0931 milestone {m.get('name')} passed its deadline and is not done")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
