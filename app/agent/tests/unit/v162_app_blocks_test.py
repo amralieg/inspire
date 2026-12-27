@@ -446,7 +446,11 @@ def test_the_deploy_writes_the_image_bytes_into_the_app_source_next_to_the_page(
         {"deployment_id": "dep1", "status": {"state": "SUCCEEDED"}}, {"url": "https://churn-desk.example/"}])
     inst.local_log_output_dir = str(tmp_path)
     written = []
-    inst._implement_write_app_files = lambda source, files: written.append((source, files))
+    def write(source, files):
+        written.append((source, files))
+        inst.uploads.update({f"{source}/{name}": (text, True) for name, text in files.items() if isinstance(text, str)})
+
+    inst._implement_write_app_files = write
     files = dict(SHELL_FILES, **{"pages/n01_u01.json": json.dumps(page) + "\n"})
     inst._implement_deploy_app(context, "churn-desk", files, ["main.inspire.churn_out"], poll_s=0)
     source, sent = written[0]
