@@ -452,6 +452,19 @@ class ConductCheck(unittest.TestCase):
         lines = C.gates(d)["conduct_check"]
         self.assertTrue(any(l.startswith("REQ-1002 ") for l in lines) and any(l.startswith("REQ-1005 ") for l in lines))
 
+    def test_must_fail_REQ_1006_REQ_1021_REQ_1034_REQ_1035_run_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        ev = [{"t": "2026-12-14T16:00Z", "kind": "ci_clean", "id": "fixinfo4"}, {"t": "2026-12-14T17:00Z", "kind": "lookup", "size": 3},
+              {"t": "2026-12-14T18:40Z", "kind": "merge", "id": "fixsetup"}, {"t": "2026-12-14T18:40Z", "kind": "feature_done", "id": "REQ-1"}]
+        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+        (d / "conduct.json").write_text(json.dumps({"merge_ci": True, "due": [["merge", "fixsetup", "2026-12-14T18:30Z"], ["feature_done", "REQ-1", "2026-12-14T18:30Z"]]}))
+        lines = C.gates(d)["conduct_check"]
+        self.assertIn("fixinfo4: CI clean at 2026-12-14T16:00Z and not merged", lines)
+        self.assertTrue(any("batch of 3 lookups not sent" in l for l in lines))
+        self.assertIn("merge fixsetup not done by 2026-12-14T18:30Z", lines)
+        self.assertIn("feature_done REQ-1 not done by 2026-12-14T18:30Z", lines)
+
     def test_must_fail_REQ_0865_gate_entry_flags_a_create_under_spend_guard_and_premerge_runs_this_file(self):
         import json, pathlib, tempfile
         with tempfile.TemporaryDirectory() as d:
