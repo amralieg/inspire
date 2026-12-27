@@ -33,3 +33,12 @@ def test_must_fail_req1017_deadline_merge_check_delegates_to_the_single_coord_st
     expected = [f"REQ-1017 {v}" for v in coord_status.merge_or_reason_violations([{"id": "m", "merged": False}])]
     assert expected and [v for v in coord_conduct_check.violations({"merges": [m]}) if "REQ-1017" in v] == expected
     assert [v for v in coord_conduct_check.violations({"merges": [dict(m, reason="r", owner="o", eta="e")]}) if "REQ-1017" in v] == []
+
+
+def test_must_fail_req0839_req0840_an_offline_builder_is_reported_until_closed_and_replaced():
+    import coord_conduct_check
+    s = {"cap": 1, "backlog": 0, "ready": [], "refill_cron_min": 5, "builders": [{"name": "b1", "state": "offline", "run_id": "r"}]}
+    found = coord_conduct_check.violations(s, fleet=True)
+    assert any("builder b1 is offline and not closed" in v for v in found)
+    s["builders"][0]["state"] = "closed"
+    assert not any("offline" in v for v in coord_conduct_check.violations(s, fleet=True))

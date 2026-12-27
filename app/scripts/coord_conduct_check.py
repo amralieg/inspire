@@ -57,9 +57,9 @@ def violations(state, now=None, fleet=False):
         else:
             live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
             for b in live:
-                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded"):
+                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded", "offline"):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
-            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
+            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded", "offline")]
             if state["backlog"] > 0 and len(active) < cap:
                 out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
