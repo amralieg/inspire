@@ -140,4 +140,28 @@ def violations(state):
             out.append(f"REQ-1017 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
         if m.get("merged") and not m.get("ls_remote"):
             out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
+    for d in state.get("feature_deadlines", []):
+        if d.get("passed") and not d.get("features_done"):
+            out.append(f"REQ-1054 deadline {d.get('at')} passed with no feature DONE (REQ-1062)")
+    for m in state.get("merges", []):
+        if m.get("merged") and m.get("ls_remote") and m.get("quoted_sha") and not str(m["ls_remote"]).startswith(str(m["quoted_sha"])):
+            out.append(f"REQ-1059 merge {m.get('name')} quotes a SHA that is not the ls-remote SHA")
+    for r in state.get("red_merges", []):
+        if r.get("dev_red") and r.get("merged_under") != "REQ-1011":
+            out.append(f"REQ-1060 {r.get('name')} red also shows on dev but was not merged under REQ-1011")
+        if r.get("dev_red") is False and not r.get("quoted_failure"):
+            out.append(f"REQ-1060 {r.get('name')} red is not on dev and the failure is not quoted")
+    for f in state.get("failed_runs", []):
+        if f.get("kind") not in ("test", "infra"):
+            out.append(f"REQ-1061 failed run {f.get('name')} is not classified as test red or infra failure")
+        elif f["kind"] == "infra" and not f.get("compares_moved"):
+            out.append(f"REQ-1061 infra failure {f.get('name')} did not move compares to the scratch workspace")
+    if state.get("beat_due") and not state.get("beat_sent"):
+        out.append("REQ-1063 the beat due was not sent")
+    added = state.get("added_builders", [])
+    if len(added) > 1:
+        out.append(f"REQ-1063 {len(added)} builders added, at most one")
+    for a in added:
+        if a.get("model") != "sonnet" or a.get("kind") != "feature":
+            out.append(f"REQ-1063 added builder {a.get('id')} is not a Sonnet builder on a feature row")
     return out

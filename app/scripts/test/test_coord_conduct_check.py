@@ -216,3 +216,44 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only(dict(w, sha=None)))
         self.assertEqual(only(w), [])
         self.assertEqual(only(dict(self.FULL, status="done")), [])
+
+    def test_req1054_1062_deadline_needs_a_feature_done(self):
+        only = lambda d: [v for v in violations({"feature_deadlines": [d]}) if "REQ-1054" in v]
+        self.assertTrue(only({"at": "19:30Z", "passed": True, "features_done": 0}))
+        self.assertEqual(only({"at": "19:30Z", "passed": True, "features_done": 1}), [])
+        self.assertEqual(only({"at": "19:30Z", "passed": False, "features_done": 0}), [])
+
+    def test_req1059_quoted_sha_is_the_ls_remote_sha(self):
+        only = lambda m: [v for v in violations({"merges": [m]}) if "REQ-1059" in v]
+        m = {"name": "m", "merged": True, "ls_remote": "abc1234ff"}
+        self.assertTrue(only(dict(m, quoted_sha="deadbee")))
+        self.assertEqual(only(dict(m, quoted_sha="abc1234")), [])
+
+    def test_req1060_red_merge_decision(self):
+        only = lambda r: [v for v in violations({"red_merges": [r]}) if "REQ-1060" in v]
+        self.assertTrue(only({"name": "x", "dev_red": True}))
+        self.assertEqual(only({"name": "x", "dev_red": True, "merged_under": "REQ-1011"}), [])
+        self.assertTrue(only({"name": "x", "dev_red": False}))
+        self.assertEqual(only({"name": "x", "dev_red": False, "quoted_failure": "frontend_37"}), [])
+
+    def test_req1061_failed_runs_classified_and_infra_compares_moved(self):
+        only = lambda f: [v for v in violations({"failed_runs": [f]}) if "REQ-1061" in v]
+        self.assertTrue(only({"name": "r"}))
+        self.assertTrue(only({"name": "r", "kind": "infra"}))
+        self.assertEqual(only({"name": "r", "kind": "infra", "compares_moved": True}), [])
+        self.assertEqual(only({"name": "r", "kind": "test"}), [])
+
+    def test_req1063_beat_and_added_builder(self):
+        only = lambda s: [v for v in violations(s) if "REQ-1063" in v]
+        self.assertTrue(only({"beat_due": True}))
+        self.assertEqual(only({"beat_due": True, "beat_sent": True}), [])
+        ok = {"id": "a", "model": "sonnet", "kind": "feature"}
+        self.assertEqual(only({"added_builders": [ok]}), [])
+        self.assertTrue(only({"added_builders": [ok, dict(ok, id="b")]}))
+        self.assertTrue(only({"added_builders": [dict(ok, model="opus")]}))
+        self.assertTrue(only({"added_builders": [dict(ok, kind="issue")]}))
+
+    def test_new_rules_are_wired_into_gates(self):
+        import conduct_check
+        g = conduct_check.state_gates({"failed_runs": [{"name": "r"}]}, 0)
+        self.assertTrue(any("REQ-1061" in v for v in g["coord_conduct_check"]))
