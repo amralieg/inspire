@@ -104,8 +104,10 @@ async function openPlan(frame, rows) {
   await menu.locator('button').first().click();
   const dashboard = menu.getByRole('menuitem', { name: 'Dashboard', exact: true });
   await menu.getByRole('menuitem').first().waitFor();
-  if (await dashboard.count()) await dashboard.click();
-  else await frame.locator('body').press('Escape');
+  if (await dashboard.count()) {
+    await dashboard.click();
+    await frame.locator('[data-page-section="dashboard"]').waitFor({ timeout: 60000 });
+  } else await frame.locator('body').press('Escape');
   await rows().first().waitFor({ timeout: 60000 });
 }
 
