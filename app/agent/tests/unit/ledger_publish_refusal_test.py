@@ -15,7 +15,6 @@ def run(env_extra):
 
 
 class LedgerPublishRefusal(unittest.TestCase):
-    # D-LEAK-1: publishing without the private names file must stop before any customer name reaches the public ledger.
     def test_refuses_without_private_names(self):
         r = run({})
         self.assertEqual(r.returncode, 2)
