@@ -660,17 +660,27 @@ def require(folder, name, spec):
     path.write_text(json.dumps(cfg), encoding="utf-8")
 
 
-def milestone(folder, name, deadline_at, done=False):
+def upsert_state(folder, key, ident, item):
     path = pathlib.Path(folder) / "state.json"
     state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    rest = [m for m in state.get("milestones", []) if m.get("name") != name]
-    state["milestones"] = rest + [{"name": name, "deadline_at": deadline_at, "done": done}]
+    state[key] = [m for m in state.get(key, []) if m.get(ident) != item[ident]] + [item]
     path.write_text(json.dumps(state), encoding="utf-8")
+
+
+def milestone(folder, name, deadline_at, done=False):
+    upsert_state(folder, "milestones", "name", {"name": name, "deadline_at": deadline_at, "done": done})
+
+
+def commitment(folder, cid, due, run_id=None, closed=False):
+    upsert_state(folder, "commitments", "id", {"id": cid, "due": due, "closed": closed, **({"run_id": run_id} if run_id else {})})
 
 
 def main(argv):
     if argv[1:2] == ["milestone"] and len(argv) > 4:
         milestone(argv[2], argv[3], float(argv[4]), "--done" in argv)
+        return 0
+    if argv[1:2] == ["commitment"] and len(argv) > 4:
+        commitment(argv[2], argv[3], float(argv[4]), next((a[9:] for a in argv[5:] if a.startswith("--run-id=")), None), "--closed" in argv)
         return 0
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))

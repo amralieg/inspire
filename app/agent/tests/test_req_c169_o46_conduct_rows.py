@@ -65,3 +65,14 @@ def test_req0931_milestone_writer_and_gate_use_the_clock(tmp_path):
     assert not any("REQ-0931" in v for v in C.gates(tmp_path, now=50)["coord_conduct_check"])
     C.milestone(tmp_path, "M4", 100.0, done=True)
     assert not any("REQ-0931" in v for v in C.gates(tmp_path, now=200)["coord_conduct_check"])
+
+
+def test_req0822_commitment_writer_feeds_the_gate(tmp_path):
+    C.commitment(tmp_path, "mvpwait", 100.0)
+    C.commitment(tmp_path, "wgen3", 100.0, run_id="r1")
+    assert [c["id"] for c in json.loads((tmp_path / "state.json").read_text())["commitments"]] == ["mvpwait", "wgen3"]
+    got = C.gates(tmp_path, now=200)["governance_ops_check"]
+    assert any("REQ-0822 mvpwait" in v for v in got) and not any("REQ-0822 wgen3" in v for v in got)
+    assert not any("REQ-0822" in v for v in C.gates(tmp_path, now=50)["governance_ops_check"])
+    C.commitment(tmp_path, "mvpwait", 100.0, closed=True)
+    assert not any("REQ-0822" in v for v in C.gates(tmp_path, now=200)["governance_ops_check"])
