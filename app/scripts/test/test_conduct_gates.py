@@ -116,3 +116,11 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagged_through_the_entry():
+    ok = "wscale2 fixed X, Classify 504 open High; wscale3 continues\nother open Critical, dispatched cls5k\nall closed\n"
+    assert C.text_gates("", ok, None, C.date.today())["report_open_defect_check"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
+    assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
+    assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1
