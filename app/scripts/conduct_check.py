@@ -30,6 +30,7 @@ import relay_forward_check
 import req_test_presence_check
 import relay_rows_check
 import walk_policy
+from conduct_common import VIEWPORTS
 import walk_report_check
 import walk_requeue_check
 import walk_revoke_order_guard
@@ -623,7 +624,7 @@ CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
 
 
 OPUS_CAP_PER_H = 8.0
-BURN_CAP_PER_H = 16.0
+BURN_CAP_PER_H = gov_gates.BURN_CAP_PER_H
 
 
 def unclosed_sessions(events, _):
@@ -760,6 +761,25 @@ def event_gate(folder, strike=False):
     return violations(events, dues, cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra) + ([l for l in [strike_line(events, dues)] if l] if strike else [])
 
 
+VIEWPORTS = ("1440x900", "1280x800")
+
+
+def viewport_gaps(req, row, seen):
+    return [f"{req} {row} not walked at {v}" for v in VIEWPORTS if v not in seen]
+
+
+def unreadable_walk_rows(s):
+    if "walk593a_viewports" not in s and "unreadable_tables_named" not in s:
+        return []
+    out = [] if s.get("unreadable_tables_named") else ["REQ-1152 data_access.tables_unreadable not named in the walk report"]
+    return out + viewport_gaps("REQ-1152", "walk593a", s.get("walk593a_viewports", []))
+
+
+def walk1130_rows(s):
+    seen = s.get("walk1130_viewports")
+    return [] if seen is None else [g for r in ("REQ-024", "REQ-065", "REQ-048") for g in viewport_gaps("REQ-1130", r, seen.get(r, []))]
+
+
 def capacity_floors(s):
     floor, rows = int(s.get("ci_floor", 4)), int(s.get("open_feature_rows", 0)) + int(s.get("open_high_issues", 0))
     live = sum(1 for b in s.get("builders", []) if b.get("state") == "running")
@@ -775,19 +795,27 @@ def capacity_floors(s):
 def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
+    coord = coord_conduct_check.violations(s, fleet=fleet, now=now)
+    gov_ops = [v for v in governance_ops_check.violations(s, now) if not (v.startswith("REQ-1096 ready queue") and any("ready briefs" in c for c in coord))]
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet, now=now) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
+        "coord_conduct_check": coord + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []) + idle_open([{"kind": "idle", "id": x["name"], "idle_min": x["idle_min"]} for x in s.get("idle_sessions", [])], ledger_conduct_check.IDLE_LIMIT_MIN + 1),
         "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []) + builder_sweep.disk_lines(s.get("disk")),
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])) + walk_policy.unrouted(s.get("walk_report_items", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)] + coordinator_conduct_check.forbidden_ancestor_violations(s, s.get("repo", str(pathlib.Path(__file__).resolve().parents[2]))),
+        "unreadable_walk_rows": unreadable_walk_rows(s),
+        "ttfuc_rerun": [f"REQ-1120 {d.get('run')}: {m}" for d in s.get("ttfuc_runs", []) for m in ttfuc_rerun(d)],
+        "walk1130_rows": walk1130_rows(s),
         "capacity_floors": capacity_floors(s),
         "governor_check": governor_check.violations(s.get("governor", {})),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
-        "governance_ops_check": governance_ops_check.violations(s, now),
+        "governance_ops_check": gov_ops,
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
-        + coord_status.merge_or_reason_violations(s.get("merge_requests", [])),
+        + coord_status.merge_or_reason_violations(s.get("merge_requests", []))
+        + [f"REQ-1092 run {w['run']} succeeded, continuation not launched: {coord_status.continuation(w, w['state'])}" for w in s.get("waiting_walks", []) if coord_status.continuation(w, w["state"]) and not w.get("continued")]
+        + [f"walk cleanup owed: {w}" for w in coordinator_conduct_check.owed_cleanup(s.get("walk_status", []))]
+        + ([f"REQ-1401 live short by {coordinator_conduct_check.live_shortfall(s['live_reply'], s['live_target'])}"] if "live_reply" in s and coordinator_conduct_check.live_shortfall(s["live_reply"], s["live_target"]) else []),
     }
 
 
@@ -884,12 +912,19 @@ def set_field(folder, key, value):
     path.write_text(json.dumps(state), encoding="utf-8")
 
 
-def milestone(folder, name, deadline_at, done=False):
+def upsert_state(folder, key, ident, item):
     path = pathlib.Path(folder) / "state.json"
     state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    rest = [m for m in state.get("milestones", []) if m.get("name") != name]
-    state["milestones"] = rest + [{"name": name, "deadline_at": deadline_at, "done": done}]
+    state[key] = [m for m in state.get(key, []) if m.get(ident) != item[ident]] + [item]
     path.write_text(json.dumps(state), encoding="utf-8")
+
+
+def milestone(folder, name, deadline_at, done=False):
+    upsert_state(folder, "milestones", "name", {"name": name, "deadline_at": deadline_at, "done": done})
+
+
+def commitment(folder, cid, due, run_id=None, closed=False):
+    upsert_state(folder, "commitments", "id", {"id": cid, "due": due, "closed": closed, **({"run_id": run_id} if run_id else {})})
 
 
 def main(argv):
@@ -898,6 +933,9 @@ def main(argv):
         return 0
     if argv[1:2] == ["state"] and len(argv) > 4:
         set_field(argv[2], argv[3], json.loads(argv[4]))
+        return 0
+    if argv[1:2] == ["commitment"] and len(argv) > 4:
+        commitment(argv[2], argv[3], float(argv[4]), next((a[9:] for a in argv[5:] if a.startswith("--run-id=")), None), "--closed" in argv)
         return 0
     if argv[1:2] == ["emit"] and len(argv) > 3:
         emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
@@ -1035,6 +1073,23 @@ def prerelease_early(events, _):
 
 
 CHECKS["prerelease_early"] = prerelease_early
+
+
+
+
+def ttfuc_baseline():
+    text = (pathlib.Path(__file__).resolve().parent.parent / "inspire_lib.py").read_text(encoding="utf-8")
+    return int(re.search(r"^TTFUC_BASELINE_SECONDS = (\d+)", text, re.M).group(1))
+
+
+def ttfuc_rerun(d):
+    base = d.get("baseline", ttfuc_baseline())
+    out = []
+    if d["state"] == "FAILED" and not d.get("rerun_submitted"):
+        out.append("failed run has no rerun")
+    if d.get("measured") is not None and d["measured"] > base:
+        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], base))
+    return out
 
 
 if __name__ == "__main__":

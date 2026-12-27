@@ -369,7 +369,7 @@ BEST_OF_BEST_STORY_STARTED = "go/inspire has started checking which use cases pa
 
 INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "Assign_Plan_Subdomains", "canonicalize_sponsor_beneficiary_roles",
                                  "PlaceholderDomainRename", "ENDPOINT_PROBE", "label_column_roles", "q3_r13_invented_columns",
-                                   "name_table_domains", "value_proposal", "deep_value"})
+                                   "name_table_domains", "value_proposal"})
 
 ULTRA_HIGH_DIMENSIONS = ("business_value", "evidence_strength", "implementability", "actionability")
 ULTRA_HIGH_VALUE_TIERS = ("Transformational", "Material", "Incremental", "Marginal")
@@ -12748,7 +12748,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "508ec7f1119771aacd07ac85dbc634fd6468108186318de075f7b86ae39f9da9", "size": 2061304}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "851cf93aeddb58d23020560c41042d16330bbf2cb50e384ecddb3cd5539a9f6c", "size": 269835}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8acd025f777d4efd73fe367afbb5611f5ac3e2908c20c91fb4c6ebe62dc1b4a9", "size": 307294}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "508ec7f1119771aacd07ac85dbc634fd6468108186318de075f7b86ae39f9da9", "size": 2061304}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "e0dedcda63552754b4f7949af6424d53a60f74356d91911a25d2b7fce87156ea", "size": 270384}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8acd025f777d4efd73fe367afbb5611f5ac3e2908c20c91fb4c6ebe62dc1b4a9", "size": 307294}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -15922,11 +15922,7 @@ def inspire_deep_value(uc: dict, call) -> dict:
     """One model call per use case: the yearly value as a formula over named inputs (each from the data or an assumption), a ramp, a cost and
     a low/expected/high range. The kind's value formula, when one matches, is a hint, not a precondition. Never raises; None when the answer is unusable."""
     kind = inspire_use_case_kind(uc) or {}
-    prompt = ("Value the use case below for one year as a formula over named inputs. Give each input a number and its source: data (the "
-              "tables or KPIs below measure it) or assumption. Give the ramp as the share of the full value reached in each of the first "
-              "three years, the yearly cost to run it, and low <= expected <= high yearly value. Use the same currency for all money. "
-              "Write the formula in plain business words a non-technical reader follows, as complete sentences of at most 20 words each; "
-              "never use terms like NPV, CAGR, ROI or EBITDA.\n\n"
+    prompt = (PROMPT_TEMPLATES["deep_value"] + "\n\n"
               f"Use case: {inspire_plain_text(uc.get('Name'))}\nStatement: {inspire_plain_text(uc.get('Statement'))}\n"
               f"Tables: {inspire_plain_text(uc.get('Tables Involved'))}\n"
               f"KPIs: {', '.join(inspire_plain_text(k.get('name')) for k in uc.get('KPIs') or [] if isinstance(k, dict))}\n"
@@ -34258,6 +34254,7 @@ PROGRESS_GENERATE_STAGE_PREFIX = "Generate "
 PROGRESS_SEQUENTIAL_PHASES = ("setup", "context", "tables", "generation", "domains", "prioritization")
 SIGNAL_CHECK_BATCH_SIZE = 12
 DEEP_EVIDENCE_PROGRESS_TABLES = 4
+TTFUC_BASELINE_SECONDS = 345
 DEEP_EVIDENCE_PROGRESS_JOINS = 8
 PROGRESS_SETTLE_SECONDS = 20.0
 PROGRESS_FIXED_STEPS = {"generation": 2, "domains": 4, "prioritization": 16}
@@ -37789,6 +37786,7 @@ class DatabricksInspire:
         self.spark = spark
         self.dbutils = dbutils
         self._notebook_object_ids = {}
+        self._run_started_at = time.time()
 
         # --- Store Widget Values ---
         self.business_name = kwargs.get("business", "gen")
@@ -38802,6 +38800,12 @@ class DatabricksInspire:
                 results["run_end_reason"] = self.run_plan_end_reason
             results["metadata_unavailable"] = metadata_report
             results["llm_endpoint_health"] = endpoint_health
+            first_card = self.__dict__.get("_first_card_at")
+            run_started = self.__dict__.get("_run_started_at")
+            if first_card is not None and run_started is not None:
+                seconds = round(first_card - run_started, 1)
+                results["time_to_first_use_case"] = {"seconds": seconds, "baseline_seconds": TTFUC_BASELINE_SECONDS,
+                                                     "delta_seconds": round(seconds - TTFUC_BASELINE_SECONDS, 1)}
             gate_drops = self._quality_gate_drop_list(results)
             if gate_drops:
                 results["quality_gate_drops"] = gate_drops
@@ -39247,7 +39251,14 @@ class DatabricksInspire:
                 return RuntimeError(redact_error(error))  # REQ-253: the failure leaves the batch already redacted, never as the raw exception
 
         starts = list(range(0, len(selected), size))
-        fetched = inspire_run_bounded(starts, fetch, "Full text", logger=self.logger)
+        stage, step = "Use Case Prioritization", "Full Text For Selected Use Cases"
+        with self._pipeline_step(stage, step, f"go/inspire is writing the full text of {inspire_plural(len(selected), 'selected use case')}") as run:
+            def progress(finished, count):
+                self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
+                                           message=f"go/inspire has written {finished} of {inspire_plural(count, 'full text batch')}",
+                                           step_id=run.step_id)
+            fetched = inspire_run_bounded(starts, fetch, "Full text", logger=self.logger, progress=progress)
+            run.finish("ended_success", f"go/inspire has written the full text of {inspire_plural(len(selected), 'selected use case')}")
         for start, answers in zip(starts, fetched):
             batch = selected[start:start + size]
             if isinstance(answers, Exception):
@@ -58067,6 +58078,7 @@ Only include entries for subdomains that need renaming. Start your response with
             if not force and any(self._same_decision(sig, other) for other in shown):
                 return False
             shown.append(sig)
+            self.__dict__.setdefault("_first_card_at", time.time())
             self.__dict__.setdefault("_card_ids", set()).add(str(row.get('stream_id') or row.get('No') or ''))
         self._emit_pipeline_status(
             stage_name="Use Cases Generation",

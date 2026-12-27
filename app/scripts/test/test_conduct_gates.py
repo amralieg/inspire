@@ -232,3 +232,38 @@ def test_must_fail_REQ_1306_REQ_1332_premerge_runs_both_blocked_checks(tmp_path)
             r = subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", var: str(f)})
             assert r.returncode == rc, (var, text, r.stdout + r.stderr)
         assert subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, env={"PATH": "/usr/bin:/bin"}).returncode == 0
+
+
+def test_must_fail_REQ_1092_a_succeeded_run_with_a_saved_continuation_not_launched_is_reported_through_the_entry():
+    w = {"run": "r1", "state": "SUCCESS", "cmd": "node g.mjs --dash {d}", "args": {"d": "D"}, "rows": "R01"}
+    got = C.state_gates({"waiting_walks": [w]}, 2_000_000_000)["coord_status"]
+    assert got == ["REQ-1092 run r1 succeeded, continuation not launched: node g.mjs --dash D R01"]
+    assert C.state_gates({"waiting_walks": [dict(w, continued=True), dict(w, state="RUNNING")]}, 2_000_000_000)["coord_status"] == []
+
+
+def test_must_fail_REQ_1152_unreadable_tables_and_walk593a_viewports_run_through_the_entry():
+    assert C.gates(FIXTURE, now=2_000_000_000)["unreadable_walk_rows"] == ["REQ-1152 data_access.tables_unreadable not named in the walk report", "REQ-1152 walk593a not walked at 1280x800"]
+
+
+def test_must_keep_REQ_1152_named_tables_and_both_viewports_pass():
+    assert C.unreadable_walk_rows({"unreadable_tables_named": True, "walk593a_viewports": ["1440x900", "1280x800"]}) == [] and C.unreadable_walk_rows({}) == []
+
+
+def test_must_fail_REQ_1130_rows_024_065_048_not_walked_at_both_viewports_run_through_the_entry():
+    assert C.gates(FIXTURE, now=2_000_000_000)["walk1130_rows"] == ["REQ-1130 REQ-065 not walked at 1280x800", "REQ-1130 REQ-048 not walked at 1440x900", "REQ-1130 REQ-048 not walked at 1280x800"]
+
+
+def test_must_keep_REQ_1130_all_rows_both_viewports_pass():
+    both = ["1440x900", "1280x800"]
+    assert C.walk1130_rows({"walk1130_viewports": {"REQ-024": both, "REQ-065": both, "REQ-048": both}}) == [] and C.walk1130_rows({}) == []
+
+
+def test_must_fail_REQ_1411_an_ended_walk_owing_cleanup_runs_through_the_entry():
+    assert "walk cleanup owed: w1" in C.state_gates({"walk_status": [{"id": "w1", "state": "PASS", "cleanup": "owed"}]}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"walk_status": [{"id": "w1", "state": "PASS", "cleanup": "done"}]}, 2_000_000_000)["coord_status"] == []
+
+
+def test_must_fail_REQ_1401_a_refill_reply_short_of_the_live_target_runs_through_the_entry():
+    assert "REQ-1401 live short by 3" in C.state_gates({"live_reply": "LIVE 11/14", "live_target": 14}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"live_reply": "LIVE 14/14", "live_target": 14}, 2_000_000_000)["coord_status"] == []
+    assert "REQ-1401 live short by 14" in C.state_gates({"live_reply": "no count", "live_target": 14}, 2_000_000_000)["coord_status"]

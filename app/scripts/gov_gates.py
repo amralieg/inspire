@@ -32,6 +32,9 @@ def walk_lines(s):
     return out
 
 
-def burn_beat(spend_usd, hours, cap=16.0):
+BURN_CAP_PER_H = 16.0
+
+
+def burn_beat(spend_usd, hours, cap=BURN_CAP_PER_H):
     rate = spend_usd / hours if hours else 0.0
     return {"rate": rate, "action": "scout" if rate > cap else "continue"}

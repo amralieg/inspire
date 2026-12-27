@@ -82,3 +82,14 @@ def test_must_fail_REQ_1448_1449_1450_the_state_writer_produces_hour_takeover_an
         raise AssertionError("an unknown field must be refused")
     except ValueError:
         pass
+
+
+def test_req0822_commitment_writer_feeds_the_gate(tmp_path):
+    C.commitment(tmp_path, "mvpwait", 100.0)
+    C.commitment(tmp_path, "wgen3", 100.0, run_id="r1")
+    assert [c["id"] for c in json.loads((tmp_path / "state.json").read_text())["commitments"]] == ["mvpwait", "wgen3"]
+    got = C.gates(tmp_path, now=200)["governance_ops_check"]
+    assert any("REQ-0822 mvpwait" in v for v in got) and not any("REQ-0822 wgen3" in v for v in got)
+    assert not any("REQ-0822" in v for v in C.gates(tmp_path, now=50)["governance_ops_check"])
+    C.commitment(tmp_path, "mvpwait", 100.0, closed=True)
+    assert not any("REQ-0822" in v for v in C.gates(tmp_path, now=200)["governance_ops_check"])

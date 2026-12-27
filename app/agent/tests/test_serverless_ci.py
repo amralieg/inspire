@@ -1445,3 +1445,8 @@ def test_c172_q23_the_py_suite_ships_node_so_the_node_spawning_tests_do_not_hit_
     assert api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
     assert sorted(seen) == sorted(ci.NODE_TARGET) and "py" in r.NODE_ONLY_SUITES and "py" not in r.DEPS_DIRS
     assert ci.deps_key(".", SHA, "py", "x86_64") != ci.deps_key(".", SHA, "backend", "x86_64")
+
+
+def test_per_merge_gate_runs_the_scripts_suite_once():
+    assert "scripts" in ci.GATE_SUITES
+    assert ("scripts", "1/1") in ci.gate_jobs(ci.GATE_SUITES)

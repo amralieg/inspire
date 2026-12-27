@@ -84,6 +84,9 @@ def violations(state, fleet=False, now=None):
             out.append(f"REQ-0931 milestone {m.get('name')} passed its deadline and is not done")
     if len(state.get("criticals_named", [])) < state.get("criticals_open", 0):
         out.append(f"REQ-1245 {state['criticals_open']} Criticals open, {len(state.get('criticals_named', []))} named")
+    for w in state.get("arclets", []):
+        if str(w.get("state")).upper() == "ACTIVE" and not w.get("sessions") and not (w.get("owner") and w.get("work_or_stopped")):
+            out.append(f"REQ-1605 arclet {w.get('name')} is active with no sessions and no named owner who stopped it or gave it work")
     for m in state.get("merges", []):
         if not m.get("opus_review") or m.get("ci") != "green":
             out.append(f"REQ-1250 merge {m.get('name')} lacks an Opus review or green CI")
