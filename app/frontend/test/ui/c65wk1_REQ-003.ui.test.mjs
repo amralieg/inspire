@@ -73,8 +73,6 @@ test('REQ-003: a note that lands in the footer after the scroll leaves the last 
   }
 });
 
-// REQ-1454 root cause: the wizard shows a loading cover first, so the body does not exist when the effect that watches its height first runs.
-// The watch must be attached to the real body once it shows; a footer note that lands with no render in between was otherwise never followed.
 test('REQ-003: the wizard body is watched for a height change once the use case has loaded', async () => {
   const ui = await openUi('implement', STUDIO_STATE);
   const { page } = ui;
