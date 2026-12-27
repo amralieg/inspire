@@ -435,7 +435,6 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events[:1], rerun_blocked_app_free=None), [])
 
     def test_REQ_0841_check_is_wired_into_the_event_gate(self):
-        import tempfile, pathlib, json
         with tempfile.TemporaryDirectory() as d:
             (pathlib.Path(d) / "events.jsonl").write_text("\n".join(json.dumps(e) for e in [{"t": "2026-12-13T13:45Z", "kind": "rerun_failed_403", "id": "mvpfix7b"}, {"t": "2026-12-13T13:50Z", "kind": "app_free"}]))
             self.assertTrue(any("REQ-0841" in v for v in C.event_gate(pathlib.Path(d))))
@@ -450,14 +449,12 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
     def test_req1190_profile_list_is_defined_once_and_tagged(self):
-        import pathlib
         lines = [l for l in pathlib.Path(C.__file__).read_text(encoding="utf-8").splitlines() if '"my-uae", "my-gcp", "my-adp", "my-aws"' in l]
         self.assertEqual(len(lines), 1)
         self.assertIn("1190", lines[0])
         self.assertEqual(C.REQ_1190_PROFILES, ("my-uae", "my-gcp", "my-adp", "my-aws"))
 
     def test_req1190_cleanup_event_needs_before_and_after_counts_on_every_profile(self):
-        import json, tempfile, pathlib
         full = {p: 1 for p in ("my-uae", "my-gcp", "my-adp", "my-aws")}
         bad = [{"t": "2026-12-15T11:15Z", "kind": "cleanup", "id": "c81", "before": full, "after": {"my-uae": 0}}]
         self.assertEqual(C.violations(bad, cleanup_counts_missing=None), ["c81: no before/after count for my-gcp", "c81: no before/after count for my-adp", "c81: no before/after count for my-aws"])
@@ -488,7 +485,6 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations([due, {"t": "2026-12-14T15:50Z", "kind": "walk_late", "id": "walk800b", "why": "two walks failed"}, up], late_walk_unescalated=None), [])
 
     def test_must_fail_REQ_0984_REQ_0991_run_through_the_gate_entry(self):
-        import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
         ev = [{"t": "2026-12-14T14:45Z", "kind": "walk_plan", "id": "r03", "waits_on_sp_table": True}, {"t": "2026-12-14T15:00Z", "kind": "walk_due", "id": "w", "by": "2026-12-14T15:45Z"}]
         (d / "events.jsonl").write_text("\n".join(json.dumps(x) for x in ev))
@@ -574,14 +570,12 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, walks_unrebuilt_after_script_fault=True), ["a: waiting on a script fault and not rebuilt"])
 
     def test_must_fail_REQ_1173_event_gate_runs_it(self):
-        import json, pathlib, tempfile
         d = pathlib.Path(tempfile.mkdtemp())
         (d / "events.jsonl").write_text(json.dumps({"kind": "walk_report", "id": "a", "walk": "a", "viewports": ["1440x900", "1280x800"], "status": "WAITING", "root_cause": "script_fault"}))
         self.assertIn("a: waiting on a script fault and not rebuilt", C.event_gate(d))
 
 
     def test_must_fail_REQ_0916_selfwake_tick_that_pauses_or_stops_work_is_flagged_by_gates(self):
-        import json, pathlib, tempfile
         events = [{"t": "2026-12-14T04:19Z", "kind": "selfwake", "action": "sweep"}, {"t": "2026-12-14T04:29Z", "kind": "selfwake", "action": "pause", "id": "tick2"}]
         with tempfile.TemporaryDirectory() as d:
             pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
@@ -592,7 +586,6 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.selfwake_halts_work([{"t": "2026-12-14T04:19Z", "kind": "selfwake", "action": "sweep"}], None), [])
 
     def test_must_fail_REQ_1453_rerun_without_a_fix_is_flagged_by_gates(self):
-        import json, pathlib, tempfile
         events = [{"t": "2026-12-17T05:10Z", "kind": "failure", "id": "walk1396c", "defect_id": "D-98"}, {"t": "2026-12-17T05:12Z", "kind": "rerun", "id": "walk1396d"}, {"t": "2026-12-17T05:15Z", "kind": "failure", "id": "cired2"}]
         with tempfile.TemporaryDirectory() as d:
             pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
