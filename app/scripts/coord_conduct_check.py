@@ -4,12 +4,15 @@ from datetime import datetime
 import re
 import time
 
+import builder_sweep
 import governance_ops_check
 
 
 def violations(state, now=None, fleet=False):
     now = time.time() if now is None else now
     out = []
+    for bid in builder_sweep.briefs_without_cleanup_rule(state.get("builders", [])):
+        out.append(f"REQ-1191 builder {bid} brief lacks the cleanup rule: {builder_sweep.CLEANUP_RULE}")
     for b in state.get("builders", []):
         if b.get("state") in ("running", "waiting") and not b.get("run_id"):
             out.append(f"REQ-0822 builder {b.get('name')} is {b.get('state')} with no live run id; show one or close it")
@@ -132,6 +135,7 @@ def violations(state, now=None, fleet=False):
             out.append(f"REQ-1295 denied step {d.get('step')} is missing from the asks script")
     for r in state.get("runs", []):
         if not isinstance(r, dict):
+            out.append(f"REQ-1298 run entry {r!r} is not a record with an id and an ended flag")
             continue
         if r.get("ended") and not r.get("next_phase_dispatched"):
             out.append(f"REQ-1298 run {r.get('id')} ended and its next phase was not dispatched")

@@ -437,6 +437,24 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
+    def test_req1190_profile_list_is_defined_once_and_tagged(self):
+        import pathlib
+        lines = [l for l in pathlib.Path(C.__file__).read_text(encoding="utf-8").splitlines() if '"my-uae", "my-gcp", "my-adp", "my-aws"' in l]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("1190", lines[0])
+        self.assertEqual(C.REQ_1190_PROFILES, ("my-uae", "my-gcp", "my-adp", "my-aws"))
+
+    def test_req1190_cleanup_event_needs_before_and_after_counts_on_every_profile(self):
+        import json, tempfile, pathlib
+        full = {p: 1 for p in ("my-uae", "my-gcp", "my-adp", "my-aws")}
+        bad = [{"t": "2026-12-15T11:15Z", "kind": "cleanup", "id": "c81", "before": full, "after": {"my-uae": 0}}]
+        self.assertEqual(C.violations(bad, cleanup_counts_missing=None), ["c81: no before/after count for my-gcp", "c81: no before/after count for my-adp", "c81: no before/after count for my-aws"])
+        good = [{"t": "2026-12-15T11:15Z", "kind": "cleanup", "id": "c81", "before": full, "after": {p: 0 for p in full}}]
+        self.assertEqual(C.violations(good, cleanup_counts_missing=None), [])
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "events.jsonl").write_text(json.dumps(bad[0]))
+        self.assertTrue(any("no before/after count for my-adp" in v for v in C.event_gate(d)))
+
     def test_must_fail_REQ_0984(self):
         e = [{"t": "2026-12-14T14:45Z", "kind": "walk_plan", "id": "r03", "waits_on_sp_table": True}]
         self.assertEqual(len(C.violations(e, walk_waits_on_sp_table=None)), 1)
