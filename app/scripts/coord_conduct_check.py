@@ -93,6 +93,18 @@ def violations(state):
         if r.get("fault") and not r.get("fault_fixed"):
             out.append(f"REQ-1305 report {r.get('name')} names a script fault not marked fixed")
     for r in state.get("reports", []):
+        if r.get("status") == "waiting" and not r.get("remaining"):
+            out.append(f"REQ-1290 waiting report {r.get('name')} lists no remaining steps")
+    for b in state.get("branches", []):
+        if b.get("ci") == "green" and not b.get("landed"):
+            out.append(f"REQ-1292 branch {b.get('name')} has green CI and is not landed; land it now")
+    for d in state.get("denied_steps", []):
+        if not d.get("in_asks_script"):
+            out.append(f"REQ-1295 denied step {d.get('step')} is missing from the asks script")
+    for r in state.get("runs", []):
+        if r.get("ended") and not r.get("next_phase_dispatched"):
+            out.append(f"REQ-1298 run {r.get('id')} ended and its next phase was not dispatched")
+    for r in state.get("reports", []):
         if r.get("status") == "waiting" and not r.get("run_id"):
             out.append(f"REQ-1308 waiting report {r.get('name')} carries no run id")
     for r in state.get("reports", []):
