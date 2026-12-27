@@ -146,7 +146,7 @@ def violations(state):
             out.append(f"REQ-0951 run {w.get('run_id')} missed its deadline and no parallel walk was launched")
     for m in state.get("merges", []):
         if m.get("deadline_passed") and not m.get("merged") and not m.get("red_quoted"):
-            out.append(f"REQ-1017 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
+            out.append(f"REQ-1017 REQ-1044 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
         if m.get("merged") and not m.get("ls_remote"):
             out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
     if state.get("burn_cap") is not None and state.get("burn_per_hour", 0) >= state["burn_cap"]:
