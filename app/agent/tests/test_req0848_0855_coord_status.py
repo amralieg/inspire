@@ -1,7 +1,7 @@
 import pathlib
 import sys
 
-SCRIPTS = pathlib.Path(__file__).resolve().parent.parent
+SCRIPTS = pathlib.Path(__file__).resolve().parents[2] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import conduct_check as C  # noqa: E402
 import coord_status  # noqa: E402
