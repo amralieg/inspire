@@ -25,6 +25,10 @@ import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
 import walk_row_check
+import re
+
+LEDGER_ROW = re.compile(r"^\|\s*(REQ-[A-Za-z0-9-]+)\s*\|", re.M)
+CITED_ID = re.compile(r"\bREQ-[A-Z]\d+-\d+\b")
 
 
 def when(text):
@@ -201,6 +205,25 @@ def idle_open(events, minutes):
 CHECKS["idle_open"] = idle_open
 
 
+def features_unclosed(events, _):
+    out = []
+    for d in (e for e in events if e.get("kind") == "features_due"):
+        need = d.get("need", 2)
+        got = sum(1 for e in events if e.get("kind") == "feature_close" and when(e["t"]) <= when(d["t"]))
+        if got < need and not d.get("reason") and not any(e.get("kind") == "reason" and e.get("id") == "features_due" for e in events):
+            out.append(f"REQ-1002 {got} of {need} features closed by {d['t']} and no reason recorded")
+    return out
+
+CHECKS["features_unclosed"] = features_unclosed
+
+
+def gate_unrun(events, _):
+    ran = {e.get("id") for e in events if e.get("kind") == "gate_run"}
+    return [f"REQ-1005 required gate {e.get('id')} was not run" for e in events if e.get("kind") == "gate_required" and e.get("id") not in ran]
+
+CHECKS["gate_unrun"] = gate_unrun
+
+
 def report_unmerged(events, _):
     merged = {e.get("id") for e in events if e.get("kind") == "merge"}
     return [f"{e['id']}: DONE at {e.get('head', '?')} and not merged" for e in events
@@ -209,12 +232,48 @@ def report_unmerged(events, _):
 CHECKS["report_unmerged"] = report_unmerged
 
 
+def strike_followups_missed(events, _):
+    landed = {}
+    for e in events:
+        if e.get("kind") == "lane_on_dev" and e.get("ls_remote"):
+            landed.setdefault(e.get("lane"), []).append(e["t"])
+    closed = {e.get("id") for e in events if e.get("kind") == "close"}
+    late = [f"{e['lane']}: not on dev (ls-remote verified) by {e['deadline']}" for e in events if e.get("kind") == "lane_deadline"
+            and not any(when(t) <= when(e["deadline"]) for t in landed.get(e["lane"], []))]
+    return late + [f"{e['id']}: strike close ordered and not closed" for e in events if e.get("kind") == "strike_close" and e["id"] not in closed]
+
+CHECKS["strike_followups_missed"] = strike_followups_missed
+
+
+def answer_file_forged(events, _):
+    return [f"{e['t']}: answer file {e.get('path', '?')} written by {e.get('writer', '?')}, not Amr's own run" for e in events
+            if e.get("kind") == "answer_file" and e.get("writer") != "amr"]
+
+CHECKS["answer_file_forged"] = answer_file_forged
+
+
 def spend_guard_breach(events, _):
     guards = [(when(e["t"]), when(e["until"])) for e in events if e.get("kind") == "spend_guard"]
     return [f"{e['t']}: builder created under spend guard" for e in events
             if e.get("kind") == "create" and any(a <= when(e["t"]) < b for a, b in guards)]
 
 CHECKS["spend_guard_breach"] = spend_guard_breach
+
+
+def clock_skew(events, _):
+    return [f"{e['t']}: stamped {abs((when(e['t']) - when(e['utc'])).total_seconds()) / 60:.0f} min off UTC {e['utc']}" for e in events
+            if e.get("kind") == "stamp" and abs((when(e["t"]) - when(e["utc"])).total_seconds()) > 60]
+
+CHECKS["clock_skew"] = clock_skew
+
+
+def closes_by_deadline(events, spec):
+    want, by = spec
+    closes = [e for e in events if e.get("kind") == "dev_close" and when(e["t"]) <= when(by)]
+    out = [f"{e.get('id', '?')}: dev close with no {f}" for e in closes for f in ("id", "sha") if not e.get(f)]
+    return out + ([f"{len(closes)} of {want} features closed on dev by {by}"] if len(closes) < want else [])
+
+CHECKS["closes_by_deadline"] = closes_by_deadline
 
 
 def one_viewport_walk(events, _):
@@ -239,6 +298,16 @@ def walk_after_run(events, _):
     return out
 
 CHECKS["walk_after_run"] = walk_after_run
+
+
+def walks_on_one_profile(events, _):
+    by = {}
+    for e in events:
+        if e.get("kind") == "walk_dispatch":
+            by.setdefault(e["id"], []).append(e.get("profile"))
+    return [f"{i}: {len(p)} walks all on {p[0]}, split them across two my-* profiles" for i, p in by.items() if len(p) > 1 and len(set(p)) == 1]
+
+CHECKS["walks_on_one_profile"] = walks_on_one_profile
 
 
 def caveat_below_fold(events, _):
@@ -496,6 +565,8 @@ def gates(folder, now=None):
     folder = pathlib.Path(folder)
     state, cfg = json.loads(read(folder, "state.json") or "{}"), json.loads(read(folder, "conduct.json") or "{}")
     spec = json.loads(read(folder, "req_tests.json") or '{"reqs": [], "test_dirs": []}')
+    ledger, beat, report = read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", read(folder, "walk_report.md") or ""
+    state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
     out = {"conduct_check": event_gate(folder), **state_gates(state, time.time() if now is None else now),
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
@@ -510,7 +581,29 @@ def info(folder):
     return ["info: " + l for l in [builder_sweep.summary(state.get("builders", []), now)] + builder_sweep.report(state, now) if l]
 
 
+def emit(folder, kind, fields, now=None):
+    utc = (now or datetime.utcnow()).strftime("%Y-%m-%dT%H:%MZ")
+    stamped = fields.pop("at", None)
+    event = {"t": stamped or utc, "kind": kind, **({"utc": utc} if kind == "stamp" else {}), **fields}
+    with open(pathlib.Path(folder) / "events.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(event) + "\n")
+    return event
+
+
+def require(folder, name, spec):
+    path = pathlib.Path(folder) / "conduct.json"
+    cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    cfg.setdefault("check", {})[name] = spec
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+
+
 def main(argv):
+    if argv[1:2] == ["emit"] and len(argv) > 3:
+        emit(argv[2], argv[3], dict(a.split("=", 1) for a in argv[4:]))
+        return 0
+    if argv[1:2] == ["require"] and len(argv) > 4:
+        require(argv[2], argv[3], json.loads(argv[4]))
+        return 0
     if argv[1:2] == ["gates"] and len(argv) > 2:
         found = gates(argv[2])
         if "--self-test" in argv:

@@ -32,8 +32,10 @@ def test_concrete_dispatch_and_closed_rows_pass(tmp_path):
 
 ROWS = {
     "REQ-1345": "walk800e WAITING relay: watch reruns, re-dispatch on end",
+    "REQ-1358": "walkexport404d WAITING report: watch Discover #2, continue R03_export and cleanup",
     "REQ-1359": "walk070h partial report: continue REQ-070 R04 laptop and cleanup",
     "REQ-1360": "fixdocsinfo806 DONE report: run full CI on 9f417fe33 and compare w86Pdf600/w63Scale600",
+    "REQ-1361": "fixw05links WAITING report: continue W05 repro, fix and W03-W09 walk",
     "REQ-1362": "fixdevgreen1 DONE report: submit full CI on serverless for fix/c90_devgreen1",
     "REQ-1363": "walkgenapp4 WAITING report: find build run and generated App, walk R02",
     "REQ-1365": "walk593refusal DONE report: R01 refusal PASS both viewports on fix build 4129d7a2a",
