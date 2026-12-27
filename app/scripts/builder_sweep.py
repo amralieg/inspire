@@ -65,6 +65,13 @@ def due_line(req, due, now):
     return f"{req} due {due}: " + ("OVERDUE" if str(now) > str(due) else "on time")
 
 
+FEATURE_FLOOR = 4
+
+
+def below_feature_floor(builders, now, floor=FEATURE_FLOOR):
+    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED") and (b.get("kind") or "feature") == "feature"))
+
+
 def below_floor(builders, now, floor=6):
     return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
 
