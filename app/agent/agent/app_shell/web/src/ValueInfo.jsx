@@ -22,6 +22,6 @@ export default function ValueInfo() {
   );
 }
 
-export function ValueFooter() {
-  return <p className="value-footer" data-value-footer="" role="note"><Icon name="warning" size={13} className="value-warn" /> {VALUE_DISCLAIMER}</p>;
+export function ValueFooterText() {
+  return <><Icon name="warning" size={13} className="value-warn" /> {VALUE_DISCLAIMER}</>;
 }

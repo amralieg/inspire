@@ -46,7 +46,7 @@ const Focus = lazy(() => import('./Focus.jsx'));
 const MoneyRule = lazy(() => import('./MoneyRule.jsx').then((m) => ({ default: m.MoneyRule })));
 const Runs = lazy(() => import('./Runs.jsx'));
 import { showsMoney } from './valueDisclaimer.js';
-import { ValueFooter } from './ValueInfo.jsx';
+import { ValueFooterText } from './ValueInfo.jsx';
 const Alerts = lazy(() => import('./Alerts.jsx'));
 const TrendCards = lazy(() => import('./Trends.jsx'));
 const Waiting = ({ height = 180 }) => <section className="card" role="status" aria-label="Loading"><Skeleton height={height} /></section>;
@@ -435,7 +435,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
         </SettingsPanel>
       )}
     </div>
-    {showsMoney(page, data) && <ValueFooter />}
+    {showsMoney(page, data) && <p className="value-footer" data-value-footer="" role="note"><ValueFooterText /></p>}
     </>
   );
   return <GenieScope.Provider value={scope}><RetryProvider value={retry}><SharedFailureScope value={shown === 'dashboard' ? failures.shared : ''}><FoldScope pageId={page.id}>{body}</FoldScope></SharedFailureScope></RetryProvider></GenieScope.Provider>;
