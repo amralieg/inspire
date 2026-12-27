@@ -19,6 +19,7 @@ import heartbeat_format
 import coordinator_conduct_check
 import gov_gates
 import governor_check
+import evidence_lines_check
 import ledger_conduct_check
 import plan_walk_cap_gate
 import queued_run_check
@@ -607,6 +608,13 @@ def rerun_queued_while_idle(events, _):
 CHECKS["rerun_queued_while_idle"] = rerun_queued_while_idle
 
 
+def rerun_blocked_app_free(events, _):
+    free = any(x.get("kind") == "app_free" for x in events)
+    return [f"REQ-0841 rerun {x['id']} failed with a 403 and the App is free; re-dispatch it" for x in events if x.get("kind") == "rerun_failed_403" and free]
+
+CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
+
+
 OPUS_CAP_PER_H = 8.0
 BURN_CAP_PER_H = 16.0
 
@@ -779,7 +787,8 @@ def gates(folder, now=None):
     raw = state
     state = {"referenced_ids": sorted(set(CITED_ID.findall(beat + "\n" + report))), "ledger_ids": LEDGER_ROW.findall(ledger), **state}
     out = {"conduct_check": event_gate(folder, strike=True), "merge_evidence_check": merge_evidence_check.violations(json.loads(read(folder, "merge_evidence.json"))) if read(folder, "merge_evidence.json") else [], **state_gates(state, time.time() if now is None else now, fleet=bool(raw)),
-           "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]]))}
+           "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]])),
+           "evidence_lines_check": evidence_lines_check.check(state["evidence"]["tsv"], state["evidence"]["rows"]) if state.get("evidence") else []}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
                              read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"))}
 

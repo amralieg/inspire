@@ -151,3 +151,15 @@ def test_must_fail_REQ_0811_beat_without_measured_eta_disk_or_burn_runs_through_
     assert C.text_gates("", good, None, C.date.today())["beat_report_check"] == []
     lines = C.gates(FIXTURE, now=2_000_000_000)["beat_report_check"]
     assert len(lines) == 1 and lines[0].startswith("REQ-0811 ") and "ETA" in lines[0] and "burn" in lines[0]
+
+
+def test_must_fail_REQ_1018_evidence_gate_fires_on_the_fixture_and_go_quiet_without_their_input(tmp_path):
+    import shutil
+    found = C.gates(FIXTURE, now=2_000_000_000)
+    assert found["evidence_lines_check"] == ["REQ-9004: no evidence line"]
+    shutil.copytree(FIXTURE, tmp_path / "f")
+    state = json.loads((tmp_path / "f" / "state.json").read_text())
+    state["evidence"] = {"tsv": "REQ-9004\tCODED\tabc1234\ta/b.py:3\tdone", "rows": ["REQ-9004"]}
+    (tmp_path / "f" / "state.json").write_text(json.dumps(state))
+    quiet = C.gates(tmp_path / "f", now=2_000_000_000)
+    assert quiet["evidence_lines_check"] == [] and "dev_ci_green" not in found and "ci_proof_gate" not in found

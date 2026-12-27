@@ -1,4 +1,5 @@
 import re
+from datetime import datetime, timedelta, timezone
 
 from conduct_common import sha
 
@@ -127,4 +128,22 @@ def out_without_cited_reason(text):
     return [r[0] for r in rows(text) if len(r) > 3 and r[3] == "OUT" and not OUT_CITE.search(" ".join(r[4:]).replace("D-C154-3", ""))]
 
 
-CHECKS = (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count, suite_report_without_fix, harness_fix_without_test, cherry_pick_without_sha, merge_report_without_review, readiness_rerun_without_fix, changes_review_without_followup, done_report_without_sha_or_ci, walk_pass_without_both_viewports, out_without_cited_reason)
+def open_past_deadline(text, now=None):
+    now = now or datetime.now(timezone.utc)
+    out = []
+    for r in rows(text):
+        m = re.search(r"\b([01]\d|2[0-3]):([0-5]\d)Z\b", r[2])
+        if not m or r[3] != "OPEN":
+            continue
+        try:
+            base = datetime.strptime(r[1], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        due = base.replace(hour=int(m.group(1)), minute=int(m.group(2)))
+        due = due if due >= base else due + timedelta(days=1)
+        if due < now:
+            out.append(r[0])
+    return out
+
+
+CHECKS = (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count, suite_report_without_fix, harness_fix_without_test, cherry_pick_without_sha, merge_report_without_review, readiness_rerun_without_fix, changes_review_without_followup, done_report_without_sha_or_ci, walk_pass_without_both_viewports, out_without_cited_reason, open_past_deadline)
