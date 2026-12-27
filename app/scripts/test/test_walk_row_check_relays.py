@@ -24,6 +24,9 @@ class WalkRowCheckRelays(unittest.TestCase):
     def test_1214_generated_app_wait_flagged(self):
         self.assertIn("walk-waiting-past-age", names("REQ-1214", "walk527 relay: REQ-527/543 walk <id> WAITING on generated App"))
 
+    def test_1150_not_yet_walked_rows_flagged(self):
+        self.assertIn("walk-rows-not-walked", names("REQ-1150", "walkrun4 report: WAITING <id> ... REQ-024/065/048 not yet walked"))
+
     def test_fresh_relay_not_flagged(self):
         self.assertEqual(check("| REQ-1207 | 2026-12-20 | walk WAITING | BUILDING | x |\n", TODAY), [])
 
