@@ -33,9 +33,14 @@ def test_must_fail_REQ_1101_done_reports_carry_a_sha_and_a_ci_run():
     assert got == ["REQ-1101 x: DONE report without ci"]
 
 
+def test_must_fail_REQ_0822_a_commitment_past_its_time_needs_a_run_id_or_a_close():
+    items = [{"id": "a", "due": 10}, {"id": "b", "due": 10, "run_id": "r1"}, {"id": "c", "due": 10, "closed": True}, {"id": "d", "due": 10, "walk_closed": True}, {"id": "e", "due": 30}]
+    assert G.commitment_lines(items, 20) == ["REQ-0822 a: due 10, no live run id and not closed"]
+
+
 def test_must_fail_the_gate_entry_runs_all_five_checks_and_breaks_when_unwired(monkeypatch):
     found = C.gates(FIXTURE, now=NOW)["governance_ops_check"]
-    for r in ("REQ-1096", "REQ-1097", "REQ-1100", "REQ-1101"):
+    for r in ("REQ-0822", "REQ-1096", "REQ-1097", "REQ-1100", "REQ-1101"):
         assert any(l.startswith(r) for l in found), r
     monkeypatch.setattr(C.governance_ops_check, "violations", lambda s, now: [])
     assert C.main(["conduct_check.py", "gates", str(FIXTURE), "--self-test"]) == 1
