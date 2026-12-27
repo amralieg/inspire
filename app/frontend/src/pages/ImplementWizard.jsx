@@ -31,6 +31,7 @@ import { beginStartingBuild, endStartingBuild, insideMoveNote, startingBuild, su
 import {
   GENIE_CODE_OFF_TITLE,
   genieCodeOff,
+  genieNotebookPointer,
   wizardSteps,
   APP_STORAGE_LABEL,
   PANEL_SECTIONS,
@@ -1481,6 +1482,7 @@ export default function ImplementWizard({
 
   const title = nameOfUseCase(ucRow) || spec.use_case_name || displayId(spec.use_case_id);
   const genieOff = genieCodeOff(features);
+  const notebookPointer = genieNotebookPointer(features);
   const unavailable = Object.keys(blocks);
   const unavailableKey = unavailable.join(',');
 
@@ -1656,6 +1658,7 @@ export default function ImplementWizard({
                 {genieOff.fix && <p className="text-text-primary">Admin fix: {genieOff.fix}</p>}
               </div>
             )}
+            {notebookPointer && <p data-notebook-pointer="" className="text-[12px] text-text-secondary">{notebookPointer}</p>}
           </>
         )}
 
