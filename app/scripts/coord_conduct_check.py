@@ -116,6 +116,8 @@ def violations(state, fleet=False):
         if not d.get("in_asks_script"):
             out.append(f"REQ-1295 denied step {d.get('step')} is missing from the asks script")
     for r in state.get("runs", []):
+        if not isinstance(r, dict):
+            continue
         if r.get("ended") and not r.get("next_phase_dispatched"):
             out.append(f"REQ-1298 run {r.get('id')} ended and its next phase was not dispatched")
     for r in state.get("reports", []):
