@@ -93,7 +93,7 @@ FEATURE_FLOOR = 4
 
 
 def below_floor(builders, now, floor=6, kind=None):
-    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED") and (kind is None or (b.get("kind") or "feature") == kind)))
+    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED") and (kind is None or b.get("kind") == kind)))
 
 
 def below_feature_floor(builders, now, floor=FEATURE_FLOOR):

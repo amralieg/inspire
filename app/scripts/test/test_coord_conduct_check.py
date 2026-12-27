@@ -361,6 +361,12 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only({"features_done": 400, "features_target": 447}))
         self.assertEqual(only({"features_done": 447, "features_target": 447}), [])
 
+    def test_req1191_builder_brief_without_cleanup_rule_blocks(self):
+        import builder_sweep
+        bad = {"builders": [{"name": "b2", "id": "b2", "brief": "goal only"}]}
+        self.assertTrue(any("REQ-1191" in v and "b2" in v for v in violations(bad)))
+        self.assertEqual(violations({"builders": [{"name": "b1", "id": "b1", "brief": "goal. " + builder_sweep.CLEANUP_RULE}]}), [])
+
 
 class Governor1264To1288(unittest.TestCase):
     def only(self, tag, state):
@@ -421,6 +427,22 @@ class Governor1264To1288(unittest.TestCase):
         import conduct_check
         got = conduct_check.state_gates({"criticals_open": 2, "builders": [{"name": "d", "state": "done"}]}, 0)["coord_conduct_check"]
         self.assertTrue(any("REQ-1245" in v for v in got) and any("REQ-1583" in v for v in got))
+
+    def test_req1448_hour_has_a_dev_merge_and_a_serverless_run(self):
+        only = lambda h: [v for v in violations({"hour": h}) if "REQ-1448" in v]
+        self.assertEqual(len(only({"elapsed": True, "dev_merges": 0, "serverless_runs": 0})), 2)
+        self.assertEqual(only({"elapsed": True, "dev_merges": 1, "serverless_runs": 3}), [])
+        self.assertEqual(only({"elapsed": False, "dev_merges": 0}), [])
+
+    def test_req1449_takeover_has_heartbeat_and_visible_builders(self):
+        only = lambda t: [v for v in violations({"takeover": t}) if "REQ-1449" in v]
+        self.assertEqual(len(only({"heartbeat_live": False, "builders_visible": False})), 2)
+        self.assertEqual(only({"heartbeat_live": True, "builders_visible": True}), [])
+
+    def test_req1450_cap_reply_names_titles_merge_and_eta(self):
+        only = lambda c: [v for v in violations({"cap_reply": c}) if "REQ-1450" in v]
+        self.assertEqual(len(only({"slot_cap": 11, "titles": ["a"]})), 3)
+        self.assertEqual(only({"slot_cap": 2, "titles": ["a", "b"], "merge_planned": "03:00Z", "rc_eta": "05:00Z"}), [])
 
 class Req1254AmrAsksScript(unittest.TestCase):
     def _v(self, body):
@@ -497,3 +519,10 @@ class HourlyFieldsThroughTheGateEntry(unittest.TestCase):
     def test_req1450_fails_without_cap_reply_and_passes_with_it(self):
         self.assertTrue(self.only({k: v for k, v in self.GOOD.items() if k != "cap_reply"}, "REQ-1450"))
         self.assertEqual(self.only(self.GOOD, "REQ-1450"), [])
+
+    def test_req1192_hourly_dev_merge_and_feature_target(self):
+        only = lambda st: [v for v in violations(st) if "REQ-1192" in v]
+        self.assertTrue(only({"last_dev_merge_age_s": 3601}))
+        self.assertEqual(only({"last_dev_merge_age_s": 3600}), [])
+        self.assertTrue(only({"features_done": 400, "features_target": 447}))
+        self.assertEqual(only({"features_done": 447, "features_target": 447}), [])
