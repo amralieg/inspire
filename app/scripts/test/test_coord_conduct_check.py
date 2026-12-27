@@ -130,7 +130,7 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0997" in v for v in violations({"briefs": [{"name": "b", "text": "Step 2: Amr must run X"}]})))
         self.assertEqual(violations({"briefs": [{"name": "b", "text": "Step 2: run X"}]}), [])
 
-    FULL = {"name": "r", "branch": "scratch/b", "status": "done", "sha": "a", "ci": "green", "run_id": "x", "build": "b", "relayed_to": "c", "at": "t", "cause": "c", "fix_ci": "green", "fault_fixed": True, "defect_row": "R", "cleanup_listed": True}
+    FULL = {"name": "r", "branch": "scratch/b", "status": "done", "sha": "a", "ci": "green", "run_id": "x", "build": "b", "relayed_to": "c", "at": "t", "cause": "c", "fix_ci": "green", "fault_fixed": True, "remaining": ["walk"], "defect_row": "R", "cleanup_listed": True}
 
     def test_req1302_done_report_carries_a_ci_result(self):
         self.assertTrue(any("REQ-1302" in v for v in violations({"reports": [dict(self.FULL, ci=None)]})))
@@ -139,6 +139,27 @@ class CoordConductCheck(unittest.TestCase):
     def test_req1305_script_fault_is_marked_fixed(self):
         self.assertTrue(any("REQ-1305" in v for v in violations({"reports": [dict(self.FULL, fault="s", fault_fixed=False)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, fault="s")]}), [])
+
+    def test_req1290_waiting_report_lists_remaining_steps(self):
+        self.assertTrue(any("REQ-1290" in v for v in violations({"reports": [dict(self.FULL, status="waiting", remaining=[])]})))
+        self.assertEqual(violations({"reports": [dict(self.FULL, status="waiting")]}), [])
+
+    def test_req1292_green_branch_is_landed(self):
+        self.assertTrue(any("REQ-1292" in v for v in violations({"branches": [{"name": "m6", "ci": "green"}]})))
+        self.assertEqual(violations({"branches": [{"name": "m6", "ci": "green", "landed": True}, {"name": "n", "ci": "running"}]}), [])
+
+    def test_req1295_denied_step_is_in_the_asks_script(self):
+        self.assertTrue(any("REQ-1295" in v for v in violations({"denied_steps": [{"step": "rm-g3"}]})))
+        self.assertEqual(violations({"denied_steps": [{"step": "rm-g2", "in_asks_script": True}]}), [])
+
+    def test_req1298_ended_run_dispatches_its_next_phase(self):
+        self.assertTrue(any("REQ-1298" in v for v in violations({"runs": [{"id": "v03", "ended": True}]})))
+        self.assertEqual(violations({"runs": [{"id": "v02", "ended": True, "next_phase_dispatched": True}, {"id": "v04"}]}), [])
+
+    def test_state_gates_run_the_new_checks(self):
+        import conduct_check
+        got = conduct_check.state_gates({"branches": [{"name": "m6", "ci": "green"}]}, 0)["coord_conduct_check"]
+        self.assertTrue(any("REQ-1292" in v for v in got))
 
     def test_req1308_waiting_report_carries_a_run_id(self):
         self.assertTrue(any("REQ-1308" in v for v in violations({"reports": [dict(self.FULL, status="waiting", run_id=None)]})))
