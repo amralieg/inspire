@@ -142,7 +142,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   }
 
   // { unreadable, policied }: whether the App could read the table's ABAC policies, and whether the table has a row filter or column mask.
-  async function abacRead(req, app, table, appReads = async () => true) {
+  async function abacRead(req, app, table) {
     try {
       let policied = false;
       let token = '';
@@ -161,7 +161,9 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
         token = String(body.next_page_token || '');
         if (!token) break;
       }
-      return { unreadable: false, policied: policied || (await appReads() && await nativePolicied(req, app, table)) };
+      const probed = req.appProbe && req.appProbe.tables.indexOf(table);
+      const appReads = !(probed >= 0) || !(await req.appProbe.done)[probed];
+      return { unreadable: false, policied: policied || (appReads && await nativePolicied(req, app, table)) };
     } catch (error) {
       logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table}: ${redactSecrets(String((error && error.message) || error)).slice(0, 300)}`);
       return { unreadable: true, policied: false };
@@ -186,13 +188,16 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   // REQ-1260: `scope` may be a function; it runs only when an offer is built, so a check whose sources all read never pays its SQL.
   async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}, perTable = false) {
-    const probeTables = (...args) => probeChunks(...args, !perTable);
+    const probeTables = (r, reader, wh, list) => {
+      const done = probeChunks(r, reader, wh, list, !perTable);
+      r.appProbe = { tables: list, done: done.catch(() => []) };
+      return done;
+    };
     const app = await appTokenOf(req);
     const reader = app;
     if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };
     // REQ-324: the probes and the policy reads are independent of each other, so they run together, not one after another.
-    const probing = probeTables(req, reader, warehouseId, tables);
-    const [probes, reads] = await Promise.all([probing, inPool(tables, POLICY_PARALLEL, (t, i) => abacRead(req, reader, t, () => probing.then((p) => !p[i])))]);
+    const [probes, reads] = await Promise.all([probeTables(req, reader, warehouseId, tables), inPool(tables, POLICY_PARALLEL, (t) => abacRead(req, reader, t))]);
     const lost = probes.filter(Boolean);
     const policyLost = tables.filter((_t, i) => reads[i].unreadable);
     const policied = tables.filter((_t, i) => reads[i].policied);
