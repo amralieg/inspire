@@ -76,3 +76,10 @@ def test_must_fail_REQ_1226_undeletable_scratch_app_without_amr_asks_step_runs_t
     assert any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
     s["scratch_apps"][0]["amr_asks_step"] = 6
     assert not any(l.startswith("REQ-1226 ") for l in C.state_gates(s, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_1409_REQ_1411_walk_close_blockers_viewport_gaps_and_owed_cleanup_run_through_the_entry():
+    s = {"walk_rows": {"R05": "pass", "R07": "pending"}, "walk_results": {"R05": {"desktop": "pass"}}, "walk_status": [{"id": "w1", "state": "PASS", "cleanup": "owed"}]}
+    lines = C.state_gates(s, 2_000_000_000)["coord_status"]
+    assert "walk close blocked: R07" in lines and "walk viewport gap: R05 laptop" in lines and "walk cleanup owed: w1" in lines
+    assert C.state_gates({"walk_rows": {"R05": "pass"}, "walk_results": {"R05": {"desktop": "pass", "laptop": "pass"}}}, 2_000_000_000)["coord_status"] == []
