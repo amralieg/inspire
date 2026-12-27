@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import builder_sweep
+import cadence_check
 import coord_conduct_check
 import comment_verdicts
 import coord_status
@@ -472,6 +473,7 @@ def state_gates(s, now):
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
+        **cadence_check.gates(s, now),
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
     }
 
