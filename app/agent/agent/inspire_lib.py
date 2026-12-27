@@ -24686,7 +24686,7 @@ def implement_scope_fact(result_table: str, columns) -> str:
     held_group = "the records held back (held_back = TRUE, kept off the to fix list on purpose), " if "held_back" in named else ""
     status = "action_status is 'New' or 'In progress' (NULL counts as New) and " if "action_status" in named else ""
     snoozed = "snooze_until is empty or on or before CURRENT_DATE() and " if "snooze_until" in named else ""
-    snoozed_group = "the records snoozed until a later date, " if "snooze_until" in named else ""
+    snoozed_group = "the records snoozed until a later date (Wake now in the App brings one back to open work), " if "snooze_until" in named else ""
     closed_group = "the records already done, dismissed or could not be fixed (action_status Done, Dismissed or Could not fix), " if "action_status" in named else ""
     return (f"Open work in `{_implement_plain_table(result_table)}` is the current rows (is_current = TRUE and change_source <> 'delete') "
             f"with {status}{held}{snoozed}data_quality_flag = 'ok'. Answer how many records need action, and which ones, from those rows only. "
@@ -24695,7 +24695,7 @@ def implement_scope_fact(result_table: str, columns) -> str:
             "When the question asks for the total of all flagged candidates, give the open count first, then the total as "
             "'N flagged, M still open'. "
             "When a question asks about all candidates, name each group separately in plain words: the open records, "
-            f"{held_group}{snoozed_group}{closed_group}and the records that could not be checked (data_quality_flag is not 'ok'; say the reason the flag gives). "
+            f"{held_group}{snoozed_group}{closed_group}and the records that could not be checked (data_quality_flag is not 'ok'; say the reason the flag gives; the App lists them under its Could not be checked filter). "
             "Never count a record that could not be checked as open work.")
 
 def implement_run_scope_fact(scope, run_tables=None) -> str:
@@ -34254,6 +34254,7 @@ PROGRESS_GENERATE_STAGE_PREFIX = "Generate "
 PROGRESS_SEQUENTIAL_PHASES = ("setup", "context", "tables", "generation", "domains", "prioritization")
 SIGNAL_CHECK_BATCH_SIZE = 12
 DEEP_EVIDENCE_PROGRESS_TABLES = 4
+TTFUC_BASELINE_SECONDS = 345
 DEEP_EVIDENCE_PROGRESS_JOINS = 8
 PROGRESS_SETTLE_SECONDS = 20.0
 PROGRESS_FIXED_STEPS = {"generation": 2, "domains": 4, "prioritization": 16}
@@ -37785,6 +37786,7 @@ class DatabricksInspire:
         self.spark = spark
         self.dbutils = dbutils
         self._notebook_object_ids = {}
+        self._run_started_at = time.time()
 
         # --- Store Widget Values ---
         self.business_name = kwargs.get("business", "gen")
@@ -38798,6 +38800,12 @@ class DatabricksInspire:
                 results["run_end_reason"] = self.run_plan_end_reason
             results["metadata_unavailable"] = metadata_report
             results["llm_endpoint_health"] = endpoint_health
+            first_card = self.__dict__.get("_first_card_at")
+            run_started = self.__dict__.get("_run_started_at")
+            if first_card is not None and run_started is not None:
+                seconds = round(first_card - run_started, 1)
+                results["time_to_first_use_case"] = {"seconds": seconds, "baseline_seconds": TTFUC_BASELINE_SECONDS,
+                                                     "delta_seconds": round(seconds - TTFUC_BASELINE_SECONDS, 1)}
             gate_drops = self._quality_gate_drop_list(results)
             if gate_drops:
                 results["quality_gate_drops"] = gate_drops
@@ -58063,6 +58071,7 @@ Only include entries for subdomains that need renaming. Start your response with
             if not force and any(self._same_decision(sig, other) for other in shown):
                 return False
             shown.append(sig)
+            self.__dict__.setdefault("_first_card_at", time.time())
             self.__dict__.setdefault("_card_ids", set()).add(str(row.get('stream_id') or row.get('No') or ''))
         self._emit_pipeline_status(
             stage_name="Use Cases Generation",

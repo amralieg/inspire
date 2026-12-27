@@ -78,8 +78,15 @@ def due_line(req, due, now):
     return f"{req} due {due}: " + ("OVERDUE" if str(now) > str(due) else "on time")
 
 
-def below_floor(builders, now, floor=6):
-    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
+FEATURE_FLOOR = 4
+
+
+def below_floor(builders, now, floor=6, kind=None):
+    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED") and (kind is None or b.get("kind") == kind)))
+
+
+def below_feature_floor(builders, now, floor=FEATURE_FLOOR):
+    return below_floor(builders, now, floor, "feature")
 
 
 def handover_next(h):

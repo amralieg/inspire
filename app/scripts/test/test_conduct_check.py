@@ -1,4 +1,4 @@
-import os, sys, unittest
+import json, os, pathlib, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import conduct_check as C
 
@@ -55,7 +55,6 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, merge_ci=True), [])
 
     def test_must_fail_strike_deadline_lane_unverified_or_coordinator_unclosed_is_flagged(self):
-        import json, pathlib, tempfile
         events = [
             {"t": "2026-12-13T14:00Z", "kind": "lane_deadline", "lane": "ok", "deadline": "2026-12-13T14:15Z"},
             {"t": "2026-12-13T14:10Z", "kind": "lane_on_dev", "lane": "ok", "ls_remote": True},
@@ -73,7 +72,6 @@ class ConductCheck(unittest.TestCase):
             self.assertEqual(len([v for v in C.event_gate(pathlib.Path(d)) if v != "watcher not live"]), 3)
 
     def test_must_fail_answer_file_written_by_a_session_other_than_amr_is_flagged(self):
-        import json, pathlib, tempfile
         events = [{"t": "2026-12-13T12:06Z", "kind": "answer_file", "path": "v140.answer", "writer": "coordinator"},
                   {"t": "2026-12-13T12:30Z", "kind": "answer_file", "path": "v140.answer", "writer": "amr"}]
         self.assertEqual(len(C.answer_file_forged(events, None)), 1)
@@ -414,7 +412,6 @@ class ConductCheck(unittest.TestCase):
             self.assertTrue(any("REQ-0841" in v for v in C.event_gate(pathlib.Path(d))))
 
     def test_must_fail_REQ_0940_and_REQ_0952_event_gate_runs_them(self):
-        import json, pathlib, tempfile
         d = pathlib.Path(tempfile.mkdtemp())
         ev = [{"t": "2026-12-14T11:00Z", "kind": "idle_host", "id": "my-uae"}, {"t": "2026-12-14T11:01Z", "kind": "rerun_queued", "id": "walk1280"}, {"t": "2026-12-14T13:10Z", "kind": "status", "id": "REQ-425"}]
         (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
@@ -452,7 +449,6 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0984" in l for l in out) and any("REQ-0991" in l for l in out))
 
     def test_must_fail_REQ_1000_REQ_1001_deadline_and_builder_floor_run_through_the_gate_entry(self):
-        import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
         ev = [{"t": "2026-12-14T16:10Z", "kind": "builders", "live": 4, "queued": 3}]
         (d / "events.jsonl").write_text("\n".join(json.dumps(x) for x in ev))
@@ -485,7 +481,6 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events, gate_unrun=None), [])
 
     def test_must_fail_REQ_1002_and_REQ_1005_run_through_the_gate_entry(self):
-        import json, tempfile, pathlib
         d = pathlib.Path(tempfile.mkdtemp())
         ev = [{"t": "2026-12-14T16:30Z", "kind": "features_due"}, {"t": "2026-12-14T16:00Z", "kind": "gate_required", "id": "opus800"}]
         (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
@@ -493,7 +488,6 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any(l.startswith("REQ-1002 ") for l in lines) and any(l.startswith("REQ-1005 ") for l in lines))
 
     def test_must_fail_REQ_0865_gate_entry_flags_a_create_under_spend_guard_and_premerge_runs_this_file(self):
-        import json, pathlib, tempfile
         with tempfile.TemporaryDirectory() as d:
             ev = [{"t": "2026-12-06T00:53Z", "kind": "spend_guard", "until": "2026-12-06T01:00Z"}, {"t": "2026-12-06T00:55Z", "kind": "create"}]
             (pathlib.Path(d) / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
@@ -559,6 +553,18 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("walk1396d: rerun without a fix", out)
         self.assertIn("cired2: failure has no fix commit or defect id", out)
         self.assertFalse(any(v.startswith("walk1396c") for v in out))
+
+
+    def test_must_fail_REQ_1340(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "reply", "id": "gov08", "text": "4 closed\nlive 13/14"}]
+        self.assertEqual(C.violations(events, reply_not_one_line=True), ["gov08: status reply has 2 lines, send one"])
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events), encoding="utf-8")
+            self.assertIn("gov08: status reply has 2 lines, send one", C.gates(d)["conduct_check"])
+
+    def test_must_keep_REQ_1340(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "reply", "id": "gov08", "text": "4 closed, live 13/14"}]
+        self.assertEqual(C.violations(events, reply_not_one_line=True), [])
 
 
 if __name__ == "__main__":

@@ -47,6 +47,10 @@ export function grantAsk(p) {
   return p?.principal ? `For ${appIdentityLabel(p.principal_name || p.principal)}` : 'For your admin';
 }
 
+export function permissionNoteHeading(grants) {
+  return Array.isArray(grants) && grants.length > 0 && grants.every((g) => g?.optional) ? 'Optional permission' : 'Permission needed';
+}
+
 // REQ-478: an App's service principal is named "app-<hash> <app name>"; a business user reads "the App <app name>", never the raw identity.
 export function appIdentityLabel(name) {
   const m = /^app-[a-z0-9]{4,}(?:\s+(\S.*))?$/i.exec(String(name || '').trim());

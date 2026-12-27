@@ -177,6 +177,18 @@ def go_unmet(events, _):
 CHECKS["go_unmet"] = go_unmet
 
 
+def go_refill_late(events, _):
+    out = []
+    for g in (e for e in events if e.get("kind") == "go" and e.get("slots")):
+        at = when(g["t"])
+        if not any(e.get("kind") == "refill" and e.get("live", 0) >= g.get("live", 0) + g["slots"] and at <= when(e["t"]) <= at + timedelta(minutes=5) for e in events):
+            out.append(f"REQ-1095 go at {g['t']}: {g['slots']} slots not refilled within 5 min")
+    return out
+
+
+CHECKS["go_refill_late"] = go_refill_late
+
+
 def stale_state(events, minutes):
     return [f"{e['id']} state file is {e['state_age_min']} min old, over {minutes}" for e in events if e.get("kind") == "check" and e.get("state_age_min", 0) > minutes]
 
@@ -623,6 +635,14 @@ def late_walk_unescalated(events, _):
 CHECKS["late_walk_unescalated"] = late_walk_unescalated
 
 
+def reply_not_one_line(events, _):
+    return [f"{e.get('id', 'reply')}: status reply has {n} lines, send one" for e in events if e.get("kind") == "reply"
+            for n in [len([l for l in str(e.get("text", "")).splitlines() if l.strip()])] if n != 1]
+
+
+CHECKS["reply_not_one_line"] = reply_not_one_line
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
@@ -652,19 +672,42 @@ def event_gate(folder):
     return violations(events, [tuple(d) for d in cfg.get("due", [])], cfg.get("busy", 0), cfg.get("merge_ci", False), cfg.get("rewalk", []), **extra)
 
 
+VIEWPORTS = ("1440x900", "1280x800")
+
+
+def viewport_gaps(req, row, seen):
+    return [f"{req} {row} not walked at {v}" for v in VIEWPORTS if v not in seen]
+
+
+def unreadable_walk_rows(s):
+    if "walk593a_viewports" not in s and "unreadable_tables_named" not in s:
+        return []
+    out = [] if s.get("unreadable_tables_named") else ["REQ-1152 data_access.tables_unreadable not named in the walk report"]
+    return out + viewport_gaps("REQ-1152", "walk593a", s.get("walk593a_viewports", []))
+
+
+def walk1130_rows(s):
+    seen = s.get("walk1130_viewports")
+    return [] if seen is None else [g for r in ("REQ-024", "REQ-065", "REQ-048") for g in viewport_gaps("REQ-1130", r, seen.get(r, []))]
+
+
 def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
         "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
-        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []),
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
+        "unreadable_walk_rows": unreadable_walk_rows(s),
+        "ttfuc_rerun": [f"REQ-1120 {d.get('run')}: {m}" for d in s.get("ttfuc_runs", []) for m in ttfuc_rerun(d)],
+        "walk1130_rows": walk1130_rows(s),
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
-        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
+        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
+        + [f"REQ-1092 run {w['run']} succeeded, continuation not launched: {coord_status.continuation(w, w['state'])}" for w in s.get("waiting_walks", []) if coord_status.continuation(w, w["state"]) and not w.get("continued")]
     }
 
 
@@ -800,6 +843,18 @@ def walk_gaps(events, _):
 
 
 CHECKS["walk_gaps"] = walk_gaps
+
+
+TTFUC_BASELINE_S = int(re.search(r"^TTFUC_BASELINE_SECONDS = (\d+)", (pathlib.Path(__file__).resolve().parent.parent / "agent" / "agent" / "inspire_lib.py").read_text(encoding="utf-8"), re.M).group(1))
+
+
+def ttfuc_rerun(d):
+    out = []
+    if d["state"] == "FAILED" and not d.get("rerun_submitted"):
+        out.append("failed run has no rerun")
+    if d.get("measured") is not None and d["measured"] > d.get("baseline", TTFUC_BASELINE_S):
+        out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], d.get("baseline", TTFUC_BASELINE_S)))
+    return out
 
 
 if __name__ == "__main__":
