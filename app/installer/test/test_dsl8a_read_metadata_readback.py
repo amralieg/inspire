@@ -4,7 +4,7 @@ import types
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import inspire_setup  # noqa: E402
+import inspire_setup
 
 
 def _w(held_by_catalog):

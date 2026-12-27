@@ -1,10 +1,3 @@
-"""D-SL-8A (Amr): the installer grants READ METADATA to the App on each picked data catalog.
-
-Row-named proof through the real grant step (the stubbed workspace the install tests use).
-Must-keep: every picked catalog gets one GRANT naming READ METADATA to the App.
-Must-fail: the same check, run against a stub of the grant list with READ METADATA taken out (a patched copy of the constant,
-never a change in src), is caught.
-"""
 import unittest
 from unittest import mock
 
@@ -14,7 +7,6 @@ setup = rc.ts.setup
 
 
 def read_metadata_missing(grants, picked):
-    """Catalogs whose read GRANT does not name READ METADATA."""
     out = []
     for cat in picked:
         lines = [g for g in grants if f"ON CATALOG `{cat}`" in g and g.startswith("GRANT USE CATALOG")]

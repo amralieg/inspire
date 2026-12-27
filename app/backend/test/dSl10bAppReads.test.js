@@ -1,5 +1,3 @@
-// D-SL-10B (REQ-418): Discover and the build check read the source tables with the App's service principal, never the person's token.
-// Runs the real createSourceAccess; the planted must-fail is a temp copy of that module that reads as the signed-in person.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
