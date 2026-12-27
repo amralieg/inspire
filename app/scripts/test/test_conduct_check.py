@@ -346,6 +346,18 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-13T20:16Z', "kind": 'kill_refused', "pid": 94140}, {"t": '2026-11-13T20:17Z', "kind": 'slots', "ui": 3, "py": 3}]
         self.assertEqual(C.violations(events, refused_kill_bypassed=True), [])
 
+    def test_must_fail_D_BLOCKED_1825(self):
+        events = [{"t": '2026-11-15T18:25Z', "kind": 'walk_refused', "id": 'REQ-048'}, {"t": '2026-11-15T18:30Z', "kind": 'walk_dispatch', "id": 'REQ-048'}, {"t": '2026-11-15T18:40Z', "kind": 'row_closed', "id": 'REQ-048'}]
+        self.assertEqual(C.violations(events, refused_walk_gaps=True), ["REQ-048: refused walker row is not listed in amr-asks", "REQ-048: refused walker row closed without approval", "REQ-048: refused walker row re-dispatched"])
+
+    def test_must_keep_D_BLOCKED_1825(self):
+        events = [{"t": '2026-11-15T18:25Z', "kind": 'walk_refused', "id": 'REQ-048'}, {"t": '2026-11-15T18:26Z', "kind": 'ask_listed', "id": 'REQ-048'}, {"t": '2026-11-15T19:00Z', "kind": 'row_closed', "id": 'REQ-048', "approved": True}]
+        self.assertEqual(C.violations(events, refused_walk_gaps=True), [])
+
+    def test_refused_walk_gaps_runs_in_event_gate(self):
+        self.assertIn("refused_walk_gaps", C.CHECKS)
+        self.assertTrue(C.arg_free("refused_walk_gaps"))
+
     def test_must_fail_D_2020(self):
         events = [{"t": '2026-11-13T20:20Z', "kind": 'load', "value": 92}, {"t": '2026-11-13T20:25Z', "kind": 'load', "value": 60}, {"t": '2026-11-13T20:26Z', "kind": 'dispatch'}]
         self.assertEqual(C.violations(events, dispatch_over_load=True), ["2026-11-13T20:26Z: dispatch while load is held above 40 after a crash-guard hit"])
