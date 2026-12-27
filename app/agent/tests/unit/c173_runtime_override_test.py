@@ -30,3 +30,12 @@ def test_a_bad_or_out_of_range_override_keeps_the_default(agent_ns, monkeypatch)
 def test_only_the_two_keys_can_be_overridden(agent_ns, monkeypatch):
     monkeypatch.setitem(agent_ns, "inspire_widget", _reader(json.dumps({"step_ledger": False})))
     assert agent_ns["runtime_setting"]("step_ledger") is agent_ns["TECHNICAL_CONTEXT"]["runtime"]["step_ledger"]
+
+
+def test_the_launcher_forwards_the_runtime_override_to_the_child_run(agent_ns):
+    import os, sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from _agentload import agent_source
+    main_src = agent_source()[agent_source().index("def main():"):]
+    assert "_job_widgets[RUNTIME_OVERRIDE_PARAM] = dbutils.widgets.get(RUNTIME_OVERRIDE_PARAM)" in main_src
+    assert agent_ns["RUNTIME_OVERRIDE_PARAM"] not in agent_ns["_NOTEBOOK_WIDGET_NAMES"]
