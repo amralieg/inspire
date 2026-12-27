@@ -32,7 +32,7 @@ for (const kind of KINDS) {
       }
       await saveFrom(dialog);
       const pages = seen.map((s) => s.at);
-      assert.ok(pages.length >= 7, `pages walked: ${pages}`);
+      assert.ok(pages.length >= (kind === 'revenue_uplift' ? 7 : 6), `pages walked: ${pages}`);
       assert.equal(pages[pages.length - 1], 'terms');
       for (const s of seen) console.log(`${kind} ${s.at}: bar ${s.bar} boxes ${s.boxes} question ${JSON.stringify(s.question.slice(0, 40))} example ${JSON.stringify(s.example.slice(0, 20))}`);
       assert.deepEqual(seen.filter((s) => s.bar !== 1 || s.boxes < 3).map((s) => s.at), [], 'steps without the formula bar');

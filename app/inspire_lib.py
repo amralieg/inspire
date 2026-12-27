@@ -12755,7 +12755,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "508ec7f1119771aacd07ac85dbc634fd6468108186318de075f7b86ae39f9da9", "size": 2061304}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "e0dedcda63552754b4f7949af6424d53a60f74356d91911a25d2b7fce87156ea", "size": 270384}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8acd025f777d4efd73fe367afbb5611f5ac3e2908c20c91fb4c6ebe62dc1b4a9", "size": 307294}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "a1a84eda7d312d835e18d609e5d438365c042d61becd86e58096d38744c4c1d4", "size": 2061304}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "6d90d4d2ceedff00b8a5aba6915811ce12a76b4553531794dffdc08247d7f866", "size": 270413}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8acd025f777d4efd73fe367afbb5611f5ac3e2908c20c91fb4c6ebe62dc1b4a9", "size": 307294}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -15929,7 +15929,7 @@ def inspire_deep_value(uc: dict, call) -> dict:
     """One model call per use case: the yearly value as a formula over named inputs (each from the data or an assumption), a ramp, a cost and
     a low/expected/high range. The kind's value formula, when one matches, is a hint, not a precondition. Never raises; None when the answer is unusable."""
     kind = inspire_use_case_kind(uc) or {}
-    prompt = (PROMPT_TEMPLATES["deep_value"] + "\n\n"
+    prompt = (PROMPT_TEMPLATES["deep_value"] + "\n"
               f"Use case: {inspire_plain_text(uc.get('Name'))}\nStatement: {inspire_plain_text(uc.get('Statement'))}\n"
               f"Tables: {inspire_plain_text(uc.get('Tables Involved'))}\n"
               f"KPIs: {', '.join(inspire_plain_text(k.get('name')) for k in uc.get('KPIs') or [] if isinstance(k, dict))}\n"
@@ -39248,9 +39248,9 @@ class DatabricksInspire:
         stage, step = "Use Case Prioritization", "Full Text For Selected Use Cases"
         with self._pipeline_step(stage, step, f"go/inspire is writing the full text of {inspire_plural(len(selected), 'selected use case')}") as run:
             def progress(finished, count):
-                self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
-                                           message=f"go/inspire has written {finished} of {inspire_plural(count, 'full text batch')}",
-                                           step_id=run.step_id)
+                return self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
+                                                  message=f"go/inspire has written {finished} of {inspire_plural(count, 'full text batch')}",
+                                                  step_id=run.step_id)
             fetched = inspire_run_bounded(starts, fetch, "Full text", logger=self.logger, progress=progress)
             run.finish("ended_success", f"go/inspire has written the full text of {inspire_plural(len(selected), 'selected use case')}")
         for start, answers in zip(starts, fetched):

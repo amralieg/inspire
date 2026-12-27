@@ -26,5 +26,5 @@ test('REQ-188 call site: MonitorPage branches on isUnrecordedRefusal and holds t
   const at = MONITOR.indexOf('isUnrecordedRefusal(e)');
   assert.ok(at > 0);
   const block = MONITOR.slice(at, at + 700);
-  assert.match(block, /unrecordedWaitOver\(unrecordedSinceRef\.current, Date\.now\(\)\)/);
+  assert.match(block, /unrecordedWaitOver\(unrecordedSinceRef\.current, Date\.now\(\), recordWaitMsFor\(launchedHere\)\)/);
 });
