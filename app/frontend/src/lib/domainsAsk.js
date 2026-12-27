@@ -92,7 +92,8 @@ export async function proposeChunks({ tables, size, ask, keepOf, onAnswer, limit
   const one = async (i) => {
     const keep = keepOf(r.found);
     try {
-      const got = await ask({ tables: tables.slice(i * size, (i + 1) * size), ...(keep.length ? { domains: keep } : {}) });
+      const args = { tables: tables.slice(i * size, (i + 1) * size), ...(keep.length ? { domains: keep } : {}) };
+      const got = await ask(args).catch(() => ask(args));
       r.returned += (got.domains || []).length;
       r.found = joinDomains(r.found, got.domains || []);
     } catch (err) { r.skipped += 1; r.failure = err; }
