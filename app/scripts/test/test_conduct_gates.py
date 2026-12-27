@@ -108,3 +108,10 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
 def test_must_fail_req1335_beat_names_features_and_rc_eta_through_the_entry():
     assert C.text_gates("", "merged lane x", None, C.date.today())["beat_sections"] == ["beat lacks features", "beat lacks RC ETA"]
     assert C.text_gates("", "features: 3 RC ETA 18:40Z", None, C.date.today())["beat_sections"] == []
+
+
+def test_must_fail_REQ_1092_a_succeeded_run_with_a_saved_continuation_not_launched_is_reported_through_the_entry():
+    w = {"run": "r1", "state": "SUCCESS", "cmd": "node g.mjs --dash {d}", "args": {"d": "D"}, "rows": "R01"}
+    got = C.state_gates({"waiting_walks": [w]}, 2_000_000_000)["coord_status"]
+    assert got == ["REQ-1092 run r1 succeeded, continuation not launched: node g.mjs --dash D R01"]
+    assert C.state_gates({"waiting_walks": [dict(w, continued=True), dict(w, state="RUNNING")]}, 2_000_000_000)["coord_status"] == []
