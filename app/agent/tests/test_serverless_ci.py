@@ -882,7 +882,7 @@ def _node_imports(path):
     specs = re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text)
     rel = [x for x in specs if x.startswith(".")]
     static = re.findall(r"""(?:\bfrom\s*|^\s*import\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text, re.M)
-    bare = [x for x in static if not x.startswith((".", "/", "node:")) and x.split("/")[0] not in NODE_BUILTINS]
+    bare = [x for x in static if not x.startswith((".", "/", "node:", "$")) and x.split("/")[0] not in NODE_BUILTINS]
     return rel, bare
 
 
