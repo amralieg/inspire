@@ -709,7 +709,9 @@ def state_gates(s, now, fleet=False):
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
         "governance_ops_check": governance_ops_check.violations(s, now),
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
-        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
+        "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
+        + [f"walk cleanup owed: {w}" for w in coordinator_conduct_check.owed_cleanup(s.get("walk_status", []))]
+        + ([f"REQ-1401 live short by {coordinator_conduct_check.live_shortfall(s['live_reply'], s['live_target'])}"] if "live_reply" in s and coordinator_conduct_check.live_shortfall(s["live_reply"], s["live_target"]) else []),
     }
 
 
