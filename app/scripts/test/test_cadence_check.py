@@ -31,3 +31,26 @@ def test_must_fail_the_cadence_and_triage_gates_run_through_conduct_check_gates(
     for g in ("beat_cadence", "selfwake_cadence", "failure_triage"):
         assert found[g], g
     assert json.loads((FIXTURE / "state.json").read_text())["failures"]
+
+
+def test_must_fail_REQ_0892_REQ_0894_a_stalled_builder_is_resumed_and_no_action_pauses_or_stops():
+    import builder_sweep as B
+    assert B.action({"id": "b", "state": "running", "started": 0, "last_push": 0}, 10_000) == "resume"
+    assert not set(B.ACTIONS.values()) & {"pause", "stop"}
+
+
+def test_must_fail_REQ_0901_ci_running_needs_four_live_feature_builders():
+    live = [{"id": str(i), "state": "running", "started": 0, "last_push": 9_990} for i in range(4)]
+    assert K.feature_slots({"ci_running": True, "builders": live}, 10_000) == []
+    assert len(K.feature_slots({"ci_running": True, "builders": live[:3]}, 10_000)) == 1
+    assert K.feature_slots({"builders": []}, 10_000) == []
+
+
+def test_must_fail_REQ_0910_a_green_lane_that_is_not_merged_is_flagged():
+    assert K.unmerged_green([{"id": "a", "green": True, "merged": True}, {"id": "b", "green": False}]) == []
+    assert len(K.unmerged_green([{"id": "c", "green": True}])) == 1
+
+
+def test_must_fail_REQ_0901_REQ_0910_gates_run_through_conduct_check_gates():
+    found = C.gates(FIXTURE, now=2_000_000_000)
+    assert found["feature_slots"] and found["green_lanes"]
