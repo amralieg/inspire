@@ -136,7 +136,7 @@ def report(data, now):
         out.append(running_line(data["builders"], now))
         out.extend(waiting_line(b) for b in data["builders"] if status(b, now) == "WAITING")
         if data.get("relay_to"):
-            out.extend(m for m in (relay(b, now, data["relay_to"]) for b in data["builders"]) if m)
+            out.extend(relay_all(data["builders"], now, data["relay_to"]))
     for w in data.get("awaited", []):
         rest = continuation(w["steps"], w.get("done", []))
         if rest:
