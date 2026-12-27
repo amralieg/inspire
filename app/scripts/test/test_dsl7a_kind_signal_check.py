@@ -22,6 +22,10 @@ class DSL7A(unittest.TestCase):
         have["Anomaly"] = {"ok": False}
         self.assertEqual(K.problems(checks=have), ["kind Anomaly planted signal fails its check"])
 
+    def test_the_check_is_wired_into_the_merge_gate(self):
+        gate = (pathlib.Path(K.__file__).parent / "premerge-check.sh").read_text()
+        self.assertIn("python3 scripts/kind_signal_check.py", gate)
+
 
 if __name__ == "__main__":
     unittest.main()

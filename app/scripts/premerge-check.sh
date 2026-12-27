@@ -7,6 +7,8 @@ node --test backend/test/repoRoot.test.js backend/test/noCompanyNames.test.js ba
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
+# D-SL-7A: every kind keeps a planted demo signal with a passing check.
+python3 scripts/kind_signal_check.py
 # REQ-0865: the conduct unit tests (spend guard and the other checks) are not collected by any serverless suite, so the merge gate runs them.
 (cd scripts/test && python3 -m unittest test_conduct_check test_coord_conduct_check)
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
