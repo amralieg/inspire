@@ -93,12 +93,26 @@ def refill_short(events, want):
 CHECKS["refill_short"] = refill_short
 
 
+def kind_gaps(events, kind, minutes):
+    fires = sorted(when(e["t"]) for e in events if e.get("kind") == kind)
+    return [f"{kind} cron missed: {int((b - a).total_seconds() // 60)} min between {a:%H:%MZ} and {b:%H:%MZ}" for a, b in zip(fires, fires[1:]) if (b - a).total_seconds() > minutes * 60]
+
+
 def refill_gaps(events, minutes):
-    fires = sorted(when(e["t"]) for e in events if e.get("kind") == "refill")
-    return [f"refill cron missed: {int((b - a).total_seconds() // 60)} min between {a:%H:%MZ} and {b:%H:%MZ}" for a, b in zip(fires, fires[1:]) if (b - a).total_seconds() > minutes * 60]
+    return kind_gaps(events, "refill", minutes)
+
+
+def sweep_gaps(events, minutes):
+    return kind_gaps(events, "sweep", minutes)
+
+
+def refill_off_features(events, want):
+    return [f"refill at {e['t']} left {e.get('on_features', 0)} builders on open features, want {want}" for e in events if e.get("kind") == "refill" and e.get("on_features", 0) < want]
 
 
 CHECKS["refill_gaps"] = refill_gaps
+CHECKS["sweep_gaps"] = sweep_gaps
+CHECKS["refill_off_features"] = refill_off_features
 
 
 def live_in_states(events, states, why):

@@ -216,3 +216,9 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(only(dict(w, sha=None)))
         self.assertEqual(only(w), [])
         self.assertEqual(only(dict(self.FULL, status="done")), [])
+
+    def test_req0911_poll_is_background_bounded_and_exits_on_empty(self):
+        good = {"name": "cmp", "background": True, "max_polls": 60, "exits_on_empty": True}
+        self.assertEqual(violations({"polls": [good]}), [])
+        for bad in (dict(good, background=False), dict(good, max_polls=0), dict(good, max_polls=61), dict(good, exits_on_empty=False)):
+            self.assertTrue(any("REQ-0911" in v for v in violations({"polls": [bad]})))

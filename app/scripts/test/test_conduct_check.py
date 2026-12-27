@@ -371,6 +371,15 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
+    def test_req0917_sweeps_more_than_ten_minutes_apart_flagged(self):
+        events = [{"t": "2026-12-14T04:09Z", "kind": "sweep"}, {"t": "2026-12-14T04:19Z", "kind": "sweep"}, {"t": "2026-12-14T04:40Z", "kind": "sweep"}]
+        self.assertEqual(C.violations(events, sweep_gaps=10), ["sweep cron missed: 21 min between 04:19Z and 04:40Z"])
+        self.assertEqual(C.violations(events[:2], sweep_gaps=10), [])
+
+    def test_req0914_refill_with_fewer_than_four_on_open_features_flagged(self):
+        self.assertEqual(len(C.violations([{"t": "2026-12-14T04:00Z", "kind": "refill", "on_features": 3}], refill_off_features=4)), 1)
+        self.assertEqual(C.violations([{"t": "2026-12-14T04:00Z", "kind": "refill", "on_features": 4}], refill_off_features=4), [])
+
 
 if __name__ == "__main__":
     unittest.main()
