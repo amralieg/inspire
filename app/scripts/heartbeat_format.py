@@ -43,8 +43,12 @@ def check_reply(text):
     return out
 
 
+RC_ETA_LINE = re.compile(r"RC ETA: \d{2}:\d{2}Z / features open \d+/\d+ / Critical \d+ / High \d+ / basis: \S.*")
+
+
 def missing_sections(text):
-    return [f"beat lacks {name}" for name, rx in (("features", r"\bfeatures?\b"), ("RC ETA", r"\bRC ETA\b")) if not re.search(rx, text, re.I)]
+    out = [f"beat lacks {name}" for name, rx in (("features", r"\bfeatures?\b"), ("RC ETA", r"\bRC ETA\b")) if not re.search(rx, text, re.I)]
+    return out + [f"REQ-0857 malformed RC ETA line: {l.strip()}" for l in text.splitlines() if l.strip().startswith("RC ETA") and not RC_ETA_LINE.fullmatch(l.strip())]
 
 
 def main(argv):
