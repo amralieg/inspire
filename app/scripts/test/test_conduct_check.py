@@ -344,6 +344,15 @@ class ConductCheck(unittest.TestCase):
         events = [{"t": '2026-11-13T20:16Z', "kind": 'kill_refused', "pid": 94140}, {"t": '2026-11-13T20:17Z', "kind": 'slots', "ui": 3, "py": 3}]
         self.assertEqual(C.violations(events, refused_kill_bypassed=True), [])
 
+    def test_must_fail_D_EARLYWALK(self):
+        events = [{"t": '2026-11-15T03:01Z', "kind": 'prerelease_publish'}, {"t": '2026-11-15T03:30Z', "kind": 'suites_green'}]
+        self.assertEqual(C.violations(events, prerelease_early=True), ["D-EARLYWALK: pre-release published before suites was green", "D-EARLYWALK: pre-release published before early walk was green"])
+
+    def test_must_keep_D_EARLYWALK(self):
+        events = [{"t": '2026-11-15T03:30Z', "kind": 'suites_green'}, {"t": '2026-11-15T03:40Z', "kind": 'early_walk_pass'}, {"t": '2026-11-15T03:41Z', "kind": 'prerelease_publish'}]
+        self.assertEqual(C.violations(events, prerelease_early=True), [])
+        self.assertTrue(C.arg_free("prerelease_early"))
+
     def test_must_fail_D_2020(self):
         events = [{"t": '2026-11-13T20:20Z', "kind": 'load', "value": 92}, {"t": '2026-11-13T20:25Z', "kind": 'load', "value": 60}, {"t": '2026-11-13T20:26Z', "kind": 'dispatch'}]
         self.assertEqual(C.violations(events, dispatch_over_load=True), ["2026-11-13T20:26Z: dispatch while load is held above 40 after a crash-guard hit"])
