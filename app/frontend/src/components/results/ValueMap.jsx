@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayId, ucPartOf } from '../../../../shared/useCaseId.mjs';
-import { TIERS, TIER_PW, TIER_RADII, tierPlot } from '../../../../shared/useCaseTier.mjs';
+import { TIERS, TIER_RADII, tierArc, tierBand, tierPlot } from '../../../../shared/useCaseTier.mjs';
 import { factsOfUseCases } from '../../lib/docgen/designs/ucCharts.js';
 import { TAG_HEIGHT, axisTicks, bubbleRadius, estimateWidth, hitRadius, placeTags } from '../../lib/valueMapTags';
 import { runValueTotal } from '../../lib/runValueTotal';
@@ -84,12 +84,9 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         </div>
       </div>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxHeight: 520 }} role="group" aria-label="go/inspire score against yearly value">
-        {/* REQ-812/813/813a: dashed superellipse tier curves from the bottom-left corner (the shared tier shape) and the tier names down the left axis, Invest on top. */}
-        {TIER_RADII.map((r) => {
-          const base = T + PLOT_H - FLOOR; const q = [];
-          for (let i = 0; i <= 48; i += 1) { const t = (i / 48) * Math.PI / 2; q.push(`${(L + r * Math.cos(t) ** (2 / TIER_PW) * PLOT_W).toFixed(1)} ${(base - r * Math.sin(t) ** (2 / TIER_PW) * (base - T)).toFixed(1)}`); }
-          return <path key={r} data-tier-curve="" d={`M${q.join(' L')}`} fill="none" stroke="var(--color-border-strong)" strokeWidth="1.5" strokeDasharray="6 5" strokeLinecap="round" />;
-        })}
+        {/* REQ-812/813/813a: filled tier bands and dashed arcs centred on the bottom-left corner, geometric radii (the shared tier shape) and the tier names down the left axis, Invest on top. */}
+        {TIERS.map((n, i) => <path key={n} data-tier-band={i} d={`M${tierBand(i).map(([a, b]) => `${(L + a * PLOT_W).toFixed(1)} ${(T + PLOT_H - FLOOR - b * (T + PLOT_H - FLOOR - T)).toFixed(1)}`).join(' L')}Z`} fill="var(--color-primary)" fillOpacity={[0.04, 0.08, 0.14, 0.22][i]} stroke="none" />)}
+        {TIER_RADII.map((r) => <path key={r} data-tier-curve="" d={`M${tierArc(r).map(([a, b]) => `${(L + a * PLOT_W).toFixed(1)} ${(T + PLOT_H - FLOOR - b * (T + PLOT_H - FLOOR - T)).toFixed(1)}`).join(' L')}`} fill="none" stroke="var(--color-border-strong)" strokeWidth="1.5" strokeDasharray="6 5" strokeLinecap="round" />)}
         {[...TIERS].reverse().map(tierName).map((t) => <text key={t.n} x={L + 6} y={t.y} fontSize="12" fill={AXIS}>{t.n}</text>)}
         <rect x={x(7)} y={T} width={x(10) - x(7)} height={y(maxValue * 0.5) - T} fill="var(--color-success)" fillOpacity="0.08" stroke="var(--color-success)" strokeDasharray="4 4" />
         <text x={Math.min(x(7) + 8, W - R - 68)} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
