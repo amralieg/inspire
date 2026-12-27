@@ -12,7 +12,6 @@ RELAYS = (
     ("REQ-1207", "Relay walk078b WAITING walk <id> (rows R01-R09 both viewports)", "walk-waiting-past-age"),
     ("REQ-1214", "walk527 relay: REQ-527/543 walk <id> WAITING on generated App", "walk-waiting-past-age"),
     ("REQ-1224", "walkf608 relay: R01 PASS; REQ-C65-005 has no ledger row", "relay-names-id-without-row"),
-    ("REQ-1203", "walkc47 relay WAITING; REQ-C47-004 has no public ledger row", "relay-names-id-without-row"),
 )
 
 

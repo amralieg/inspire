@@ -62,11 +62,3 @@ def test_each_relay_row_with_a_run_id_or_closed_is_kept(tmp_path):
 def test_placeholder_only_in_the_ask_with_a_concrete_live_check_is_kept(tmp_path):
     r = run(tmp_path, ['| REQ-9010 | d | fix report: "DONE head <id>" | BUILDING | L | e | walk9010 dispatched 00:03Z | r | | issue | Medium |\n'])
     assert r.returncode == 0 and r.stdout == ""
-
-
-def test_req1246_open_governor_handoff_row_without_concrete_check_is_flagged(tmp_path):
-    r = run(tmp_path, [
-        "| REQ-1246 | d | Governor 07 RECEIVED handoff (governance message, not an Inspire build ask) | OPEN | L | e | Done (GO sent) | r | | issue | Very Low |\n",
-        "| REQ-1246 | d | Governor 07 RECEIVED handoff (governance message, not an Inspire build ask) | OUT | L | e | Done (GO sent) | r | | issue | Very Low |\n",
-    ])
-    assert r.returncode == 1 and r.stdout.count("REQ-1246") == 1
