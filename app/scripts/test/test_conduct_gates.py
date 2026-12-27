@@ -131,7 +131,7 @@ def test_must_keep_REQ_1455_to_1465_a_compliant_state_passes():
     assert C.capacity_floors(ok) == [] and C.capacity_floors({}) == []
 
 
-def test_must_fail_REQ_0811_beat_without_measured_eta_disk_or_burn_runs_through_the_entry():
+def test_must_fail_REQ_0811_beat_sections_without_measured_eta_disk_or_burn_runs_through_the_entry():
     good = "beat 02:35Z rate 4 rows/h ETA 3.5h, disk 61% free, family burn $12/h incl builders\nfeatures 3 RC ETA 18:40Z\n"
     assert C.text_gates("", good, None, C.date.today())["beat_sections"] == []
     lines = C.gates(FIXTURE, now=2_000_000_000)["beat_sections"]
