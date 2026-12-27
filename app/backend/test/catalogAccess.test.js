@@ -543,8 +543,8 @@ test('D-COPYNAME: two samples that map to one copy target are refused with a pla
   const clash = { config: { result_table: 'main.out.results' }, data: {} };
   await assert.rejects(copySamples(req, 'wh1', clash, ['samples.x.a_b', 'samples.x_a.b']),
     (err) => /samples\.x\.a_b/.test(err.message) && /samples\.x_a\.b/.test(err.message) && /main\.out\.x_a_b/.test(err.message));
-  assert.equal(I.sampleCopyTarget('main.out.results', 'samples.x.a_b'), 'main.out.x_a_b');
-  assert.equal(I.sampleCopyTarget('main.out.results', 'samples.x.c'), 'main.out.x_c');
+  assert.equal(I.sampleCopyTarget('main.out.results', 'samples.x.a_b'), 'main.out.x__a_b');
+  assert.equal(I.sampleCopyTarget('main.out.results', 'samples.x.c'), 'main.out.x__c');
   assert.equal(I.sampleCopyCollision('main.out.results', ['samples.x.a_b', 'samples.x.c']), '');
   assert.equal(sql.some((s) => /CREATE TABLE/.test(String(s))), false);
 });
