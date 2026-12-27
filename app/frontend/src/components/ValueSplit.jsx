@@ -12,7 +12,7 @@ export default function ValueSplit({ yearly }) {
     const head = yearlyHeadline(yearly);
     return (
       <section data-value-line="" aria-label="Value" className="space-y-1 rounded-md border border-border px-3 py-2">
-        <p className="text-sm text-text-primary"><span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-text-secondary">{yearly.verb}</span>{' '}
+        <p className="text-sm text-text-primary"><span className="text-sm font-semibold uppercase tracking-[0.12em] text-text-secondary">{yearly.verb}</span>{' '}
           <span className="font-bold tabular-nums">{head?.text}</span> <span className="text-text-secondary">{yearly.period || VALUE_LABELS.perYear}</span></p>
       </section>
     );
@@ -24,11 +24,11 @@ export default function ValueSplit({ yearly }) {
           <li key={p.id} data-split-row="" className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
             <span className="min-w-0 flex-1 text-text-primary">{p.label}</span>
             <span className="font-semibold tabular-nums text-text-primary">{amountText(p)}</span>
-            <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-text-secondary">{p.source === 'data' ? DATA_TAG : DRIVER_TAG}</span>
+            <span className="rounded-full border border-border px-2 py-0.5 text-sm text-text-secondary">{p.source === 'data' ? DATA_TAG : DRIVER_TAG}</span>
           </li>
         ))}
       </ul>
-      <p data-split-share="" className="text-[12px] text-text-secondary">{`Share of this value the use case earns: ${yearly.attribution_pct ?? 100}%`}</p>
+      <p data-split-share="" className="text-sm text-text-secondary">{`Share of this value the use case earns: ${yearly.attribution_pct ?? 100}%`}</p>
       <p data-split-total="" className="flex justify-between text-sm font-bold text-text-primary"><span>{`Total per year (${statusLabel(yearly.calculated)})`}</span><span className="tabular-nums">{totalTextOf(yearly)}</span></p>
     </section>
   );

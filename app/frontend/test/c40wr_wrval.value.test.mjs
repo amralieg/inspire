@@ -14,3 +14,13 @@ for (const f of ['value/StepMacro.jsx', 'value/StepAdjustments.jsx', 'valueWizar
     for (const h of hs) assert.doesNotMatch(h, /text-sm\b/, h);
   });
 }
+
+// T-653-02: no text in the value dialog (edit panel, wizard, drivers, split, how-note) is under 14px. The aria-hidden chart axis ticks in MacroChart are the only exception.
+const SMALL = /\btext-(caption|xs)\b|\btext-\[(9|10|11|12|13)px\]/;
+for (const f of ['ValueEditPanel.jsx', 'ValueHow.jsx', 'ValueDrivers.jsx', 'ValueSplit.jsx', 'ValueDisclaimer.jsx', 'ValueCheckNote.jsx', 'ValueInfo.jsx', 'ValueHistory.jsx']) {
+  test(`T-653-02: ${f} has no text under 14px`, () => {
+    const src = readFileSync(path.join(root, 'src/components', f), 'utf8');
+    const bad = src.split('\n').filter((l) => SMALL.test(l));
+    assert.deepEqual(bad.map((l) => l.trim().slice(0, 80)), []);
+  });
+}

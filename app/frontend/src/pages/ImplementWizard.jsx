@@ -898,7 +898,7 @@ export default function ImplementWizard({
     const watch = new ResizeObserver(keepBottomEdge);
     watch.observe(body);
     return () => { watch.disconnect(); bodyRef.current = null; };
-  }, [keepBottomEdge]);
+  }, [keepBottomEdge, loading]);
   useEffect(() => {
     bodyRef.current?.scrollTo?.(0, 0);
     setVisited((prev) => (prev.includes(step) ? prev : [...prev, step]));

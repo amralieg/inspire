@@ -303,6 +303,10 @@ test('a version whose run ended while it was still active is written failed once
       ['/api/2.1/jobs/runs/get?run_id=5555555555555555'], 'its one run lookup finds the link to the run for the failed panel');
     assert.ok('build_run_url' in got.data);
   });
+  await withApp({ history: [{ ...fresh()[0], status: 'built', job_id: '777' }] }, async (url) => {
+    const got = await call(url, `/api/inspire/implement/status?${Q}`);
+    assert.match(String(got.data.build_run_url), /#job\/777\/run\/5555555555555555$/, 'REQ-607: a finished build links its run from the stored run id when the run lookup gives nothing');
+  });
   await withApp({ history, implementRun: { run_id: 5555555555555555, state: { life_cycle_state: 'RUNNING' } } }, async (url) => {
     const status = await call(url, `/api/inspire/implement/status?${Q}`);
     assert.equal(status.data.stalled, null);
