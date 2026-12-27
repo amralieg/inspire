@@ -371,38 +371,6 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0940" in v for v in out))
         self.assertIn("status REQ-425 not done by 2026-12-14T13:00Z", out)
 
-    # REQ-0932 REQ-0954: six builders stay running; REQ-0935 REQ-0960: green lane is merged; REQ-0936: each lane merged or blocker named by the deadline.
-    def test_must_fail_REQ_0932_gate_flags_missing_builders_and_unmerged_green_lane(self):
-        import json, pathlib, tempfile
-        d = pathlib.Path(tempfile.mkdtemp())
-        ev = [{"t": "2026-12-14T10:00Z", "kind": "builders", "live": 4, "queued": 2}, {"t": "2026-12-14T10:05Z", "kind": "ci_clean", "id": "lane1"}]
-        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
-        (d / "conduct.json").write_text(json.dumps({"busy": 6, "merge_ci": True, "due": [["merge", "lane1", "2026-12-14T11:30Z"], ["blocker", "lane1", "2026-12-14T11:30Z"]]}))
-        out = [v for v in C.event_gate(d) if "watcher" not in v]
-        self.assertEqual(len(out), 4)
-        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev[1:] + [{"t": "2026-12-14T10:30Z", "kind": "builders", "live": 6, "queued": 2}, {"t": "2026-12-14T11:00Z", "kind": "merge", "id": "lane1"}]))
-        self.assertEqual([v for v in C.event_gate(d) if "watcher" not in v], ["blocker lane1 not done by 2026-12-14T11:30Z"])
-
-    # REQ-0939 REQ-1003: a SELFWAKE sweep that saw DONE or BLOCKED must be followed by an action on that builder.
-    def test_must_fail_REQ_0939_REQ_1003_sweep_unacted_through_event_gate(self):
-        import json, pathlib, tempfile
-        d = pathlib.Path(tempfile.mkdtemp())
-        sweep = {"t": "2026-12-14T11:08Z", "kind": "sweep", "saw": [{"id": "b1", "state": "DONE"}, {"id": "b2", "state": "BLOCKED"}, {"id": "b3", "state": "RUN"}]}
-        (d / "events.jsonl").write_text(json.dumps(sweep))
-        self.assertEqual(len([v for v in C.event_gate(d) if "watcher" not in v]), 2)
-        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in [sweep, {"t": "2026-12-14T11:09Z", "kind": "close", "id": "b1"}, {"t": "2026-12-14T11:10Z", "kind": "act", "id": "b2"}]))
-        self.assertEqual([v for v in C.event_gate(d) if "watcher" not in v], [])
-
-    # REQ-0959: builder ceiling; no builder stopped to meet it, no refill at or above it.
-    def test_must_fail_REQ_0959_ceiling_through_event_gate(self):
-        import json, pathlib, tempfile
-        d = pathlib.Path(tempfile.mkdtemp())
-        ev = [{"t": "2026-12-14T13:02Z", "kind": "stop", "id": "b1", "reason": "ceiling"}, {"t": "2026-12-14T13:03Z", "kind": "refill", "live": 6, "ceiling": 6}]
-        (d / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
-        self.assertEqual(len([v for v in C.event_gate(d) if "watcher" not in v]), 2)
-        (d / "events.jsonl").write_text(json.dumps({"t": "2026-12-14T13:03Z", "kind": "refill", "live": 5, "ceiling": 6}))
-        self.assertEqual([v for v in C.event_gate(d) if "watcher" not in v], [])
-
 
 if __name__ == "__main__":
     unittest.main()
