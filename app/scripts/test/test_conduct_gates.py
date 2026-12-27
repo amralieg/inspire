@@ -116,3 +116,18 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+def test_must_fail_REQ_1007_a_forbidden_commit_that_is_an_ancestor_of_the_ref_runs_through_the_entry(tmp_path):
+    import subprocess
+    def git(*a):
+        return subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, text=True, check=True).stdout.strip()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    git("commit", "-q", "--allow-empty", "-m", "banned")
+    banned = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "after")
+    s = {"forbidden": [banned], "issue_rows": [banned], "repo": str(tmp_path)}
+    assert any("is an ancestor of HEAD" in l for l in C.state_gates(s, 2_000_000_000)["coordinator_conduct_rulings"])
+    git("checkout", "-q", "-b", "side", "HEAD~2")
+    s["ref"] = "side"
+    assert not any("ancestor" in l for l in C.state_gates(s, 2_000_000_000)["coordinator_conduct_rulings"])
