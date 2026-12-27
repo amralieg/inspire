@@ -1,5 +1,7 @@
 import re
 
+OPUS_TASKS = ("design", "hard", "gate-failed-twice", "review", "spec", "tests")
+
 
 def violations(state):
     out = []
@@ -146,6 +148,12 @@ def violations(state):
             out.append(f"REQ-1017 merge {m.get('name')} is past its deadline, not merged, and no red CI is quoted")
         if m.get("merged") and not m.get("ls_remote"):
             out.append(f"REQ-1017 merge {m.get('name')} gives no ls-remote")
+    for c in state.get("ci_compares", []):
+        if not (c.get("commit") and c.get("baseline") and c.get("new_failures") is not None):
+            out.append(f"REQ-0863 CI comparison {c.get('run')} names no commit, no baseline commit, or no new-failure list")
+    for b in state.get("builders", []):
+        if b.get("model") == "opus" and b.get("opus_task") not in OPUS_TASKS:
+            out.append(f"REQ-0868 builder {b.get('name')} is on Opus with no permitted task tag ({b.get('opus_task')})")
     if state.get("burn_cap") is not None and state.get("burn_per_hour", 0) >= state["burn_cap"]:
         out.append(f"REQ-1014 burn {state['burn_per_hour']}/h is not under the cap of {state['burn_cap']}")
     r = state.get("refill")

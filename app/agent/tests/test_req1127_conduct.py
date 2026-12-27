@@ -42,3 +42,15 @@ def test_req0983_walks_all_on_one_profile_are_flagged_through_the_entry(tmp_path
     ev[1]["profile"] = "my-uae"
     (tmp_path / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
     assert [v for v in C.event_gate(tmp_path) if v.startswith("REQ-800")] == []
+
+
+def test_req0863_ci_comparison_without_baseline_or_new_failures_is_reported_by_the_gates(tmp_path):
+    (tmp_path / "state.json").write_text('{"ci_compares": [{"run": "r1", "commit": "703fe10e8", "baseline": "0cf32b90e", "new_failures": []}, {"run": "r2", "commit": "a1"}]}')
+    lines = C.gates(tmp_path)["coord_conduct_check"]
+    assert [l for l in lines if l.startswith("REQ-0863 ")] == ["REQ-0863 CI comparison r2 names no commit, no baseline commit, or no new-failure list"]
+
+
+def test_req0868_untagged_opus_builder_is_reported_by_the_gates(tmp_path):
+    (tmp_path / "state.json").write_text('{"builders": [{"name": "b1", "state": "closed", "model": "opus", "opus_task": "gate-failed-twice"}, {"name": "b2", "state": "closed", "model": "opus"}, {"name": "b3", "state": "closed", "model": "sonnet"}]}')
+    lines = C.gates(tmp_path)["coord_conduct_check"]
+    assert [l for l in lines if l.startswith("REQ-0868 ")] == ["REQ-0868 builder b2 is on Opus with no permitted task tag (None)"]
