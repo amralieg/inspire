@@ -140,3 +140,16 @@ def test_req1433_walk_pass_without_both_viewports():
     ask = "| REQ-9 | walkw0509 DONE: dev 22b3898d0 installed, W03/W05 PASS 1440x900 | DONE |"
     assert c.walk_pass_without_both_viewports(ask) == ["REQ-9"]
     assert c.walk_pass_without_both_viewports(ask.replace("1440x900", "1440x900+1280x800")) == []
+
+
+def test_d_gap_1_flags_an_out_row_that_cites_no_decision_directive_or_superseding_row():
+    bare = "| REQ-74 | Not Urgent | Important | OUT | slow-lane triage 11-18 stale |\n"
+    decided = "| REQ-75 | Not Urgent | Important | OUT | OUT (decided D-G54-4) |\n| REQ-76 | a | b | OUT | Amr decision: drop |\n| REQ-77 | a | b | OUT | Superseded by REQ-514 |\n"
+    live = "| REQ-78 | a | b | OPEN | no cite needed |\n"
+    assert c.out_without_cited_reason(bare + decided + live) == ["REQ-74"]
+
+
+def test_d_gap_1_is_wired_into_the_conduct_gates_ledger_check(tmp_path):
+    import conduct_check as cc
+    (tmp_path / "ledger.md").write_text("| REQ-74 | Not Urgent | Important | OUT | triage stale |\n")
+    assert "REQ-74" in " ".join(cc.gates(tmp_path)["ledger_conduct_check"])
