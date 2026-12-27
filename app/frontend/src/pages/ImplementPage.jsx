@@ -83,7 +83,7 @@ import CalculateValueDialog from '../components/CalculateValueDialog';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { linkedUseCase, trackingIdOf } from '../lib/useCaseFields';
 import { valuedLine } from '../lib/buildNext';
-import { raisePermissions } from '../lib/permissionBus';
+import { permissionNoteHeading, raisePermissions } from '../lib/permissionBus';
 import BusyNote from '../components/BusyNote';
 import { useMvpGate } from '../components/MvpAgreementDialog';
 
@@ -1576,11 +1576,11 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const lostPermissions = latest?.status === 'failed' ? latest?.asset_status?.data?.permissions : null;
   const noteGrants = [...buildPermissions, ...(lostPermissions || [])];
   const permissionNote = noteGrants.length > 0 && (
-    <section aria-label="Permission needed" data-permission-note="" className="rounded-lg border border-warning/30 bg-warning-bg px-3.5 py-3 text-[12px] space-y-2">
+    <section aria-label={permissionNoteHeading(noteGrants)} data-permission-note="" className="rounded-lg border border-warning/30 bg-warning-bg px-3.5 py-3 text-[12px] space-y-2">
       <div className="flex items-start gap-2.5">
         <AlertTriangle size={16} className="mt-px shrink-0 text-warning-fg" aria-hidden />
         <div className="min-w-0 space-y-1 text-warning-fg">
-          <p className="text-[13px] font-semibold">Permission needed</p>
+          <p className="text-[13px] font-semibold">{permissionNoteHeading(noteGrants)}</p>
           {[...new Set(noteGrants.map((g) => g?.why).filter(Boolean))].map((why) => <p key={why}>{why}</p>)}
         </div>
       </div>
