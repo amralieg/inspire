@@ -37,7 +37,7 @@ RULES = {
         "needs": [("the MVP build run ids", r"\bbuilds?\s*[:#]?\s*\d{5,}"), ("the walk to run after", r"\bafter\b[^\n]*\bend"), ("the D-33 cleanup", r"D-33")],
     },
     "req1400": {
-        "trigger": r"WAITING[^\n]*\bwalk\w+",
+        "trigger": r"\bwalk\w*[^\n]*WAITING|WAITING[^\n]*\bwalk\w*",
         "needs": [("the branch and sha", r"\S+\s*@\s*[0-9a-f]{7,40}"), ("the run ids", r"\b\d{5,}\b"), ("the D-33 cleanup", r"D-33")],
     },
 }

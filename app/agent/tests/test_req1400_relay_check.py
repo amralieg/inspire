@@ -15,10 +15,9 @@ def test_must_keep_report_with_every_required_line():
 
 
 def test_product_entry_runs_the_rule():
-    import io, sys
-    old = sys.stdin
-    sys.stdin = io.StringIO('walkaud03d WAITING')
-    try:
-        assert rc.main(["relay_check.py", "all"]) == 1
-    finally:
-        sys.stdin = old
+    sys_path = str(pathlib.Path(__file__).resolve().parents[2] / "scripts")
+    import sys
+    sys.path.insert(0, sys_path)
+    import conduct_check
+    assert any(v.startswith("req1400") for v in conduct_check.text_gates("", "walkaud03d WAITING", None, "2026-12-27")["relay_check"])
+    assert not any(v.startswith("req1400") for v in conduct_check.text_gates("", "walkaud03d WAITING c1 12345 branch x @ 9bba2e3c; D-33 cleanup", None, "2026-12-27")["relay_check"])
