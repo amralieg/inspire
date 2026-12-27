@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = pathlib.pathlib.Path(__file__).resolve().parent.parent / "merge_decided_tests_guard.py"
+SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "merge_decided_tests_guard.py"
 
 
 def git(repo, *args, check=True):
