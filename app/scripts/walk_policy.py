@@ -70,15 +70,12 @@ def missing_privileges(text):
 
 
 DASHBOARD_SIGNIN = re.compile(r"\b401\b[^\n]*/(?:workspaces|telemetry)\b|/(?:workspaces|telemetry)\b[^\n]*\b401\b|accounts\.google\.com", re.IGNORECASE)
-SEED_REFUSED = re.compile(r"seed schema[^\n]*(?:refused|denied)|(?:refused|denied)[^\n]*seed schema", re.IGNORECASE)
 
 
 def blocked_reasons(text):
     out = []
     if DASHBOARD_SIGNIN.search(text):
         out.append("blocked: dashboard host needs a signed-in browser, the SP bearer gets 401")
-    if SEED_REFUSED.search(text):
-        out.append("fixture: seed schema refused, seed through Discover on samples data")
     return out
 
 
