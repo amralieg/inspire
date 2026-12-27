@@ -24,6 +24,9 @@ for (const output of ['app', 'dashboard']) {
     try {
       await closeBuild(ui.page);
       await ui.page.locator(`[data-asset-tile="${output}"] [data-tile-add]`).click({ timeout: 20000 });
+      const card = ui.page.locator(`[data-output="${output}"] [data-output-card]`);
+      await card.waitFor({ timeout: 20000 });
+      assert.equal(await card.isChecked(), true);
       const sent = [];
       ui.page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/api/inspire/implement/submit')) sent.push(JSON.parse(r.postData() || '{}').spec); });
       await startMvp(ui.page);
