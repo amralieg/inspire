@@ -11,6 +11,7 @@ import builder_sweep
 import coord_conduct_check
 import comment_verdicts
 import coord_status
+import governance_ops_check
 import heartbeat_format
 import coordinator_conduct_check
 import gov_gates
@@ -472,6 +473,7 @@ def state_gates(s, now):
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
         "queued_run_check": queued_run_check.check(s.get("queue", [])),
+        "governance_ops_check": governance_ops_check.violations(s, now),
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])],
     }
 
