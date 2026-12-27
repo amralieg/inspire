@@ -12,7 +12,7 @@ import { HARNESS_USE_CASE } from './implementFixtures.js';
 import { expandBuild } from '../../../scripts/showcaseRecorder.mjs';
 import { ASSET_FILTER_STORAGE } from '../../src/lib/implementControl.js';
 import { buildChoiceKey } from '../../src/lib/wizardDraft.js';
-import { APP_STORAGE_LABEL, caseIdOf } from '../../src/lib/implementWizard.js';
+import { APP_LOOK_DEFAULT, APP_STORAGE_LABEL, caseIdOf } from '../../src/lib/implementWizard.js';
 
 export { expandBuild };
 
@@ -243,7 +243,7 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     // RC3-W2b-04: the wizard's Review step asks for the catalog table counts; a test that does not mount them gets none (its own mount wins, it runs first).
     app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [] }));
     // The wizard's App look lists and the Lakebase catalog check; a test that does not mount them gets none, so the walk never logs a failed request.
-    app.get('/api/inspire/implement/app-look', (_req, res) => res.json({}));
+    app.get('/api/inspire/implement/app-look', (_req, res) => res.json({ styles: [APP_LOOK_DEFAULT.style], layouts: [APP_LOOK_DEFAULT.layout], palettes: [APP_LOOK_DEFAULT.palette], themes: [APP_LOOK_DEFAULT.theme] }));
     app.get('/api/inspire/implement/lakebase', (_req, res) => res.json({ state: 'unknown', detail: '' }));
     app.get('/api/inspire/labels/progress', (_req, res) => res.json({ done: 0, total: 0, state: 'none' }));
     // REQ-587: the Monitor page reads the run plans of its session; a test that does not mount them gets none (its own mount wins, it runs first).
