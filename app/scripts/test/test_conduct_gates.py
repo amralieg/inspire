@@ -103,3 +103,10 @@ def test_must_keep_REQ_1360_1366_clean_events_pass(tmp_path):
         {"kind": "walk_waiting", "id": "w1", "build_run": "1", "app": "a", "row": "REQ-1", "t": "2026-12-27T00:00Z"},
         {"kind": "walk_pass", "id": "w2", "t": "2026-12-27T00:00Z"}, {"kind": "ci_clean", "id": "w2", "t": "2026-12-27T00:00Z"},
         {"kind": "redispatch", "from": "walk445i", "name": "walk445i2", "t": "2026-12-27T00:00Z"}]) == []
+
+
+def test_must_fail_REQ_1409_REQ_1411_walk_close_blockers_viewport_gaps_and_owed_cleanup_run_through_the_entry():
+    s = {"walk_rows": {"R05": "pass", "R07": "pending"}, "walk_results": {"R05": {"desktop": "pass"}}, "walk_status": [{"id": "w1", "state": "PASS", "cleanup": "owed"}]}
+    lines = C.state_gates(s, 2_000_000_000)["coord_status"]
+    assert "walk close blocked: R07" in lines and "walk viewport gap: R05 laptop" in lines and "walk cleanup owed: w1" in lines
+    assert C.state_gates({"walk_rows": {"R05": "pass"}, "walk_results": {"R05": {"desktop": "pass", "laptop": "pass"}}}, 2_000_000_000)["coord_status"] == []
