@@ -30,3 +30,8 @@ def walk_lines(s):
     out += [f"REQ-1436 stray run {r}" for r in stray_runs(s.get("runs", []), s.get("expected_runs", []))]
     out += [f"REQ-1439 walk {w} still queued though the builds it needs have ended" for w in release_walks(s.get("walk_needs", {}), s.get("ended_runs", [])) if w in s.get("queued_walks", [])]
     return out
+
+
+def burn_beat(spend_usd, hours, cap=16.0):
+    rate = spend_usd / hours if hours else 0.0
+    return {"rate": rate, "action": "scout" if rate > cap else "continue"}

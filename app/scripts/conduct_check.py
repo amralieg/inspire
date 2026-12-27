@@ -7,6 +7,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import blocked_relay_check
 import builder_sweep
 import coord_conduct_check
 import comment_verdicts
@@ -20,10 +21,12 @@ import ledger_conduct_check
 import plan_walk_cap_gate
 import queued_run_check
 import relay_check
+import relay_forward_check
 import req_test_presence_check
 import relay_rows_check
 import walk_policy
 import walk_report_check
+import walk_requeue_check
 import walk_revoke_order_guard
 import walk_result_guard
 import layout_viewport_guard
@@ -659,6 +662,19 @@ def reply_not_one_line(events, _):
 CHECKS["reply_not_one_line"] = reply_not_one_line
 
 
+def burn_unscouted(events, _):
+    return [f"REQ-0897 {x['t']}: burn {x['burn_per_h']}/h is over the cap and the beat did not answer with a Haiku scout" for x in events
+            if x.get("kind") == "beat" and gov_gates.burn_beat(x.get("burn_per_h", 0), 1)["action"] == "scout" and not x.get("scout")]
+
+CHECKS["burn_unscouted"] = burn_unscouted
+
+
+def selfwake_not_scout(events, _):
+    return [f"REQ-0915 {x['t']}: SELFWAKE sweep was not run by a Haiku scout" for x in events if x.get("kind") == "selfwake" and x.get("agent") != "scout"]
+
+CHECKS["selfwake_not_scout"] = selfwake_not_scout
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
@@ -711,8 +727,8 @@ def state_gates(s, now, fleet=False):
     ci = s.get("ci", {})
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
-        "coord_conduct_check": coord_conduct_check.violations(s, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
-        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []),
+        "coord_conduct_check": coord_conduct_check.violations(s, now, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + ([f"REQ-0901 {builder_sweep.below_feature_floor(s['builders'], now)} feature builders missing of {builder_sweep.FEATURE_FLOOR}"] if s.get("backlog", 0) > 0 and builder_sweep.below_feature_floor(s.get("builders", []), now) else []) + [f"REQ-1191 brief missing rule: {i}" for i in builder_sweep.briefs_without_cleanup_rule(s.get("builders", []))],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
@@ -728,7 +744,7 @@ def state_gates(s, now, fleet=False):
     }
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=()):
     return {
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
         "beat_sections": heartbeat_format.missing_sections(beat) if beat.strip() else [],
@@ -742,6 +758,9 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=()):
         "layout_viewport_guard": [f"line {n}: {why}" for n, why in layout_viewport_guard.violations(beat)],
         "walk_row_check": [f"{r}: {name}" for r, name in walk_row_check.check(ledger, today)],
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
+        "walk_requeue_check": walk_requeue_check.violations(report) if report is not None else [],
+        "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)),
+        "relay_forward_check": relay_forward_check.unforwarded(list(relays)),
     }
 
 
@@ -756,7 +775,7 @@ def gates(folder, now=None):
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]])),
            "evidence_lines_check": evidence_lines_check.check(state["evidence"]["tsv"], state["evidence"]["rows"]) if state.get("evidence") else []}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"))}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"))}
 
 
 def info(folder):

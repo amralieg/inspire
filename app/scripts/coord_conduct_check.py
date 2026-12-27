@@ -67,7 +67,7 @@ def violations(state, now=None, fleet=False):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
             active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded")]
             if state["backlog"] > 0 and len(active) < cap:
-                out.append(f"REQ-1245 REQ-1235 REQ-1236 {len(active)} of {cap} builder slots live with work waiting; refill")
+                out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1154 {len(active)} of {cap} builder slots live with work waiting; refill")
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
             if state["refill_cron_min"] > 5:
                 out.append(f"REQ-1235 REQ-1236 refill cron every {state['refill_cron_min']} min, want 5")
@@ -275,6 +275,39 @@ def violations(state, now=None, fleet=False):
         out += [f"REQ-1288 idle builder {n} neither merged nor closed at takeover" for n in t.get("idle_builders", []) if n not in t.get("resolved_builders", [])]
         if t.get("eta_sent") and not t.get("eta_reply"):
             out.append("REQ-1288 governor ETA has no AGREE or counter reply")
+    for b in state.get("builders", []):
+        if b.get("state") != "closed" and b.get("project") in state.get("paused_projects", []):
+            out.append(f"REQ-0834 builder {b.get('name')} works on paused project {b.get('project')}")
+        if state.get("feature_high_waiting") and b.get("state") != "closed" and b.get("kind") not in ("feature", "high", "critical"):
+            out.append(f"REQ-1210 builder {b.get('name')} is on a {b.get('kind')} row while feature or High rows wait")
+    if state.get("pause"):
+        for x in state.get("builders", []) + state.get("pause_runs", []):
+            if x.get("started_after_pause"):
+                out.append(f"REQ-0881 {x.get('name') or x.get('id')} was started during the full pause")
+        if not state.get("pause_ack"):
+            out.append("REQ-0881 the full pause has no ack with the final state")
+    for g in state.get("warehouse_grants", []):
+        if g.get("level") != g.get("wanted"):
+            out.append(f"REQ-0913 warehouse {g.get('warehouse')} gives {g.get('principal')} {g.get('level')}, wanted {g.get('wanted')}")
+    for w in state.get("walk_workspaces", []):
+        if w.get("row") == "REQ-425" and w.get("workspace") != "scratch":
+            out.append(f"REQ-0922 walk of REQ-425 ran on {w.get('workspace')}, not the scratch workspace")
+    for w in state.get("walk_done", []):
+        if w.get("build") and not re.fullmatch(r"[0-9a-f]{5,40}", str(w["build"])):
+            out.append(f"D-29 walk {w.get('name')} build {w['build']} is not a build hash")
+        if w.get("row") == "REQ-506" and not (w.get("fresh_install") and w.get("build_mvp_ran")):
+            out.append(f"D-29 walk {w.get('name')} of REQ-506 is not on a fresh dev install with Discover and Build MVP run")
+    cleanup = state.get("cleanup")
+    if cleanup is not None:
+        for p in ("my-uae", "my-gcp", "my-adp", "my-aws"):
+            c = (cleanup.get("profiles") or {}).get(p) or {}
+            if c.get("before") is None or c.get("after") is None:
+                out.append(f"REQ-1190 cleanup posts no before and after counts for {p}")
+            elif c["after"] > c["before"]:
+                out.append(f"REQ-1190 cleanup left {p} with more assets after ({c['after']}) than before ({c['before']})")
+    for r in state.get("reports", []):
+        if r.get("status") == "blocked" and "seed schema" in str(r.get("cause")) and not (r.get("redispatch") or {}).get("seed") == "discover-samples":
+            out.append(f"REQ-1267 REQ-800 blocked relay {r.get('name')} was not re-dispatched seeding via Discover on samples data")
     return out + hourly(state, fleet)
 
 
