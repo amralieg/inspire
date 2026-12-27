@@ -10,6 +10,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import beat_report_check
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 import blocked_relay_check
+import blocked_tsv_check
 import builder_sweep
 import coord_conduct_check
 import report_open_defect_check
@@ -789,7 +790,7 @@ def beat_lacks_dates(beat, milestones):
     return [f"REQ-0933 the beat does not post the date of {m['id']} ({m['due']})" for m in milestones if m["due"] not in beat]
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), milestones=()):
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), milestones=(), tsv=""):
     return {
         "beat_milestones": beat_lacks_dates(beat, milestones),
         "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
@@ -807,8 +808,9 @@ def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), mi
         "beat_report_check": [f"REQ-0811 line {n}: beat missing {why}" for n, why in beat_report_check.violations(beat)],
         "walk_report_check": walk_report_check.violations(report) if report is not None else [],
         "walk_requeue_check": walk_requeue_check.violations(report) if report is not None else [],
-        "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)),
+        "blocked_relay_check": blocked_relay_check.unrouted_blocks(list(relays)) + [f"line {n}: {why}" for n, why in blocked_relay_check.violations(beat)],
         "relay_forward_check": relay_forward_check.unforwarded(list(relays)),
+        "blocked_tsv_check": [f"line {n}: {rid} BLOCKED without cited reason and file:line or amr-asks item" for n, rid in blocked_tsv_check.violations(tsv)],
     }
 
 
@@ -823,7 +825,7 @@ def gates(folder, now=None):
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]])),
            "evidence_lines_check": evidence_lines_check.check(state["evidence"]["tsv"], state["evidence"]["rows"]) if state.get("evidence") else []}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"), cfg.get("milestones", []))}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"), cfg.get("milestones", []), read(folder, "report.tsv") or "")}
 
 
 def info(folder):

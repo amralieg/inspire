@@ -8,3 +8,4 @@ beat 10:00Z rate 4 rows/h, disk 61% free
 
 wscale2 fixed X, Classify 504 open High
 beat 10:00Z rate 4 rows/h, disk 61% free
+fix585r9c BLOCKED no installable build
