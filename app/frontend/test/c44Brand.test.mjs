@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = path.join(here, '..', '..');
 const BARE = /(?<!go\/)(?<![\w/.\-$])Inspire(?![\w-])/;
-const KEPT = /Let Inspire Decides|Inspire AI/g;
+const KEPT = /Let Inspire Decides|Inspire AI|(["'])Inspire (?:Sans|Serif) Fit\1/g;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'node_modules' || e.name === 'test' ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]));
 const isComment = (l) => /^\s*(\/\/|\*|\/\*|#|<!--)/.test(l);
 
@@ -46,7 +46,8 @@ test('REQ-628: no bare "Inspire" in backend messages and the API docs', () => {
 });
 
 test('REQ-628 must-keep: the detector passes go/inspire, code names and comments, and catches a bare name', () => {
-  const ok = [['a', "'go/inspire could not read it'"], ['b', 'const x = InspireScoreBadge;'], ['c', '// Inspire note'], ['d', "'__inspire_runs'"], ['e', "'Let Inspire Decides'"], ['f', '`Inspire AI - ${x}`']];
+  const ok = [['a', "'go/inspire could not read it'"], ['b', 'const x = InspireScoreBadge;'], ['c', '// Inspire note'], ['d', "'__inspire_runs'"], ['e', "'Let Inspire Decides'"], ['f', '`Inspire AI - ${x}`'], ['g', `const s = 'Inter, "Inspire Sans Fit", sans-serif';`], ['h', `fitFace('Inspire Serif Fit', 'DejaVu Serif')`]];
   assert.deepEqual(bareHits(ok), []);
   assert.equal(bareHits([['z', "'Inspire could not read it'"]]).length, 1);
+  assert.equal(bareHits([['y', "'Inspire Sans Fit is slow'"]]).length, 1);
 });
