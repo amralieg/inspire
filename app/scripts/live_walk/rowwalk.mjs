@@ -66,6 +66,16 @@ export async function openFeatures(page) {
 
 export const rag = (failures, log) => (!failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL');
 
+export const discoverEnded = (state) => ['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'].includes(String((state || {}).life_cycle_state || ''));
+export async function waitDiscoverEnd({ runId, getState, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), pollMs = 15000, timeoutMs = 3600000 }) {
+  for (let waited = 0; waited <= timeoutMs; waited += pollMs) {
+    const st = await getState(runId);
+    if (discoverEnded(st)) return st;
+    await sleep(pollMs);
+  }
+  throw new Error(`Discover run ${runId} did not end within ${Math.round(timeoutMs / 60000)} minutes; the wizard rows were not walked`);
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const a = (await import('./walklib.mjs')).args(argv);
@@ -74,6 +84,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
   const lib = await import('./walklib.mjs');
   const out = a.out || process.env.WALK_OUT || '.';
   for (const k of spec.needs || []) if (!a[k]) throw new Error(`--${k} required`);
+  if (a['wait-discover']) await waitDiscoverEnd({ runId: a['wait-discover'], getState: async (id) => { const r = await fetch(`${lib.APP}/api/run/${id}`, { headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}` } }); return r.ok ? r.json() : {}; } });
   const res = lib.results(out, { walk: spec.id, title: spec.title });
   const browser = await lib.launch();
   let red = 0;

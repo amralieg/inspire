@@ -613,7 +613,8 @@ def info(folder):
     if not state:
         return []
     now = time.time()
-    return ["info: " + l for l in [builder_sweep.summary(state.get("builders", []), now)] + builder_sweep.report(state, now) if l]
+    walked = [coord_status.walked_line(state["finished"])] if state.get("finished") else []
+    return ["info: " + l for l in [builder_sweep.summary(state.get("builders", []), now)] + builder_sweep.report(state, now) + walked if l]
 
 
 def emit(folder, kind, fields, now=None):
