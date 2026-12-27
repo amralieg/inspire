@@ -12,6 +12,7 @@ python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/builder_host_probe.py "$CONDUCT_STATE"; fi
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
+python3 scripts/frontend_shard_scope.py .. HEAD "${SHARD_SCOPE_RESULTS:-}"
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
 if [ -n "${DECK_PPTX:-}" ]; then python3 scripts/deck_check.py "$DECK_PPTX"; fi
 if [ -n "${LEGAL_DOC:-}" ]; then python3 scripts/legal_doc_check.py "$LEGAL_DOC" ${LEGAL_COMPETITORS:+--competitors "$LEGAL_COMPETITORS"}; fi
