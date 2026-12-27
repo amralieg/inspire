@@ -25,3 +25,11 @@ def test_must_fail_req0855_unmerged_request_without_reason_owner_eta_runs_throug
 def test_must_keep_req0855_merged_or_fully_reasoned_request_passes():
     assert _gate({"merge_requests": [{"id": "d", "merged": False, "reason": "CI new 8", "owner": "docsfix", "eta": "15:35Z"}, {"id": "e", "merged": True}]}) == []
     assert coord_status.merge_or_reason_violations([]) == []
+
+
+def test_must_fail_req1017_deadline_merge_check_delegates_to_the_single_coord_status_implementation():
+    import coord_conduct_check
+    m = {"name": "m", "deadline_passed": True}
+    expected = [f"REQ-1017 {v}" for v in coord_status.merge_or_reason_violations([{"id": "m", "merged": False}])]
+    assert expected and [v for v in coord_conduct_check.violations({"merges": [m]}) if "REQ-1017" in v] == expected
+    assert [v for v in coord_conduct_check.violations({"merges": [dict(m, reason="r", owner="o", eta="e")]}) if "REQ-1017" in v] == []
