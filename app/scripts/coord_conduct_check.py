@@ -83,7 +83,7 @@ def violations(state, now=None, fleet=False):
             out.append(f"REQ-0985 coordinator {c.get('name')} rolled over and is still open; close it")
     for b in state.get("sweep_builders", []):
         if b.get("state") in ("done", "blocked", "stalled") and not b.get("acted"):
-            out.append(f"REQ-0987 sweep saw builder {b.get('name')} {b.get('state')} and did not act")
+            out.append(f"REQ-0987 REQ-0939 sweep saw builder {b.get('name')} {b.get('state')} and did not act")
     for c in state.get("crons", []):
         if c.get("paused"):
             out.append(f"REQ-0988 cron {c.get('name')} is paused; sweeps never pause")
@@ -96,7 +96,7 @@ def violations(state, now=None, fleet=False):
     if state.get("max_builders") is not None:
         live = [b for b in state.get("builders", []) if b.get("state") != "closed"]
         if len(live) > state["max_builders"]:
-            out.append(f"REQ-0992 {len(live)} builders live, above the cap of {state['max_builders']}")
+            out.append(f"REQ-0992 REQ-0959 {len(live)} builders live, above the cap of {state['max_builders']}; do not refill")
     if "sweeps_this_tick" in state and state["sweeps_this_tick"] != 1:
         out.append(f"REQ-0993 {state['sweeps_this_tick']} sweeps ran this tick; exactly one is allowed")
     for a in state.get("amr_asks", []):

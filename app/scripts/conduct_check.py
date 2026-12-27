@@ -4,7 +4,7 @@ import json
 import pathlib
 import sys
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import builder_sweep
@@ -533,6 +533,17 @@ def rerun_blocked_app_free(events, _):
 CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
 
 
+def down_without_revive_delivery(events, _):
+    revived = {x.get("id") for x in events if x.get("kind") == "revived"}
+    delivered = {x.get("id") for x in events if x.get("kind") == "delivered"}
+    return [f"REQ-0839 REQ-0840 {x.get('id')}: " + ("shut down and never revived" if x.get("id") not in revived else "revived but no delivery shown")
+            for x in events if x.get("kind") == "session_down" and x.get("id") not in delivered]
+
+CHECKS["down_without_revive_delivery"] = down_without_revive_delivery
+
+REVIVE_DELIVERY_SECONDS = 1800
+
+
 OPUS_CAP_PER_H = 8.0
 BURN_CAP_PER_H = 16.0
 
@@ -659,6 +670,9 @@ def emit(folder, kind, fields, now=None):
     event = {"t": stamped or utc, "kind": kind, **({"utc": utc} if kind == "stamp" else {}), **fields}
     with open(pathlib.Path(folder) / "events.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(event) + "\n")
+    if kind in ("revived", "delivered") and "id" in fields:
+        at = now.replace(tzinfo=timezone.utc).timestamp() if now else time.time()
+        milestone(folder, "deliver:" + str(fields["id"]), at + REVIVE_DELIVERY_SECONDS, done=kind == "delivered")
     return event
 
 
