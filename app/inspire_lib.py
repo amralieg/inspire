@@ -7985,7 +7985,6 @@ class DeepEvidence:
 
     def __init__(self, spark_session, discovery_type, logger, runtime=None, identity=None, metric_views=None, policied=None):
         rt = dict(TECHNICAL_CONTEXT["runtime"]) if runtime is None else dict(runtime)
-        self._run_started_at = time.time()
         self.metric_views = {str(fqn).replace("`", "").lower() for fqn in metric_views or ()}
         self.policied = {str(fqn).replace("`", "").lower() for fqn in policied or ()}
         self.spark = spark_session
@@ -37787,6 +37786,7 @@ class DatabricksInspire:
         self.spark = spark
         self.dbutils = dbutils
         self._notebook_object_ids = {}
+        self._run_started_at = time.time()
 
         # --- Store Widget Values ---
         self.business_name = kwargs.get("business", "gen")
