@@ -576,6 +576,12 @@ def selfwake_not_scout(events, _):
 CHECKS["selfwake_not_scout"] = selfwake_not_scout
 
 
+def selfwake_stops_work(events, _):
+    return [f"REQ-0916 {x['t']}: SELFWAKE sweep paused or stopped work; it only reports" for x in events if x.get("kind") == "selfwake" and (x.get("paused") or x.get("stopped"))]
+
+CHECKS["selfwake_stops_work"] = selfwake_stops_work
+
+
 def violations(events, dues=(), busy=0, merge_ci=False, rewalk=(), **extra):
     base = (missed_deadlines(events, dues) + (underfilled(events, busy) if busy else []) + (unmerged_after_ci(events) if merge_ci else [])
             + unwalked_after_merge(events, rewalk))
@@ -610,7 +616,7 @@ def state_gates(s, now, fleet=False):
     real = "failed_checks" in ci and gov_gates.classify_ci(ci["failed_checks"], ci.get("drift_checks", []), ci.get("flake_checks", [])) == "REAL"
     return {
         "coord_conduct_check": coord_conduct_check.violations(s, now, fleet=fleet) + (ledger_conduct_check.live_sessions(s["live_sessions"]) if "live_sessions" in s else []),
-        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)],
+        "builder_sweep": [builder_sweep.line(b, now) for b in s.get("builders", []) if builder_sweep.action(b, now)] + [f"REQ-1191 brief missing rule: {i}" for i in builder_sweep.briefs_without_cleanup_rule(s.get("builders", []))],
         "gov_gates": ([f"ci REAL: {', '.join(ci['failed_checks'])}"] if real else []) + [f"{ci.get('row')}: rebase missing {m}" for m in (gov_gates.rebase_missing(ci["done"]) if "done" in ci else [])] + gov_gates.walk_lines(s),
         "walk_policy": walk_policy.unclean(s.get("walks", [])),
         "coordinator_conduct_rulings": [f"check changed with no D- ruling: {c}" for c in coordinator_conduct_check.unruled_check_changes(s.get("checks", []))] + [f"REQ-1007 {v}" for v in coordinator_conduct_check.forbidden_merge_violations(s)],
