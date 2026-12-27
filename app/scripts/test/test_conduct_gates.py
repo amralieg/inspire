@@ -116,3 +116,11 @@ def test_must_fail_REQ_1264_to_1288_governor_state_rules_run_through_the_entry()
     for tag in ("REQ-1264 ", "REQ-1270 ", "REQ-1282 ", "REQ-1288 "):
         assert any(l.startswith(tag) for l in got), tag
     assert not any(l.startswith("REQ-12") for l in C.state_gates({"beat": {"sent": True, "merged": ["a"]}}, 2_000_000_000)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_0933_a_beat_missing_a_milestone_date_is_flagged_through_the_entry(tmp_path):
+    (tmp_path / "conduct.json").write_text('{"milestones": [{"id": "RC2", "due": "2026-01-09T12:00Z"}]}')
+    (tmp_path / "beat.txt").write_text("all quiet")
+    assert any("REQ-0933" in v and "RC2" in v for v in C.gates(tmp_path)["beat_milestones"])
+    (tmp_path / "beat.txt").write_text("RC2 due 2026-01-09T12:00Z")
+    assert C.gates(tmp_path)["beat_milestones"] == []
