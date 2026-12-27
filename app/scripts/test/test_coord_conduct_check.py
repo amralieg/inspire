@@ -254,6 +254,13 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-0856" in v for v in violations({"builders_target": 6, "builders_live": 4, "backlog": 3})))
         self.assertEqual(violations({"builders_target": 6, "builders_live": 6, "backlog": 3}), [])
 
+    def test_req0931_milestone_deadline_is_computed_from_time_not_a_flag(self):
+        late = {"milestones": [{"name": "M4", "deadline_at": 100, "deadline_passed": False}]}
+        self.assertTrue(any("REQ-0931" in v for v in violations(late, now=200)))
+        self.assertEqual(violations(late, now=50), [])
+        self.assertEqual(violations({"milestones": [{"name": "M4", "deadline_at": 100, "done": True}]}, now=200), [])
+        self.assertEqual(violations({"milestones": [{"name": "M4", "deadline_passed": True}]}, now=200), [])
+
     def test_req0928_done_report_fix_is_on_dev(self):
         self.assertTrue(any("REQ-0928" in v for v in violations({"reports": [dict(self.FULL, status="done", ci="green", fix_sha="1aa", fix_ci="green", fix_on_dev=False)]})))
         self.assertEqual(violations({"reports": [dict(self.FULL, status="done", ci="green", fix_sha="1aa", fix_ci="green", fix_on_dev=True)]}), [])
