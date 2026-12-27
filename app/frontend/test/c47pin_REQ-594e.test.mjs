@@ -6,9 +6,11 @@ import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 const save = read('../src/components/valueWizard/StepSave.jsx');
 const dialog = read('../src/components/CalculateValueDialog.jsx');
+const disclaimer = read('../src/components/ValueDisclaimer.jsx');
 
 test('REQ-594e: the terms text comes first and the accept tick box sits below it, driven by the accepted state', () => {
-  const text = save.indexOf('data-value-disclaimer');
+  assert.match(disclaimer, /data-value-disclaimer/);
+  const text = save.indexOf('<ValueDisclaimer');
   const tick = save.indexOf('data-value-accept');
   assert.ok(text > 0 && tick > text, 'the tick box is below the terms text');
   assert.match(save, /<input type="checkbox" data-value-accept="" checked=\{saved \|\| accepted\}[^>]*onChange=\{\(e\) => onAccepted\(e\.target\.checked\)\}/);
