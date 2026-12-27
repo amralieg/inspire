@@ -52,7 +52,7 @@ def teardown_pending(row, age, max_age):
 
 @rule("walk-rows-not-walked")
 def rows_not_walked(row, age, max_age):
-    return row["state"] in OPEN_STATES and age > max_age and re.search(r"not (walked|run)\b", row["text"], re.I) is not None
+    return row["state"] in OPEN_STATES and age > max_age and re.search(r"not (yet )?(walked|run)\b", row["text"], re.I) is not None
 
 
 @rule("installer-wait-open")
