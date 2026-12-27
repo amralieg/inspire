@@ -8,12 +8,14 @@ def status(builder, now):
     state = str(builder.get("state") or "").upper()
     if state in ("DONE", "BLOCKED", "WAITING"):
         return state
+    if builder.get("host_up") is False:
+        return "OFFLINE"
     if now - float(builder.get("started") or 0) < YOUNG_LAUNCH_S:
         return "LIVE"
     return "STALLED" if now - float(builder.get("last_push") or 0) > STALL_AFTER_S else "LIVE"
 
 
-ACTIONS = {"DONE": "close", "WAITING": "close", "BLOCKED": "escalate", "STALLED": "resume"}
+ACTIONS = {"DONE": "close", "WAITING": "close", "BLOCKED": "escalate", "STALLED": "resume", "OFFLINE": "replace"}
 NEVER = ("pause", "stop")
 assert not set(ACTIONS.values()) & set(NEVER)
 
