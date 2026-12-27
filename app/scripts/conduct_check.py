@@ -810,7 +810,9 @@ def state_gates(s, now, fleet=False):
         "plan_walk_cap_gate": [f"REQ-0873 {v}" for v in plan_walk_cap_gate.violations(s["walk_plan"])] if "walk_plan" in s else [],
         "coord_status": [f"walk owed: {c}" for r in s.get("finished", []) if not r.get("walked") for c in coord_status.route_walk_cmds(r["session"], r["row"], r["state"])]
         + coord_status.merge_or_reason_violations(s.get("merge_requests", []))
-        + [f"REQ-1092 run {w['run']} succeeded, continuation not launched: {coord_status.continuation(w, w['state'])}" for w in s.get("waiting_walks", []) if coord_status.continuation(w, w["state"]) and not w.get("continued")],
+        + [f"REQ-1092 run {w['run']} succeeded, continuation not launched: {coord_status.continuation(w, w['state'])}" for w in s.get("waiting_walks", []) if coord_status.continuation(w, w["state"]) and not w.get("continued")]
+        + [f"walk cleanup owed: {w}" for w in coordinator_conduct_check.owed_cleanup(s.get("walk_status", []))]
+        + ([f"REQ-1401 live short by {coordinator_conduct_check.live_shortfall(s['live_reply'], s['live_target'])}"] if "live_reply" in s and coordinator_conduct_check.live_shortfall(s["live_reply"], s["live_target"]) else []),
     }
 
 

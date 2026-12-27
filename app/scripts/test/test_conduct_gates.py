@@ -256,3 +256,14 @@ def test_must_fail_REQ_1130_rows_024_065_048_not_walked_at_both_viewports_run_th
 def test_must_keep_REQ_1130_all_rows_both_viewports_pass():
     both = ["1440x900", "1280x800"]
     assert C.walk1130_rows({"walk1130_viewports": {"REQ-024": both, "REQ-065": both, "REQ-048": both}}) == [] and C.walk1130_rows({}) == []
+
+
+def test_must_fail_REQ_1411_an_ended_walk_owing_cleanup_runs_through_the_entry():
+    assert "walk cleanup owed: w1" in C.state_gates({"walk_status": [{"id": "w1", "state": "PASS", "cleanup": "owed"}]}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"walk_status": [{"id": "w1", "state": "PASS", "cleanup": "done"}]}, 2_000_000_000)["coord_status"] == []
+
+
+def test_must_fail_REQ_1401_a_refill_reply_short_of_the_live_target_runs_through_the_entry():
+    assert "REQ-1401 live short by 3" in C.state_gates({"live_reply": "LIVE 11/14", "live_target": 14}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"live_reply": "LIVE 14/14", "live_target": 14}, 2_000_000_000)["coord_status"] == []
+    assert "REQ-1401 live short by 14" in C.state_gates({"live_reply": "no count", "live_target": 14}, 2_000_000_000)["coord_status"]

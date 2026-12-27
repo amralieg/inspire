@@ -34,6 +34,17 @@ def forbidden_ancestor_violations(state, repo):
     return out
 
 
+def live_shortfall(text, target):
+    m = re.search(r"\bLIVE (\d+)/(\d+)\b", text)
+    if not m or int(m.group(2)) != target:
+        return target
+    return max(0, target - int(m.group(1)))
+
+
+def owed_cleanup(walks):
+    return [w.get("id", "?") for w in walks if str(w.get("state", "")).upper() in ("DONE", "PASS", "FAIL", "BLOCKED", "ENDED") and w.get("cleanup") == "owed"]
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "merges":
         bad = merge_claims_without_sha(open(argv[1]).read().splitlines())
@@ -47,7 +58,16 @@ def main(argv):
         bad = [f"REQ-1007 {v}" for v in forbidden_merge_violations(json.load(open(argv[1])))]
         print("\n".join(bad))
         return 1 if bad else 0
-    print("usage: coordinator_conduct_check.py merges FILE | checks FILE | forbidden STATE_JSON")
+    if len(argv) == 3 and argv[0] == "live":
+        short = live_shortfall(open(argv[1]).read(), int(argv[2]))
+        if short:
+            print(f"live short by {short}")
+        return 1 if short else 0
+    if len(argv) == 2 and argv[0] == "walks":
+        bad = owed_cleanup(json.load(open(argv[1])))
+        print("\n".join(map(str, bad)))
+        return 1 if bad else 0
+    print("usage: coordinator_conduct_check.py merges FILE | checks FILE | forbidden STATE_JSON | live FILE TARGET | walks FILE")
     return 2
 
 
