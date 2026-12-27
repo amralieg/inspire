@@ -241,6 +241,16 @@ def walk_after_run(events, _):
 CHECKS["walk_after_run"] = walk_after_run
 
 
+def walks_on_one_profile(events, _):
+    by = {}
+    for e in events:
+        if e.get("kind") == "walk_dispatch":
+            by.setdefault(e["id"], []).append(e.get("profile"))
+    return [f"{i}: {len(p)} walks all on {p[0]}, split them across two my-* profiles" for i, p in by.items() if len(p) > 1 and len(set(p)) == 1]
+
+CHECKS["walks_on_one_profile"] = walks_on_one_profile
+
+
 def caveat_below_fold(events, _):
     return [f"{e['id']}: caveat row below the fold at {e.get('viewport', '?')}" for e in events
             if e.get("kind") == "shot" and e.get("caveat_above_fold") is False]

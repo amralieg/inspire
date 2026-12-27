@@ -1,3 +1,4 @@
+import json
 import pathlib
 import sys
 
@@ -32,3 +33,12 @@ def test_req0891_clean_ci_not_merged_is_flagged():
     ci = {"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "docsinfo"}
     assert C.violations([ci], merge_ci=True) == ["docsinfo: CI clean at 2026-12-14T13:05Z and not merged"]
     assert C.violations([ci, {"t": "2026-12-14T13:10Z", "kind": "merge", "id": "docsinfo"}], merge_ci=True) == []
+
+
+def test_req0983_walks_all_on_one_profile_are_flagged_through_the_entry(tmp_path):
+    ev = [{"t": "2026-12-14T15:00Z", "kind": "walk_dispatch", "id": "REQ-800", "profile": "my-aws"}, {"t": "2026-12-14T15:01Z", "kind": "walk_dispatch", "id": "REQ-800", "profile": "my-aws"}]
+    (tmp_path / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+    assert C.event_gate(tmp_path) == ["REQ-800: 2 walks all on my-aws, split them across two my-* profiles"]
+    ev[1]["profile"] = "my-uae"
+    (tmp_path / "events.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+    assert C.event_gate(tmp_path) == []
