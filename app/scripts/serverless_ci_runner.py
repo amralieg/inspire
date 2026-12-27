@@ -363,6 +363,26 @@ def preflight(suite, shard, paths, files_globs="", bundled=False):  # paths None
     return mine
 
 
+TIMED_UI_SUITES = ("frontend", "shell")
+TIMED_UI_MARK = re.compile(r"longtask|PerformanceObserver|within 1 s|timeout: 1000\b")
+
+
+def split_timed_ui(cwd, rels):
+    timed = []
+    for r in rels:
+        try:
+            with open(os.path.join(cwd, r), encoding="utf-8", errors="replace") as fh:
+                if TIMED_UI_MARK.search(fh.read()):
+                    timed.append(r)
+        except OSError:
+            pass
+    return timed, [r for r in rels if r not in timed]
+
+
+def serial_cmd(cmd):
+    return [("--test-concurrency=1" if str(a).startswith("--test-concurrency=") else a) for a in cmd]
+
+
 def counts_from(output):
     out = {}
     for key in ("passed", "failed", "error", "errors", "skipped"):
@@ -613,7 +633,12 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
         progress = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], use, i, n)) if snapshot.startswith("/Workspace/") else None
         print("PROGRESS %s" % (progress or "none"))
-        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env, progress)
+        rels = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
+        timed, shared = split_timed_ui(cwd, rels) if use in TIMED_UI_SUITES else ([], rels)
+        code, out = run(list(cmd) + shared, cwd, env, progress) if shared else (0, "")
+        if timed:
+            code2, out2 = run(serial_cmd(cmd) + timed, cwd, env, progress)
+            code, out = code or code2, out + "\n" + out2
     text = summarize(code, out, junit if use in PY_SUITES and not collect_only else None)
     if collect_only:
         ids = sorted(line for line in out.splitlines() if "::" in line)
