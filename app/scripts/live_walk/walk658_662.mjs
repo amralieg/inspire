@@ -141,11 +141,22 @@ const a = lib.args();
 const out = a.out || '.';
 const res = lib.results(out, { walk: 'REQ-658..662', title: 'Review and Runs rows' });
 const browser = await lib.launch();
+// --only REQ-661[,REQ-662]: walk just these rows. The served index asset is recorded so a walk can be matched to the build (the built name is in dist/index.html).
+const only = typeof a.only === 'string' ? a.only.split(',') : null;
+const walked = ROWS.filter(([id]) => !only || only.includes(id));
+{
+  const { context, page } = await lib.openContext(browser, { viewport: 'desktop', theme: 'light' });
+  await page.goto(`${lib.APP}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await lib.settle(page, 2000);
+  res.servedAssets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
+  console.log(`served ${res.servedAssets.join(' ')}`);
+  await context.close();
+}
 let red = 0;
 for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
   let opened = null;
-  for (const [id, fn, needsReview] of ROWS) {
+  for (const [id, fn, needsReview] of walked) {
     const row = { id: `${id}_${viewport}`, viewport, title: id };
     let m = lib.mark(log);
     try {
