@@ -60,3 +60,12 @@ test('REQ-593f: the PPTX use case slide carries the same facts as the PDF card',
   assert.equal(valued.length, 1, 'the one valued use case shows its amount on its PDF card');
   assert.ok(slideOf(valued[0]).runs.join(' ').includes(money), 'and on its PPTX slide');
 });
+
+test('REQ-593f: one PPTX slide carries the business value disclaimer and the PDF shows it in a visible section', () => {
+  const slidesOf = slides.filter((s) => s.runs.includes('Disclaimer') && /not a promised value/i.test(s.runs.join(' ')));
+  assert.equal(slidesOf.length, 1, 'one disclaimer slide');
+  assert.match(slidesOf[0].runs.join(' '), /not a promised value/i);
+  const sections = pdf.length ? agentPdfPages(A).filter((p) => p.svg.includes('data-section="disclaimer"')) : [];
+  assert.equal(sections.length, 1, 'the PDF has a disclaimer section');
+  assert.match(flat(sections[0].svg), /not a promised value/i);
+});
