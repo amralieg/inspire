@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, outside_imports, CLASSIC_MAX_WORKERS
+from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS
 
 
 class LiveWalkCap(unittest.TestCase):
@@ -85,6 +85,11 @@ class JobSpec(unittest.TestCase):
     # REQ-515 (run 644130057920765): the walk principal needs CAN MANAGE on the App or its uninstall is refused 403.
     def test_walk_principal_gets_manage_on_the_app(self):
         self.assertEqual(app_grant_body("w1"), {"access_control_list": [{"service_principal_name": "w1", "permission_level": "CAN_MANAGE"}]})
+
+    def test_walk_principal_manages_the_app_named_by_its_url_when_no_app_name_is_passed(self):
+        self.assertEqual(app_name_of("https://inspire-c178-walkb-8259555029405006.gcp.databricksapps.com"), "inspire-c178-walkb")
+        self.assertEqual(app_name_of("https://scratch-app-12.aws.databricksapps.com/"), "scratch-app")
+        self.assertEqual(app_name_of("https://scratch-app-12.aws.databricksapps.com", "given"), "given")
 
     # REQ-515 (run 615658122329238): walk_job.py ran under a notebook wrapper and died with NameError on __file__ before any step.
     def test_walk_job_does_not_use_dunder_file(self):
