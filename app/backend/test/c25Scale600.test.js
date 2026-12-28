@@ -73,3 +73,11 @@ test('the steps route answers 200 for a 600 use case run with live-shaped step r
   assert.equal(got.status, 200, got.text.slice(0, 200));
   assert.equal(got.data.count, N * 3);
 });
+
+test('the all-sessions usecases answer for 600 live-shaped rows loads and stays under 10 MB (REQ-619 d)', async () => {
+  S.reset({ sqlHook: useCaseWarehouse([]), sessionList: [{ session_id: SID, business_name: 'Scale', completed_percent: 100, create_at: '2026-11-02T10:00:00Z', business_runs: 1, business_rank: 1 }] });
+  const got = await S.request('GET', `${LIST}&all_sessions=1`, { person: 'reader@example.com' });
+  assert.equal(got.status, 200, got.text.slice(0, 200));
+  assert.equal(got.data.usecases.length, N);
+  assert.ok(Buffer.byteLength(got.text) < 10 * 1024 * 1024, `answer is ${(Buffer.byteLength(got.text) / 1048576).toFixed(1)} MB`);
+});

@@ -81,3 +81,8 @@ for (const [held, asked] of [['N01-U03', 'AI01-UC03'], ['AI01-UC03', 'N01-U03']]
     }
   });
 }
+
+test('UPG-02: only the retired Generate Use Cases operation is refused; Discover and Match launches from a v1.6.0 workspace still pass', () => {
+  const { sanitizeInspireNotebookJobParams } = require('../lib/inspireJobParams');
+  for (const op of ['Discover Use Cases', 'Match Use Cases']) assert.doesNotThrow(() => sanitizeInspireNotebookJobParams({ '15_operation': op }), op);
+});

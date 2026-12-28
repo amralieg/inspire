@@ -63,3 +63,14 @@ test('REQ-594m: the saved review has no plausibility and the run value carries n
   assert.equal(saved.plausibility, undefined);
   assert.equal(VT.runValueOf({}, saved).review.plausibility, undefined);
 });
+
+test('REQ-480: a reviewer total above the amounts never raises the run, a scale outside 0..1 is clamped, and a thrown ask leaves the run unchecked', async () => {
+  const cases = casesOf(4, 4e6);
+  const high = await VR.reviewRun({ businessName: 'Acme', revenue: null, useCases: cases, ask: async () => reply({ run_total: 9e9, scales: { U0: 3, U1: -2 }, reason: 'x' }) });
+  assert.equal(high.counted.U0, 1e6, 'a scale above 1 keeps the use case whole, never above its amount');
+  assert.equal(high.counted.U1, 0, 'a negative scale counts none of it');
+  assert.ok(sum(high, cases) <= 3e6 + 1, `counted ${sum(high, cases)}`);
+  const thrown = await VR.reviewRun({ businessName: 'Acme', revenue: 500e6, useCases: cases, ask: async () => { throw new Error('model down'); } });
+  assert.equal(thrown.ai_checked, false);
+  assert.equal(sum(thrown, cases), 4e6);
+});
