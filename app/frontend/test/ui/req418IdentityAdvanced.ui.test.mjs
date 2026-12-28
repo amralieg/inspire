@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, goToStep, openFolded, openUi } from './uiSupport.mjs';
+import { closeBrowser, goToStep, openFolded, openUi, POLICIED_SOURCE } from './uiSupport.mjs';
 import { OWNER, built } from './implementFixtures.js';
 
 test.after(closeBrowser);
@@ -36,6 +36,28 @@ test('REQ-418: the first build of a source with no row filter or column mask has
     await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
     assert.equal(await CHANGE(page).count(), 0);
     assert.equal(await page.getByRole('region', { name: 'App access' }).count(), 0);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-418: the first build of a source with a row filter or column mask shows the identity step, and Internal data means the App service principal reads', async () => {
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE });
+  const { page } = ui;
+  try {
+    await goToStep(page, 'Data');
+    await goToStep(page, 'What to build');
+    await goToStep(page, 'App placement');
+    await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+    await goToStep(page, 'App access');
+    const access = page.getByRole('region', { name: 'App access' });
+    assert.equal(await access.count(), 1, 'the identity step is shown on a first build of a policied source');
+    const perUser = access.getByRole('radio', { name: /^Sensitive data/ });
+    const internal = access.getByRole('radio', { name: /^Internal data/ });
+    assert.deepEqual([await perUser.count(), await internal.count()], [1, 1]);
+    await internal.check();
+    assert.equal(await internal.isChecked(), true);
+    await access.getByText('The App reads with its own access, and go/inspire lets it read the result table.', { exact: true }).waitFor();
   } finally {
     await ui.close();
   }
