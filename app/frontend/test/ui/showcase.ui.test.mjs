@@ -124,8 +124,10 @@ const startReadsLate = (page) => page.addInitScript((ms) => {
     const at = new URL(typeof input === 'string' ? input : input.url, window.location.href);
     if (!at.pathname.startsWith('/api/')) return real(input, init);
     window.__lateReads = (window.__lateReads || 0) + 1;
+    (window.__lateOpen ||= new Map()).set(window.__lateSeq = (window.__lateSeq || 0) + 1, [at.pathname + at.search, Date.now()]);
+    const key = window.__lateSeq;
     const read = new Promise((resolve) => { setTimeout(resolve, ms); }).then(() => real(input, init));
-    read.then(() => { window.__lateReads -= 1; }, () => { window.__lateReads -= 1; });
+    read.then(() => { window.__lateReads -= 1; window.__lateOpen.delete(key); }, () => { window.__lateReads -= 1; window.__lateOpen.delete(key); });
     return read;
   };
 }, LATE_MS);
@@ -135,7 +137,7 @@ const checkedSettle = (page, settle) => {
   const checked = async (...args) => {
     const done = await settle(...args);
     const pending = await page.evaluate(() => window.__lateReads || 0);
-    if (pending) early.push(pending);
+    if (pending) { early.push(pending); console.error('EARLY', Date.now(), JSON.stringify(await page.evaluate(() => [...window.__lateOpen.values()].map(([u, t]) => [u, Date.now() - t])))); }
     return done;
   };
   return { settle: checked, early };
