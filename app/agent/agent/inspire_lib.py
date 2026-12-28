@@ -28793,11 +28793,12 @@ def implement_app_read_tables(page: dict, allowed) -> list:
                 out.append(table)
     return out
 
-def implement_app_read_list(page: dict, pages, allowed, genie: bool, user_app: bool) -> list:
+def implement_app_read_list(page: dict, pages, allowed, genie: bool, user_app: bool, genie_scopes=None) -> list:
     read = implement_app_read_tables(page, allowed)
     read += [t for t in implement_money_rate_tables(page) if t not in read]
     if genie and not user_app:
-        read += [t for t in allowed if t not in read]
+        viewed = inspire_scopes_in_force(genie_scopes)
+        read += [t for t in allowed if t not in read and inspire_table_scope_key(t) not in viewed]
     read += [t for t in implement_app_page_reads(pages, page["id"]) if t not in read]
     return read
 
@@ -32834,8 +32835,15 @@ def implement_app_page_sources(pages, candidates=(), skip=()) -> list:
 def implement_app_read_scopes_for_pages(pages, scopes, skip, columns_of, view_database="", use_case_id="", candidates=()) -> dict:
     # Every source any page of the App reads directly (retained and merged pages included) that has no scope of its own gets an
     # App-owned read view. A source with a Table Scope keeps that scope, its selected columns and row filters.
+    return implement_app_unscoped_read_scopes(implement_app_page_sources(pages, candidates, skip), scopes, columns_of, view_database, use_case_id)
+
+def implement_app_genie_read_scopes(allowed, result_table, scopes, skip, columns_of, view_database="", use_case_id="") -> dict:
+    skip = {*(t for t in skip if t), *implement_app_result_reads(_implement_plain_table(result_table or ""))}
+    return implement_app_unscoped_read_scopes([t for t in allowed or () if t and t not in skip], scopes, columns_of, view_database, use_case_id)
+
+def implement_app_unscoped_read_scopes(tables, scopes, columns_of, view_database="", use_case_id="") -> dict:
     known = inspire_scopes_in_force(scopes)
-    tables = [t for t in implement_app_page_sources(pages, candidates, skip) if inspire_table_scope_key(t) not in known]
+    tables = [t for t in tables if inspire_table_scope_key(t) not in known]
     return implement_app_read_scopes(list(dict.fromkeys(tables)), columns_of, view_database, use_case_id)
 
 def implement_app_raw_reads(pages, scopes, skip, candidates=()) -> list:
@@ -61111,6 +61119,18 @@ class JobLauncher:
         # The scopes an App build uses: the use case's Table Scopes, plus the App-owned read views of a user-authorization build.
         return {**self._genie_scopes(context["use_case"]), **(context.get("app_read_scopes") or {})}
 
+    def _implement_app_genie_scopes(self, context: dict) -> dict:
+        outputs = context["spec"]["outputs"] or {}
+        if not (outputs.get("app") and outputs.get("genie_space")) or implement_app_access_of(outputs, context.get("app_host") or {}) == "user":
+            return {}
+        if "app_genie_scopes" not in context:
+            context["app_genie_scopes"] = implement_app_genie_read_scopes(
+                context.get("allowed") or (), context["result_table"], self._genie_scopes(context["use_case"]),
+                (context.get("summary_table"), context.get("run_log"), context.get("reasons_view")), self._implement_scope_columns,
+                getattr(self, "inspire_database", "") or "", implement_scope_tag(context["use_case"]))
+        context["app_read_scopes"] = {**context["app_genie_scopes"], **(context.get("app_read_scopes") or {})}
+        return context["app_genie_scopes"]
+
     def _genie_scopes(self, use_case: dict) -> dict:
         return implement_use_case_scopes(use_case, self._genie_involved_tables(use_case), getattr(self, "inspire_database", "") or "",
                                          self._implement_scope_columns)
@@ -67229,8 +67249,9 @@ class JobLauncher:
                 text = json.dumps(data)
                 self.logger.info(f"[KIND-GENIE FIRED] {context['uc_id']}: {context['kind_spec']['kind']['id']} kind, tables added "
                                  f"{len(added)}, measures bound {len(bound)}" + (f", dropped {', '.join(dropped)}" if dropped else ""))
+            genie_scopes = {**self._genie_scopes(context["use_case"]), **self._implement_app_genie_scopes(context)}
             allowed = implement_genie_allowed(implement_use_case_reads(context["allowed"], context["result_table"]),
-                                             self._implement_candidate_scopes(context, self._genie_scopes(context["use_case"])))
+                                             self._implement_candidate_scopes(context, genie_scopes))
             title, description, space, normalize_errors = normalize_genie_space(text, allowed,
                                                                                 run_versions=context.get("run_versions"))
             errors += normalize_errors
@@ -67245,7 +67266,7 @@ class JobLauncher:
             description = inspire_kind_about_text(description, context["use_case"])
             notes = list(kept.get("question_notes") or [])
             questions = ["".join(q["question"]) for q in (space.get("config") or {}).get("sample_questions") or []]
-            space = scope_genie_space(space, self.spark, self._implement_candidate_scopes(context, self._genie_scopes(context["use_case"])))
+            space = scope_genie_space(space, self.spark, self._implement_candidate_scopes(context, genie_scopes))
             left_out = []
             columns = self._implement_space_tables_left_out(context, space, allowed, left_out)
             problems = implement_genie_space_grounding(space, columns, context["result_table"], allowed,
@@ -67264,7 +67285,7 @@ class JobLauncher:
             questions = ["".join(q["question"]) for q in (space.get("config") or {}).get("sample_questions") or []]
             context["genie_proofs"] = proofs
             self._implement_checks_passed(context, "genie_space")
-            live_scopes = self._genie_scopes(context["use_case"])
+            live_scopes = genie_scopes
             # candidate makes the views it names. Stored with the versioned names, its replay checks views no publish has created yet.
             held_space = genie_sorted_tables(scope_publish_rename(json.loads(json.dumps(space)), scope_held_pairs(live_scopes)))
             space = scope_publish_rename(space, scope_publish_pairs(live_scopes, self._implement_view_suffix(context, "genie_space")))
@@ -69880,12 +69901,13 @@ class JobLauncher:
             # A user-authorization App keeps no raw source after the rewrite; if one remains, the build stops with the reason.
             skip = (context["result_table"], context.get("summary_table"), context.get("run_log"), context.get("reasons_view"))
             user_app = implement_app_access_of(spec["outputs"], host) == "user"
-            if user_app:
-                context["app_read_scopes"] = implement_app_read_scopes_for_pages(pages, scopes, skip, self._implement_scope_columns,
-                                                                                getattr(self, "inspire_database", "") or "",
-                                                                                implement_scope_tag(context["use_case"]),
-                                                                                context.get("allowed") or ())
-                scopes = {**scopes, **context["app_read_scopes"]}
+            genie_scopes = {**scopes, **self._implement_app_genie_scopes(context)}
+            context["app_read_scopes"] = {**(context.get("app_read_scopes") or {}),
+                                          **implement_app_read_scopes_for_pages(pages, genie_scopes, skip, self._implement_scope_columns,
+                                                                            getattr(self, "inspire_database", "") or "",
+                                                                            implement_scope_tag(context["use_case"]),
+                                                                            context.get("allowed") or ())}
+            scopes = {**scopes, **context["app_read_scopes"]}
             scopes = self._implement_candidate_scopes(context, scopes)
             create_scope_views(self.spark, scopes)
             pages = scope_app_pages(pages, page, scopes)
@@ -69910,7 +69932,7 @@ class JobLauncher:
                             + slow + implement_app_kept_warning(kept, IMPLEMENT_OUTPUT_LABELS['app']))
                 noted = host["info"] + tidy
                 return dict(hosted, **({"_warnings": warnings} if warnings else {}), **({"_notes": noted} if noted else {}))
-            read = implement_app_read_list(page, pages, context["allowed"], bool(genie), user_app)
+            read = implement_app_read_list(page, pages, context["allowed"], bool(genie), user_app, genie_scopes)
             lakebase = self._implement_app_lakebase(context, host, settings, pages, payload, modules, work)
             context["lakebase"] = lakebase
             own, lost = modules["shell_core"].page_problems_split(lakebase.get("page_problems") or [], pages, page["id"])
