@@ -1,0 +1,8 @@
+# h619 REQ-619 (500+ use cases load every page, Report issue opens)
+Step 1: origin/dev already carries the fix (6296ac6b4 light rows in memoized chunks, cdf19663d, 06f23f410 transitions; dev 85941850f). No new code fix; the open part is the live proof.
+Live proof reuses the wb27r2 scratch App inspire-c98-wb27 (my-aws, build v1.6.2-rc.9 of dev d3e8b1a94, seeded session 9000000000000000619 = 702 use cases by SQL) instead of a fresh my-uae install: same build family, seeded data already there, no second install (my-uae has no default storage root for a new catalog).
+Cause of the earlier FAIL(unproven) (wb27r2): 403 from the table-read guard because the walk identity could not read amr_ali_cat_02.c98_c104w04_fx. Fixed by GRANT USE CATALOG on amr_ali_cat_02 and USE SCHEMA, SELECT on amr_ali_cat_02.c98_c104w04_fx to the walk identity inspire_test_nonadmin (my-aws, admin profile).
+walk619.mjs and its test are brought over from origin/scratch/c98_wb27r2 onto this branch.
+Walk submitted on my-aws: run 902564935992821 (walk619.mjs --session 9000000000000000619 --count 702), results /Workspace/Users/amr.ali@databricks.com/walks/h619_20261219T104534Z.
+D-33 cleanup owed after the walk: App inspire-c98-wb27 (my-aws), installer schema/folder c98wb27, seeded rows in amr_ali_cat._inspire (session 9000000000000000619, 702 use cases), walk folders under /Workspace/Users/amr.ali@databricks.com/walks/ (wb27*, h619*), the two GRANTs above (revoke).
+WAITING 902564935992821 my-aws read results.json from the results folder (rows 702 of 702, console=0, 4xx/5xx=0, both viewports), record REQ-619 PASS or FAIL, then do the D-33 cleanup and write DONE
