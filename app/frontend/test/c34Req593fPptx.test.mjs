@@ -350,18 +350,17 @@ test('(c178-g) the PDF text clipper never cuts a sentence: a long sentence stays
   assert.equal(clipText(two, 60), 'The desk calls the riskiest bookings first.');
 });
 
-test('(c178-h) the infographic has no empty card and every card text is a whole sentence of the use case', () => {
+test('(c178-h) the infographic has no empty card and the why, what and benefit cards each show their whole source sentence', () => {
   const uc = ucA({ 'Tables Involved': 'a.b.orders, a.b.customers' });
   const svg = renderInfographic(uc, { orientation: 'landscape', scenario: 'funnel' }).svg;
   const cards = svg.split('<g data-ig="').slice(1);
   assert.equal(cards.length, 4);
-  const source = [uc.Statement, uc.Solution, uc['Business Value']].join(' ');
+  const norm = (t) => t.replace(/\s+/g, ' ').trim();
+  const want = { why: uc.Statement, what: uc.Solution, benefit: uc['Business Value'] };
   for (const c of cards) {
     const key = c.slice(0, c.indexOf('"'));
-    const text = [...c.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => unxml(m[1])).join(' ');
-    assert.ok(text.trim().length > 0, `${key} card is empty`);
-    if (key === 'value') continue;
-    const sentence = /[A-Z].*?[.!?](?=\s|$)/.exec(text.replace(/^[A-Za-z/ ]+?(?=[A-Z][a-z]+ [a-z])/, ''));
-    assert.ok(/[.!?]\s*(?:\d+ tables)?\s*$/.test(text.replace(/\s+(\d+ tables|[A-Z][A-Za-z ]*)$/, '').trim()) || source.includes(text.split(' ').slice(2).join(' ')), `${key}: ${text}`);
+    const text = norm([...c.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => unxml(m[1])).join(' '));
+    assert.ok(text.length > 0, `${key} card is empty`);
+    if (want[key]) assert.ok(text.includes(norm(want[key])), `${key} card must hold its whole sentence "${want[key]}", got "${text}"`);
   }
 });
