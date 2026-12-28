@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { expectOn, closeBrowser } from './dryRun.mjs'; import { spec, LAYOUTS } from '../wpaws/wp_layout.mjs';
 test.after(closeBrowser);
-const page = (label, extra = '') => `<main><h1>${label}</h1><p>${'Sales and payment data for the selected period. '.repeat(4)}</p><ul><li>a</li><li>b</li><li>c</li></ul>${extra}</main>`;
+const page = (label, extra = '') => `<main><h1>${label}</h1><p>${'Sales and payment data for the selected period. '.repeat(4)}</p><table><tr><td>a</td></tr><tr><td>b</td></tr><tr><td>c</td></tr></table>${extra}</main>`;
 const VPS = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }];
 test('REQ-1170: all six layouts are covered by the walk step', () => {
   assert.deepEqual(Object.keys(LAYOUTS), ['review', 'accuracy', 'explore', 'ask', 'scenarios', 'plan']);
