@@ -35,7 +35,6 @@ def test_a_failed_app_build_names_the_page_by_its_use_case(agent_ns):
 
 
 def test_a_failed_app_build_status_names_the_use_case_page_end_to_end(agent_ns):
-    """REQ-1242. Fail-pre: the build error on the failed output said "a page" because the caller never passed the use case name."""
     from v140_implement_test import VALID, _NB_SPEC, _inspire, _left_by
     from v120_artifacts_support import FakeSpark
     inst = _inspire(agent_ns, FakeSpark())
