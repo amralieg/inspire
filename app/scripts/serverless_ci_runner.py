@@ -300,7 +300,7 @@ def balanced_shard(files, i, n, durations=None):
 
 
 NODE_FILE_S = {"frontend": 9.0}
-SUITE_SHARD_CAP_S = {"frontend": 900}
+SUITE_SHARD_CAP_S = {"frontend": 600}
 
 
 def file_costs(suite, paths, durations=None):

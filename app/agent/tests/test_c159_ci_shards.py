@@ -68,7 +68,7 @@ def test_c174_files_that_assert_on_elapsed_time_run_alone_not_beside_two_other_b
     assert runner.timed_files(repo, bar) == bar[:1]
 
 
-def test_r73_frontend_shards_stay_under_900s_and_hold_every_file_exactly_once():
+def test_r73_frontend_shards_stay_under_the_suite_cap_and_hold_every_file_exactly_once():
     import subprocess
     root = os.path.dirname(os.path.dirname(SCRIPTS))
     paths = runner.select_paths(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).split("\n"), "frontend", "")
@@ -77,7 +77,7 @@ def test_r73_frontend_shards_stay_under_900s_and_hold_every_file_exactly_once():
     parts = [runner.balanced_shard(paths, k, n, costs) for k in range(1, n + 1)]
     assert n >= 8
     assert sorted(f for part in parts for f in part) == sorted(paths)
-    assert all(sum(costs[f] for f in part) <= 900 for part in parts)
+    assert all(sum(costs[f] for f in part) <= runner.SUITE_SHARD_CAP_S["frontend"] for part in parts)
 
 
 def test_r73c_each_tick_credits_the_live_files_their_share_of_the_wall_clock(tmp_path):
@@ -97,6 +97,6 @@ def test_r73c_the_submitter_times_the_same_files_the_runner_picks_when_durations
     n = runner.suite_shard_count("frontend", FILES, durations)
     picked = [runner.shard_plan("frontend", FILES, k, n, durations) for k in range(1, n + 1)]
     assert sorted(f for mine, _ in picked for f in mine) == sorted(FILES)
-    assert all(est == sum(durations[f] for f in mine) <= 900 for mine, est in picked)
+    assert all(est == sum(durations[f] for f in mine) <= runner.SUITE_SHARD_CAP_S["frontend"] for mine, est in picked)
     shown = {"app/scripts/ci_durations.json": __import__("json").dumps(durations).encode()}
     assert ci.repo_durations(".", "x", lambda repo, sha, path: shown.get(path)) == durations
