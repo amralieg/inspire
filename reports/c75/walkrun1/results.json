@@ -1,0 +1,91 @@
+{
+ "walk": "walkrun1",
+ "app": "https://inspire-c76-walkdev3-7405617889454112.12.azure.databricksapps.com",
+ "started": "2026-12-15T00:20:41.008Z",
+ "rows": [
+  {
+   "id": "REQ-024_desktop",
+   "viewport": "desktop",
+   "failures": [
+    "harness: locator.waitFor: Timeout 20000ms exceeded."
+   ],
+   "info": {
+    "rows": 20
+   },
+   "shot": "shots/REQ-024_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-065_desktop",
+   "viewport": "desktop",
+   "failures": [
+    "BLOCKED-PRECONDITION: no delivered use case App on this install (run pages empty)"
+   ],
+   "info": {
+    "api": {
+     "status": 200,
+     "pages": 0,
+     "framed": []
+    },
+    "bodyText": "go/inspire v1.6.2 01 Start 02 Monitor 03 Review 04 Build 05 Run inspire_test_nonadmin AI: ready Run Every deployed use case of this go/inspire database, by business domain. No MVP is deployed yet. Start one from Build, and it shows here once its App is built."
+   },
+   "shot": "shots/REQ-065_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-024_laptop",
+   "viewport": "laptop",
+   "failures": [
+    "harness: locator.waitFor: Timeout 20000ms exceeded."
+   ],
+   "info": {
+    "rows": 20
+   },
+   "shot": "shots/REQ-024_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-065_laptop",
+   "viewport": "laptop",
+   "failures": [
+    "BLOCKED-PRECONDITION: no delivered use case App on this install (run pages empty)"
+   ],
+   "info": {
+    "api": {
+     "status": 200,
+     "pages": 0,
+     "framed": []
+    },
+    "bodyText": "go/inspire v1.6.2 01 Start 02 Monitor 03 Review 04 Build 05 Run inspire_test_nonadmin AI: ready Run Every deployed use case of this go/inspire database, by business domain. No MVP is deployed yet. Start one from Build, and it shows here once its App is built."
+   },
+   "shot": "shots/REQ-065_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  }
+ ],
+ "facts": {
+  "REQ066_scripts_in_html": [
+   [
+    "/assets/index-CJWa6a3o.js",
+    200,
+    927978
+   ]
+  ]
+ },
+ "finished": "2026-12-15T00:22:36.165Z"
+}
