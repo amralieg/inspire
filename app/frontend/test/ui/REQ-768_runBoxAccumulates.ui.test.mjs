@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
 import { mountReview, SCORED } from './req512Support.mjs';
 import { REVIEW_STATE } from './reviewFixtures.js';
-import { PLAN } from './valueWizardSupport.mjs';
+import { PLAN, mountWizard, openCard } from './valueWizardSupport.mjs';
+import { createRequire } from 'node:module';
 
 test.after(closeBrowser);
 
@@ -44,4 +45,53 @@ test('REQ-768: the value so far box sits left of the progress bar and its total 
     await wait(/^3 of 6/);
     assert.equal((await total.innerText()).trim(), '$700K');
   } finally { Object.values(open).forEach((f) => f()); await ui.close(); }
+});
+
+const VCP = createRequire(import.meta.url)('../../../backend/lib/valueCasePlan.js');
+const ROWS = 4321;
+const COLUMNS = [{ column_name: 'kind', data_type: 'STRING' }, { column_name: 'amount', data_type: 'DOUBLE' }];
+const planWhy = (why) => VCP.planFrom({ choices: [{ message: { content: JSON.stringify({ case_noun: 'order', drivers: [{ id: 'time_saved', on: true, why: 'x', asks: ['events_per_year', 'people', 'hours_saved', 'cost_per_hour'].map((id) => ({ id, source: 'estimate', default: 10, why })) }] }) } }] }, COLUMNS, '', ROWS);
+
+test('REQ-768: every value input is tied to the records read, an input that is not is marked assumed, and the model is told the row count', () => {
+  for (const a of planWhy('typical for most teams').drivers[0].asks) assert.equal(a.assumed, true, a.id);
+  for (const a of planWhy('about the 4,321 rows read').drivers[0].asks) assert.ok(!a.assumed, a.id);
+  assert.match(VCP.planMessages({ table: 't', columns: COLUMNS, rows: ROWS })[1].content, /Rows: 4,321/);
+  const fallback = { ...VCP.defaultPlanOf({ use_case: 'cost of manual work' }, COLUMNS), facts: { rows: ROWS } };
+  const inputs = VCP.yearlyOf({ ...fallback, groups: [{ g: 'All', records_per_year: ROWS, metrics: {} }] }, { currency: 'USD', calculated: true }).yearly.parts[0].inputs;
+  assert.equal(inputs.find((i) => i.id === 'events_per_year').value, ROWS);
+});
+
+const MANUAL = { verb: 'INCREASE REVENUE', period: 'Per Year', calculated: true, currency: 'USD', total: { unit: 'USD', amount: 250000 }, manual: { by: 'Finance team', reason: 'Q3 board figure' } };
+const editor = (puts) => openCard(mountWizard({ puts, putReply: { status: 200, body: { version: 3, yearly: MANUAL, disclaimer: 'x' } } }));
+
+test('REQ-768: the Edit value button looks like the use case name Edit button, and Edit offers Keep this number, Let me add manually and Recalculate', async () => {
+  const puts = [];
+  const { ui, card, page } = await editor(puts);
+  try {
+    const value = card.getByRole('button', { name: 'Edit value' });
+    const name = card.getByRole('button', { name: /^Rename / });
+    await value.waitFor(); await name.waitFor();
+    const read = (b) => b.evaluate((el) => ({ cls: [...el.classList].sort().join(' '), h: Math.round(el.getBoundingClientRect().height) }));
+    assert.deepEqual(await read(value), await read(name));
+    await value.click();
+    const panel = page.getByRole('dialog', { name: 'Edit value' });
+    await panel.waitFor();
+    assert.match(await panel.innerText(), /How we got this number/);
+    for (const n of ['Keep this number', 'Let me add manually', 'Recalculate']) assert.equal(await panel.getByRole('button', { name: n }).count(), 1, n);
+    await panel.getByRole('button', { name: 'Keep this number' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(puts.length, 0, 'Keep saves nothing');
+    await value.click();
+    await panel.getByRole('button', { name: 'Let me add manually' }).click();
+    await panel.getByLabel('Number').fill('250000');
+    await panel.getByLabel('By whom').fill('Finance team');
+    await panel.getByLabel('Reason').fill('Q3 board figure');
+    await panel.getByRole('button', { name: 'Save' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(puts.length, 1);
+    assert.deepEqual([puts[0].answers.manual.amount, puts[0].answers.manual.by, puts[0].answers.manual.reason], [250000, 'Finance team', 'Q3 board figure']);
+    await value.click();
+    await panel.getByRole('button', { name: 'Recalculate' }).click();
+    await page.getByRole('dialog', { name: /^Calculating Value at Stake for / }).waitFor();
+  } finally { await ui.close(); }
 });
