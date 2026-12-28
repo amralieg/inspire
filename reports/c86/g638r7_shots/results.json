@@ -1,0 +1,119 @@
+{
+ "walk": "walk638",
+ "title": "REQ-638",
+ "app": "https://inspire-c98-g638-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T13:57:18.107Z",
+ "rows": [
+  {
+   "id": "REQ-638_desktop",
+   "title": "Classify Included/Excluded: reasons, one move, empty note",
+   "viewport": "desktop",
+   "clicks": [
+    "Get Started",
+    "Start New Discovery",
+    "Next (start)",
+    "Discover use cases from data",
+    "Next (path)",
+    "Let me choose",
+    "Expand inspire_walk_uae2",
+    "Expand inspire_walk_uae2.walk_fw4_data",
+    "Expand inspire_walk_uae2.walk_g638_b",
+    "ticked 3 tables",
+    "Next (data)",
+    "Exclude selected (inspire_walk_uae2.walk_fw4_data, inspire_walk_uae2.walk_g638_b)",
+    "tick Excluded inspire_walk_uae2.walk_fw4_data",
+    "Select all + Include selected in Excluded"
+   ],
+   "failures": [],
+   "assets": [
+    "index-DCl4bUAC.js",
+    "index-BHxzpTyg.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "totals": "3 in, 0 out, 0 changed by you",
+   "classifierExcluded": [],
+   "shots": [
+    "shots/REQ-638_desktop_classified.png",
+    "shots/REQ-638_desktop_excluded_reasons.png",
+    "shots/REQ-638_desktop_one_moved.png",
+    "shots/REQ-638_desktop_nothing_excluded.png"
+   ],
+   "walkLeftOut": [
+    "inspire_walk_uae2.walk_fw4_data",
+    "inspire_walk_uae2.walk_g638_b"
+   ],
+   "reasons": [
+    "inspire_walk_uae2.walk_fw4_data: Switched out by you",
+    "inspire_walk_uae2.walk_g638_b: Switched out by you"
+   ],
+   "moved": "inspire_walk_uae2.walk_fw4_data",
+   "outBefore": 2,
+   "outAfter": 1,
+   "emptyText": "Nothing is left out because every catalog, schema and table looked like business data. Select items in Included to leave them out.",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [
+    "POST /api/run/check net::ERR_ABORTED"
+   ],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-638_laptop",
+   "title": "Classify Included/Excluded: reasons, one move, empty note",
+   "viewport": "laptop",
+   "clicks": [
+    "Get Started",
+    "Start New Discovery",
+    "Next (start)",
+    "Discover use cases from data",
+    "Next (path)",
+    "Let me choose",
+    "Expand inspire_walk_uae2",
+    "Expand inspire_walk_uae2.walk_fw4_data",
+    "Expand inspire_walk_uae2.walk_g638_b",
+    "ticked 3 tables",
+    "Next (data)",
+    "Exclude selected (inspire_walk_uae2.walk_fw4_data, inspire_walk_uae2.walk_g638_b)",
+    "tick Excluded inspire_walk_uae2.walk_fw4_data",
+    "Select all + Include selected in Excluded"
+   ],
+   "failures": [],
+   "assets": [
+    "index-DCl4bUAC.js",
+    "index-BHxzpTyg.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "totals": "3 in, 0 out, 0 changed by you",
+   "classifierExcluded": [],
+   "shots": [
+    "shots/REQ-638_laptop_classified.png",
+    "shots/REQ-638_laptop_excluded_reasons.png",
+    "shots/REQ-638_laptop_one_moved.png",
+    "shots/REQ-638_laptop_nothing_excluded.png"
+   ],
+   "walkLeftOut": [
+    "inspire_walk_uae2.walk_fw4_data",
+    "inspire_walk_uae2.walk_g638_b"
+   ],
+   "reasons": [
+    "inspire_walk_uae2.walk_fw4_data: Switched out by you",
+    "inspire_walk_uae2.walk_g638_b: Switched out by you"
+   ],
+   "moved": "inspire_walk_uae2.walk_fw4_data",
+   "outBefore": 2,
+   "outAfter": 1,
+   "emptyText": "Nothing is left out because every catalog, schema and table looked like business data. Select items in Included to leave them out.",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [
+    "POST /api/run/check net::ERR_ABORTED"
+   ],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T13:58:52.136Z"
+}
