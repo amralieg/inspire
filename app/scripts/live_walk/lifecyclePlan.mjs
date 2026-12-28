@@ -14,9 +14,13 @@ export const STEPS = [
   { id: 'L07-uninstall', title: 'Uninstall leaves nothing: no App, job, dashboard, Genie space or notebook of the use case', asserts: ['assetsGone'] },
 ];
 export const REQUIRED = STEPS.map((s) => s.id);
+export const MATCH_STEPS = STEPS.map((s) => (s.id === 'L02-discovery' ? { id: 'L02-match', title: 'Match start: the typed use cases launch through match/start, the match run finishes SUCCESS, match/accept runs and finishes SUCCESS', asserts: ['matchLaunched', 'matchDone', 'acceptLaunched', 'runSuccess'] } : s));
+const REQUIRED_OF = { discover: REQUIRED, match: MATCH_STEPS.map((s) => s.id) };
+export const planFor = (mode) => (mode === 'match' ? MATCH_STEPS : STEPS);
 
 // Problems in a plan: a required step missing, an unknown or duplicate step, a step that asserts nothing, steps out of order. [] means complete.
-export function planProblems(steps = STEPS) {
+export function planProblems(steps = STEPS, mode = 'discover') {
+  const REQUIRED = REQUIRED_OF[mode];
   const out = [];
   const ids = steps.map((s) => s.id);
   for (const id of REQUIRED) if (!ids.includes(id)) out.push(`missing step ${id}`);
@@ -32,7 +36,7 @@ export function planProblems(steps = STEPS) {
 // (a vibe change on a failed build proves nothing). Refuses to run an incomplete plan.
 /** REQ-1479 (D-33): opts.cleanup deletes the App the walk created when the uninstall step did not pass (an earlier red step leaves it BLOCKED); the outcome is on the uninstall row. */
 export async function runPlan(steps, handlers, ctx = {}, opts = {}) {
-  const bad = planProblems(steps);
+  const bad = planProblems(steps, opts.mode);
   if (bad.length) throw new Error(`lifecycle plan incomplete: ${bad.join('; ')}`);
   const rows = [];
   let stop = '';
@@ -184,5 +188,6 @@ const CHAIN = [
 /** REQ-E2E-01: the whole chain Discover, value, docs, Build MVP, run MVP, App, Genie, dashboard, alert is green only when every stage's steps passed. */
 export function chainVerdict(rows) {
   const rag = Object.fromEntries((rows || []).map((r) => [r.id, r.rag]));
+  if ('L02-match' in rag) rag['L02-discovery'] = rag['L02-match'];
   return CHAIN.filter(([, ids]) => ids.some((id) => rag[id] !== 'PASS')).map(([name]) => name);
 }

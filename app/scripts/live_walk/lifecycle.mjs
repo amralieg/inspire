@@ -1,16 +1,18 @@
 // REQ-800: the scripted live lifecycle lane. Runs the plan in lifecyclePlan.mjs against an installed App, as the walk SP, in one serverless job:
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
-// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90]
+// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90] [--start discover|match]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { planFor, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { recordSession } from './recordSession.mjs';
 import { ownRunFolder, fixtureSchema } from './fixture.mjs';
 import { runStatesOf } from './walk1469States.mjs';
 
 const a = args();
+const mode = a.start === 'match' ? 'match' : 'discover';
+const STEPS = planFor(mode);
 const out = a.out;
 const MAX_MS = (Number(a['max-min']) || 90) * 60000;
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
@@ -25,6 +27,9 @@ async function api(method, path, body) {
 }
 const until = async (what, fn, ms = MAX_MS) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`); await sleep(15000); } };
 const fail = (...f) => ({ failures: f });
+const waitRun = (id) => until(`run ${id}`, async () => { const s = await api('GET', `/api/run/${id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
+const runVerdict = (id, run) => (run.result_state === 'SUCCESS' ? [] : [`run ${id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`]);
+const MATCH_CASES = ['Revenue by customer tier: total order value per customer tier and region', 'Product margin: unit price against unit cost by product category', 'Payment method mix: share of amounts paid by each payment method'];
 
 const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, business: a.business || `Lifecycle check ${Date.now().toString(36)}`, version: 0 };
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
@@ -55,12 +60,32 @@ const handlers = {
       const logs = await fetch(APP + '/logz', { headers: { Authorization: `Bearer ${currentToken()}` } }).then((r) => r.text()).catch(() => '');
       return fail(`/api/run ${l.status} ${l.text}`, ...snapshotLogLines(logs).map((x) => `app log: ${x}`));
     }
-    const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
+    const run = await waitRun(l.json.run_id);
     ctx.runId = l.json.run_id;
-    return { failures: run.result_state === 'SUCCESS' ? [] : [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`], asserted: ['runLaunched', 'runSuccess'], detail: `run ${l.json.run_id}` };
+    return { failures: runVerdict(l.json.run_id, run), asserted: ['runLaunched', 'runSuccess'], detail: `run ${l.json.run_id}` };
+  },
+  async 'L02-match'() {
+    if (!ctx.db && a['fixture-catalog']) ctx.db = await fixtureSchema({ catalog: a['fixture-catalog'], stamp: Date.now().toString(36) });
+    if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
+    const params = launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: await ownRunFolder({ appSp: a['app-sp'], stamp: Date.now().toString(36) }), warehouse: ctx.wh }).params;
+    const where = { inspire_database: ctx.db, warehouse_id: ctx.wh };
+    const start = await followLaunch(await api('POST', '/api/inspire/match/start', { ...where, business_name: ctx.business, use_cases: MATCH_CASES.map((d, i) => ({ input_no: i + 1, name: d.split(':')[0], description: d })), params }), (p) => api('GET', p));
+    if (!start.ok || !start.json.session_id) return fail(`match/start ${start.status} ${start.text}`);
+    ctx.session = String(start.json.session_id);
+    recordSession(ctx.session);
+    const matchRun = await waitRun(start.json.run_id);
+    const f = runVerdict(start.json.run_id, matchRun);
+    if (f.length) return { failures: f, asserted: ['matchLaunched', 'runSuccess'], detail: `match run ${start.json.run_id}` };
+    const result = await until('match result done', async () => { const r = await api('GET', `/api/inspire/match/result?${q({ ...where, session_id: ctx.session, run_id: start.json.run_id })}`); return /^(done|failed)$/.test(String(r.json.state)) ? r.json : null; }, 600000);
+    if (result.state !== 'done') return fail(`match/result state ${result.state}`);
+    const acc = await followLaunch(await api('POST', '/api/inspire/match/accept', { ...where, session_id: ctx.session }), (p) => api('GET', p));
+    if (!acc.ok || !acc.json.run_id) return fail(`match/accept ${acc.status} ${acc.text}`);
+    const accRun = await waitRun(acc.json.run_id);
+    ctx.runId = acc.json.run_id;
+    return { failures: runVerdict(acc.json.run_id, accRun), asserted: ['matchLaunched', 'matchDone', 'acceptLaunched', 'runSuccess'], detail: `session ${ctx.session} match run ${start.json.run_id} accept run ${acc.json.run_id}` };
   },
   async 'L03-goals'() {
-    const own = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return ownSession(r.json.sessions, ctx.business); }, 300000);
+    const own = mode === 'match' ? { session_id: ctx.session } : await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return ownSession(r.json.sessions, ctx.business); }, 300000);
     ctx.session = ctx.session || String(own.session_id || '');
     recordSession(ctx.session);
     const sess = await until(`session ${ctx.session} to finish`, async () => { const r = await api('GET', `/api/inspire/session?${dbq()}`); const se = r.json.session || {}; return sessionFinished(se) ? r : null; }, 1800000).catch(async () => api('GET', `/api/inspire/session?${dbq()}`));
@@ -151,10 +176,10 @@ const cleanup = async () => {
   const s = await until('cleanup uninstall', async () => { const x = await statusOf(); return /uninstalled/i.test(x.st) || x.st === 'failed' ? x : null; }, 900000);
   if (!/uninstalled/i.test(s.st)) throw new Error(`status ${s.st}`);
 };
-const res = results(out, { walk: 'lifecycle', tables: ctx.tables, database: ctx.db });
+const res = results(out, { walk: 'lifecycle', start: mode, tables: ctx.tables, database: ctx.db });
 // --smoke: only the read-only install check runs (health, defaults, assets); every later step is NOT-RUN. Proves the job, token and App reach; starts no run and builds nothing.
 const smokeOnly = (r) => (r.id === STEPS[0].id ? r : { ...r, rag: 'NOT-RUN', cause: '--smoke' });
-const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntries(STEPS.slice(1).map((s) => [s.id, async () => ({ asserted: s.asserts })])) }, ctx)).map(smokeOnly) : await runPlan(STEPS, handlers, ctx, { cleanup });
+const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntries(STEPS.slice(1).map((s) => [s.id, async () => ({ asserted: s.asserts })])) }, ctx)).map(smokeOnly) : await runPlan(STEPS, handlers, ctx, { cleanup, mode });
 for (const r of rows) { res.rows.push(r); note(`${r.rag} ${r.id} ${r.failures.join(' | ')} ${r.detail || ''}${r.cleanup ? ` cleanup ${r.cleanup}` : ''}`); }
 res.save();
 writeFileSync(`${out}/lifecycle.txt`, rows.map((r) => `${r.id} ${r.rag} ${r.failures.join('; ') || r.detail}`).join('\n') + '\n');

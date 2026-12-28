@@ -199,3 +199,19 @@ test('REQ-189 must fix: buildFailureDetail names the failure messages, never the
   assert.doesNotMatch(d, /ai_endpoint/);
   assert.equal(buildFailureDetail({ status: 'failed' }), 'no failure message in the status body (status failed)');
 });
+
+test('AMR-E2E-MATCH-PATH: the match start plan holds the whole path Match, Use Cases, Strategy Docs, MVP, Use of MVP, Vibe, Use MVP, Uninstall; the discover plan is unchanged', async () => {
+  const { planFor, MATCH_STEPS, planProblems: problems } = await import('../lifecyclePlan.mjs');
+  assert.deepEqual(planFor('match').map((s) => s.id), ['L01-install', 'L02-match', 'L03-goals', 'L03a-docs', 'L04-build', 'L05-vibe', 'L06-app-works', 'L06a-genie', 'L06b-value', 'L06c-chain', 'L07-uninstall']);
+  assert.deepEqual(planFor('discover').map((s) => s.id), STEPS.map((s) => s.id));
+  assert.equal(planFor('discover'), STEPS);
+  assert.deepEqual(problems(MATCH_STEPS, 'match'), []);
+  assert.match(problems(MATCH_STEPS).join(), /missing step L02-discovery/);
+  assert.deepEqual(problems(MATCH_STEPS.filter((s) => s.id !== 'L07-uninstall'), 'match'), ['missing step L07-uninstall']);
+  const src = (await import('node:fs')).readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  for (const s of MATCH_STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
+  const rows = await runPlan(MATCH_STEPS, Object.fromEntries(MATCH_STEPS.map((s) => [s.id, async () => ok(s)])), {}, { mode: 'match' });
+  assert.deepEqual(rows.map((r) => r.rag), MATCH_STEPS.map(() => 'PASS'));
+  const { chainVerdict } = await import('../lifecyclePlan.mjs');
+  assert.deepEqual(chainVerdict(rows), []);
+});
