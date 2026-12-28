@@ -362,6 +362,41 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
             app.shutdown()
         self.assertTrue(any(s[:2] == ("POST", "/api/run") for s in seen), seen)
 
+    def test_build_and_uninstall_on_the_walks_own_catalog_reach_the_app_without_the_no_person_grants_header(self):
+        seen = []
+
+        class App(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                seen.append((self.path.split("?")[0], self.headers.get_all(NO_PERSON_GRANTS) or []))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        app = LoopbackServer(("::1", 0), App)
+        threading.Thread(target=app.serve_forever, daemon=True).start()
+        _, hp, ap = start_walk(self.ws.origin, f"http://[::1]:{app.server_address[1]}", lambda: REAL, "walk_cat")
+        calls = [("/api/inspire/implement/submit", {"catalog": "walk_cat", "use_case_ids": ["1"]}), ("/api/inspire/implement/submit", {"uninstall": True, "catalog": "walk_cat"}),
+                 ("/api/inspire/implement/uninstall-one", {"catalog": "walk_cat"}), ("/api/inspire/implement/create-schema", {"catalog": "walk_cat"}),
+                 ("/api/inspire/implement/submit", {"catalog": "other_cat"}), ("/api/run", {"catalog": "walk_cat"})]
+        try:
+            got = []
+            for path, body in calls:
+                c = http.client.HTTPConnection("::1", int(ap.origin.rsplit(":", 1)[1]), timeout=10)
+                c.request("POST", path, json.dumps(body).encode(), {"Content-Type": "application/json", NO_PERSON_GRANTS: "1"})
+                got.append(c.getresponse().status)
+                c.close()
+        finally:
+            hp.close()
+            ap.close()
+            app.shutdown()
+        self.assertEqual(got, [200, 200, 200, 200, 403, 200])
+        self.assertEqual(seen, [("/api/inspire/implement/submit", []), ("/api/inspire/implement/submit", []), ("/api/inspire/implement/uninstall-one", []),
+                                ("/api/inspire/implement/create-schema", []), ("/api/run", ["1"])])
+
     def test_dir_acl_patch_only_on_a_folder_the_walk_made_and_only_can_manage(self):
         out = self.node("""
 const call = async (m, p, b) => (await fetch(process.env.WALK_HOST + p, { method: m, body: JSON.stringify(b) })).status;
