@@ -1,0 +1,20 @@
+// hz27: record the served asset hash of the App and the finished runs it lists (a row walk needs a finished Discover run id).
+import { launch, openContext, settle, results, mark, since } from './walklib.mjs';
+import { args } from './walklib.mjs';
+const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
+const res = results(out, { walk: 'hz27_probe', viewport: VP });
+const browser = await launch();
+const { page, log } = await openContext(browser, { viewport: VP, theme: 'light' });
+const m = mark(log);
+const base = process.env.WALK_APP.replace(/\/$/, '');
+await page.goto(`${base}/#/home`, { waitUntil: 'domcontentloaded' });
+await settle(page, 6000);
+const assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[href]')].map((e) => e.src || e.href).filter((u) => /\/assets\/index-/.test(u)).map((u) => u.split('/').pop()));
+await page.screenshot({ path: `${out}/shots/hash_${VP}.png` });
+await page.goto(`${base}/#/runs`, { waitUntil: 'domcontentloaded' });
+await settle(page, 8000);
+const runs = await page.evaluate(() => [...document.querySelectorAll('a[href*="#/review/"], a[href*="#/runs/"]')].map((e) => e.getAttribute('href') + ' | ' + (e.innerText || '').slice(0, 80).replace(/\s+/g, ' ')));
+const text = await page.evaluate(() => document.body.innerText.slice(0, 1500));
+res.rows.push({ id: `PROBE_${VP}`, assets, runs, text, ...since(log, m) }); res.save();
+console.log('ASSETS', JSON.stringify(assets)); console.log('RUNS', JSON.stringify(runs));
+await browser.close();
