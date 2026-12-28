@@ -1,0 +1,5 @@
+# q465 result (REQ-465: Excel ID column links to the use case)
+REQ-465 PASS 92c9a45ed origin/dev already satisfies the row: c50dfa014 (agent: ID cell links the use case in the App, #/review/<run>/<id>; notebook link moved to its own column) with acceptance tests 0c744c461 (app/frontend/test/ui/c24ExcelGroups.ui.test.mjs). Run on this branch (= origin/dev 92c9a45ed): node --test --test-global-setup=test/ui/prebundle.mjs test/ui/c24ExcelGroups.ui.test.mjs -> 6 tests, 6 pass, 0 fail. No code change needed.
+REQ-465 NOT-WALKABLE the check is the hyperlink inside a downloaded .xlsx, which a browser walk cannot open; the passing test generates the workbook in the real page flow and asserts HYPERLINK("...#/review/42/AI01-UC01") on the ID cell. No App, job or other asset created, nothing to delete (D-33).
+Not done: no live serverless install (not needed for a test-proven, non-UI-observable check). Ledger row REQ-465 still reads BUILDING on dev; the coordinator can set it DONE (duplicate bookkeeping with REQ-555).
+DONE c2bf6717d
