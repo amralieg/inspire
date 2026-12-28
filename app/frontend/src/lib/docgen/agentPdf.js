@@ -176,6 +176,9 @@ table.index td.ix-inspire_score { white-space: nowrap; font-weight: 700; color: 
 .uc .cols { display: table; width: 100%; table-layout: fixed; }
 .uc .cols > * { display: table-cell; vertical-align: top; width: 50%; }
 .uc .cols > :first-child { padding-__E__: 13px; }
+.uc .cols.one > * { display: block; width: 100%; padding: 0; }
+.uc table.kv.det td.k { width: 17%; padding-__E__: 8px; }
+.uc table.kv.det td { width: 33%; }
 .uc h5 { font-family: __BODY__; font-size: __F_label__; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: #__C_teal__; margin: 0 0 2px; }
 .uc .blk { margin-bottom: 6px; }
 .uc .blk p { font-size: __F_body__; margin: 0; }
@@ -338,6 +341,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .cols { flex: 1 1 auto; display: flex; gap: 0; margin-top: 6px; }
 .uc .cols > * { display: block; width: auto; }
 .uc .lcol { flex: 0 0 __LCOL__px; padding-__E__: 24px; }
+.uc .cols.one .lcol { flex: 1 1 auto; padding-__E__: 0; }
 .uc .side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 0; }
 .uc .cols:has(.side > .stake:only-child) { flex-direction: column; gap: 10px; } .uc .cols:has(.side > .stake:only-child) > * { flex: none; } .uc .cols:has(.side > .stake:only-child) .side { width: calc(100% - __LCOL__px); }
 .uc h5 { font-size: __F_label__; letter-spacing: 1.2px; margin: 0 0 5px; }
@@ -623,10 +627,8 @@ const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
 const CARD_TEXT_MAX = 1500; const CARD_TEXT_MIN = 200; const CARD_TEXT_FLOOR = 60; const CARD_TITLE_MAX = 160; const CARD_LIST_MAX = 8;
 export const clipText = (t, max) => {
   if (typeof t !== 'string' || t.length <= max) return t;
-  const head = t.slice(0, max + 1); const at = (re) => { let k = -1; for (const x of head.matchAll(re)) k = x.index + x[0].length; return k; };
-  const sentence = at(/[.!?\u061F\u3002](?=\s|$)/g); if (sentence > max * 0.3) return head.slice(0, sentence).trim();
-  const phrase = Math.max(at(/[;:,\u00B7]/g), at(/\s[\u2013\u2014-]\s/g)); const cut = phrase > max * 0.3 ? phrase : head.lastIndexOf(' ');
-  return `${head.slice(0, cut > 0 ? cut : max).replace(/[\s,;:\u00B7\u2013\u2014-]+$/, '')}.`;
+  const head = t.slice(0, max + 1); let sentence = -1; for (const x of head.matchAll(/[.!?\u061F\u3002](?=\s|$)/g)) sentence = x.index + 1;
+  return sentence > max * 0.3 ? head.slice(0, sentence).trim() : t; // a long sentence stays whole: the page gives way (smaller texts, shorter lists), a clause is never cut off
 };
 const clipEntry = (max, cap) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, cap).map((t) => clipText(t, max)) : clipText(value, max)];
 function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX) {
@@ -645,75 +647,49 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
     + `${sponsor ? `<div class="spon"><b>${esc(sponsor[1])}</b> ${b.html(sponsor[2])}</div>` : ''}</div></div><div class="band"></div>`;
   const headH = Math.max(56, F.label * 1.5 + 2 + textH(v.title, F.card_name, hdW, 1.16, { bold: true }) + (v.subtitle ? 5 + textH(v.subtitle, F.body, hdW) : 0)
     + (sponsor ? 5 + textH(`${sponsor[1]} ${sponsor[2]}`, F.small, hdW) : 0)) + 24;
-  const metricsHtml = `<table class="stats chipsrow"><tr>${v.metrics.map(([k, l, val]) => `<td><div class="v"${k === 'inspire_score' ? ` style="color:${METRIC_HEX.score}"` : ''}>${b.html(val)}</div><div class="l">${esc(l)}</div></td>`).join('')}</tr></table>`;
+  const hasValue = v.value.amount !== null;
+  const tiles = [...['inspire_score', 'feasibility_score'].map((key) => v.metrics.find((x) => x[0] === key)).filter(Boolean).map(([k, l, val]) => [k, l, val]), ['value', T('value_year'), hasValue ? v.value.text : T('info_not_calc')]];
+  const metricsHtml = `<table class="stats chipsrow"><tr>${tiles.map(([k, l, val]) => `<td><div class="v"${k === 'inspire_score' ? ` style="color:${METRIC_HEX.score}"` : k === 'value' && hasValue ? ` style="color:${METRIC_HEX.value}"` : ''}>${b.html(val)}</div><div class="l">${esc(l)}</div></td>`).join('')}</tr></table>`;
   const metricsH = 58;
   const ribbons = [];
   const ribbonH = (t) => 24 + textH(t, F.small, CARD_IN - 30, 1.5, { bold: true });
   if (v.meetsBar) ribbons.push({ html: `<div class="ribbon meets"><b>${esc(v.meetsBar)}</b></div>`, h: ribbonH(v.meetsBar) });
   if (v.star) ribbons.push({ html: `<div class="ribbon star"><b>${b.html(v.star)}</b></div>`, h: ribbonH(v.star) });
-  if (v.coverage) {
+  if (v.coverage && (hasValue || v.coverage[0] !== T('doc_fallback_pick'))) {
     const [label, reasonLabel, reason] = v.coverage;
     ribbons.push({ html: `<div class="ribbon"><b>${esc(label)}</b>. ${esc(reasonLabel)}: ${b.html(reason)}</div>`, h: ribbonH(`${label}. ${reasonLabel}: ${reason}`) });
   }
   // The ribbons sit side by side when they are short, so they take one row.
   const rw = ribbons.length ? (ribbons.length === 1 || ribbons.every((r) => r.h <= 40) ? Math.max(...ribbons.map((r) => r.h)) + 6 : ribbons.reduce((a, r) => a + r.h, 0)) : 0;
   const top = { html: headHtml + metricsHtml + (ribbons.length ? `<div class="ribbons">${ribbons.map((r) => r.html).join('')}</div>` : ''), h: headH + metricsH + rw };
-  // The narrative (left) and the facts panel with the value at stake (right): one item per block, long texts cut into sentence chunks.
+  // The page reads top to bottom: the narrative in full width, then one compact details block, then (only for a use case with a value) its projection.
+  const FULL = CARD_IN - 24;
   const left = v.narrative.map(([, label, value]) => ({
-    html: `<div class="blk"><h5>${esc(label)}</h5><p${b.dir(value)}>${b.text(value)}</p></div>`, h: h5H + textH(value, F.body, COL) + 14, label, value,
+    html: `<div class="blk"><h5>${esc(label)}</h5><p${b.dir(value)}>${b.text(value)}</p></div>`, h: h5H + textH(value, F.body, FULL) + 14, label, value,
   }));
-  const strat = v.valueFacts.find((f) => f[0] === 'strategy'); // the Strategy section: serves goal, priorities, measured by
-  if (strat) left.push({ html: `<div class="blk"><h5>${esc(strat[1])}</h5>${strat[2].map((t) => `<p${b.dir(t)}>${b.text(t)}</p>`).join('')}</div>`, h: h5H + strat[2].reduce((a, t) => a + textH(t, F.body, COL), 0) + 14 });
-  const right = v.facts.filter((f) => f !== sponsor).map(([, label, value]) => ({
-    fact: true, html: `<tr><td class="k">${esc(label)}</td><td>${b.html(value)}</td></tr>`,
-    h: 11 + Math.max(textH(label, F.small, KV_K, 1.5, { bold: true }), textH(value, F.small, KV_V)),
-  }));
-  // C25/C26: the value a year of this use case: the hero number, its basis and, for an estimate, the note.
   const s = v.value;
-  const why = s.amount === null ? '' : [[T('value_basis'), s.basis], s.note ? [T('value_note'), s.note] : null, s.story ? [T('value_story'), s.story] : null].filter(Boolean);
-  const whyW = RCOL - 34;
-  right.push({
-    html: `<div class="stake"><div class="hd"><h5>${esc(T('value_kicker'))}</h5><span>${esc(T('value_at_stake'))}</span></div><div class="money${s.amount === null ? ' none' : ''}">${b.html(s.text)}</div>`
-      + `${why ? why.map(([k, t]) => `<div class="why"><b>${esc(k)}</b>: ${b.html(t)}</div>`).join('') : ''}</div>`,
-    h: 36 + h5H + (s.amount === null ? F.small * 1.5 : F.card_title * 1.15) + (why ? why.reduce((a, [k, t]) => a + 6 + textH(`${k}: ${t}`, F.small, whyW), 0) : 0),
-  });
-  const renderSide = (r) => {
-    const facts = r.filter((x) => x.fact); const rest = r.filter((x) => !x.fact);
-    return `${facts.length ? `<div class="panel"><table class="kv">${facts.map((x) => x.html).join('')}</table></div>` : ''}${rest.map((x) => x.html).join('')}`;
-  };
-  const cols = { left, right, render: (l, r) => `<div class="cols txt"><div class="lcol">${l.map((x) => x.html).join('')}</div><div class="side">${renderSide(r)}</div></div>`, pad: 6,
-    extra: (r) => (r.some((x) => x.fact) ? 28 : 0) + (r.length > 1 && r.some((x) => x.fact) ? 14 : 0) };
-  const valueItems = (facts) => facts.flatMap(([, label, items]) => items.map((item, i) => ({ label: i ? '' : label, html: `<li${b.dir(item)}>${b.text(item)}</li>`, h: (i ? 0 : h5H + 6) + textH(item, F.small, VCOL - 16) + 5 })));
-  const valueBlock = (items) => {
-    const groups = [];
-    for (const it of items) { if (it.label || !groups.length) groups.push({ label: it.label, items: [] }); groups[groups.length - 1].items.push(it.html); }
-    return groups.map((g) => `<div class="blk">${g.label ? `<h5>${esc(g.label)}</h5>` : ''}<ul>${g.items.join('')}</ul></div>`).join('');
-  };
-  // The value lists run in two columns, cut at the group boundary that balances their heights.
-  const valAll = [...valueItems(v.valueFacts.filter((f) => f[0] !== 'strategy' && DOC_VALUE_LEFT.includes(f[0]))), ...valueItems(v.valueFacts.filter((f) => f[0] !== 'strategy' && !DOC_VALUE_LEFT.includes(f[0])))];
-  const valSum = valAll.reduce((a, x) => a + x.h, 0);
-  let run = 0; let cut = valAll.length; let best = valSum;
-  for (const [i, x] of valAll.entries()) { if (x.label && i > 0 && Math.abs(valSum - 2 * run) < best) { best = Math.abs(valSum - 2 * run); cut = i; } run += x.h; }
-  const val = valAll.length ? { left: valAll.slice(0, cut), right: valAll.slice(cut), render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
+  const cols = { left, right: [], render: (l) => `<div class="cols one"><div class="lcol">${l.map((x) => x.html).join('')}</div></div>`, pad: 6, extra: () => 0 };
+  const det = v.facts.filter((f) => ['beneficiary', 'business_priority_alignment', 'strategic_goals_alignment', 'kind'].includes(f[0]));
+  const detRows = []; for (let i = 0; i < det.length; i += 2) detRows.push(det.slice(i, i + 2));
+  const detW = FULL / 2 - 20;
+  const details = det.length ? { html: `<div class="panel"><table class="kv det">${detRows.map((r) => `<tr>${r.map(([, label, value]) => `<td class="k">${esc(label)}</td><td>${b.html(value)}</td>`).join('')}${r.length < 2 ? '<td></td><td></td>' : ''}</tr>`).join('')}</table></div>`,
+    h: 28 + detRows.reduce((a, r) => a + 8 + Math.max(...r.map(([, label, value]) => Math.max(textH(label, F.small, detW * 0.4, 1.5, { bold: true }), textH(value, F.small, detW * 0.6)))), 0) } : { html: '', h: 0 };
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))}</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
   // C27 (REQ-564): two charts under the head; REQ-593g-2: a use case with a value adds its 3-year projection (low, likely, high a year) as a full-width row under the text.
-  const chartW = Math.floor((CARD_IN - 14) / 2);
   const proj = s.projection;
   const facs = s.factors; const facW = Math.round(CARD_IN * 0.5) - 28; // REQ-593g L5s: how the value is worked out, each factor with its share and its formula
   const facH = facs.length ? F.label * 1.5 + 6 + facs.reduce((a, f) => a + textH(`${f.name} ${f.share}%`, F.small, facW, 1.35, { bold: true }) + (f.formula ? textH(f.formula, F.small, facW, 1.35) : 0) + 5, 0) : 0;
   const projH = proj.length || facs.length ? 30 + Math.max(F.heading * 1.2, proj.length ? F.heading * 1.2 + 4 + (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9) : 0, facH) : 0;
   const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
     + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
+  const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
+  const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const jr = drop < 2 ? (v.journey || []).slice(0, 5) : [];
   const jw = jr.length ? Math.floor((CARD_IN - 28 - (jr.length - 1) * 18) / jr.length) - 18 : 0;
   const jTables = (j) => (j.tables || []).slice(0, 3).join(', ');
   const techHtml = jr.length ? `<div class="tech" data-tech=""><h4>${esc(T('doc_tech_title'))}</h4><div class="flow">${jr.map((j, i) => `${i ? '<span class="arw">&rarr;</span>' : ''}<div class="nd"><b${b.dir(j.step)}>${b.text(j.step)}</b><i>${b.html(j.feature || '')}</i><i dir="ltr">${esc(jTables(j))}</i></div>`).join('')}</div></div>` : '';
   const techH = jr.length ? 16 + 10 + F.heading * 1.2 + 6 + Math.max(...jr.map((j) => textH(j.step, F.small, jw, 1.3, { bold: true }) + textH(j.feature || ' ', F.label, jw, 1.3) + textH(jTables(j) || ' ', F.label, jw, 1.3))) + 14 : 0;
-  const chH = [150, 100, 60, 60][Math.min(drop, 3)]; // REQ-593f: the charts shrink (150, 100, 60 px), then one chart stays, before they go
-  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, drop > 2 ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chH })).join('')}</div>`, h: chH + 14 };
-  const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
-  const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), { html: projHtml, h: projH }, { html: techHtml, h: techH }, foot]; // REQ-593g-2: the projection is never dropped, a crowded page cuts its lists instead
+  const segs = [top, cols, details, { html: techHtml, h: techH }, { html: projHtml, h: projH }, foot]; // the projection shows only for a use case with a value (the model empties it otherwise)
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_FLOOR) return cardPage(card, m, b, Math.floor(max * 0.75), drop, cap); // texts are cut to 200 first,

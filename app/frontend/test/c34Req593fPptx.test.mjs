@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import { buildAgentPptx } from '../src/lib/docgen/agentPptx.js';
-import { agentPdfPages } from '../src/lib/docgen/agentPdf.js';
+import { agentPdfPages, clipText } from '../src/lib/docgen/agentPdf.js';
+import { renderInfographic } from '../src/lib/docgen/designs/infographic.js';
 import disclaimer from '../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 
 import { moneyText } from '../src/lib/valueWizard.js';
@@ -277,5 +278,90 @@ test('REQ-593g-2: the use case slide draws the Year 1-3 projection as a chart an
     const labels = s.names.filter((n) => n.startsWith('bar-label:')).map((n) => n.slice('bar-label:'.length));
     assert.equal(labels.length, 3, `${uc.No} one bar label per year on the slide`);
     for (const l of labels) assert.ok(s.runs.includes(l), `${uc.No} the slide text shows ${l}`);
+  }
+});
+
+// C178-UCPPT: the per-use-case slide never cuts a clause, keeps the three parts apart, tells the truth about value and keeps the year totals with the chart.
+const LONGWORDS = 'Active bookings that reach the departure window without a ticket issued by the desk are lost to the airline every single week across all regions';
+const ucSlide = async (uc, values) => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx({ ...ARGS, useCases: [uc], values, appUrl: 'https://x.app', sessionId: '42' }));
+  const all = await Promise.all(Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).map(async (n) => zip.file(n).async('string')));
+  const xml = all.find((x) => /name="slide:uc_(info|card)/.test(x));
+  const runs = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1]));
+  return { xml, runs, text: runs.join('\n'), files: Object.keys(zip.files) };
+};
+const offsetOf = (xml, name) => { const m = new RegExp(`name="${name}"[\\s\\S]*?<a:off x="(-?\\d+)" y="(-?\\d+)"`).exec(xml); return m ? [Number(m[1]), Number(m[2])] : null; };
+const ucA = (extra) => full('N30-U01', 'Sales', 'Demand', 'Rescue bookings likely to lapse', { Statement: `${LONGWORDS}.`, Solution: 'The Ticketing Desk Supervisor watches every booking and flags the ones at risk each morning.', 'Business Value': 'The Ticketing Desk Supervisor recovers lapsing bookings before they are lost.', ...extra });
+
+test('(c178-a) a long statement is never cut mid-sentence', async () => {
+  const { runs } = await ucSlide(ucA(), VALUES);
+  const i = runs.findIndex((r) => r === 'Problem/Opportunity');
+  assert.ok(i >= 0);
+  assert.equal(runs[i + 1], `${LONGWORDS}.`);
+});
+
+test('(c178-b) Solution and Benefits show their own text, never the same words', async () => {
+  const { runs } = await ucSlide(ucA(), VALUES);
+  const sol = runs.findIndex((r) => r === 'Solution'); const ben = runs.findIndex((r) => r === 'Benefits');
+  assert.ok(sol >= 0 && ben >= 0);
+  assert.notEqual(runs[sol + 1], runs[ben + 1]);
+  assert.ok(/watches|flags|every booking/.test(runs[sol + 1]) && /recovers|lost|lapsing/.test(runs[ben + 1]), `${runs[sol + 1]} | ${runs[ben + 1]}`);
+});
+
+test('(c178-c) a valued use case shows its value, year bars and totals beside the chart', async () => {
+  const v = { 'N30-U01': { amount: 500000, yearly: Y(500000), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: 'Rescued bookings add revenue every year.', factors: [{ name: 'Revenue uplift', share: 1 }] } };
+  const { xml, text } = await ucSlide(ucA(), v);
+  assert.ok(text.includes('$500K'));
+  const lab = [...xml.matchAll(/name="(bar-label:[^"]*)"/g)].map((m) => m[1]);
+  assert.equal(lab.length, 3);
+  for (const n of lab) { const [, y] = offsetOf(xml, n); assert.ok(y > 2.2 * 914400, `a year total sits with the chart, not in the header (y=${y})`); }
+});
+
+test('(c178-d) a use case with no real value says so: no $0 year bars, no chart, no Below bar badge', async () => {
+  const v = { 'N30-U01': { amount: 0.4, yearly: [1, 2, 3].map((k) => ({ year: k, low: 0, likely: 0, high: 0 })), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: 'Rescued bookings add revenue.', factors: [{ name: 'Revenue uplift', share: 1 }] } };
+  const { xml, text } = await ucSlide(ucA({ elite_status: 'FALLBACK_BELOW_BAR' }), v);
+  assert.ok(!/bar-label:/.test(xml), 'no year totals');
+  assert.ok(!text.includes('$0') && !text.includes('<$1'), text);
+  assert.ok(!text.includes('Below bar'), 'no Below bar badge');
+  assert.ok(text.includes('Value not calculated yet'));
+});
+
+const pdfCard = (uc, values) => agentPdfPages({ ...ARGS, useCases: [uc], values }).find((p) => p.kind === 'cards').svg;
+const tilesOf = (svg) => [...svg.match(/<table class="stats chipsrow">[\s\S]*?<\/table>/)[0].matchAll(/<td><div class="v"[^>]*>([^<]*)<\/div><div class="l">([^<]*)<\/div><\/td>/g)].map((m) => m[2]);
+
+test('(c178-e) the use case PDF page shows exactly three scores: go/inspire score, Feasibility and value', () => {
+  const v = { 'N30-U01': { amount: 500000, yearly: Y(500000), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [{ name: 'Revenue uplift', share: 1 }] } };
+  assert.deepEqual(tilesOf(pdfCard(ucA(), v)), ['go/inspire Score', 'Feasibility', 'Value a year']);
+  assert.deepEqual(tilesOf(pdfCard(ucA(), {})), ['go/inspire Score', 'Feasibility', 'Value a year']);
+});
+
+test('(c178-f) the PDF page has no projection and no Below bar ribbon for a use case without a real value, and keeps the projection for one with a value', () => {
+  const none = pdfCard(ucA({ elite_status: 'FALLBACK_BELOW_BAR' }), { 'N30-U01': { amount: 0.4, yearly: [], currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [{ name: 'Revenue uplift', share: 1 }] } });
+  assert.ok(!none.includes('class="pcard"') && !none.includes('Below bar') && !none.includes('$0') && !none.includes('&lt;$1'));
+  assert.ok(none.includes('Not calculated yet'));
+  const real = pdfCard(ucA(), { 'N30-U01': { amount: 500000, yearly: Y(500000), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [] } });
+  assert.ok(real.includes('class="pcard"'));
+});
+
+test('(c178-g) the PDF text clipper never cuts a sentence: a long sentence stays whole, a long text ends after a whole sentence', () => {
+  const one = 'Revenue recovered from bookings that would otherwise lapse unticketed before the ticketing deadline passes';
+  assert.equal(clipText(one, 40), one);
+  const two = 'The desk calls the riskiest bookings first. The sales team then works the ranked list every morning before noon.';
+  assert.equal(clipText(two, 60), 'The desk calls the riskiest bookings first.');
+});
+
+test('(c178-h) the infographic has no empty card and every card text is a whole sentence of the use case', () => {
+  const uc = ucA({ 'Tables Involved': 'a.b.orders, a.b.customers' });
+  const svg = renderInfographic(uc, { orientation: 'landscape', scenario: 'funnel' }).svg;
+  const cards = svg.split('<g data-ig="').slice(1);
+  assert.equal(cards.length, 4);
+  const source = [uc.Statement, uc.Solution, uc['Business Value']].join(' ');
+  for (const c of cards) {
+    const key = c.slice(0, c.indexOf('"'));
+    const text = [...c.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => unxml(m[1])).join(' ');
+    assert.ok(text.trim().length > 0, `${key} card is empty`);
+    if (key === 'value') continue;
+    const sentence = /[A-Z].*?[.!?](?=\s|$)/.exec(text.replace(/^[A-Za-z/ ]+?(?=[A-Z][a-z]+ [a-z])/, ''));
+    assert.ok(/[.!?]\s*(?:\d+ tables)?\s*$/.test(text.replace(/\s+(\d+ tables|[A-Z][A-Za-z ]*)$/, '').trim()) || source.includes(text.split(' ').slice(2).join(' ')), `${key}: ${text}`);
   }
 });

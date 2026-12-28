@@ -13,7 +13,7 @@ import { dashboardScreen, dataStack, person, mapField, constellation } from './s
 import { frame, useCaseLink, hero, heroPaint, heroWidth, tagline, leader, spline } from './common.js';
 
 export const SIZE = { landscape: { w: 1240, h: 698 }, portrait: { w: 1240, h: 1754 } };
-const BOX = { landscape: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
+const BOX = { landscape: { x: 40, y: 200, w: 1160, h: 244 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
 const cols = () => [P.lava, P.amber, P.blue, P.green, P.purple, P.cyan];
 const fitSize = (text, max, width) => { let s = max; while (s > 20 && heroWidth(text, s) > width) s -= 2; return s; };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -95,18 +95,21 @@ const GFX = {
 function fourParts(c, L, x, y, w, h, grid, o) {
   const val = c.hero ? c.heroNote : L.notCalc;
   const steps = c.steps.map((x) => x.label).slice(0, 2).join(', ');
-  const parts = [['why', 'alert', P.lava, [c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution.replace(/^[^:.]{1,30}:\s+/, ''), steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
+  const parts = [['why', 'alert', P.lava, [c.story.problem, c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution.replace(/^[^:.]{1,30}:\s+/, ''), steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
   const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch = (h - (grid[1] - 1) * 12) / grid[1]; const pad = 12;
   return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 12); const iw = cw - 2 * pad;
     // Wide cards (the A4 page) put the graphic beside the text; narrow ones (the 16:9 page) put it under.
     const tw = o.side ? Math.round(iw * 0.62) : iw;
-    // The benefit card shows its KPI chips in place of the text: they are the benefit, in the use case's own words.
-    const kp = k === 'benefit' ? GFX.benefit(c, L, px + pad, py + 33, iw, ch - 38, o) : '';
-    const fit = (wd, cap, parts) => cands.flatMap((t) => [first(t, 200), phrase(t, cap), ...(parts ? String(t || '').split(/,\s+/).reverse() : [])]).find((t) => t && shows(wd, t, { size: 20, maxLines: o.lines })) || '';
-    // A statement with no short phrase takes the whole card width and leaves the graphic out (its last clause if no phrase fits).
-    let text = kp ? '' : fit(tw, o.cap); const wide = o.side && !text && !kp; if (wide) text = fit(iw, 2 * o.cap) || fit(iw, 2 * o.cap, 1);
-    const tb = textBlock(px + pad, py + 33, wide ? iw : tw, text, { size: 20, color: o.muted, maxLines: o.lines });
-    const g = kp || (wide ? '' : o.side ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, py + 33 + tb.h + 6, iw, py + ch - 5 - (py + 33 + tb.h + 6), o));
+    // A card says its part in whole sentences (never a phrase cut from one): the first sentence that fits beside the graphic, else one that fits the card's width,
+    // else the shortest sentence with one more line; the graphic (KPI chips, flow, figure, bar) takes what room is left under or beside the text.
+    const ss = cands.flatMap((t) => String(t || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)).map((t) => t.trim()).filter(Boolean);
+    const whole = (wd, n, t) => { const d0 = textBlock.dropped; const r = textBlock(0, 0, wd, t, { size: 20, maxLines: n }).lines.join(' ') === t; textBlock.dropped = d0; return r; };
+    const tiers = [...(o.side ? [[tw, o.lines]] : []), [iw, o.lines]]; let text = ''; let wd = iw; let ml = o.lines;
+    for (const t of ss) { const hit = tiers.find(([w2, n]) => whole(w2, n, t)); if (hit) { [wd, ml] = hit; text = t; break; } }
+    if (!text) { ml = o.lines + 1; wd = iw; text = [...ss].sort((x, z) => x.length - z.length).find((t) => whole(iw, ml, t)) || ss[0] || ''; }
+    const tb = textBlock(px + pad, py + 33, wd, text, { size: 20, color: o.muted, maxLines: ml });
+    const beside = o.side && wd === tw && tw < iw; const gy = py + 33 + tb.h + 6;
+    const g = beside ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, gy, iw, py + ch - 5 - gy, o);
     return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink, fit: cw - 2 * pad - 34 }))}${tb.svg}${g}</g>`; }).join('');
 }
 function page(c, orient, concept, draw, o = {}) {
@@ -132,8 +135,8 @@ function page(c, orient, concept, draw, o = {}) {
     // No value to show: the header sits in the middle of its band instead of leaving an empty one above the picture.
     if (!c.hero) { const dy = Math.round((218 - (76 + t.h + 12 + prL.h) - 8) / 2); if (dy > 8) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += pic.svg;
-    b += `<rect x="40" y="564" width="1160" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, cap: 50, lines: 2 });
+    b += `<rect x="40" y="452" width="1160" height="2" fill="${rule}"/>`;
+    b += fourParts(c, L, 48, 460, 1144, 234, [2, 2], { ink, muted, cap: 60, lines: 3, side: true });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
   } else {
     const hStart = b.length;
@@ -384,6 +387,7 @@ function timeline(c, b, land, k) {
 
 // 7. Funnel: a wide set narrowed to the few to act on; each stage's number inside, its meaning beside it.
 function funnelConcept(c, b, land, k) {
+  const L0 = { tables: 'tables' };
   // A stage whose meaning does not show beside it goes, its band, icon and number too; the stages left share the funnel.
   // A side label that only repeats the subtitle is left out (the band keeps its number). Every band carries a text inside it: its number,
   // else a short phrase of its label (that fits two lines in the band), else its stage number in a disc: no band shows an icon alone.
@@ -394,7 +398,7 @@ function funnelConcept(c, b, land, k) {
   const stages = keepShown((c.stages || []).slice(0, 4).map((x) => (same(x.label, c.problem) ? { ...x, label: '', full: x.label } : x)),
     (x) => (x.value ? !x.label || side(x) : !!x.label && side(x)));
   const n = Math.max(1, stages.length); const ics = distinctIcons(stages.map((x) => x.full || x.label));
-  const cs = [P.blue, P.purple, P.pink, P.lava]; let s = '';
+  const cs = [P.blue, P.purple, P.pink, P.lava]; let s = ''; const free = [];
   const draw = (x, y, w, sh, minW, vs, ls, lx, lw, ml) => {
     const f = funnel(x, y, w, sh, stages, cs, { minW }); let p = f.svg;
     f.nodes.forEach((nd, i) => { const st = stages[i]; const mid = nd.y + nd.h / 2; const half = (nd.top + nd.bot) / 4;
@@ -404,12 +408,19 @@ function funnelConcept(c, b, land, k) {
         : (() => { const d0 = textBlock.dropped; const t = textBlock((il + ir) / 2, 0, ir - il, st.label, inO); textBlock.dropped = d0; const tb = textBlock((il + ir) / 2, mid - t.h / 2 - IS * 0.1, ir - il, st.label, inO);
           return { svg: tb.svg, whole: tb.lines.join(' ') === String(st.label).replace(/\s+/g, ' ').trim() }; })();
       const sideT = st.label && !inner.whole ? leader(nd.cx + half + 8, mid, lx - 16, mid) + textBlock(lx, mid - ls * (ml > 1 ? 1.1 : 0.55), lw, st.label, { size: ls, weight: 600, color: P.ink, maxLines: ml }).svg : '';
+      if (!sideT) free.push(mid);
       p += slot(icon(ics[i], nd.cx - nd.bot / 2 + 18, mid - vs * 0.55, vs * 1.1, '#fff', 2.2), inner.svg + sideT); });
     return p;
   };
   if (land) {
-    const sh = (310 - 10 * (n - 1)) / n;
+    const sh = (b.h - 20 - 10 * (n - 1)) / n;
     s += draw(b.x + 20, b.y + 10, 520, sh, 200, fitSize(stages.reduce((a, x) => (x.value.length > a.length ? x.value : a), '') || '0', 30, 120), 21, b.x + 610, b.x + b.w - b.x - 610, 2);
+    // The room right of the funnel holds who acts and the data it reads, in the bands that carry no side label.
+    const who = [c.who || c.sponsor, c.cadence && `decides ${String(c.cadence).toLowerCase()}`].filter(Boolean).join(' · ');
+    const names = (c.tables || []).map(tableName); const data = names.length > 3 ? `${names.length} ${L0.tables}: ${names.slice(0, 3).join(', ')}` : names.join(', ');
+    [['users', 'WHO ACTS', who, P.green], ['database', 'DATA IT READS', data, P.cyan], ['coin', 'SPONSOR', c.sponsor && c.sponsor !== c.who ? c.sponsor : '', P.amber]].filter((x) => x[2]).slice(0, free.length).forEach(([ic, tag, text, col], i) => {
+      const my = free[i]; const x0 = b.x + 610;
+      s += slot(iconDisc(ic, x0 + 22, my, 22, col), label(x0 + 58, my - 12, tag, { size: 20, weight: 700, color: P.grey }) + textBlock(x0 + 58, my + 4, b.x + b.w - x0 - 58, text, { size: 22, weight: 600, color: P.ink, maxLines: 2 }).svg); });
     return { svg: s };
   }
   // Two stages or fewer take taller bands, and the steps sit in the middle of the room the funnel leaves (never an empty band under it).
