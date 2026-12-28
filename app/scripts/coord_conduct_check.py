@@ -62,6 +62,8 @@ def violations(state, fleet=False, now=None):
             out.append(f"REQ-1583 builder {b.get('name')} is done and not archived")
         if b.get("state") == "done" and not b.get("result_read"):
             out.append(f"REQ-1583 builder {b.get('name')} is done and its result was not read")
+    if state.get("cap") and state.get("backlog", 0) > 0 and len(live) < state["cap"] and state.get("ready_briefs", state["cap"]) < state["cap"]:
+        out.append(f"REQ-1240 {state.get('ready_briefs')} of {state['cap']} ready briefs; write more")
     slots = state.get("slots") or {}
     if fleet or slots or any(k in state for k in ("cap", "ready", "refill_cron_min")):
         cap = state.get("cap")

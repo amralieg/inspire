@@ -139,6 +139,7 @@ async function wizard(ctx, launchRun) {
   if (a['stop-after'] === 'links') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
     await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
+    if (a.groups) return await rowGroupsCheck(page, String(a.groups)); // --groups COLUMN: REQ-125 Row Groups (Load groups, tick boxes, chip) on a categorical column
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
     const [col, val] = String(a.filters).split('=');
     for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
@@ -158,10 +159,22 @@ async function wizard(ctx, launchRun) {
     return { filterChips: chips, label: lab, rag: chips >= 1 && (!a.label || lab === String(a.label)) ? 'PASS' : 'FAIL' };
   });
   await row(ctx, 'W07_domains', 'Wizard: Domains step (waits for grouping)', async () => {
+    // REQ-640: watch the real grouping: tiles before the last chunk, the bar moving n of N, the 'X found, merged to Y' line, ready only at the end
+    await page.evaluate(() => {
+      window.__r640 = { bar: [], max: 0, tilesAtBar: [], dedupe: '', readyEarly: false };
+      new MutationObserver(() => {
+        const w = window.__r640, bar = document.querySelector('[data-wiz-step=domains] [role="progressbar"]');
+        if (bar) { const n = Number(bar.getAttribute('aria-valuenow')); w.max = Number(bar.getAttribute('aria-valuemax')) || w.max; if (n !== w.bar[w.bar.length - 1]) { w.bar.push(n); w.tilesAtBar.push(document.querySelectorAll('[data-wiz-step=domains] [data-domain]').length); } }
+        const line = document.querySelector('[data-domains-dedupe]'); if (line && !w.dedupe) w.dedupe = line.textContent.trim();
+        if (bar && document.querySelector('output[aria-label="Step ready"]')?.textContent === 'yes') w.readyEarly = true;
+      }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    });
     await next('W06_filters'); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
     await waitNextEnabled(page, b, 'domains grouping');
-    if (a['stop-after'] !== 'domains') return;
+    const w640 = await page.evaluate(() => window.__r640); const steps640 = w640.bar.filter((n) => n > 0);
+    meta.req640 = { ...w640, progressShown: w640.max > 1 && steps640.length > 0, tilesBeforeEnd: w640.tilesAtBar.some((t, i) => t > 0 && w640.bar[i] < w640.max) };
+    if (a['stop-after'] !== 'domains') return { req640: meta.req640 };
     // REQ-647: tiles 5 per row, Remove/Merge/Split icon buttons per tile, a + Add domain tile, Remove all, no "Domain actions" button
     const g = await page.evaluate(() => {
       const t = [...document.querySelectorAll('[data-wiz-step=domains] [data-domain]')];
@@ -173,12 +186,24 @@ async function wizard(ctx, launchRun) {
     const removeAll = await page.getByRole('button', { name: 'Remove all', exact: true }).count();
     meta.domainsStep = { ...g, removeAll };
     const ok = g.tiles >= 1 && g.perRow <= 5 && (g.tiles < 5 || g.perRow === 5) && g.tileButtons.every((x) => x === 'Merge+Remove+Split') && g.add === 1 && removeAll === 1 && g.domainActions === 0;
-    return { domainsStep: meta.domainsStep, rag: ok ? 'PASS' : 'FAIL' };
+    return { domainsStep: meta.domainsStep, req640: meta.req640, rag: ok ? 'PASS' : 'FAIL' };
   }, { settle: 3000 });
   if (a['stop-after'] === 'domains') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
     await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
+    if (a.req648) { // REQ-648: all runs ticked by default, Deselect all blocks start, Select all restores, unticked runs say "Waits"
+      const boxes = page.getByRole('checkbox', { name: /^Run / }); const ticked = () => boxes.evaluateAll((l) => l.filter((x) => x.checked).length);
+      const total = await boxes.count(); const c648 = { total, defaultTicked: await ticked() };
+      await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.waitForTimeout(800);
+      c648.noneTicked = await ticked(); c648.startDisabled = await page.locator('[data-wiz-start]').isDisabled(); c648.blockedText = (await text(page)).includes('Select at least one run to start.');
+      await page.getByRole('button', { name: 'Select all', exact: true }).click(); await page.waitForTimeout(800); c648.afterSelectAll = await ticked();
+      await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await boxes.first().check(); await page.waitForTimeout(800);
+      c648.waits = await page.locator('[data-run-mode=deferred]').count(); c648.runsNow = await page.locator('[data-run-mode=now]').count();
+      meta.req648 = c648; note(`REQ-648 review ${JSON.stringify(c648)}`);
+      const good = total >= 1 && c648.defaultTicked === total && c648.noneTicked === 0 && c648.startDisabled && c648.blockedText && c648.afterSelectAll === total && c648.runsNow === 1 && c648.waits === total - 1;
+      return { req648: c648, rag: good ? 'PASS' : 'FAIL', error: good ? undefined : `REQ-648 review checks failed: ${JSON.stringify(c648)}` };
+    }
     // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
     else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
@@ -239,6 +264,26 @@ const cellLoop = async (fn) => {
     await ctx.context.close();
   }
 };
+
+// REQ-125: the Filters step has no "Open to list tables" text, a Row Groups part, and "Load groups" on a categorical column lists its values as tick boxes; ticking one adds a group chip.
+async function rowGroupsCheck(page, col) {
+  for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.count() && await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
+  await page.getByRole('radio', { name: /^Set filters by hand/ }).click(); await page.waitForTimeout(800);
+  await page.getByLabel('Search column names', { exact: true }).fill(col); await settle(page, 4000);
+  const body = async () => page.locator('body').innerText();
+  const openToList = /open to list tables/i.test(await body());
+  const load = page.getByRole('button', { name: new RegExp(`^Load groups on ${col}`) }).first();
+  await load.waitFor({ state: 'visible', timeout: 30000 });
+  await load.click();
+  const boxes = page.locator(`[data-row-groups="${col}"] input[type=checkbox][data-group-value]`);
+  await boxes.first().waitFor({ state: 'visible', timeout: 60000 });
+  const n = await boxes.count();
+  await boxes.first().check(); await page.waitForTimeout(800);
+  const chips = await page.locator(`[data-scope-group="${col}"]`).count();
+  writeFileSync(`${out}/row_groups_text.txt`, await body());
+  meta.rowGroups = { column: col, openToList, tickBoxes: n, chips };
+  return { openToList, tickBoxes: n, chips, rag: !openToList && n >= 1 && chips >= 1 ? 'PASS' : 'FAIL' };
+}
 
 // ---------- review phase ----------
 const dlg = (page) => page.locator('[role=dialog]');
@@ -352,6 +397,25 @@ if (phase === 'build') {
   saveMeta();
 }
 
+// --phase build --session <id> [--uc "title"]: Build MVP of one use case through the wizard defaults, then read the generated App's URL from the build result.
+if (phase === 'build') {
+  if (!session) throw new Error('--session required');
+  const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
+  ctx.bodies = []; ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
+  ctx.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /implement/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}_${Date.now()}.json`, b.slice(0, 200000)); } } catch (e) { /* body gone */ } });
+  await row(ctx, 'B01_build_mvp', 'Build MVP: wizard defaults to the build start', async () => {
+    await openReview(ctx);
+    const uc = a.uc || (await ucTitles(ctx.page))[0];
+    meta.uc = uc;
+    await rowOf(ctx.page, uc).getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(ctx.page), 30000);
+    const fin = await stepThrough(ctx.page, /All Good, Build it Now/, { tick: false });
+    await fin.waitFor({ state: 'visible', timeout: 120000 }); for (let w = 0; w < 40 && (await fin.isDisabled().catch(() => false)); w++) await ctx.page.waitForTimeout(3000);
+    await fin.click({ timeout: 120000 }); await ctx.page.waitForTimeout(8000);
+    meta.afterBuild = (await text(ctx.page)).replace(/\n+/g, ' / ').slice(0, 600);
+  }, { settle: 3000 });
+  saveMeta();
+}
+
 if (phase === 'review') {
   if (!session) throw new Error('--session required');
   const ctx0 = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
@@ -391,8 +455,19 @@ if (phase === 'start') {
     if (!a.matrix && meta.session) {
       // watch the Monitor a few minutes: dump what it shows so the wait loop of the review phase is grounded
       const { page } = ctx;
+      if (a.req648) await row(ctx, 'R648_runs', 'REQ-648 Runs page: Active and Deferred tabs, Next best run line', async () => {
+        await page.goto(APP + '/#/runs', { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
+        const tabs = await page.locator('[data-runs-tab]').evaluateAll((l) => l.map((e) => `${e.getAttribute('data-runs-tab')}:${e.textContent.trim()}`));
+        const nextBest = await page.locator('[data-next-best-run]').count() ? (await page.locator('[data-next-best-run]').first().innerText()).trim().slice(0, 200) : null;
+        await page.locator('[data-runs-tab=deferred]').click(); await settle(page, 1500);
+        const deferredRows = await page.locator('[data-run-row]').count(); await page.screenshot({ path: `${out}/shots/R648_runs_deferred_${ctx.viewport}.png` }).catch(() => {});
+        await page.locator('[data-runs-tab=active]').click(); await settle(page, 1500); const activeRows = await page.locator('[data-run-row]').count();
+        const r648 = { tabs, nextBest, deferredRows, activeRows, expectDeferred: (meta.req648 || {}).waits }; meta.runsPage648 = r648; note(`REQ-648 runs ${JSON.stringify(r648)}`);
+        const good = tabs.length === 2 && /^active:Active/.test(tabs[0]) && /^deferred:Deferred/.test(tabs[1]) && deferredRows === r648.expectDeferred && activeRows >= 1;
+        return { runsPage648: r648, rag: good ? 'PASS' : 'FAIL', error: good ? undefined : `REQ-648 runs page checks failed: ${JSON.stringify(r648)}` };
+      });
       await row(ctx, 'M01_monitor', 'Monitor of the launched run', async () => {
-        await page.waitForTimeout(120000);
+        await page.waitForTimeout(a.req648 ? 5000 : 120000);
         writeFileSync(`${out}/monitor_text.txt`, await text(page));
         writeFileSync(`${out}/monitor_controls.txt`, (await page.evaluate(() => [...document.querySelectorAll('button, a, [role=tab]')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${e.disabled ? 'DIS' : ''}|${(e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 80)}`))).join('\n'));
       });

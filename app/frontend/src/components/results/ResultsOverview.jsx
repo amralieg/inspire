@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Download, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
+import { BookOpen, Download, Table2, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
 import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseDocFiles } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
+import OverviewTable from './OverviewTable';
 import { isViewable } from '../../lib/docView';
 import { PENDING_TEXT } from '../../lib/candidates';
 import { nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
@@ -153,7 +154,7 @@ function InfographicDownload({ allUseCases, onInfographic }) {
   );
 }
 
-const PANELS = [{ id: 'story', label: 'Story', icon: BookOpen }, { id: 'documents', label: 'Documents', icon: Folder }];
+const PANELS = [{ id: 'story', label: 'Story', icon: BookOpen }, { id: 'table', label: 'Use cases', icon: Table2 }, { id: 'documents', label: 'Documents', icon: Folder }];
 
 /** The Overview of Results (C28, REQ-568): a left panel with Story (the business and value content, `children`) and Documents. The run's outcome strip sits above both. */
 export default function ResultsOverview({ panel, onPanel, outcomeBar, children, ...documents }) {
@@ -170,7 +171,7 @@ export default function ResultsOverview({ panel, onPanel, outcomeBar, children, 
       <div className="min-w-0">
         {outcomeBar}
         {documents.onInfographic && documents.allUseCases?.length > 0 && <InfographicDownload allUseCases={documents.allUseCases} onInfographic={documents.onInfographic} />}
-        {panel === 'documents' ? <OverviewDocuments {...documents} /> : children}
+        {panel === 'documents' ? <OverviewDocuments {...documents} /> : panel === 'table' ? <OverviewTable allUseCases={documents.allUseCases} valueOf={documents.valueOf} valueText={documents.valueText} onExcel={documents.onExcel} /> : children}
       </div>
     </div>
   );

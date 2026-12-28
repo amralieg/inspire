@@ -419,6 +419,11 @@ class Governor1264To1288(unittest.TestCase):
         self.assertEqual(sum("REQ-1583" in v for v in violations(bad)), 2)
         self.assertEqual(violations(good), [])
 
+    def test_req1240_req1243_ready_briefs_kept_at_cap(self):
+        bad = {"cap": 14, "backlog": 20, "ready_briefs": 9, "builders": [{"name": f"b{i}", "state": "running", "run_id": "r"} for i in range(13)]}
+        self.assertTrue(any("REQ-1240" in v for v in violations(bad)))
+        self.assertFalse(any("REQ-1240" in v for v in violations(dict(bad, ready_briefs=14))))
+
     def test_req1245_open_criticals_are_named(self):
         self.assertTrue(any("REQ-1245" in v for v in violations({"criticals_open": 2, "criticals_named": ["a"]})))
         self.assertEqual(violations({"criticals_open": 2, "criticals_named": ["a", "b"]}), [])
