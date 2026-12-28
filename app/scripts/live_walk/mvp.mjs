@@ -33,7 +33,8 @@ async function row(id, title, fn) {
   note(`${r.rag} ${id} ${viewport} err=${r.error || ''} bad=${r.badResponses.join(',')} con=${r.consoleErrors.length}`);
   return r;
 }
-const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
+const titleRe = (title) => new RegExp(`^Select\\s+${title.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}\\s*$`, 'i');
+const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: titleRe(title) }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
 let uc = a.uc || '';
 await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async () => {
   await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
@@ -49,6 +50,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   meta.alreadyBuilt = !!v.alreadyBuilt;
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
+  meta.checkboxNames = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
 });
 const storageOnly = !!a['storage-only'];
 const noStart = !!a['no-start'] || storageOnly;
@@ -125,7 +127,13 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   }
   // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
   const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
-  if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
+  // The wizard probes five names and then offers a plain next number, so with many same-named Apps from other walks one click is not enough: click again while the name is still refused (at most 12 times).
+  for (let c = 0; c < 12 && (await freeName.count()); c++) {
+    await freeName.click().catch(() => {}); meta.usedFreeAppName = (meta.usedFreeAppName || 0) + 1;
+    await page.waitForTimeout(6000);
+  }
+  // the final step renders after the access check finishes (REQ-460 walk): wait for its button instead of counting it once.
+  await start.first().waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
 
   // REQ-1421: the last step runs the Build MVP preflight ("Checking access..."); wait for it to finish before judging the step, and record what it answered.
   await start.waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
