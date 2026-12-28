@@ -1,0 +1,4 @@
+REQ-800 ALREADY-ON-DEV 5d86e23fb (scripted lifecycle lane), b03a0cec3 (uninstall half), walk fixes 9ca7ca42e d6a21b765 7e32b9af3 f1d61b917 on origin/dev 6e18ce464; tests app/scripts/live_walk/test/lifecyclePlan.test.mjs 25/25 pass, app/backend/test/implementRoutes.test.js 87/87 pass, app/agent/tests/unit/req800_uninstall_leaves_nothing_test.py 1/1 pass (uninstall leaves no App, job, schedule, build job, dashboard, space or notebook), backend/test/noCompanyNames.test.js 11/11 pass. No code change, so no APP sha, no notebook or UI rebuild.
+REQ-800 NOT-WALKED live proof: last recorded live walk q800r9 (dev dc078ace0) was L01-L03 PASS, L04 FAIL on first-build duration; no new walk submitted here (L-gen hard stop blocks the generate/MVP step until REQ-1481 to REQ-1485 are on dev). Live walk stays owed.
+Created and deleted: no App, job, alert, dashboard or Genie space created by this session.
+DONE 6e18ce464
