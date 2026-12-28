@@ -8,16 +8,17 @@ import { goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mj
 test.after(closeBrowser);
 
 for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
-  test(`REQ-1542 ${size.width}x${size.height}: the steps stand in a side column left of the body, and the live value box shows the total once a kind is open`, async () => {
+  test(`REQ-1542 D-C178-8 ${size.width}x${size.height}: the steps stand in a row at the top with no side column left of the body, and the live value box shows the total once a kind is open`, async () => {
     const { ui, card, page } = await openCard(mountWizard());
     try {
       await page.setViewportSize(size);
       const dialog = await openWizard(page, card);
-      const steps = dialog.locator('[data-wizard-rail] ol[aria-label="Steps"]');
+      const steps = dialog.locator('ol[aria-label="Steps"]');
       await steps.waitFor({ timeout: 15000 });
-      const [railBox, bodyBox, listBox] = await Promise.all([dialog.locator('[data-wizard-rail]').boundingBox(), dialog.locator('[data-wizard-body]').boundingBox(), steps.boundingBox()]);
-      assert.ok(railBox.x + railBox.width <= bodyBox.x + 1, 'the side column is left of the body');
-      assert.ok(listBox.height > VALUE_STEPS.length * 20, 'the steps are stacked in a column, not one row');
+      const [bodyBox, listBox] = await Promise.all([dialog.locator('[data-wizard-body]').boundingBox(), steps.boundingBox()]);
+      assert.equal(await dialog.locator('[data-wizard-rail]').count(), 0, 'no side column left of the body');
+      assert.ok(listBox.y + listBox.height <= bodyBox.y + 1, 'the steps are above the body');
+      assert.ok(listBox.height < VALUE_STEPS.length * 20, 'the steps are one row, not a column');
       const live = dialog.locator('[data-value-side-box]');
       await live.waitFor();
       assert.match(await live.innerText(), /Pick the records first/, 'no money before the Data step is done');
