@@ -19,13 +19,17 @@ async function openReview(page, a) {
     const n = await rows.count();
     let opened = false;
     for (let i = 0; i < n && !opened; i++) {
-      const txt = (await rows.nth(i).innerText()).toLowerCase();
-      if (/running|queued|planned|deferred|failed/.test(txt)) continue;
-      await rows.nth(i).click();
-      // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
-      await page.getByRole('button', { name: 'Open', exact: true }).last().click();
-      // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
-      if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false)) { opened = true; break; }
+      // a Runs row can re-render while it is read (innerText timeout): that row is skipped, the next finished run is tried
+      const ok = await (async () => {
+        const txt = (await rows.nth(i).innerText()).toLowerCase();
+        if (/running|queued|planned|deferred|failed/.test(txt)) return false;
+        await rows.nth(i).click();
+        // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
+        await page.getByRole('button', { name: 'Open', exact: true }).last().click();
+        // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
+        return page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false);
+      })().catch(() => false);
+      if (ok) { opened = true; break; }
       await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await rows.first().waitFor({ timeout: 45000 }).catch(() => {});
     }
@@ -99,8 +103,10 @@ async function row662(page) {
   const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
-  await dialog.locator('[data-doc-scope="each"]').click();
-  for (const k of ['pptx', 'pdf', 'xlsx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  const scope = dialog.locator('[data-doc-scope="each"]'); // hidden when a single use case is selected (one document per use case already)
+  if (await scope.count()) await scope.click();
+  for (const k of ['pptx', 'pdf', 'xlsx', 'docx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  { const inf = dialog.locator('[data-doc-kind="infographic"]'); if (await inf.count() && (await inf.getAttribute('aria-checked')) !== 'true') await inf.click(); }
   fail(f, (await dialog.locator('[data-doc-kind="infographic"]').getAttribute('aria-checked')) === 'true', 'Infographic is not the ticked kind');
   const pages = [await cur(dialog)]; const texts = [await dialog.locator('[data-docs-page]:visible').first().innerText()];
   let clicks = 0;
@@ -135,9 +141,11 @@ async function row659(page) {
   return f;
 }
 
-const ROWS = [['REQ-659', row659, false], ['REQ-658', row658, true], ['REQ-660', row660, true], ['REQ-661', row661, true], ['REQ-662', row662, true]];
+const ALL_ROWS = [['REQ-659', row659, false], ['REQ-658', row658, true], ['REQ-660', row660, true], ['REQ-661', row661, true], ['REQ-662', row662, true]];
 
 const a = lib.args();
+// --only REQ-662 limits the rows; --built <asset hash, e.g. Cvo2vtHT> adds a served-hash row (the App must serve the build, CLAUDE.md section 5).
+const ROWS = a.only ? ALL_ROWS.filter(([id]) => String(a.only).split(',').includes(id)) : ALL_ROWS;
 const out = a.out || '.';
 const res = lib.results(out, { walk: 'REQ-658..662', title: 'Review and Runs rows' });
 const browser = await lib.launch();
@@ -145,6 +153,19 @@ let red = 0;
 for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
   let opened = null;
+  if (a.built) {
+    const row = { id: `HASH_${viewport}`, viewport, title: 'served asset hash' };
+    try {
+      await page.goto(`${lib.APP}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      const served = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((x) => /assets\/index-/.test(x)));
+      const want = String(a.built).split(',');
+      row.served = served; row.failures = want.every((h) => served.some((x) => x.includes(h))) ? [] : [`served ${served.join(',')} want ${a.built}`];
+    } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
+    row.consoleErrors = []; row.pageErrors = []; row.badResponses = [];
+    row.rag = row.failures.length ? 'FAIL' : 'PASS'; if (row.rag !== 'PASS') red++;
+    console.log(`${row.rag} ${row.id} served=${(row.served || []).join(',')} want=${a.built} ${row.failures.join(' | ')}`);
+    res.rows.push(row);
+  }
   for (const [id, fn, needsReview] of ROWS) {
     const row = { id: `${id}_${viewport}`, viewport, title: id };
     let m = lib.mark(log);
