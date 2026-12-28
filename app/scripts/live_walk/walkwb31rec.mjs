@@ -56,10 +56,10 @@ export const spec = {
       a.hasDone = await done.count();
       if (a.hasDone) {
         const netAt = net.length;
-        await page.evaluate(() => { window.__toasts = []; new MutationObserver(() => { const t = document.querySelector('.toast'); if (t) { const s = `${t.className}|${t.innerText.replace(/\s+/g, ' ')}|in:${t.closest('dialog') ? 'dialog' : 'body'}`; if (window.__toasts[window.__toasts.length - 1] !== s) window.__toasts.push(s); } }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); });
+        await page.evaluate(() => { window.__toasts = []; window.__t0 = performance.now(); new MutationObserver(() => { const t = document.querySelector('.toast'); const s = t ? `${t.className}|${t.innerText.replace(/\s+/g, ' ')}|in:${t.closest('dialog') ? 'dialog' : 'body'}` : 'none'; const last = window.__toasts[window.__toasts.length - 1] || ''; if (last.replace(/^@\d+ /, '') !== s) window.__toasts.push(`@${Math.round(performance.now() - window.__t0)} ${s}`); }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); });
         await done.click();
         a.toastSeen = null;
-        for (let i = 0; i < 20 && !a.toastSeen; i++) { await page.waitForTimeout(250); const t = page.locator('.toast .toast-t').first(); if (await t.count()) { a.toastSeen = { text: (await t.innerText()).trim(), actions: await page.locator('.toast .toast-a button').allInnerTexts(), box: await page.locator('.toast').first().boundingBox(), lineH: await t.evaluate((e) => parseFloat(getComputedStyle(e).lineHeight) || 20) }; } }
+        a.pollTrace = []; for (let i = 0; i < 20 && !a.toastSeen; i++) { await page.waitForTimeout(250); a.pollTrace.push(await page.locator('.toast').count()); const t = page.locator('.toast .toast-t').first(); if (await t.count()) { a.toastSeen = { text: (await t.innerText()).trim(), actions: await page.locator('.toast .toast-a button').allInnerTexts(), box: await page.locator('.toast').first().boundingBox(), lineH: await t.evaluate((e) => parseFloat(getComputedStyle(e).lineHeight) || 20) }; } }
         a.closedAfterDone = false;
         for (let i = 0; i < 20 && !a.closedAfterDone; i++) { a.closedAfterDone = !(await page.locator('dialog.drawer[open]').count()); if (!a.closedAfterDone) await page.waitForTimeout(250); }
         await page.screenshot({ path: `${outDir()}/shots/REQ-398_${vp}.png` }).catch((e) => { a.shotErr = e.message; });
