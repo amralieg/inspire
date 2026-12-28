@@ -33,8 +33,9 @@ const renderWith = async (mutate) => {
 test('REQ-012: the page shows a Grouped by chip naming the wizard grouping columns, the top bar offers those columns, and no chip without grouping', async () => {
   const r = await renderWith((s) => s);
   assert.match(r.withGrouping, /data-grouping[^>]*>Grouped by Channel, Return reason</);
-  assert.match(r.withGrouping, /Channel/);
-  assert.match(r.withGrouping, /Return reason/);
+  const top = (name) => new RegExp(`<div class="fld [^"]*"><span[^>]*><svg[^>]*>.*?</svg>${name}</span><button class="msel"`);
+  assert.match(r.withGrouping, top('Channel'));
+  assert.match(r.withGrouping, top('Return reason'));
   assert.doesNotMatch(r.noGrouping, /data-grouping/);
 });
 
