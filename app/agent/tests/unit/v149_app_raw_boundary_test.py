@@ -47,3 +47,21 @@ def test_a_readable_source_table_the_views_do_not_cover_is_sent_to_table_filters
                                  "Table filters or Column roles in Data & results, which Open all settings on the Build page opens, "
                                  f"then {rebuild}. {TAIL}")
     assert seen["deployed"] == []
+
+
+def test_ci_red_33_a_service_principal_app_reads_its_source_through_an_app_owned_view_and_is_given_no_source_table_read(agent_ns, tmp_path):
+    payload, modules = _disk_shell(agent_ns, tmp_path)
+    page = json.loads(json.dumps(payload["example"]))
+    for dataset in page["datasets"]:
+        for old, new in CHURN_TABLES.items():
+            dataset["sql"] = dataset["sql"].replace(old, new)
+    page["datasets"].append({"name": "raw_orders", "sql": f"SELECT order_id FROM {RAW}"})
+    inst, context, seen = _app_flow(agent_ns, tmp_path, page=page, outputs={"app_access": "sp"})
+    inst._implement_app_shell = lambda: (payload, modules)
+    inst._implement_genie_loop = lambda context, runner, label, prompt, deploy, tools=None: deploy(str(tmp_path / "work"))
+    inst._implement_app(context, None)
+    view = context["app_read_scopes"][RAW]["view"]
+    name, files, reads, space_id = seen["deployed"][0]
+    assert view == "main.inspire.main_s_orders__scope" and RAW not in reads, (view, reads)
+    text = json.dumps(files)
+    assert f"`main`.`inspire`.`{view.split('.')[-1]}__candidate`" in text and RAW not in text, "the App pages read the App-owned view, never the source table"

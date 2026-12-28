@@ -69880,12 +69880,11 @@ class JobLauncher:
             # A user-authorization App keeps no raw source after the rewrite; if one remains, the build stops with the reason.
             skip = (context["result_table"], context.get("summary_table"), context.get("run_log"), context.get("reasons_view"))
             user_app = implement_app_access_of(spec["outputs"], host) == "user"
-            if user_app:
-                context["app_read_scopes"] = implement_app_read_scopes_for_pages(pages, scopes, skip, self._implement_scope_columns,
-                                                                                getattr(self, "inspire_database", "") or "",
-                                                                                implement_scope_tag(context["use_case"]),
-                                                                                context.get("allowed") or ())
-                scopes = {**scopes, **context["app_read_scopes"]}
+            context["app_read_scopes"] = implement_app_read_scopes_for_pages(pages, scopes, skip, self._implement_scope_columns,
+                                                                            getattr(self, "inspire_database", "") or "",
+                                                                            implement_scope_tag(context["use_case"]),
+                                                                            context.get("allowed") or ())
+            scopes = {**scopes, **context["app_read_scopes"]}
             scopes = self._implement_candidate_scopes(context, scopes)
             create_scope_views(self.spark, scopes)
             pages = scope_app_pages(pages, page, scopes)
