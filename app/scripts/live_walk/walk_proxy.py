@@ -4,7 +4,8 @@ PLACEHOLDER_TOKEN = "walk-proxy"
 NO_PERSON_GRANTS = "X-Inspire-No-Person-Grants"
 GRANTISH = re.compile(r"\b(?:GRANT|REVOKE|DENY|IMMEDIATE)\b|\bALTER\b[\s\S]*\bOWNER\b", re.I)
 SECRET_READS = re.compile(r"^/api/2\.[01]/(?:secrets|token|token-management|preview/scim/v2/ServicePrincipals/[^/]+/credentials|accounts)(?:/|$)|^/oidc/", re.I)
-APP_GRANT_PATHS = re.compile(r"grant|permission|^/api/inspire/implement/(?:create-schema|submit|uninstall-one)/*$", re.I)
+APP_GRANT_PATHS = re.compile(r"grant|permission", re.I)
+APP_CATALOG_ROUTES = re.compile(r"^/api/inspire/implement/(?:create-schema|submit|uninstall-one)/*$", re.I)
 TYPES = ("CATALOG", "SCHEMA", "DATABASE", "TABLE", "VIEW", "VOLUME", "FUNCTION")
 PART = r"(?:`(?:[^`]|``)+`|[A-Za-z0-9_\-]+)"
 KEY = rf"{PART}(?:\.{PART}){{0,2}}"
@@ -13,6 +14,8 @@ RESTORE = re.compile(rf"^\s*GRANT\s+({PRIV})\s+ON\s+({'|'.join(TYPES)})\s+({KEY}
 REVOKE = re.compile(rf"^\s*REVOKE\s+({PRIV})\s+ON\s+({'|'.join(TYPES)})\s+({KEY})\s+FROM\s+({PART})\s*;?\s*$", re.I)
 DIR_ACL = re.compile(r"^/api/2\.0/permissions/directories/(\d+)$")
 MKDIRS = "/api/2.0/workspace/mkdirs"
+SCHEMAS = "/api/2.1/unity-catalog/schemas"
+FIXTURE_PREFIX = "walk_fixture_"
 WRITE_PATHS = re.compile(r"^/api/2\.[01]/(?:sql/statements(?:/[\w-]+/cancel)?|workspace/(?:mkdirs|import|delete)|alerts(?:/[\w-]+)?|sql/alerts(?:/[\w-]+)?|lakeview/dashboards(?:/[\w/-]+)?|genie/spaces(?:/[\w/-]+)?|jobs/runs/cancel|jobs/delete)$")
 HOP = {"connection", "keep-alive", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade", "host", "authorization", "content-length"}
 
@@ -102,6 +105,14 @@ class Upstream:
         c.close()
         return j if r.status == 200 else {}
 
+    def missing(self, path):
+        c = self.connect()
+        c.request("GET", "/api/2.0/workspace/get-status?" + urllib.parse.urlencode({"path": path}), headers={"Authorization": f"Bearer {self.token()}"})
+        r = c.getresponse()
+        r.read()
+        c.close()
+        return r.status == 404
+
     def sql(self, warehouse, statement):
         c = self.connect()
         c.request("POST", "/api/2.0/sql/statements", json.dumps({"warehouse_id": warehouse, "statement": statement, "wait_timeout": "50s"}),
@@ -117,7 +128,7 @@ class Upstream:
 class GrantLedger:
     def __init__(self, upstream):
         self.up, self.before, self.warehouse, self.me, self.lock = upstream, {}, None, None, threading.Lock()
-        self.folders = set()
+        self.folders, self.schemas = set(), set()
 
     def made(self, body):
         try:
@@ -125,7 +136,25 @@ class GrantLedger:
         except ValueError:
             return
         if isinstance(j, dict) and isinstance(j.get("path"), str) and j["path"].startswith("/"):
-            self.folders.add(posixpath.normpath(j["path"]))
+            path = posixpath.normpath(j["path"])
+            if self.up.missing(path):
+                self.folders.add(path)
+
+    def schema_write(self, method, path, body):
+        if method == "POST" and path == SCHEMAS:
+            try:
+                j = json.loads(body)
+            except ValueError:
+                return False
+            ok = isinstance(j, dict) and set(j) <= {"name", "catalog_name"} and all(isinstance(j.get(k), str) and j[k] for k in ("name", "catalog_name")) and j["name"].lower().startswith(FIXTURE_PREFIX) and "." not in j["name"] + j["catalog_name"]
+            if ok:
+                with self.lock:
+                    self.schemas.add(f"{j['catalog_name']}.{j['name']}".lower())
+            return ok
+        if method == "DELETE" and path.startswith(SCHEMAS + "/"):
+            with self.lock:
+                return path[len(SCHEMAS) + 1:] in self.schemas
+        return False
 
     def own_folder(self, folder_id):
         with self.lock:
@@ -185,7 +214,7 @@ class GrantLedger:
 
 
 def host_policy(ledger):
-    def check(method, path, body):
+    def check(method, path, body, query=""):
         if SECRET_READS.match(path):
             return f"{method} {path}: a credential endpoint"
         if method in ("GET", "HEAD", "OPTIONS"):
@@ -200,7 +229,7 @@ def host_policy(ledger):
             return None
         if p == MKDIRS:
             ledger.made(body)
-        if not WRITE_PATHS.match(p):
+        if not WRITE_PATHS.match(p) and not ledger.schema_write(method, p, body):
             return f"{method} {path}: not a walk write endpoint"
         bad = [t for t in texts(body) if GRANTISH.search(t)]
         if not bad:
@@ -226,7 +255,7 @@ class LoopbackServer(http.server.ThreadingHTTPServer):
 
 
 class WalkProxy:
-    def __init__(self, upstream, policy=lambda m, p, b: None, extra=None):
+    def __init__(self, upstream, policy=lambda m, p, b, q="": None, extra=None):
         self.up, self.policy, self.refused, self.extra = upstream, policy, [], extra or {}
         proxy = self
 
@@ -257,7 +286,7 @@ class WalkProxy:
                 enc = self.headers.get("Content-Encoding", "identity").lower()
                 why = f"an encoded body ({enc})" if body and enc not in ("", "identity") else None
                 try:
-                    why = why or proxy.policy(self.command, path, body)
+                    why = why or proxy.policy(self.command, path, body, query)
                 except Exception as e:
                     why = f"a request the proxy could not check: {str(e)[:160]}"
                 if why:
@@ -311,16 +340,45 @@ def hide_from_child():
         raise SystemExit("walk job could not hide its memory and environment from the walk (prctl PR_SET_DUMPABLE)")
 
 
-def app_policy(method, path, body):
-    if method not in ("GET", "HEAD", "OPTIONS") and APP_GRANT_PATHS.search(path):
+def named_catalogs(body, query):
+    out, stack = [], [urllib.parse.parse_qs(query)]
+    if body.strip():
+        stack.append(json.loads(body))
+    while stack:
+        v = stack.pop()
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if isinstance(x, dict) or (isinstance(x, list) and any(isinstance(i, (dict, list)) for i in x)):
+                    stack.append(x)
+                elif re.search(r"catalog", k, re.I):
+                    out += x if isinstance(x, list) else [x]
+                elif k.lower() == "inspire_database":
+                    out += [str(i).split(".")[0] for i in (x if isinstance(x, list) else [x])]
+        elif isinstance(v, list):
+            stack += v
+    return {str(c).strip().strip("`").lower() for c in out}
+
+
+def app_policy(method, path, body, query="", catalog=None):
+    if method in ("GET", "HEAD", "OPTIONS"):
+        return None
+    if APP_CATALOG_ROUTES.match(path) and not APP_GRANT_PATHS.search(path):
+        try:
+            named = named_catalogs(body, query)
+        except ValueError:
+            return f"{method} {path}: an unreadable body"
+        if catalog and named <= {catalog.lower()}:
+            return None
+        return f"{method} {path}: an App route naming a catalog other than the walk's own"
+    if APP_GRANT_PATHS.search(path):
         return f"{method} {path}: an App route that changes grants"
     return None
 
 
-def start_walk(host, app, token):
+def start_walk(host, app, token, catalog=None):
     up = Upstream(host, token)
     ledger = GrantLedger(up)
-    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token), app_policy, {NO_PERSON_GRANTS: "1"})
+    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token), lambda m, p, b, q="": app_policy(m, p, b, q, catalog), {NO_PERSON_GRANTS: "1"})
 
 
 def child_env(base, host_proxy, app_proxy, **extra):
