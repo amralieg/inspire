@@ -66,3 +66,37 @@ def test_c174_files_that_assert_on_elapsed_time_run_alone_not_beside_two_other_b
     assert runner.timed_files(repo, real) == real[:2]
     bar = ["app/frontend/test/ui/fx94BuildBareRoute.ui.test.mjs", "app/frontend/test/ui/access.ui.test.mjs"]
     assert runner.timed_files(repo, bar) == bar[:1]
+
+
+def test_r73_frontend_shards_stay_under_the_suite_cap_and_hold_every_file_exactly_once():
+    import subprocess
+    root = os.path.dirname(os.path.dirname(SCRIPTS))
+    paths = runner.select_paths(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).split("\n"), "frontend", "")
+    n = runner.suite_shard_count("frontend", paths)
+    costs = runner.file_costs("frontend", paths)
+    parts = [runner.balanced_shard(paths, k, n, costs) for k in range(1, n + 1)]
+    assert n >= 8
+    assert sorted(f for part in parts for f in part) == sorted(paths)
+    assert all(sum(costs[f] for f in part) <= runner.SUITE_SHARD_CAP_S["frontend"] for part in parts)
+
+
+def test_r73c_each_tick_credits_the_live_files_their_share_of_the_wall_clock(tmp_path):
+    root = str(tmp_path)
+    cwd = os.path.join(root, "app", "frontend")
+    shares = runner.credit_live({}, ["test/ui/a.test.mjs", "test/ui/b.test.mjs"], cwd, root, 20)
+    shares = runner.credit_live(shares, ["test/ui/a.test.mjs"], cwd, root, 20)
+    assert shares == {"app/frontend/test/ui/a.test.mjs": 30.0, "app/frontend/test/ui/b.test.mjs": 10.0}
+    out = tmp_path / "d.json"
+    runner.write_shares(str(out), shares, list(shares) + ["app/frontend/test/ui/c.test.mjs"])
+    import json
+    assert json.loads(out.read_text()) == {"app/frontend/test/ui/a.test.mjs": 30.0, "app/frontend/test/ui/b.test.mjs": 10.0, "app/frontend/test/ui/c.test.mjs": 1.0}
+
+
+def test_r73c_the_submitter_times_the_same_files_the_runner_picks_when_durations_are_recorded():
+    durations = {f: (300.0 if f.endswith(("000.test.mjs", "001.test.mjs", "002.test.mjs")) else 2.0) for f in FILES}
+    n = runner.suite_shard_count("frontend", FILES, durations)
+    picked = [runner.shard_plan("frontend", FILES, k, n, durations) for k in range(1, n + 1)]
+    assert sorted(f for mine, _ in picked for f in mine) == sorted(FILES)
+    assert all(est == sum(durations[f] for f in mine) <= runner.SUITE_SHARD_CAP_S["frontend"] for mine, est in picked)
+    shown = {"app/scripts/ci_durations.json": __import__("json").dumps(durations).encode()}
+    assert ci.repo_durations(".", "x", lambda repo, sha, path: shown.get(path)) == durations
