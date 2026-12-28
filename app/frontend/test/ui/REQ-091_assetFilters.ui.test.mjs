@@ -12,6 +12,7 @@ const mount = (app) => {
   app.get('/api/showcase', (_req, res) => res.json({}));
 };
 const BLANK = {
+  app: { app_name: '', app_url: '' },
   dashboard: { dashboard_id: '', dashboard_url: '' },
   genie_space: { genie_space_id: '', genie_space_url: '' },
   alert: { alert_id: '', alert_url: '' },
@@ -19,6 +20,7 @@ const BLANK = {
 const STATUS = (omit) => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(built().asset_status)).filter(([k]) => k !== omit)));
 
 for (const [filter, missingOn, shown, hidden] of [
+  ['app', 'N01-U02', 'Predict churn', 'Score upsell'],
   ['dashboard', 'N01-U02', 'Predict churn', 'Score upsell'],
   ['genie_space', 'N01-U02', 'Predict churn', 'Score upsell'],
   ['alert', 'N01-U01', 'Score upsell', 'Predict churn'],
