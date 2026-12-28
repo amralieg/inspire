@@ -17,3 +17,10 @@ test('REQ-564: the section header rule is a three-colour band and the eyebrow is
   assert.match(all, /class="rule wide" style="background:linear-gradient\(90deg, #[0-9a-f]{6} 0 45%, #[0-9a-f]{6} 45% 75%, #[0-9a-f]{6} 75% 100%\)"/);
   assert.match(all, /class="eyebrow pillb" style="background:#[0-9a-f]{6}"/);
 });
+
+test('REQ-564: the use case number badges take different colours, so the colour depends on the use case', () => {
+  const all = pages.map((p) => p.svg).join('\n');
+  const badges = [...all.matchAll(/<div class="it"><span class="n" style="background:(#[0-9a-f]{6})">/g)].map((m) => m[1]);
+  assert.ok(badges.length >= 3, `${badges.length} use case badges`);
+  assert.ok(new Set(badges).size >= 3, `${new Set(badges).size} badge colours`);
+});
