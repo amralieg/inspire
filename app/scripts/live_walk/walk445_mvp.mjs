@@ -75,7 +75,9 @@ if (o.phase === 'build') {
   const open = page.locator('[data-open-app]').first();
   const appUrl = await open.getAttribute('href').catch(() => null); meta.appUrl = appUrl;
   const out = {};
-  out.R01 = await row('R01', 'Build MVP finished: the Build page offers Open App', async () => ({ detail: `Open App link ${appUrl ? 'present' : 'missing'}`, rag: appUrl ? 'PASS' : 'FAIL' }));
+  // an MVP may deliver only some assets (the Build page marks the rest "Not in this MVP"): R01 passes on a Ready MVP with Open App or a live delivered asset
+  const ready = /MVP READY/.test(bt); const liveKinds = ['Genie Agent', 'Dashboard', 'Notebook'].filter((k) => new RegExp(`${k}\\s*\\n\\s*(Live|Notebook ready)`).test(bt)); meta.liveKinds = liveKinds;
+  out.R01 = await row('R01', 'Build MVP finished: the Build page offers Open App or a live delivered asset', async () => ({ detail: appUrl ? 'Open App link present' : `no App in this MVP; Ready=${ready}; live assets: ${liveKinds.join(', ') || 'none'}`, rag: appUrl || (ready && liveKinds.length) ? 'PASS' : 'FAIL' }));
   out.R03 = await row('R03', 'Genie in the generated App: nav, ask a question, answer shows', async () => {
     if (!appUrl) return { rag: 'BLOCKED', detail: 'no generated App on the Build page' };
     // the generated App walk (nav, data, dashboard, alert) is walk634_gen.mjs; it takes the App from WALK_APP
