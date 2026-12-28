@@ -19,13 +19,17 @@ async function openReview(page, a) {
     const n = await rows.count();
     let opened = false;
     for (let i = 0; i < n && !opened; i++) {
-      const txt = (await rows.nth(i).innerText()).toLowerCase();
-      if (/running|queued|planned|deferred|failed/.test(txt)) continue;
-      await rows.nth(i).click();
-      // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
-      await page.getByRole('button', { name: 'Open', exact: true }).last().click();
-      // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
-      if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false)) { opened = true; break; }
+      // a Runs row can re-render while it is read (innerText timeout): that row is skipped, the next finished run is tried
+      const ok = await (async () => {
+        const txt = (await rows.nth(i).innerText()).toLowerCase();
+        if (/running|queued|planned|deferred|failed/.test(txt)) return false;
+        await rows.nth(i).click();
+        // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
+        await page.getByRole('button', { name: 'Open', exact: true }).last().click();
+        // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
+        return page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false);
+      })().catch(() => false);
+      if (ok) { opened = true; break; }
       await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await rows.first().waitFor({ timeout: 45000 }).catch(() => {});
     }

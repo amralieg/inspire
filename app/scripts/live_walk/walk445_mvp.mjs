@@ -1,6 +1,8 @@
 // REQ-445 R01-R04 from the review page of a Discover session: Build MVP (R01), Genie in the generated App (R03), value vs SQL (R04), uninstall from the Build page (R02, last).
 // --phase build: R01 starts the build and records the run (a build takes ~30 min: never wait in this phase). --phase post: the built use case; the generated App goes through walk634_gen.mjs.
+import * as fs from 'node:fs';
 import { writeFileSync } from 'node:fs';
+import { failDump } from './walkpick.mjs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue } from './walk445_parts.mjs';
@@ -16,7 +18,7 @@ const meta = {};
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, vp: o.vp };
   try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = `${meta.step || ''}: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
-  if (r.error) writeFileSync(`${o.out}/fail_${id}_${o.vp}.txt`, `${r.error}\n` + (await page.evaluate(() => [...document.querySelectorAll('button, a, [role=tab], [role=dialog]')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${e.disabled ? 'DIS' : ''}|${(e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 80)}`).join('\n')).catch(() => '')));
+  if (r.error) await failDump(page, `${o.out}/fail_${id}_${o.vp}`, r.error, fs);
   await settle(page, 1000);
   r.shot = `shots/${id}_${o.vp}.png`; await page.screenshot({ path: `${o.out}/${r.shot}` }).catch(() => {});
   Object.assign(r, since(log, m)); r.url = page.url().replace(APP, '');
