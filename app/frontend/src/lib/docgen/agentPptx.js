@@ -330,7 +330,7 @@ function domainSlide(d, m, dom) {
 
 const CM = 0.5; const CW = W - 2 * CM; // use case slides: 0.5 in margins
 // The use case slide header: rank badge, domain kicker and the title led by the UC id; the ribbons and the notebook button in one row under it.
-const ucPills = (d, v) => [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0] === d.m.T('doc_fallback_pick') && v.value.amount === null ? '' : v.coverage?.[0], C.coral, C.on_teal], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.on_teal]].filter((q) => q[0]);
+const ucPills = (d, v) => [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0] === d.m.T('doc_fallback_pick') && v.value.amount === null ? '' : v.coverage?.[0], C.coral, C.on_teal], [v.notebook && d.m.T('doc_open_notebook'), C.teal, C.on_teal]].filter((q) => q[0]);
 function ucHead(d, s, v, room) { // room: words left of the 60-word slide once the body texts are as short as they go; a ribbon that still does not fit goes to the speaker notes (returned)
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
   d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker(v.domain), { color: C.coral, bold: true, anchor: 'middle' });
@@ -353,19 +353,20 @@ function useCaseSlide(d, m, v) {
   // T-593-D6 / A1c-01: the slide holds at most 60 words. The labels, ribbons, notebook button and the value panel (story, how, basis) are kept whole; the three parts are
   // the texts that shorten (cap k, from 5 words down) to what is left, and the notes carry them whole. A ribbon gives way only when even the shortest parts do not fit.
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
-  const mk = (f) => !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7, true)), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3, true))].filter((r) => r[1][0]);
+  const mk = (f) => !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 4, true)), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3, true))].filter((r) => r[1][0]);
   let lines = mk(3); const open = useCaseUrl(m.appUrl, m.sessionId, v.id);
-  const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 10)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k, true)), 0);
+  const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 10)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t], i) => n + nWords(l) + nWords(W_(t, k[i], true)), 0);
   const pillW = ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0);
-  let k = 24; let f = 3; while ((k > 1 || f > 1) && left(k) < pillW) { if (k > 1) k -= 1; else { f -= 1; lines = mk(f); } } // the texts shorten first (whole when they fit), then the value drivers
+  let f = 3; while (f > 1 && left([1, 1, 1]) < pillW) { f -= 1; lines = mk(f); }
+  const k = [1, 1, 1]; for (let grew = true; grew;) { grew = false; for (let i = 0; i < 3; i += 1) { if (k[i] >= nWords(parts[i][1])) continue; k[i] += 1; if (left(k) < pillW) k[i] -= 1; else grew = true; } }
   const dropped = ucHead(d, s, v, left(k));
   const TW = LW - 0.8; const TH = ph - 0.05; const PAD = 0.04;
   const partH = (label, text, z) => [[label, Math.min(20, z)], [text, z]].reduce((a, [t, q]) => a + wrapLines(t, q, (TW - 2 * PAD) * 72 / 1.12, { bold: true }) * q * 1.22, 2) / 72 + 2 * PAD;
-  const z = [22, 20, 18, 16, 14].find((q) => parts.every(([label, text]) => partH(label, W_(text, k, true), q) <= TH)) || 14;
+  const z = [22, 20, 18, 16, 14].find((q) => parts.every(([label, text], i) => partH(label, W_(text, k[i], true), q) <= TH)) || 14;
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
     d.badge(s, CM, y + 0.05, 0.6, color, icon);
-    d.text(s, CM + 0.8, y, TW, TH, [[[label, { bold: true, color, size: Math.min(20, z) }]], [[W_(text, k, true), { size: z }]]], { spacing: 2, color: C.ink, pad: PAD, name: `uc-part:${i}` });
+    d.text(s, CM + 0.8, y, TW, TH, [[[label, { bold: true, color, size: Math.min(20, z) }]], [[W_(text, k[i], true), { size: z }]]], { spacing: 2, color: C.ink, pad: PAD, name: `uc-part:${i}` });
   });
   const BY = Y0; const proj = valued && Math.max(0, ...val.projection.map((q) => q.n)) > 0 ? val.projection : []; const HH = valued ? 1.5 : CB - BY; const SH = proj.length ? 1.5 : CB - BY - HH - 0.1; // the story panel grows to the room the chart leaves
   d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });
