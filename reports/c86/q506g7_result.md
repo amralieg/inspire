@@ -1,0 +1,5 @@
+q506g7: read q506, q506r1-r2, q506n, q506nr1-nr5 results. Earlier finding stands: origin/dev already holds the REQ-506 Mission Control overhaul (shell 78804977a, pages 7b83345f6, agentic Genie 6304b53af, value chip and leaderboard ef10f6aa7, phone header cb33a5f5b/fa4295386); ledger row 830 still reads OPEN (stale). No code fix needed (step 1).
+Live walk not done now: needs a built MVP App, which q506nr5 found blocked by B04 (MVP build never creates assets; separate row), and REQ-AUD-16 makes the walk the last step on the final build. NOT-WALKABLE now.
+Proof run: serverless_ci.py suite shell on origin/dev b27a6ed395526c2791a7179cc053d30f7a29f98e, files d506_genie_blocks, shellNavHeader, phoneTitle tests, my-aws, run 894390568684842.
+Created nothing needing D-33 cleanup (no App, job, schema, dashboard or Genie space).
+WAITING 894390568684842 my-aws when the run is TERMINATED, read its summary (Haiku, 1 KB); if all tests passed write "REQ-506 PASS b27a6ed39 serverless run 894390568684842" and DONE b27a6ed39, else record the failing test names as FAIL
