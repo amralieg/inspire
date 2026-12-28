@@ -307,6 +307,12 @@ def file_costs(suite, paths, durations=None):
     return {p: (durations or {}).get(p, NODE_FILE_S.get(suite, FILE_DEFAULT_S)) for p in paths}
 
 
+def shard_plan(suite, paths, i, n, durations=None):
+    costs = file_costs(suite, paths, durations)
+    mine = balanced_shard(paths, i, n, costs)
+    return mine, sum(costs[f] for f in mine)
+
+
 def suite_shard_count(suite, paths, durations=None):
     return max(1, len(plan_shards(paths, file_costs(suite, paths, durations), SUITE_SHARD_CAP_S.get(suite, SHARD_CAP_S))))
 
@@ -515,14 +521,29 @@ def progress_path(snapshot, sha, suite, i, n):
     return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], suite, i, n)) if snapshot.startswith("/Workspace/") else None
 
 
-def run(cmd, cwd, env=None, progress=None):
+def credit_live(shares, live, cwd, root, step_s=PROGRESS_EVERY_S):
+    for f in live:
+        k = os.path.relpath(os.path.join(cwd, f), root)
+        shares[k] = shares.get(k, 0.0) + step_s / len(live)
+    return shares
+
+
+def write_shares(path, shares, files, floor_s=1.0):
+    with open(path, "w") as f:
+        json.dump({k: round(max(floor_s, shares.get(k, 0.0)), 1) for k in sorted(files)}, f, indent=0, sort_keys=True)
+
+
+def run(cmd, cwd, env=None, progress=None, shares=None, root=None, files=()):
     with tempfile.TemporaryFile() as sink:
         p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
         done = threading.Event()
 
         def tick():
             while not done.wait(PROGRESS_EVERY_S):
-                write_progress(progress, os.pread(sink.fileno(), 1 << 20, max(0, os.fstat(sink.fileno()).st_size - (1 << 20))).decode("utf-8", "replace").splitlines(True))
+                live = live_test_files()
+                write_progress(progress, os.pread(sink.fileno(), 1 << 20, max(0, os.fstat(sink.fileno()).st_size - (1 << 20))).decode("utf-8", "replace").splitlines(True), live)
+                if shares is not None:
+                    write_shares(progress + ".durations.json", credit_live(shares, live, cwd, root), files)
 
         if progress:
             threading.Thread(target=tick, daemon=True).start()
@@ -591,7 +612,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         raise RuntimeError("REFUSED " + refusal)
     use = suite
     found = collect(root, use, files_globs)
-    mine = balanced_shard(found, i, n, file_costs(use, found, load_durations(root)))
+    mine = shard_plan(use, found, i, n, load_durations(root))[0]
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
@@ -642,10 +663,11 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
         timed = timed_files(root, mine) if use in BROWSER_SUITES else []
         rel = lambda fs: [os.path.relpath(os.path.join(root, f), cwd) for f in fs]  # noqa: E731
-        code, out = run(list(cmd) + rel([f for f in mine if f not in timed]), cwd, env, progress) if len(timed) < len(mine) else (0, "")
+        shares = {} if progress else None
+        code, out = run(list(cmd) + rel([f for f in mine if f not in timed]), cwd, env, progress, shares, root, mine) if len(timed) < len(mine) else (0, "")
         if timed:
             alone = [a for a in cmd if not a.startswith("--test-concurrency=")] + ["--test-concurrency=1"]
-            tcode, tout = run(alone + rel(timed), cwd, env, progress)
+            tcode, tout = run(alone + rel(timed), cwd, env, progress, shares, root, mine)
             code, out = code or tcode, out + "\n" + tout
     text = summarize(code, out, junit if use in PY_SUITES and not collect_only else None)
     if collect_only:

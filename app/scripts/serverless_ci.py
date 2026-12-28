@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, shard_plan, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -453,7 +453,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     timeout = args.timeout
     if args.suite in NODE_FILE_S and parse_shard(args.shard)[1] > 1:
         mine = select_paths(lister(args.repo, args.sha), args.suite, args.files)
-        timeout = min(timeout, shard_timeout(sum(file_costs(args.suite, balanced_shard(mine, *parse_shard(args.shard)), None).values())))
+        timeout = min(timeout, shard_timeout(shard_plan(args.suite, mine, *parse_shard(args.shard), repo_durations(args.repo, args.sha))[1]))
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, timeout, classic, deps, wheels, getattr(args, "collect_only", False)), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
@@ -524,10 +524,14 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS, counts=None):
     return [(s, "%d/%d" % (i, n_of.get(s, 1))) for s in suites for i in range(1, n_of.get(s, 1) + 1)]
 
 
+def repo_durations(repo, sha, shower=_git_show):
+    raw = shower(repo, sha, DURATIONS_PATH)
+    return {k: float(v) for k, v in json.loads(raw).items()} if raw else {}
+
+
 def node_shard_counts(repo, sha, suites, lister=tree_paths, shower=_git_show):
     try:
-        raw = shower(repo, sha, DURATIONS_PATH)
-        durations = {k: float(v) for k, v in json.loads(raw).items()} if raw else {}
+        durations = repo_durations(repo, sha, shower)
         paths = lister(repo, sha)
         return {s: suite_shard_count(s, select_paths(paths, s, ""), durations) for s in suites if s in NODE_FILE_S}
     except (ValueError, TypeError, AttributeError, subprocess.SubprocessError, OSError):
