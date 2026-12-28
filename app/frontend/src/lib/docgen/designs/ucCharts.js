@@ -5,7 +5,7 @@
 // Contract: each chart is a standalone <svg> string whose root carries data-chart="<type>" and, for one use case, data-uc="<id>".
 import { esc } from './core.js';
 import { LB } from '../docLabels.js';
-import { TIERS, TIER_RADII, tierArc, tierBand, tierPlot, tierIndexOf, tierOf } from '../../../../../shared/useCaseTier.mjs';
+import { TIERS, TIER_PW, TIER_RADII, tierArc, tierBand, tierPlot, tierIndexOf, tierOf } from '../../../../../shared/useCaseTier.mjs';
 import { ucPartOf } from '../../../../../shared/useCaseId.mjs';
 import { fieldOf, inspireScoreFromUc, scoreOf, trackingIdOf } from '../../useCaseFields.js';
 import { moneyText } from '../../valueWizard.js';
@@ -343,7 +343,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     return frame('quality-mix', { w, h, P, title: 'Quality mix', note }, bar + leg);
   }
   if (type === 'matrix') {
-    // REQ-812: a wave chart. x = Inspire Score, y = value a year (feasibility when no use case has a value), bubble area = tables used; three dashed superellipse curves from the bottom-left corner cut four tiers.
+    // REQ-812: a wave chart. x = Inspire Score, y = value a year (feasibility when no use case has a value), bubble area = tables used; three dashed superellipse curves centred on the top-right corner cut four tiers.
     const { sc, yOf, anyValue, pts, strip, nx, ny } = tierPlot(list);
     const L = p.x + 30; const R = p.x + p.w - 10; const T = p.y; const B = p.y + p.h - 16; const SH = strip ? 22 : 0; const MB = B - SH - (strip ? 6 : 0);
     const X = (v) => L + nx(v) * (R - L); const Y = (v) => MB - ny(v) * (MB - T);
@@ -358,7 +358,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const circ = pts.map((f) => ({ x: X(sc(f)), y: yOf(f) === null ? MB + 6 + SH / 2 : Y(yOf(f)), r: rad(f), f }));
     const LW = 44; const LH = 16;
     const hit = (a, b) => a[0] < b[0] + b[2] + 2 && b[0] < a[0] + a[2] + 2 && a[1] < b[1] + b[3] + 2 && b[1] < a[1] + a[3] + 2;
-    // REQ-813: each tier name sits on the left axis inside its own band (between the curve ends), at the height that touches the fewest bubbles; the axis title is an obstacle too.
+    // REQ-813: each tier name sits along the top edge inside its own band (between the curve ends), at the height that touches the fewest bubbles; the axis title is an obstacle too.
     const near = (rc, c) => c.x + c.r + 1 > rc[0] && c.x - c.r - 1 < rc[0] + rc[2] && c.y + c.r + 1 > rc[1] && c.y - c.r - 1 < rc[1] + rc[3] && Math.hypot(Math.min(rc[0] + rc[2], Math.max(rc[0], c.x)) - c.x, Math.min(rc[1] + rc[3], Math.max(rc[1], c.y)) - c.y) < c.r + 1;
     // Perf (REQ-806): the labels placed so far and the bubbles sit in a grid of 32 px cells, so a candidate is tested only against what shares a cell with
     // it: the same count as a scan of every label and bubble (a hit or a near touch overlaps the candidate's box, so they share a cell), with 600 bubbles.
@@ -374,11 +374,13 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
         if (it.rc ? hit(rc, it.rc) && (n += 2) >= limit : near(rc, it.c) && (n += 1) >= limit) { over = true; return; } } });
       return n; };
     place([p.x, p.y - 4, txtW(yTitle) + 12, 18]);
-    const names = TN.map((n, i) => { const lo = MB - (i < 3 ? RS[i] : 1) * (MB - T) + 12; const hi = MB - (i ? RS[i - 1] : 0) * (MB - T) - 4; const mid = (lo + hi) / 2; let best = null;
-      for (let j = 0; j < 8 && !(best && best[1] === 0); j += 1) for (let k = 0; k <= 12; k += 1) { const y = mid + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (y < lo - 6 || y > hi + 2) continue; const rc = [L + 3 + j * 26, y - 14, txtW(n) + 20, 18];
+    const rankAt = (px, py) => { const d = ((1 - (px - L) / (R - L)) ** TIER_PW + (1 - (MB - py) / (MB - T)) ** TIER_PW) ** (1 / TIER_PW); return RS.filter((r) => d >= r).length; };
+    const names = TN.map((n, i) => { const k = TN.length - 1 - i; const lo = L + (k === 3 ? 0 : 1 - RS[k]) * (R - L); let best = null;
+      for (let j = 0; j < 30 && !(best && best[1] === 0); j += 1) for (let m = 0; m <= 80; m += 1) { const y = T + 16 + m * 2; const rc = [lo + 3 + j * 8, y - 14, txtW(n) + 20, 18];
+        if (rc[0] + rc[2] > p.x + p.w || ![[rc[0], y - 12], [rc[0] + rc[2], y - 12], [rc[0], y + 2], [rc[0] + rc[2], y + 2]].every(([px, py]) => rankAt(px, py) === k)) continue;
         const co = cost(rc); if (!best || co < best[1]) best = [rc, co, y]; }
-      const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; place(rc);
-      return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
+      const [rc, , y] = best || [[lo + 3, T + 2, txtW(n) + 20, 18], 0, T + 16]; place(rc);
+      return `<g data-tier-label="${i}">${box(rc[0], rc[1], rc[2], rc[3], P.bg, { rx: 4 })}${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}</g>`; }).join('');
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
         if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc, best ? best[1] : Infinity); if (!best || co < best[1]) best = [rc, co]; }
@@ -387,7 +389,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
       return { c, rc, ex, ey, sx: c.x + ((ex - c.x) / dd) * c.r, sy: c.y + ((ey - c.y) / dd) * c.r }; });
     const bub = out.map((o) => dot(o.c.x, o.c.y, o.c.r, TC[tierIndexOf(o.c.f, list)], { op: 0.85, stroke: '#ffffff', sw: 1.2 })).join('');
     const lab = out.map((o) => `${seg(o.sx, o.sy, o.ex, o.ey, P.muted, 1)}${txt(o.rc[0] + LW / 2, o.rc[1] + LH - 4, ucPartOf(o.c.f.id), { size: 12, fill: P.ink, weight: 700, anchor: 'middle' })}`).join('');
-    return frame('matrix', { w, h, P, title: 'Use case priority', note: LB('bubble = tables used') }, curves + axes + names + bub + lab);
+    return frame('matrix', { w, h, P, title: 'Use case priority', note: LB('bubble = tables used') }, curves + axes + bub + names + lab);
   }
   // top: the strongest use cases by Inspire score.
   const top = list.filter((f) => f.score !== null).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, 6);
