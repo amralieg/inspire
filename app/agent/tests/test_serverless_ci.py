@@ -1226,6 +1226,7 @@ def test_ci_red_28_py_suite_streams_pytest_progress_to_the_workspace_log(tmp_pat
     monkeypatch.setattr(r, "run", lambda cmd, cwd, env=None, progress=None: (seen.append((cmd, progress)), real(cmd, cwd, env, progress))[1])
     r.main(SHA, "py", "1/1", "", str(snap))
     assert [p for c, p in seen if "no:cacheprovider" in c] == [log]
+    assert all("--color=no" in c for c, p in seen if "no:cacheprovider" in c)
     assert "test_ok.py::test_ok PASSED" in open(log).read()
     assert path("/Workspace/u/ci/snap/x.tgz", SHA, "py", 1, 4) == "/Workspace/u/progress/%s_py_1-4.log" % SHA[:10]
 

@@ -618,7 +618,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         env = pre_314_env(test_host_env(dict(node_env or os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
         for attempt in (1, 2):
             mode = ["--collect-only", "-q"] if collect_only else ["-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit]
-            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider"] + mode + mine, root, env, progress)
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider", "--color=no"] + mode + mine, root, env, progress)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
             if code >= 0 or attempt == 2 or dropped:
                 break
