@@ -9,7 +9,7 @@ export const spec = {
     page.on('response', async (r) => { const q = r.request(); const p = new URL(r.url()).pathname; if (q.method() === 'POST' && p.startsWith('/api')) a.posts.push(`${r.status()} ${p}${r.status() >= 400 ? ' ' + (await r.text().catch(() => '')).slice(0, 300) : ''}`); });
     const dialog = () => page.getByRole('dialog').first();
     const next = () => dialog().getByRole('button', { name: 'Next', exact: true });
-    const until = async (fn, what, ms = 90000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn().catch(() => false)) return; await page.waitForTimeout(500); } throw new Error(`timeout: ${what}`); };
+    const until = async (fn, what, ms = Number(a.waitMs) || 90000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn().catch(() => false)) return; await page.waitForTimeout(500); } a.stuck = (await dialog().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400); console.log('STUCK', what, a.stuck); throw new Error(`timeout: ${what}`); };
     // /#/home is the landing page: Get Started opens Runs (Choose), where Start New Discovery opens the wizard.
     const getStarted = page.getByRole('button', { name: 'Get Started' }).first();
     if (await getStarted.isVisible().catch(() => false)) await getStarted.click({ timeout: 20000 });
