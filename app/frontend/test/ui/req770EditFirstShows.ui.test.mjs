@@ -1,6 +1,7 @@
 // REQ-770: clicking Edit on a calculated value first shows the number it has and how it was calculated (the formula lines), then offers the three choices.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { closeBrowser } from './uiSupport.mjs';
 import { mountWizard, openCard } from './valueWizardSupport.mjs';
 
@@ -27,4 +28,25 @@ test('REQ-770: Edit opens on the current number and its formula, above Keep this
       ['Keep this number', 'Let me add manually', 'Recalculate'], 'exactly the three choices, in order');
     assert.equal(puts.length, 0, 'opening Edit saves nothing');
   } finally { await ui.close(); }
+});
+
+test('REQ-770: Let me add manually gives a place for the number, who set it and the reason', async () => {
+  const { ui, card, page } = await openCard(mountWizard({ puts: [], saved: { version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@example.com', answers: { currency: 'USD', drivers: {} }, yearly } }));
+  try {
+    await card.getByRole('button', { name: 'Edit value' }).click();
+    const panel = page.getByRole('dialog', { name: 'Edit value' });
+    await panel.waitFor();
+    await panel.getByRole('button', { name: 'Let me add manually' }).click();
+    for (const label of ['By whom', 'Reason']) assert.equal(await panel.getByLabel(label).count(), 1, `${label} field`);
+    assert.ok(await panel.locator('input').count() >= 3, 'a number, who and reason can be typed');
+  } finally { await ui.close(); }
+});
+
+test('REQ-770: the value box Edit control and the use case name Edit control are one component face: same class string, no per-site override', () => {
+  const read = (f) => fs.readFileSync(new URL(`../../src/components/${f}`, import.meta.url), 'utf8');
+  const box = read('ValueBox.jsx');
+  const name = read('UseCaseNameEditor.jsx');
+  assert.match(box, /data-value-edit=""[^\n]*className=\{`ms-1 \$\{EDIT_BTN\}`\}/, 'the value box Edit uses EDIT_BTN with only a margin');
+  assert.match(name, /className=\{`\$\{overlap \? '-ms-14' : 'ms-1'\} \$\{EDIT_BTN\}`\}/, 'the name Edit uses EDIT_BTN with only a margin');
+  assert.match(box, /import \{ EDIT_BTN[^}]*\} from '\.\/UseCaseNameEditor'/, 'the value box takes the face from the name editor');
 });
