@@ -1199,8 +1199,9 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
   };
 
   let job_id;
-  console.log(`📋 Creating job via '/api/2.1/jobs/create': ${resolvedPath}`);
-  const createResp = await createJobWithRunAsFallback(dbFetch, host, token, createPayload);
+  console.log(`📋 Creating job: ${resolvedPath}`);
+  const sendJobCreate = (body) => dbFetch(host, token, '/api/2.1/jobs/create', { method: 'POST', body: JSON.stringify(body) });
+  const createResp = await createJobWithRunAsFallback(sendJobCreate, createPayload);
 
   if (!createResp.ok) {
     const refusalBody = await createResp.text();
