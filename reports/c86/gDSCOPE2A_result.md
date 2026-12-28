@@ -1,0 +1,2 @@
+D-SCOPE-2A DUPLICATE scratch/c98_gDSCOPE2A cbd61fded Decision row (2A, 11-18) that only bundles REQ-413..416 (its own ledger Evidence column says REQ-413..416). Each is tracked by its own row on origin/dev cbd61fded: REQ-413 DONE, REQ-414 DONE, REQ-416 DONE, REQ-415 OPEN (Beta AI probe, own row). Earlier attempt: scratch/c98_mD-SCOPE-2A 8816a9c07 reached the same verdict. No code change; no App installed, no run submitted, nothing created so nothing to delete (D-33). Not walkable: it is a scope decision, not a behaviour.
+DONE cbd61fded
