@@ -17,6 +17,7 @@ cmds() { case "$1" in
   REQ-0870) echo "journey.mjs c870a -- --phase start --ttfuc --tables $TABLES"; echo "walkdocsexport404.mjs c870b -- --session $SESSION";;
   REQ-1158) echo "journey.mjs c1158 -- --phase start --ttfuc --vp laptop --tables $TABLES";;
   REQ-1203) echo "lifecycle.mjs c1203 -- --tables $TABLES --database $DATABASE --warehouse $WAREHOUSE";;
+  REQ-1244) echo "mvp.mjs c1244a -- --session $SESSION --vp desktop"; echo "mvp.mjs c1244b -- --session $SESSION --vp laptop"; echo "journey.mjs c1244c -- --phase review --session $SESSION --vp desktop"; echo "journey.mjs c1244d -- --phase review --session $SESSION --vp laptop"; if [ -n "${MVP_URL:-}" ]; then echo "mvpvalue.mjs c1244e -- --mvp-url $MVP_URL --vp desktop"; echo "mvpvalue.mjs c1244f -- --mvp-url $MVP_URL --vp laptop"; else echo "BLOCKED c1244e set MVP_URL to the built MVP App URL for V01 and V02"; fi;;
   REQ-1298) echo "BLOCKED - no symptom or spec (V02, V03 undefined)";;
   REQ-1393) echo "journey.mjs c1393a -- --phase start --tables $TABLES"; echo "mvp.mjs c1393b -- --session $SESSION --vp desktop --outputs dashboard,alert"; echo "mvp.mjs c1393c -- --session $SESSION --vp laptop --no-start";;
   REQ-1577) echo "journey_docs.mjs c1577 -- --session $SESSION --single-only";;
