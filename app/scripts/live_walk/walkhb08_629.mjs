@@ -8,7 +8,11 @@ export const spec = {
     a.served = await page.evaluate(() => [...document.scripts].map((s) => s.src).filter((u) => /\/assets\/index-[^/]*\.js/.test(u)).map((u) => u.split('/assets/')[1]).join(','));
     console.log(`SERVED ${a.served} BUILT ${a.built || '?'}`);
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click({ timeout: 20000 });
-    await page.waitForTimeout(6000);
+    // The per-run value loads from /value/totals, slow on a cold first request: wait until no card says Not calculated (up to 60 s) and record how long it took.
+    const t0 = Date.now();
+    await page.waitForFunction(() => document.querySelectorAll('[data-run]:not([data-run="demo"])').length > 0 && !document.querySelector('[data-run-boxes-loading],[data-run-value-state="not-calculated"]'), null, { timeout: 60000 }).catch(() => {});
+    a.settleMs = Date.now() - t0;
+    console.log(`VALUE SETTLED after ${a.settleMs} ms`);
     const more = page.getByRole('button', { name: /Show \d+ more run/ });
     if (await more.count()) await more.first().click().catch(() => {});
     a.cards = await page.locator('[data-run]:not([data-run="demo"])').evaluateAll((els) => els.map((el) => ({
