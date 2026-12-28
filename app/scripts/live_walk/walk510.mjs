@@ -90,12 +90,13 @@ for (const viewport of ['desktop', 'laptop']) {
       await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
       await sleep(page, 800);
       facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count();
-      facts.copied = (await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))).slice(0, 1200);
-      const lines = facts.copied.split('\n').filter(Boolean);
+      const copiedFull = await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message));
+      facts.copied = copiedFull.slice(0, 1200);
+      const lines = copiedFull.split('\n').filter(Boolean);
       facts.copiedLines = lines.length;
       facts.onlyGrants = lines.length > 0 && lines.every((l) => /^GRANT .*;$/.test(l));
-      facts.noProse = !/Rebuild|directly|Try again|reads|A user-authorization/i.test(facts.copied);
-      facts.copyIsPlainText = !/[<>]/.test(facts.copied);
+      facts.noProse = !/Rebuild|directly|Try again|reads|A user-authorization/i.test(copiedFull);
+      facts.copyIsPlainText = !/[<>]/.test(copiedFull);
     }
     // REQ-408 RfA half: the destination decides whether Request access sends. Only press it when no destination is another person (empty or the fixture owner).
     const rc = seen.filter((s) => s.url === 'run/check').pop(); facts.runCheck = rc ? `${rc.status} ${String(rc.body).slice(0, 600)}` : '';
