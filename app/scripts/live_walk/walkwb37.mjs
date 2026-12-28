@@ -130,7 +130,8 @@ const controls = (page) => page.evaluate(() => {
   const outside = all.filter((e) => !e.closest('[data-use-case-row]'));
   const primaries = [...document.querySelectorAll('button')].filter((b) => b.dataset.variant === 'primary' && b.checkVisibility?.());
   const perRow = [...document.querySelectorAll('[data-use-case-row]')].slice(0, 12).map((r) => r.querySelectorAll(SEL).length);
-  return { above: all.length, outsideRows: outside.length, primaries: primaries.map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 40)), perRow };
+  const label = (e) => ((e.getAttribute('aria-label') || e.innerText || e.getAttribute('placeholder') || e.getAttribute('name') || e.tagName) + '').trim().replace(/\s+/g, ' ').slice(0, 28);
+  return { outsideLabels: outside.map((e) => `${e.tagName.toLowerCase()}:${label(e)}`), above: all.length, outsideRows: outside.length, primaries: primaries.map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 40)), perRow };
 });
 async function req510(ctx, c) {
   const { page } = ctx;
@@ -191,7 +192,8 @@ async function prepDocs(ctx, c) {
   c.ok(await btn.count() >= 1, 'no "Generate docs for 1" after ticking one use case');
   await click(ctx, btn, 'click Generate docs for 1');
   await dlg(page).waitFor({ state: 'visible', timeout: 20000 });
-  await click(ctx, dlg(page).locator('[data-doc-scope=each]'), 'Documents for: Each use case');
+  const scope = dlg(page).locator('[data-doc-scope=each]'); // the scope picker is absent when one use case is selected (GenerateDocsPages.jsx: !single)
+  if (await scope.count()) await click(ctx, scope, 'Documents for: Each use case');
   for (const k of ['infographic', 'pdf', 'xlsx']) { const b = page.locator(`[data-doc-kind=${k}]`); if (await b.count() && (await b.getAttribute('aria-checked')) === 'true') await click(ctx, b, `untick ${k}`); }
   for (let k = 0; k < 14 && !(await dlg(page).getByRole('button', { name: /Generate \d+ files?/ }).count()); k++) { await click(ctx, dlg(page).getByRole('button', { name: /^Next/ }), 'Next'); await page.waitForTimeout(1200); }
   const fin = dlg(page).getByRole('button', { name: /Generate \d+ files?/ });

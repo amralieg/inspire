@@ -1,7 +1,7 @@
 // REQ-591: use cases stream onto the Monitoring board (data-live-use-case cards) while the discovery run is still working.
 // Usage: --session <session id> --run <run id> of a Discover run that is still running. Read only: opens the monitor page, never presses Stop or Start.
 import { checks, main } from './rowwalk.mjs';
-const body = (page) => page.locator('body').innerText().catch(() => '');
+import { LIVE_SECTION, runFinishedFailure } from './walk591Verdict.mjs';
 export const spec = {
   id: 'REQ-591', title: 'Use cases stream to the Monitoring board while the run works', needs: ['session'],
   route: (a) => `/#/monitor/${a.session}${a.run ? `/${a.run}` : ''}`,
@@ -17,8 +17,8 @@ export const spec = {
     const c = checks();
     const n = await page.locator('[data-live-use-case]').count();
     c.ok(n > 0, `no [data-live-use-case] card on the Monitoring board after ${a._firstCardSeconds}s`);
-    const t = await body(page);
-    c.ok(!/\b(Completed|Run complete|Finished)\b/i.test(t), 'run already finished: cannot show a card streamed while it works');
+    const finished = runFinishedFailure(await page.locator(LIVE_SECTION).count().catch(() => 0));
+    c.ok(!finished, finished || '');
     console.log(`REQ-591 cards=${n} afterSeconds=${a._firstCardSeconds}`);
     return c.failures;
   },
