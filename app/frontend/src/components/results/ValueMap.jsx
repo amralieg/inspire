@@ -87,7 +87,6 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         {/* REQ-812/813/813a: filled tier bands and dashed arcs centred on the top-right corner, geometric radii (the shared tier shape) and the tier names along the top edge, each inside its own band, Invest at the right. */}
         {TIERS.map((n, i) => <path key={n} data-tier-band={i} d={`M${tierBand(i).map(([a, b]) => `${(L + a * PLOT_W).toFixed(1)} ${(T + PLOT_H - FLOOR - b * (T + PLOT_H - FLOOR - T)).toFixed(1)}`).join(' L')}Z`} fill="var(--color-primary)" fillOpacity={[0.04, 0.08, 0.14, 0.22][i]} stroke="none" />)}
         {TIER_RADII.map((r) => <path key={r} data-tier-curve="" d={`M${tierArc(r).map(([a, b]) => `${(L + a * PLOT_W).toFixed(1)} ${(T + PLOT_H - FLOOR - b * (T + PLOT_H - FLOOR - T)).toFixed(1)}`).join(' L')}`} fill="none" stroke="var(--color-border-strong)" strokeWidth="1.5" strokeDasharray="6 5" strokeLinecap="round" />)}
-        {[...TIERS].reverse().map(tierName).map((t) => <text key={t.n} x={t.x} y={t.y} fontSize="12" fill={AXIS}>{t.n}</text>)}
         <rect x={x(7)} y={T} width={x(10) - x(7)} height={y(maxValue * 0.5) - T} fill="var(--color-success)" fillOpacity="0.08" stroke="var(--color-success)" strokeDasharray="4 4" />
         <text x={Math.min(x(7) + 8, W - R - 68)} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
         <line x1={L} x2={W - R} y1={floorY + 10} y2={floorY + 10} stroke="var(--color-border-strong)" strokeDasharray="3 3" />
@@ -111,6 +110,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
             </g>
           );
         })}
+        {[...TIERS].reverse().map(tierName).map((t) => <g key={t.n} data-tier-label={t.n} pointerEvents="none"><rect x={t.x - 3} y={t.y - 13} width={estimateWidth(t.n) + 6} height="18" rx="4" fill="var(--color-surface)" /><text x={t.x} y={t.y} fontSize="12" fill={AXIS}>{t.n}</text></g>)}
         {tags.filter((g) => g.line).map((g, i) => <line key={`${g.no}:l${i}`} data-map-leader={g.no} x1={g.line[0]} y1={g.line[1]} x2={g.line[2]} y2={g.line[3]} stroke="var(--color-text-secondary)" strokeWidth="1" pointerEvents="none" />)}
         {tags.map((g, i) => <text key={`${g.no}:${i}`} data-map-label={g.no} x={g.x} y={g.y} fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--color-text-primary)" pointerEvents="none">{g.t}</text>)}
         {tipP && (() => {

@@ -380,7 +380,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
         if (rc[0] + rc[2] > p.x + p.w || ![[rc[0], y - 12], [rc[0] + rc[2], y - 12], [rc[0], y + 2], [rc[0] + rc[2], y + 2]].every(([px, py]) => rankAt(px, py) === k)) continue;
         const co = cost(rc); if (!best || co < best[1]) best = [rc, co, y]; }
       const [rc, , y] = best || [[lo + 3, T + 2, txtW(n) + 20, 18], 0, T + 16]; place(rc);
-      return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
+      return `<g data-tier-label="${i}">${box(rc[0], rc[1], rc[2], rc[3], P.bg, { rx: 4 })}${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}</g>`; }).join('');
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
         if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc, best ? best[1] : Infinity); if (!best || co < best[1]) best = [rc, co]; }
@@ -389,7 +389,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
       return { c, rc, ex, ey, sx: c.x + ((ex - c.x) / dd) * c.r, sy: c.y + ((ey - c.y) / dd) * c.r }; });
     const bub = out.map((o) => dot(o.c.x, o.c.y, o.c.r, TC[tierIndexOf(o.c.f, list)], { op: 0.85, stroke: '#ffffff', sw: 1.2 })).join('');
     const lab = out.map((o) => `${seg(o.sx, o.sy, o.ex, o.ey, P.muted, 1)}${txt(o.rc[0] + LW / 2, o.rc[1] + LH - 4, ucPartOf(o.c.f.id), { size: 12, fill: P.ink, weight: 700, anchor: 'middle' })}`).join('');
-    return frame('matrix', { w, h, P, title: 'Use case priority', note: LB('bubble = tables used') }, curves + axes + names + bub + lab);
+    return frame('matrix', { w, h, P, title: 'Use case priority', note: LB('bubble = tables used') }, curves + axes + bub + names + lab);
   }
   // top: the strongest use cases by Inspire score.
   const top = list.filter((f) => f.score !== null).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, 6);

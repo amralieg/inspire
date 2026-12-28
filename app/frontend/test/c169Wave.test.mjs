@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { portfolioChartSvg, ucFacts } from '../src/lib/docgen/designs/ucCharts.js';
-import { TIERS, TIER_PW, TIER_RADII, tierArc, tierBand, tierOf, tierIndexOf } from '../../shared/useCaseTier.mjs';
+import { TIERS, TIER_PW, TIER_RADII, tierArc, tierBand, tierOf, tierIndexOf, tierPlot } from '../../shared/useCaseTier.mjs';
 
 const mk = (n, score, amount, tables) => ({ id: `AI001UC${String(n).padStart(3, '0')}`, name: `Case ${n}`, score, feasibility: 3 + (n % 3) * 0.5, tables: Array.from({ length: tables }, (_, i) => `t${i}`), value: amount === null ? null : { amount, currency: 'EUR' } });
 const UCS = [mk(1, 4, 100, 1), mk(2, 5.5, 300, 3), mk(3, 7, 600, 6), mk(4, 8.5, 900, 9), mk(5, 6, 450, 2)];
@@ -40,4 +40,22 @@ test('REQ-1634 (3) tierOf returns the tier of the band a point sits in', () => {
   assert.equal(tierOf(facts[0], facts), 'Investigate');
   TIER_RADII.forEach((r, i) => assert.equal(TIER_RADII.filter((x) => r + 1e-9 >= x).length, i + 1));
   assert.ok(facts.every((f) => tierIndexOf(f, facts) >= 0));
+});
+
+test('REQ-1634 (4) the doc chart paints the tier labels after the bubbles, each on a solid backing', () => {
+  const svg = portfolioChartSvg('matrix', UCS, { w: 560, h: 380 });
+  const lastBubble = svg.lastIndexOf('stroke="#ffffff"');
+  const labels = [...svg.matchAll(/<g data-tier-label="(\d)"><rect [^>]*fill="#ffffff"/g)];
+  assert.equal(labels.length, 4, 'four tier labels, each with a solid backing');
+  labels.forEach((m) => assert.ok(m.index > lastBubble, `tier label ${m[1]} is drawn after every bubble`));
+});
+
+test('REQ-1634 (5) a use case at distance 0.3 from the top-right corner is Invest', () => {
+  const lo = ucFacts(mk(1, 2, 100, 1)); const hi = ucFacts(mk(2, 9, 1000, 4)); const P = tierPlot([lo, hi]);
+  const at = (n0, n1, v0, v1, t) => v0 + ((t - n0) / (n1 - n0)) * (v1 - v0);
+  const a = 0.8; const b = 1 - Math.sqrt(0.3 ** 2 - (1 - a) ** 2);
+  const score = at(P.nx(lo.score), P.nx(hi.score), lo.score, hi.score, a); const amount = at(P.ny(P.yOf(lo)), P.ny(P.yOf(hi)), 100, 1000, b);
+  const f = ucFacts(mk(3, score, amount, 2)); const list = [lo, hi, f];
+  assert.ok(Math.abs(Math.hypot(1 - P.nx(f.score), 1 - P.ny(P.yOf(f))) - 0.3) < 1e-6);
+  assert.equal(tierOf(f, list), 'Invest');
 });

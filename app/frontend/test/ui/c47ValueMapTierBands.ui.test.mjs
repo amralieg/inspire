@@ -70,3 +70,23 @@ test('C47-B14: every bubble sits inside the band of its own tier, and that tier 
     FACTS.forEach((f, i) => assert.equal(badges.find(([t]) => new RegExp(`Case ${i + 1}(?!\\d)`).test(t))?.[1], tierOf(f, FACTS), `Case ${i + 1} badge`));
   } finally { await ui.close(); }
 });
+
+test('C178-B15: the value map paints the four tier labels after every bubble, each on a solid backing', async () => {
+  const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS }, '', { mount });
+  try {
+    const { page } = ui;
+    await toView(page, 'Value Map');
+    const map = page.getByRole('region', { name: 'Value map' });
+    await map.locator('[data-map-point]').first().waitFor({ timeout: 15000 });
+    const m = await map.evaluate((el) => {
+      const svg = el.querySelector('svg[aria-label="go/inspire score against yearly value"]');
+      const all = [...svg.querySelectorAll('*')]; const at = (n) => all.indexOf(n);
+      const labels = [...svg.querySelectorAll('g[data-tier-label]')];
+      const lastBubble = Math.max(...[...svg.querySelectorAll('circle[data-map-bubble]')].map(at));
+      return { n: labels.length, after: labels.every((g) => at(g) > lastBubble), backed: labels.every((g) => g.querySelector('rect[fill]')) };
+    });
+    assert.equal(m.n, 4);
+    assert.ok(m.after, 'tier labels come after every bubble');
+    assert.ok(m.backed, 'each tier label has a solid backing');
+  } finally { await ui.close(); }
+});

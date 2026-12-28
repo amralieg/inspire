@@ -3,8 +3,8 @@
 // Shared by the docgen chart and the App (filter, badge). `portfolio` and each use case are facts: { score, priority, feasibility, amount }.
 export const TIERS = ['Investigate', 'Explore', 'Plan', 'Invest']; // outermost (bottom-left) to innermost (top-right)
 export const TIER_PW = 2;
-export const TIER_RATIO = 2;
-export const TIER_RADII = [0.8 / TIER_RATIO ** 2, 0.8 / TIER_RATIO, 0.8];
+export const TIER_RATIO = 1.6;
+export const TIER_RADII = [0.9 / TIER_RATIO ** 2, 0.9 / TIER_RATIO, 0.9];
 
 const flip = (pts) => pts.map(([a, b]) => [1 - a, 1 - b]);
 const rim = (r, n) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * Math.PI / 2; return [r * Math.cos(t) ** (2 / TIER_PW), r * Math.sin(t) ** (2 / TIER_PW)]; });
