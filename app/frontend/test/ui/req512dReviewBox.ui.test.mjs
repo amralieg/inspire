@@ -1,4 +1,3 @@
-// REQ-512d: Review has no Build next section; the run box shows the run name and the run total value.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, totalsQueryMissing } from './uiSupport.mjs';
