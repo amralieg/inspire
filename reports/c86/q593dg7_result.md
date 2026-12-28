@@ -1,0 +1,5 @@
+# q593dg7 (REQ-593d)
+REQ-593d PASS-PENDING scratch/c98_q593dg7 b27a6ed39 origin/dev already satisfies the row; no code change. Discovery half (App reads as the user, only readable tables profiled): 9ecb99a66, 1618cf5a1, 0a4a43a06, 246f1e650, 76700f898, bb6452e44. Build half (installer-created builder SP, per-build grant, Request Access, static "Access needed"): 9ecb99a66, 6debf32d3, d202936dc. Supersedes REQ-593b. Earlier results read: scratch/c98_q593d, scratch/c98_q593df5 (both: satisfied on dev; build-half grant on a real build and rows B05/B06 never passed a walk).
+Proof run: serverless backend suite on my-adp, run id 327803728731081, sha b27a6ed395526c2791a7179cc053d30f7a29f98e, files backend/test/req593*.test.js, accessRequest*.test.js, implementIdentity.test.js.
+Not walked now (REQ-AUD-16: the walk is the last step on the final build). D-33: created no App, job, alert, dashboard or Genie space.
+WAITING 327803728731081 my-adp read the run result (python3 app/scripts/serverless_ci.py output or databricks runs get-output); if all pass write DONE b27a6ed39 with that run id, if files matched nothing or tests fail record FAIL with the error line
