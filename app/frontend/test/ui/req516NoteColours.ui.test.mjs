@@ -5,8 +5,6 @@ import { REVIEW_RESULTS, REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
 
-// REQ-516-note (Amr: "I would like the value to be the one in red and inspire score just choose another color, or maybe leave it uncolored"):
-// on a Review use case row the value box is drawn red and the Inspire score box is drawn in another colour, measured as computed colours in the browser.
 const DEFAULTS = { envSkipsSetupWizard: true, isDatabricksApp: true, databricksHost: 'https://workspace.example.com', warehouseId: 'wh1',
   inspireDatabase: 'main.inspire', notebookPath: '/Shared/inspire_ai' };
 const value = (amount) => ({ totals: [{ currency: 'USD', amount, calculated: amount, estimated: 0 }], n: 2, n_calculated: 2, n_estimated: 0, n_measured: 0, n_none: 0, n_shared: 0 });
