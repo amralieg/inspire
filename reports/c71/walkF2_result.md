@@ -1,0 +1,15 @@
+INSTALL dev fa9b795b8 (assets from the walkE build of that commit, tag v1.6.2-rc.7, reused read-only; no rebuild) on my-gcp App inspire-fw3-gcp (https://inspire-fw3-gcp-8259555029405006.gcp.databricksapps.com) through the workspace installer, local_files mode; installer run 451074970500779 TERMINATED SUCCESS after two earlier tries (compute start over 5 min; then CREATE SCHEMA missing, see Asks). Before it: the App did not exist, so no job of its service principal could run. No other App touched.
+STEP1-WIZARD-SKIP PASS /api/defaults 200 envSkipsSetupWizard true, agentVersion v1.6.2-rc.7, inspireDatabase set; probe run 481158078450836 (walk SP, serverless)
+STEP1-ASSET-HASH PASS served / references assets/index-Crzlmb65.js and index-Bfb111OH.css; both equal app/frontend/dist/index.html of fa9b795b8; same probe run
+REQ-627 PASS /favicon.svg 200 image/svg+xml containing the go/inspire name; index link rel=icon /favicon.svg, title go/inspire, header logo img alt go/inspire src /favicon.svg#bare loaded (naturalWidth 150); 1440x900 and 1280x800; 0 console errors, 0 page errors, 0 4xx/5xx; walk run 704129363953415, shots reports/c71/walkF2_shots/REQ-627_desktop.png and REQ-627_laptop.png, script app/scripts/live_walk/req627.mjs (commit f9c7eb846f91ae338e8a52c088d62b32b65e3c0b). NOT checked: the "exports" part of the icon (no exported file opened)
+REQ-585 BLOCKED no runnable check: ledger row holds owner rulings (classifier, 10,000-table scope, gold labels), no live acceptance cell
+REQ-508 BLOCKED no runnable check: design approval row (Art Director wireframes APPROVED), no live acceptance cell
+REQ-506 BLOCKED no runnable check: wireframe-choice row, Amr picks a design, no live acceptance cell
+REQ-501 BLOCKED no runnable check on this build: row is DONE for a v1.6.0 install on a UGW-enforced workspace, not this App
+REQ-431 BLOCKED no runnable check: umbrella row (107-feature matrix on Azure, AWS and GCP from a published pre-release), not one live check
+REQ-189 BLOCKED not walked: ledger text is the ask only (full browser journey to a generated App, no live acceptance cell); needs a Discover session the walk SP can read tables for, over the 30 min limit; harness journey.mjs exists
+REQ-102 BLOCKED not walked: the Measure step (six measuring options) sits in the Review flow after a finished Discover session, none exists on this new App; no live acceptance cell
+REQ-017 BLOCKED not walked: the MVP page needs a built MVP App, none exists on this App (home shows 0 MVPs); ledger row OPEN, no live acceptance cell
+Asks: none open. Done by me and worth knowing: the installer needs CREATE SCHEMA for the new App's service principal; I granted it on the scratch catalog amrali_cat_02 to that one principal (Amr owns the catalog).
+Left behind: staging volume amrali_cat_02.inspire_upg.fw3_stage (358 MB tar), install folder inspire_install/fa9b795b8_fw3, walk folder inspire-ai/walkF2_walks, schema amrali_cat_02.inspire_fw3, App inspire-fw3-gcp. Skipped: no destructive step. Not worked on: the 8 BLOCKED rows.
+DONE f9c7eb846f91ae338e8a52c088d62b32b65e3c0b
