@@ -114,3 +114,17 @@ def test_a_genie_change_line_shows_the_plain_table_name_without_a_version_suffix
     assert all(not re.search(r"__v\d+", text) for text in texts), texts
     if name.startswith("main.sales."):
         assert all("main.sales.orders" in text for text in texts), texts
+
+
+def test_the_genie_facing_companion_feedback_and_gate_verdict_keep_exact_names_and_wording(agent_ns):
+    """D-NAMES: what is sent back to Genie names the table exactly; only the person copy is made plain."""
+    from customer_jargon_test import _code_cells
+
+    found = "main.inspire.demand_out__series does not exist"
+    feedback = agent_ns["IMPLEMENT_COMPANION_REPAIR"].format(run_id="r-1", found=found, wanted="x")
+    assert found in feedback and "companion tables" in feedback
+    assert agent_ns["implement_plain_change_text"](found) == found
+    sources = "\n".join("".join(source) for source, _cell in _code_cells())
+    assert 'IMPLEMENT_COMPANION_REPAIR.format(run_id=run_id, found="; ".join(found), wanted=wanted)' in sources
+    assert 'did not write the companion tables its page draws: {\'; \'.join(found)}"]' in sources
+    assert "IMPLEMENT_COMPANION_REPAIR.format(run_id=run_id, found=shown" not in sources
