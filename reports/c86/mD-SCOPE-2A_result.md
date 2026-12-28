@@ -1,0 +1,2 @@
+D-SCOPE-2A DUPLICATE scratch/c98_mD-SCOPE-2A 8816a9c07 Decision row (Amr 2A, 11-18) that only bundles REQ-413..416; each is tracked by its own ledger row on dev: REQ-413 DONE (table coverage R1-R4 live-passed), REQ-414 DONE (structured-data AI kinds), REQ-416 DONE (12 App styles), REQ-415 OPEN (Beta AI probe, own row), R6 signal-column gate tracked as REQ-700-c27. No separate code change; no App installed, nothing created to delete (D-33).
+DONE 8816a9c07
