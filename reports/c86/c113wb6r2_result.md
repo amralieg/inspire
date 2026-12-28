@@ -1,0 +1,9 @@
+REQ-1469 PENDING walk run 1092607404877239 (my-aws, walk1469.mjs, session 1797722436254758031 uc AI178UC001) build 03077d9627 App https://inspire-c98-wb72-7474654331476930.aws.databricksapps.com
+REQ-1470 PENDING same run 1092607404877239 (asserts no InspireOutcomeMissing / VALUE_AT_STAKE_FORMULA)
+REQ-1471 NOT-WALKABLE CI tooling; fix 1ab0e1b0f7 is an ancestor of 03077d9627 (checked); its test (c112h1471 guard, 48 pytest pass per ledger) not re-run here, GitHub CI for this branch is the proof
+REQ-1476 PENDING no manual-grant Generate docs walk not yet run; fix d21425490 is an ancestor of 03077d9627; test_req1476_own_output_grant.py not run here (no pytest on this host)
+SETUP PASS dry-run v1.6.2-rc.9 built from 03077d9627 (leak scan 0 hits), installed on inspire-c98-wb72 (my-aws) installer run 354980520744236 SUCCESS, App RUNNING; served hash index-CFJoljsY.js + index-CSziZayJ.css = built (inspire-app.zip: index-CFJoljsY.js, index-CSziZayJ.css); smoke run 757875110387321 8/8 PASS console 0 bad 0; hash run 621638808981736; shots reports/c86/shots/HOME_desktop.png HOME_laptop.png (1440x900, 1280x800)
+NOT-DONE wizard-skipped (/api/defaults) proof: the probe's sessions call used /api/defaults and returned 200 (run 835100333635238); no separate check
+NOTE run 1092607404877239 FAILED at R00_submit: HTTP 400 'choose whether to delete or keep ... unticked' (walk harness defect, not product: walk1469.mjs spec lacked removed_outputs); fixed in walk1469.mjs (removed_outputs keep), resubmitted as run 386683401992984 (my-aws, build 03077d9627)
+NOT-DONE c113f5 (REQ-019 REQ-022 REQ-024) not started: time budget; needs its own session
+WAITING 386683401992984 my-aws read results.json of walk1469b (/Workspace/Users/amr.ali@databricks.com/walks/c113wb6r2w1469b_20261220T045343Z), record PASS/FAIL REQ-1469 REQ-1470, then walk REQ-1476 with journey_docs.mjs (no --grant-folder)
