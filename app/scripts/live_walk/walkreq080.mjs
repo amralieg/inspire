@@ -23,7 +23,8 @@ export const spec = {
     const limit = Number(a.limitms || 15000);
     if (!(await c.visible(page.locator('.pager .pager-n'), 'no pager on the Records list'))) return c.failures;
     c.ok(await page.locator('table tbody tr').count() > 0, 'the Records list shows no rows');
-    c.ok(/more than/.test(a.firstText || ''), `the count line is not capped: "${a.firstText}"`);
+    const shown = (await page.locator('.pager .pager-n').first().innerText()).trim();
+    c.ok(/more than/.test(shown), `the count line is not capped: "${shown}"`);
     c.ok((a.firstMs ?? Infinity) <= limit, `page 1 took ${a.firstMs} ms, limit ${limit} ms`);
     c.ok((a.secondMs ?? Infinity) <= limit, `page 2 took ${a.secondMs} ms, limit ${limit} ms`);
     c.ok(!!a.secondText && a.secondText !== a.firstText, `the pager text did not change on page 2: "${a.secondText}"`);
