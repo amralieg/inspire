@@ -9,3 +9,9 @@ test('REQ-643 walker: waits only for steps and hooks the wizard renders', () => 
   assert.match(ui('DataStep.jsx'), /ScopeStep embedded/);
 });
 test('REQ-643 walker: a failing POST is recorded with its response body, so a 403 names its reason', () => { assert.match(walk, /status\(\) >= 400 \? ' ' \+ \(await r\.text\(\)/); });
+test('REQ-643 walker: a scope of over 100 tables arrives all Excluded, so the walker moves one schema to Included with hooks the tree step renders', () => {
+  const tree = ui('ClassifyTreeStep.jsx');
+  assert.match(tree, /more than 100 tables/);
+  for (const h of ['data-tree-expand=', 'data-tree-item=', 'data-tree-list=', 'Include selected']) assert.ok(tree.includes(h), h);
+  assert.match(walk, /schema moved to Included/); assert.match(walk, /Include selected/);
+});
