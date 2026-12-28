@@ -1,0 +1,2 @@
+REQ-1205 DUPLICATE scratch/c98_q1205 5a64e1fb6 Both halves are covered by other rows. REQ-102 (Measure picker) is SUPERSEDED: REQ-473 removed the picker, and ledger row REQ-102 is already DONE. The Build MVP->Genie->vibe harness half is REQ-189, which has its own walk189* runs (REQ-1242, REQ-1244, REQ-1298, REQ-1305) and the branches scratch/c98_q189 and scratch/c98_q189r1 to r13. No code change, no live walk, and no App, job, alert, dashboard or Genie space created.
+DONE 5a64e1fb6
