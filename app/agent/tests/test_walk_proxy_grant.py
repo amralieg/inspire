@@ -24,6 +24,8 @@ class FakeWorkspace:
                 ws.hits.append((auth, self.command, self.path, body))
                 if auth != f"Bearer {REAL}":
                     return self.reply(401, {"message": "no token"})
+                if "get-status" in self.path:
+                    return self.reply(200, {"object_id": 555 if "own_run" in self.path else 7})
                 st = json.loads(body).get("statement", "") if body.startswith("{") else ""
                 rows = []
                 if st.startswith("SHOW GRANTS"):
@@ -355,6 +357,24 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
             ap.close()
             app.shutdown()
         self.assertTrue(any(s[:2] == ("POST", "/api/run") for s in seen), seen)
+
+    def test_dir_acl_patch_only_on_a_folder_the_walk_made_and_only_can_manage(self):
+        out = self.node("""
+const call = async (m, p, b) => (await fetch(process.env.WALK_HOST + p, { method: m, body: JSON.stringify(b) })).status;
+const acl = (lvl, key = 'service_principal_name') => ({ access_control_list: [{ [key]: 'sp', permission_level: lvl }] });
+console.log('STATUS before', await call('PATCH', '/api/2.0/permissions/directories/555', acl('CAN_MANAGE')));
+console.log('STATUS mkdirs', await call('POST', '/api/2.0/workspace/mkdirs', { path: '/Users/u/own_run' }));
+console.log('STATUS own', await call('PATCH', '/api/2.0/permissions/directories/555', acl('CAN_MANAGE')));
+console.log('STATUS other', await call('PATCH', '/api/2.0/permissions/directories/123', acl('CAN_MANAGE')));
+console.log('STATUS sevenfold', await call('PATCH', '/api/2.0/permissions/directories/7', acl('CAN_MANAGE')));
+console.log('STATUS person', await call('PATCH', '/api/2.0/permissions/directories/555', acl('CAN_MANAGE', 'user_name')));
+console.log('STATUS level', await call('PATCH', '/api/2.0/permissions/directories/555', acl('CAN_EDIT')));
+console.log('STATUS jobs', await call('PATCH', '/api/2.0/permissions/jobs/555', acl('CAN_MANAGE')));
+console.log('STATUS put', await call('PUT', '/api/2.0/permissions/directories/555', acl('CAN_MANAGE')));
+""")
+        got = dict(l.split(" ", 2)[1:] for l in out.splitlines() if l.startswith("STATUS "))
+        self.assertEqual(got, {"before": "403", "mkdirs": "200", "own": "200", "other": "403", "sevenfold": "403", "person": "403", "level": "403", "jobs": "403", "put": "403"}, out)
+        self.assertEqual([h[2] for h in self.ws.hits if h[1] in ("PATCH", "PUT") and "permissions" in h[2]], ["/api/2.0/permissions/directories/555"])
 
     def test_quote_key_quotes_every_part(self):
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")
