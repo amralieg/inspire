@@ -1,4 +1,3 @@
-# REQ-1067: the spend budget is $30K
 import inspect
 import pathlib
 import sys
