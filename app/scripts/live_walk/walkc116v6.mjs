@@ -63,7 +63,7 @@ export const spec = {
     for (const p of pages) {
       c.ok(p.rightGap === null || p.rightGap <= 48, `REQ-650: ${p.name}: ${p.rightGap}px empty right of the content in a ${p.bodyW}px body (dialog ${p.dlgW}px)`);
       if (p.hasCharts) c.ok(p.chartFill >= 0.9 && p.chartRightGap <= 48, `REQ-650: ${p.name}: charts fill ${p.chartFill}, right gap ${p.chartRightGap}px`);
-      c.ok(p.questions === 1 && p.qSize >= 16, `REQ-653: ${p.name}: ${p.questions} question(s) at ${p.qSize}px, want 1 at >= 16px`);
+      c.ok(p.questions === 1 && p.qSize >= 16, `REQ-653: ${p.name}: questions ${p.questions} at ${p.qSize}px, want 1 at >= 16px`);
       c.ok(!p.small.length, `REQ-653: ${p.name}: text under 14px: ${p.small.join(', ')}`);
     }
     const names = pages.map((p) => p.name); const fi = names.findIndex((n) => /customer factors|your factors|factor/i.test(n));
