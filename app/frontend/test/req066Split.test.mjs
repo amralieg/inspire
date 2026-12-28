@@ -36,3 +36,8 @@ test('REQ-066 never by raising the limit: no build or test sets a budget above 1
     }
   }
 });
+
+test('REQ-066 the main file is under 1,300,000 bytes with at least 50,000 bytes of margin', () => {
+  const size = fs.statSync(path.join(ASSETS, entry)).size;
+  assert.ok(size <= 1_300_000 - 50_000, `the main file is ${size} bytes`);
+});
