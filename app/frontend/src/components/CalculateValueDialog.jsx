@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Loader2, Rows3, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
@@ -82,7 +81,6 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const [include, setInclude] = useState(null);
   const [calcWaiting, setCalcWaiting] = useState(false);
   const [error, setError] = useState('');
-  const [rail, setRail] = useState(null); // REQ-1542 option A: the side column that holds the step list
   const [history, setHistory] = useState([]);
   const askedFacts = useRef({ key: '', promise: null });
   const asked = useRef({ key: '', promise: null });
@@ -411,12 +409,12 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const liveTotal = money && ready && anyOn && yearly?.total && Number.isFinite(Number(yearly.total.amount)) ? moneyText(yearly.total.unit, yearly.total.amount) : '';
   return (
     <DrawerShell fixed label={dialogTitleFor(nameOfUseCase(uc))} title={<h2 id="calculate-value-title" className="text-base font-bold text-text-primary">{dialogTitleFor(nameOfUseCase(uc))}</h2>} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} closeButtonLabel={done ? 'Dismiss' : 'Close'}
-      bodyProps={{ 'data-wizard-body': '', className: 'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1' }} railRef={setRail}
+      bodyProps={{ 'data-wizard-body': '', className: 'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1' }}
       below={(
         <>
         <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
-        {rail && createPortal(<WizardStepper vertical index={step} items={stepsOn.map((name, k) => ({ key: name,
-          content: <span className="flex items-center gap-1.5 px-1 py-1"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span><StepIcon index={STEPS.indexOf(name)} />{name}</span> }))} />, rail)}
+        <WizardStepper className="mt-2 justify-between" index={step} items={stepsOn.map((name, k) => ({ key: name,
+          content: <span className="flex items-center gap-1.5 px-2 py-1 text-sm"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span><StepIcon index={STEPS.indexOf(name)} />{name}</span> }))} />
         </>
       )}
       footer={(
