@@ -17,5 +17,5 @@ test('REQ-1170: a layout with no data, error text or sideways scroll fails', asy
   assert.ok((await expectOn(spec, `<main><h1>Plan</h1><p>${'x '.repeat(80)}</p></main>`, { layout: 'plan' })).some((x) => /no data/.test(x)));
   assert.ok((await expectOn(spec, page('Ask', '<p>Something went wrong</p>'), { layout: 'ask' })).some((x) => /visual defect/.test(x)));
   assert.ok((await expectOn(spec, page('Explore', '<div style="width:3000px;height:5px"></div>'), { layout: 'explore' })).some((x) => /sideways/.test(x)));
-  await assert.rejects(expectOn(spec, page('x'), { layout: 'nope' }).then(() => spec.steps(null, { layout: 'nope' })), /--layout one of/);
+  await assert.rejects(spec.steps(null, { layout: 'nope' }), /--layout one of/);
 });
