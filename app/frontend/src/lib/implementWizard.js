@@ -3,6 +3,7 @@ import { busySwapRows, unusableSwapRows } from './tableUsability.js';
 import { isInspireOwnName } from './inspireOwnObjects.js';
 import { compareMeetsQualityBarFirst, nameOfUseCase, subtitleOfUseCase } from './useCaseFields.js';
 import { placeholderWords } from './placeholderWords.js';
+import { appIdentityLabel } from './permissionBus.js';
 import { briefList, plural } from './plural.js';
 import { wholeText } from './targetKpi.js';
 import { PERSONAL_KEY_REASON, personalColumn } from './personalColumns.js';
@@ -3183,7 +3184,7 @@ export function grantFailurePermissions(got) {
     statements,
     instructions: [],
     principal,
-    why: `go/inspire could not run these grants for ${principal === 'the App' ? principal : `the App identity ${principal}`} with your sign-in.`,
+    why: `go/inspire could not run these grants for ${principal === 'the App' ? principal : appIdentityLabel(principal) !== principal ? appIdentityLabel(principal) : `the App identity ${principal}`} with your sign-in.`,
   }));
 }
 
