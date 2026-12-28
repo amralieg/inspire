@@ -477,6 +477,7 @@ def summarize(code, out, junit_path=None):
 
 def test_host_env(env, own_ip=None):
     """REQ-1124: serverless refuses TCP to the loopback literal; tests bind INSPIRE_TEST_HOST, so export the job's own IPv4 (never override a set one)."""
+    env.pop("FORCE_COLOR", None)
     if env.get("INSPIRE_TEST_HOST"):
         return env
     if own_ip is None:
