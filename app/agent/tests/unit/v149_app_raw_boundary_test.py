@@ -65,3 +65,17 @@ def test_ci_red_33_a_service_principal_app_reads_its_source_through_an_app_owned
     assert view == "main.inspire.main_s_orders__scope" and RAW not in reads, (view, reads)
     text = json.dumps(files)
     assert f"`main`.`inspire`.`{view.split('.')[-1]}__candidate`" in text and RAW not in text, "the App pages read the App-owned view, never the source table"
+
+
+@pytest.mark.parametrize("access", ["sp", "user"])
+def test_ci_red_33_the_genie_space_of_a_service_principal_app_is_read_through_app_owned_views_and_the_app_is_given_no_source_table(agent_ns, tmp_path, access):
+    inst, context, seen = _app_flow(agent_ns, tmp_path, outputs={"app_access": access, "genie_space": True}, assets={"genie_space": "g1"})
+    inst._implement_app(context, None)
+    name, files, reads, space_id = seen["deployed"][0]
+    assert space_id == "g1" and RAW not in reads, (access, reads)
+    genie_views = inst._implement_app_genie_scopes(context)
+    if access == "sp":
+        assert genie_views[RAW]["view"] == "main.inspire.main_s_orders__scope", genie_views
+        assert context["app_read_scopes"][RAW]["view"] == genie_views[RAW]["view"], "the App publishes and is granted the view its Genie space names"
+    else:
+        assert genie_views == {} and "app_genie_scopes" not in context, "a user-authorization App asks Genie as the viewer, so it needs no Genie view"
