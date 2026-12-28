@@ -82,7 +82,7 @@ async function wizard(ctx, launchRun) {
     if (await page.locator('[data-wiz-step=path]').count()) { await page.locator('[data-wiz-path=discover]').click(); await next(); } // newer build: Path is its own step
     await visible(page.locator('[data-wiz-step=data]'));
   });
-  await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
+  await row(ctx, 'W03_data', `Wizard: Data step, Let me choose, pick ${TABLES.length} tables`, async () => {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
