@@ -384,3 +384,29 @@ test('(c178-i) each of Problem/Opportunity, Solution and Benefits fits its own b
   for (const b of boxes) assert.ok(b.need <= b.have, `${b.label} needs ${b.need.toFixed(0)}pt in a ${b.have.toFixed(0)}pt box`);
   for (let i = 1; i < boxes.length; i += 1) assert.ok(boxes[i - 1].y + boxes[i - 1].cy <= boxes[i].y, `${boxes[i - 1].label} box overlaps ${boxes[i].label}`);
 });
+
+const DANGLING = /\b(that|the|to|of|a|an|and|or|but|by|for|with|in|on|at|from|without|across|is|are|was|were|be|their|its|this|every|each)$/i;
+const flat = (t) => String(t).trim().replace(/\s+/g, ' ');
+const partsOf = (runs) => ['Problem/Opportunity', 'Solution', 'Benefits'].map((l) => { const i = runs.indexOf(l); assert.ok(i >= 0, `has ${l}`); return runs[i + 1]; });
+test('(c179-a) every use case slide part is a whole clause of its source: no cut word at its end, no full stop added to a cut, Benefits never repeats Solution', async () => {
+  const kr = 'Rescue one in five lapsing bookings within a quarter.';
+  const cases = [[ucA(), VALUES], [ucA({ 'Business Value': 'The Ticketing Desk Supervisor watches every booking and flags the ones at risk each morning.', 'Expected Key Results': [{ statement: kr }] }), VALUES]];
+  for (const [uc, values] of cases) {
+    const { runs } = await ucSlide(uc, values);
+    const shown = partsOf(runs); const src = [uc.Statement, uc.Solution, flat(uc['Business Value']) === flat(uc.Solution) ? kr : uc['Business Value']].map(flat);
+    shown.forEach((t, i) => {
+      assert.ok(src[i].startsWith(t), `"${t}" is the start of "${src[i]}"`);
+      assert.ok(!DANGLING.test(t.replace(/[.,;:]$/, '')), `ends on a cut word: ${t}`);
+      if (t.endsWith('.')) assert.ok(src[i] === t || src[i].startsWith(`${t} `), `a full stop only after a whole sentence: ${t}`);
+    });
+    assert.notEqual(flat(shown[1]).toLowerCase(), flat(shown[2]).toLowerCase(), 'Benefits repeats Solution');
+    assert.ok(runs.join(' ').split(/\s+/).filter(Boolean).length <= 60);
+  }
+  for (const uc of UCS) for (const t of partsOf(ucOf(displayId(uc.No))[0].runs)) assert.ok(!DANGLING.test(t.replace(/[.,;:]$/, '')) && !/[^.!?]\.\.$/.test(t), `${uc.No}: ${t}`);
+});
+test('(c179-b) the use case slide shows the go/inspire score and the feasibility as chips beside the value, inside the 60 words', async () => {
+  const { runs } = await ucSlide(ucA(), VALUES);
+  assert.ok(runs.some((r) => /^go\/inspire \d+(\.\d)?$/.test(r)), 'go/inspire score chip');
+  assert.ok(runs.some((r) => /^Feasibility \d+(\.\d)?$/.test(r)), 'feasibility chip');
+  for (const uc of UCS) assert.ok(ucOf(displayId(uc.No))[0].runs.some((r) => /^go\/inspire \d/.test(r)), `${uc.No} score chip`);
+});
