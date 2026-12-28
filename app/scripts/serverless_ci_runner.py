@@ -20,11 +20,13 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 
-SUITES = ("py", "installer", "backend", "shell", "frontend", "appzip", "livewalk")
+SUITES = ("py", "installer", "scripts", "backend", "shell", "frontend", "appzip", "livewalk")
+PY_SUITES = ("py", "installer", "scripts")
 # pytest collects test_*.py and *_test.py; the node suites collect *.test.js / *.test.mjs
 SUITE_ROOT = {
     "py": ("app/agent/tests", ("test_*.py", "*_test.py")),
     "installer": ("app/installer/test", ("test_*.py", "*_test.py")),
+    "scripts": ("app/scripts/test", ("test_*.py",)),
     "backend": ("app/backend/test", ("*.test.js",)),
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test", ("*.test.mjs",)),
@@ -32,6 +34,7 @@ SUITE_ROOT = {
     "livewalk": ("app/scripts/live_walk/test", ("*.test.mjs",)),
 }
 DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend"), "livewalk": ("app/frontend",)}
+NODE_ONLY_SUITES = ("py",)
 BROWSER_FILE_CONCURRENCY = 3
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
 NODE_CMD = {
@@ -296,19 +299,50 @@ def balanced_shard(files, i, n, durations=None):
     return balanced_shards(files, n, durations)[i - 1][1]
 
 
-NODE_FILE_S = {"frontend": 45.0}
+NODE_FILE_S = {"frontend": 9.0}
+SUITE_SHARD_CAP_S = {"frontend": 600}
 
 
 def file_costs(suite, paths, durations=None):
     return {p: (durations or {}).get(p, NODE_FILE_S.get(suite, FILE_DEFAULT_S)) for p in paths}
 
 
+def shard_plan(suite, paths, i, n, durations=None):
+    costs = file_costs(suite, paths, durations)
+    mine = balanced_shard(paths, i, n, costs)
+    return mine, sum(costs[f] for f in mine)
+
+
 def suite_shard_count(suite, paths, durations=None):
-    return max(1, len(plan_shards(paths, file_costs(suite, paths, durations))))
+    return max(1, len(plan_shards(paths, file_costs(suite, paths, durations), SUITE_SHARD_CAP_S.get(suite, SHARD_CAP_S))))
 
 
-def shard_timeout(estimate_s):
-    return max(TEST_TIMEOUT + 600, int(2 * estimate_s))
+BROWSER_SUITES = ("frontend", "shell")
+TIMED_ASSERT = re.compile(r"waitFor\(\{ timeout: 1000 \}\)|assert[^;\n]*\b\w*(?:ms|Ms|MS)\b[^;\n]*[<>]|\b\w*(?:ms|Ms|MS)\b\s*<=?\s*[\w.]+\s*\*")
+TIMED_IMPORT = re.compile(r"""^import\s+['"](\./[^'"]+\.test\.mjs)['"]""", re.M)
+
+
+def timed_files(root, files):
+    """A file that asserts on elapsed time (or only imports one that does) runs alone: three browser files at once starve it (REQ-806, REQ-1257)."""
+    def text(path):
+        try:
+            with open(os.path.join(root, path), encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            return ""
+    out = []
+    for f in files:
+        src = text(f)
+        if TIMED_ASSERT.search(src) or any(TIMED_ASSERT.search(text(os.path.join(os.path.dirname(f), m))) for m in TIMED_IMPORT.findall(src)):
+            out.append(f)
+    return out
+
+
+SUITE_SETUP_S = {"frontend": 150}
+
+
+def shard_timeout(estimate_s, suite=""):
+    return max(TEST_TIMEOUT + 600, SUITE_SETUP_S.get(suite, 0) + int(2 * estimate_s))
 
 
 def glob_matches(path, base, glob_text):
@@ -486,14 +520,33 @@ def write_progress(path, lines, live=None):
         f.write("%s LIVE %s\n%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), " ".join(live) or "none", "".join(lines[-PROGRESS_LINES:])))
 
 
-def run(cmd, cwd, env=None, progress=None):
+def progress_path(snapshot, sha, suite, i, n):
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], suite, i, n)) if snapshot.startswith("/Workspace/") else None
+
+
+def credit_live(shares, live, cwd, root, step_s=PROGRESS_EVERY_S):
+    for f in live:
+        k = os.path.relpath(os.path.join(cwd, f), root)
+        shares[k] = shares.get(k, 0.0) + step_s / len(live)
+    return shares
+
+
+def write_shares(path, shares, files, floor_s=1.0):
+    with open(path, "w") as f:
+        json.dump({k: round(max(floor_s, shares.get(k, 0.0)), 1) for k in sorted(files)}, f, indent=0, sort_keys=True)
+
+
+def run(cmd, cwd, env=None, progress=None, shares=None, root=None, files=()):
     with tempfile.TemporaryFile() as sink:
         p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
         done = threading.Event()
 
         def tick():
             while not done.wait(PROGRESS_EVERY_S):
-                write_progress(progress, os.pread(sink.fileno(), 1 << 20, max(0, os.fstat(sink.fileno()).st_size - (1 << 20))).decode("utf-8", "replace").splitlines(True))
+                live = live_test_files()
+                write_progress(progress, os.pread(sink.fileno(), 1 << 20, max(0, os.fstat(sink.fileno()).st_size - (1 << 20))).decode("utf-8", "replace").splitlines(True), live)
+                if shares is not None:
+                    write_shares(progress + ".durations.json", credit_live(shares, live, cwd, root), files)
 
         if progress:
             threading.Thread(target=tick, daemon=True).start()
@@ -561,11 +614,14 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
-    mine = balanced_shard(collect(root, use, files_globs), i, n, load_durations(root))
+    found = collect(root, use, files_globs)
+    mine = shard_plan(use, found, i, n, load_durations(root))[0]
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
-    if use in ("py", "installer"):
+    progress = progress_path(snapshot, sha, use, i, n)
+    print("PROGRESS %s" % (progress or "none"))
+    if use in PY_SUITES:
         code, out = install_deps(snapshot, work, root)
         print(out[-2000:] if code else "deps ok")
         sys.path.insert(0, os.path.join(root, "app", "agent", "tests"))
@@ -585,10 +641,10 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
+        env = pre_314_env(test_host_env(dict(node_env or os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
         for attempt in (1, 2):
             mode = ["--collect-only", "-q"] if collect_only else ["-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit]
-            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider"] + mode + mine, root, env)
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider", "--color=no"] + mode + mine, root, env, progress)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
             if code >= 0 or attempt == 2 or dropped:
                 break
@@ -608,21 +664,26 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         code, out = run(list(pre), cwd, env) if pre else (0, "")
         if code:
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
-        progress = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], use, i, n)) if snapshot.startswith("/Workspace/") else None
-        print("PROGRESS %s" % (progress or "none"))
-        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env, progress)
-    text = summarize(code, out, junit if use in ("py", "installer") and not collect_only else None)
+        timed = timed_files(root, mine) if use in BROWSER_SUITES else []
+        rel = lambda fs: [os.path.relpath(os.path.join(root, f), cwd) for f in fs]  # noqa: E731
+        shares = {} if progress else None
+        code, out = run(list(cmd) + rel([f for f in mine if f not in timed]), cwd, env, progress, shares, root, mine) if len(timed) < len(mine) else (0, "")
+        if timed:
+            alone = [a for a in cmd if not a.startswith("--test-concurrency=")] + ["--test-concurrency=1"]
+            tcode, tout = run(alone + rel(timed), cwd, env, progress, shares, root, mine)
+            code, out = code or tcode, out + "\n" + tout
+    text = summarize(code, out, junit if use in PY_SUITES and not collect_only else None)
     if collect_only:
         ids = sorted(line for line in out.splitlines() if "::" in line)
         text = "COLLECTED %d sha256=%s dropped=%s\n%s" % (len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), ",".join(dropped) or "none", text)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
-    err = dropped_error(dropped, "psycopg", detail, False) if use in ("py", "installer") else None
+    err = dropped_error(dropped, "psycopg", detail, False) if use in PY_SUITES else None
     if err and not code:
         raise RuntimeError(err + "\n" + text[-4000:])
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        bad = junit_failures(junit)[1] if use in ("py", "installer") else node_failures(out)
+        bad = junit_failures(junit)[1] if use in PY_SUITES else node_failures(out)
         raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
 

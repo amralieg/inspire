@@ -3,6 +3,7 @@
 // catalog, so a whole-catalog pick is not capped at a table count. The run does not read these yet: the person's list is kept in the
 // Launch draft, and the agent notebook's own key discovery should later read that list (one source).
 const I = require('./inspireImplement');
+const { METRIC_VIEW_TABLE_TYPES } = require('./metricViews');
 const { notInspireOwnSql } = require('../../frontend/src/lib/inspireOwnObjects.js');
 
 const SOURCE_DECLARED = 'declared key';
@@ -99,8 +100,10 @@ function scopePredicate(names) {
 function scopeColumnsStatement(catalog, names) {
   const { clause, parameters } = scopePredicate(names);
   return {
-    sql: `SELECT table_schema, table_name, column_name FROM \`${catalog}\`.information_schema.columns `
-      + `WHERE (${clause}) AND ${notInspireOwnSql('table_name', 'table_schema')} ORDER BY table_schema, table_name, ordinal_position`,
+    sql: `SELECT table_schema, table_name, column_name FROM \`${catalog}\`.information_schema.columns ic `
+      + `WHERE (${clause}) AND ${notInspireOwnSql('table_name', 'table_schema')} `
+      + `AND NOT EXISTS (SELECT 1 FROM \`${catalog}\`.information_schema.tables mv WHERE mv.table_schema = ic.table_schema AND mv.table_name = ic.table_name AND mv.table_type IN (${METRIC_VIEW_TABLE_TYPES.map((t) => `'${t}'`).join(', ')})) `
+      + 'ORDER BY table_schema, table_name, ordinal_position',
     parameters,
   };
 }

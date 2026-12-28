@@ -71,3 +71,12 @@ test('the value chip with no counter keeps its DOM free of the counter lines', (
   assert.match(out, /data-value-chip/);
   assert.doesNotMatch(out, /data-value-mine|data-value-disclaimer|data-value-team/);
 });
+
+const { ValueFooterText } = await load('ValueInfo.jsx');
+
+test('REQ-489: a warning icon sits right before the short disclaimer and before the footer disclaimer', () => {
+  const out = html(counter());
+  assert.match(out, /i-warning[^>]*>.*?<\/svg><span data-value-disclaimer/);
+  const foot = renderToStaticMarkup(createElement(ValueFooterText));
+  assert.match(foot, /^<svg class="i i-warning/);
+});

@@ -25,7 +25,7 @@ test('(1) Monitor right after a launch: the run answers 403 recorded and the ses
       res.status(403).json(RECORDED_REFUSAL);
     });
   };
-  const ui = await openUi('monitor', {}, '', { mount });
+  const ui = await openUi('monitor', {}, '&run=launched', { mount });
   const { page } = ui;
   try {
     const card = page.locator('[data-testid="monitor-status"]');
@@ -52,7 +52,7 @@ test('(2) Monitor: once the bounded record wait is over and no session exists, i
     app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
     app.get('/api/run/777', (_req, res) => res.status(403).json(RECORDED_REFUSAL));
   };
-  const ui = await openUi('monitor', {}, '', { mount });
+  const ui = await openUi('monitor', {}, '&run=launched', { mount });
   const { page } = ui;
   try {
     const card = page.locator('[data-testid="monitor-status"]');

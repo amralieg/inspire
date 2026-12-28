@@ -30,7 +30,7 @@ function bodies(row, S, value, w, h) {
   const who = [['Sponsor', S.sponsor], ['Beneficiary', S.who]].filter(([, v]) => v);
   if (who.length) out.push(['who', 'Who', (x, y) => who.map(([k, v], i) => txt(x + 18, y + top + i * Math.min(60, room / who.length), `${k}: ${v}`, { w: inW, maxLines: 2, color: P.body }).svg).join('')]);
   const years = (value?.yearly || []).filter((r) => r && Number.isFinite(Number(r.likely))).slice(0, 3);
-  const amount = value && Number.isFinite(Number(value.amount)) ? moneyText(value.currency || 'USD', value.amount) : '';
+  const amount = value && Number(value.amount) >= 1 ? moneyText(value.currency || 'USD', value.amount) : '';
   if (amount || years.length || value?.text) {
     out.push(['value', 'Value', (x, y) => {
       if (!amount && !years.length) return txt(x + 18, y + top, value.text, { w: inW, maxLines: lines, color: P.body }).svg;

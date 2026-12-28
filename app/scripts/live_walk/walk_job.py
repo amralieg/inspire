@@ -42,7 +42,8 @@ def scrub(text):
     return text
 
 
-ledger, host_proxy, app_proxy = start_walk(host, app.rstrip("/"), lambda: tokfile.tokens[-1])
+own_catalog = next((v.split(".")[0] for f, v in zip(extra, extra[1:]) if f in ("--database", "--fixture-catalog")), None)
+ledger, host_proxy, app_proxy = start_walk(host, app.rstrip("/"), lambda: tokfile.tokens[-1], own_catalog)
 env = child_env(os.environ, host_proxy, app_proxy, WALK_SESSION_FILE=os.path.join(out, "session_ids.txt"))
 t0 = time.time()
 ansi = re.compile(r"\x1b\[[0-9;]*m")

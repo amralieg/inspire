@@ -8,7 +8,7 @@ import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
-import { termOf, hitRowsOf, groupRows, dottedName, nameParts, prefixOf, filtersInUse } from '../lib/columnHits';
+import { termOf, hitRowsOf, groupRows, dottedName, nameParts, prefixOf, filtersInUse, capTables, SEARCH_TABLE_LIMIT } from '../lib/columnHits';
 import { tableTree } from '../lib/tableTree';
 
 const VALUE_CHIPS = 40;
@@ -491,7 +491,8 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
     setNote(`Removed the saved filters on ${saved.map(shortName).join(', ')}: a metric view cannot be filtered.`);
   }, [columnsOf, scopes, onScopes, onMetricViews]);
 
-  const hits = hitRowsOf(answer.rows, answer.q || '');
+  const tableCap = capTables(answer.rows);
+  const hits = hitRowsOf(tableCap.rows, answer.q || '');
   const term = termOf(answer.q || '');
   // Every picked table that has a saved scope is listed, so a problem with it is shown where the person can fix it.
   const withFilters = tables.filter((t) => tableScopeOf(scopes, t));
@@ -594,6 +595,11 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
             )}
             {hits.length > 0 && (
               <p className="text-text-secondary">{plural(hits.length, 'column')} in {plural(new Set(hits.map((hit) => hit.table)).size, 'table')} match.</p>
+            )}
+            {tableCap.capped && (
+              <p data-tables-capped className="text-text-secondary">
+                Showing columns from {SEARCH_TABLE_LIMIT} of {tableCap.tablesTotal.toLocaleString()} tables. Type more letters to narrow it down.
+              </p>
             )}
             {answer.total > answer.rows.length && (
               <p data-hits-capped className="text-text-secondary">

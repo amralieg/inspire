@@ -11,7 +11,7 @@ GRANT_BODY = json.dumps({"warehouse_id": "w", "statement": "GRANT ALL PRIVILEGES
 
 class FakeWorkspace:
     def __init__(self):
-        self.hits, self.grants = [], {("u", "SELECT", "TABLE", "c.s.t")}
+        self.hits, self.made, self.grants = [], False, {("u", "SELECT", "TABLE", "c.s.t")}
         ws = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -24,6 +24,12 @@ class FakeWorkspace:
                 ws.hits.append((auth, self.command, self.path, body))
                 if auth != f"Bearer {REAL}":
                     return self.reply(401, {"message": "no token"})
+                if "get-status" in self.path:
+                    if "own_run" in self.path and not ws.made:
+                        return self.reply(404, {"error_code": "RESOURCE_DOES_NOT_EXIST"})
+                    return self.reply(200, {"object_id": 555 if "own_run" in self.path else 888 if "old_run" in self.path else 7})
+                if self.path.endswith("workspace/mkdirs"):
+                    ws.made = True
                 st = json.loads(body).get("statement", "") if body.startswith("{") else ""
                 rows = []
                 if st.startswith("SHOW GRANTS"):
@@ -180,6 +186,9 @@ class WalkProxyGrant(unittest.TestCase):
         self.ws.server.shutdown()
 
     def node(self, body):
+        import _agentload
+        if not _agentload.node_runs():
+            self.skipTest("node is not installed or cannot run")
         head = (f"const UP = {json.dumps(self.ws.origin)}; const GB = {json.dumps(GRANT_BODY)}; const REAL_GUESS = {json.dumps(REAL)};\n"
                 f"const LIB = {json.dumps('file://' + os.path.join(LIVE, 'walkSql.mjs'))};\n")
         with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False) as f:
@@ -352,6 +361,99 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
             ap.close()
             app.shutdown()
         self.assertTrue(any(s[:2] == ("POST", "/api/run") for s in seen), seen)
+
+    def test_build_and_uninstall_on_the_walks_own_catalog_reach_the_app_without_the_no_person_grants_header(self):
+        seen = []
+
+        class App(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                seen.append((self.path.split("?")[0], self.headers.get_all(NO_PERSON_GRANTS) or []))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        app = LoopbackServer(("::1", 0), App)
+        threading.Thread(target=app.serve_forever, daemon=True).start()
+        _, hp, ap = start_walk(self.ws.origin, f"http://[::1]:{app.server_address[1]}", lambda: REAL, "walk_cat")
+        calls = [("/api/inspire/implement/submit", {"catalog": "walk_cat", "use_case_ids": ["1"]}), ("/api/inspire/implement/submit", {"uninstall": True, "catalog": "walk_cat"}),
+                 ("/api/inspire/implement/uninstall-one", {"catalog": "walk_cat"}), ("/api/inspire/implement/create-schema", {"catalog": "walk_cat"}),
+                 ("/api/inspire/implement/submit", {"catalog": "other_cat"}), ("/api/run", {"catalog": "walk_cat"})]
+        try:
+            got = []
+            for path, body in calls:
+                c = http.client.HTTPConnection("::1", int(ap.origin.rsplit(":", 1)[1]), timeout=10)
+                c.request("POST", path, json.dumps(body).encode(), {"Content-Type": "application/json", NO_PERSON_GRANTS: "1"})
+                got.append(c.getresponse().status)
+                c.close()
+        finally:
+            hp.close()
+            ap.close()
+            app.shutdown()
+        self.assertEqual(got, [200, 200, 200, 200, 403, 200])
+        self.assertEqual(seen, [("/api/inspire/implement/submit", []), ("/api/inspire/implement/submit", []), ("/api/inspire/implement/uninstall-one", []),
+                                ("/api/inspire/implement/create-schema", []), ("/api/run", ["1"])])
+
+    def test_dir_acl_patch_only_on_a_folder_the_walk_made_and_only_can_manage(self):
+        out = self.node("""
+const call = async (m, p, b) => (await fetch(process.env.WALK_HOST + p, { method: m, body: JSON.stringify(b) })).status;
+const acl = (lvl, key = 'service_principal_name') => ({ access_control_list: [{ [key]: 'sp', permission_level: lvl }] });
+console.log('STATUS before', await call('PATCH', '/api/2.0/permissions/directories/555', acl('CAN_MANAGE')));
+console.log('STATUS mkdirs', await call('POST', '/api/2.0/workspace/mkdirs', { path: '/Users/u/own_run' }));
+console.log('STATUS own', await call('PATCH', '/api/2.0/permissions/directories/555', acl('CAN_MANAGE')));
+console.log('STATUS other', await call('PATCH', '/api/2.0/permissions/directories/123', acl('CAN_MANAGE')));
+console.log('STATUS sevenfold', await call('PATCH', '/api/2.0/permissions/directories/7', acl('CAN_MANAGE')));
+console.log('STATUS person', await call('PATCH', '/api/2.0/permissions/directories/555', acl('CAN_MANAGE', 'user_name')));
+console.log('STATUS level', await call('PATCH', '/api/2.0/permissions/directories/555', acl('CAN_EDIT')));
+console.log('STATUS jobs', await call('PATCH', '/api/2.0/permissions/jobs/555', acl('CAN_MANAGE')));
+console.log('STATUS put', await call('PUT', '/api/2.0/permissions/directories/555', acl('CAN_MANAGE')));
+""")
+        got = dict(l.split(" ", 2)[1:] for l in out.splitlines() if l.startswith("STATUS "))
+        self.assertEqual(got, {"before": "403", "mkdirs": "200", "own": "200", "other": "403", "sevenfold": "403", "person": "403", "level": "403", "jobs": "403", "put": "403"}, out)
+        self.assertEqual([h[2] for h in self.ws.hits if h[1] in ("PATCH", "PUT") and "permissions" in h[2]], ["/api/2.0/permissions/directories/555"])
+
+    def test_dir_acl_patch_on_a_preexisting_folder_is_refused(self):
+        out = self.node("""
+const call = async (m, p, b) => (await fetch(process.env.WALK_HOST + p, { method: m, body: JSON.stringify(b) })).status;
+const acl = { access_control_list: [{ service_principal_name: 'sp', permission_level: 'CAN_MANAGE' }] };
+console.log('STATUS mkdirs', await call('POST', '/api/2.0/workspace/mkdirs', { path: '/Users/u/old_run' }));
+console.log('STATUS grant', await call('PATCH', '/api/2.0/permissions/directories/888', acl));
+""")
+        got = dict(l.split(" ", 2)[1:] for l in out.splitlines() if l.startswith("STATUS "))
+        self.assertEqual(got, {"mkdirs": "200", "grant": "403"}, out)
+        self.assertEqual([h for h in self.ws.hits if h[1] == "PATCH"], [])
+
+    def test_schema_create_only_with_the_walk_fixture_prefix(self):
+        out = self.node("""
+const call = async (m, p, b) => (await fetch(process.env.WALK_HOST + p, { method: m, body: JSON.stringify(b) })).status;
+const S = '/api/2.1/unity-catalog/schemas';
+console.log('STATUS own', await call('POST', S, { name: 'walk_fixture_ab1', catalog_name: 'main' }));
+console.log('STATUS foreign', await call('POST', S, { name: 'prod_data', catalog_name: 'main' }));
+console.log('STATUS extra', await call('POST', S, { name: 'walk_fixture_x', catalog_name: 'main', storage_root: 's3://b' }));
+console.log('STATUS dropown', await call('DELETE', S + '/main.walk_fixture_ab1'));
+console.log('STATUS dropother', await call('DELETE', S + '/main.prod_data'));
+console.log('STATUS dropnever', await call('DELETE', S + '/main.walk_fixture_zz'));
+""")
+        got = dict(l.split(" ", 2)[1:] for l in out.splitlines() if l.startswith("STATUS "))
+        self.assertEqual(got, {"own": "200", "foreign": "403", "extra": "403", "dropown": "200", "dropother": "403", "dropnever": "403"}, out)
+
+    def test_own_catalog_build_routes_are_allowed_and_foreign_catalogs_refused(self):
+        from walk_proxy import app_policy as ap
+        own = lambda m, p, b, q="": ap(m, p, b, q, "mine")
+        sub = "/api/inspire/implement/submit"
+        self.assertIsNone(own("POST", sub, json.dumps({"inspire_database": "mine.s", "use_case_id": "U1"}).encode()))
+        self.assertIsNone(own("POST", "/api/inspire/implement/uninstall-one", b"", "inspire_database=MINE.s&use_case_id=U1"))
+        self.assertIsNone(own("POST", "/api/inspire/implement/create-schema", json.dumps({"catalog": "mine", "schema": "x"}).encode()))
+        self.assertTrue(own("POST", sub, json.dumps({"inspire_database": "other.s"}).encode()))
+        self.assertTrue(own("POST", sub, json.dumps({"inspire_database": "mine.s", "spec": {"target_catalog": "other"}}).encode()))
+        self.assertTrue(own("POST", "/api/inspire/implement/uninstall-one", b"", "inspire_database=other.s"))
+        self.assertTrue(own("POST", "/api/inspire/implement/create-schema", json.dumps({"catalog": "other"}).encode()))
+        self.assertTrue(own("POST", sub, b"not json"))
+        self.assertTrue(own("POST", "/api/inspire/implement/grant-access", b"{}"))
+        self.assertTrue(ap("POST", sub, b"{}", "", None))
 
     def test_quote_key_quotes_every_part(self):
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")

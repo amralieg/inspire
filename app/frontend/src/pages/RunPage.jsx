@@ -117,7 +117,7 @@ function RunControl({ page, pages, userAuthorization, note, onSwitch, onBack }) 
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
-    const onBlur = () => setOpen(false);
+    const onBlur = () => { if (document.querySelector('[data-run-frame]:hover')) setOpen(false); };
     window.addEventListener('keydown', onKey);
     window.addEventListener('blur', onBlur);
     return () => {

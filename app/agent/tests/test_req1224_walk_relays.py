@@ -12,6 +12,7 @@ RELAYS = (
     ("REQ-1207", "Relay walk078b WAITING walk <id> (rows R01-R09 both viewports)", "walk-waiting-past-age"),
     ("REQ-1214", "walk527 relay: REQ-527/543 walk <id> WAITING on generated App", "walk-waiting-past-age"),
     ("REQ-1224", "walkf608 relay: R01 PASS; REQ-C65-005 has no ledger row", "relay-names-id-without-row"),
+    ("REQ-1203", "walkc47 relay WAITING; REQ-C47-004 has no public ledger row", "relay-names-id-without-row"),
 )
 
 
@@ -30,3 +31,16 @@ def test_relay_naming_an_id_with_a_ledger_row_or_closed_or_fresh_is_not_flagged(
     assert "relay-names-id-without-row" not in [n for _, n in check(known, TODAY)]
     assert "relay-names-id-without-row" not in [n for _, n in check(row("REQ-1224", text, "DONE"), TODAY)]
     assert check(row("REQ-1207", "walk WAITING", date="2026-12-20"), TODAY) == []
+
+
+GATED = (
+    ("REQ-1384", "relay dispatched walk445j gated on runs", "dispatch-gated-on-runs"),
+    ("REQ-1386", "walkguard WAITING R06 not run; cleanup owed", "cleanup-owed"),
+    ("REQ-1390", "Cancel stuck walk runs", "stuck-run-not-cancelled"),
+)
+
+
+def test_req1384_1386_1390_rules_flagged_through_the_conduct_gate():
+    for rid, text, rule in GATED:
+        assert f"{rid}: {rule}" in conduct_check.text_gates(row(rid, text), "", None, TODAY)["walk_row_check"]
+        assert f"{rid}: {rule}" not in conduct_check.text_gates(row(rid, "done and closed"), "", None, TODAY)["walk_row_check"]

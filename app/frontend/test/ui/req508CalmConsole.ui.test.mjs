@@ -48,12 +48,12 @@ test('REQ-508 the Implement wizard renders the shared stepper', async () => {
   } finally { await ui.close(); }
 });
 
-test('REQ-508 the Calculate value wizard renders the shared stepper', async () => {
+test('REQ-508 D-C178-8 the Calculate value wizard renders the shared stepper, horizontal at the top', async () => {
   const { ui, card, page } = await openCard(mountReq507());
   try {
     const dialog = await openWizard(page, card);
     await stepperOf(dialog).first().waitFor({ timeout: 15000 });
-    assert.equal(await stepperOf(dialog).first().getAttribute('data-wizard-stepper-layout'), 'vertical');
+    assert.equal(await stepperOf(dialog).first().getAttribute('data-wizard-stepper-layout'), 'horizontal');
   } finally { await ui.close(); }
 });
 
