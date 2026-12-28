@@ -1,6 +1,8 @@
 // REQ-445 R01-R04 from the review page of a Discover session: Build MVP (R01), Genie in the generated App (R03), value vs SQL (R04), uninstall from the Build page (R02, last).
 // --phase build: R01 starts the build and records the run (a build takes ~30 min: never wait in this phase). --phase post: the built use case; the generated App goes through walk634_gen.mjs.
+import * as fs from 'node:fs';
 import { writeFileSync } from 'node:fs';
+import { failDump } from './walkpick.mjs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue } from './walk445_parts.mjs';
@@ -16,7 +18,7 @@ const meta = {};
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, vp: o.vp };
   try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = `${meta.step || ''}: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
-  if (r.error) writeFileSync(`${o.out}/fail_${id}_${o.vp}.txt`, `${r.error}\n` + (await page.evaluate(() => [...document.querySelectorAll('button, a, [role=tab], [role=dialog]')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${e.disabled ? 'DIS' : ''}|${(e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 80)}`).join('\n')).catch(() => '')));
+  if (r.error) await failDump(page, `${o.out}/fail_${id}_${o.vp}`, r.error, fs);
   await settle(page, 1000);
   r.shot = `shots/${id}_${o.vp}.png`; await page.screenshot({ path: `${o.out}/${r.shot}` }).catch(() => {});
   Object.assign(r, since(log, m)); r.url = page.url().replace(APP, '');
@@ -75,7 +77,9 @@ if (o.phase === 'build') {
   const open = page.locator('[data-open-app]').first();
   const appUrl = await open.getAttribute('href').catch(() => null); meta.appUrl = appUrl;
   const out = {};
-  out.R01 = await row('R01', 'Build MVP finished: the Build page offers Open App', async () => ({ detail: `Open App link ${appUrl ? 'present' : 'missing'}`, rag: appUrl ? 'PASS' : 'FAIL' }));
+  // an MVP may deliver only some assets (the Build page marks the rest "Not in this MVP"): R01 passes on a Ready MVP with Open App or a live delivered asset
+  const ready = /MVP READY/.test(bt); const liveKinds = ['Genie Agent', 'Dashboard', 'Notebook'].filter((k) => new RegExp(`${k}\\s*\\n\\s*(Live|Notebook ready)`).test(bt)); meta.liveKinds = liveKinds;
+  out.R01 = await row('R01', 'Build MVP finished: the Build page offers Open App or a live delivered asset', async () => ({ detail: appUrl ? 'Open App link present' : `no App in this MVP; Ready=${ready}; live assets: ${liveKinds.join(', ') || 'none'}`, rag: appUrl || (ready && liveKinds.length) ? 'PASS' : 'FAIL' }));
   out.R03 = await row('R03', 'Genie in the generated App: nav, ask a question, answer shows', async () => {
     if (!appUrl) return { rag: 'BLOCKED', detail: 'no generated App on the Build page' };
     // the generated App walk (nav, data, dashboard, alert) is walk634_gen.mjs; it takes the App from WALK_APP
