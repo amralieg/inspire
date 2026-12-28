@@ -1,0 +1,6 @@
+# walk445m (REQ-445 MVP post phase R03/R04), continues walk445l, branch scratch/c90_walk445m
+CAUSE walk445l build-start FAIL (run 1052249147569133): "All Good, Build it Now" disabled; the drawer showed "App reads the data: go/inspire cannot manage Serverless Starter Warehouse" and "App cannot be built". Environment, not App code: the installed App's service principal was missing from the warehouse ACL (no CAN_MANAGE). withFixedApp (implementWizard.js:41) skips the App only when blocks.app is set, which explains the first MVP having no App. No App code change, no harness change.
+FIX granted the walk App's service principal CAN_MANAGE on the scratch warehouse (my-aws), no repo change.
+R01c PASS build-start walk run 151497789220593 (my-aws, desktop) TERMINATED SUCCESS: "PASS R01 desktop build started"; MVP build job run 59628210808299 RUNNING (results /Workspace/Users/amr.ali@databricks.com/walks/mvp445m_build_20261216T011704Z)
+NOT WORKED ON: R03, R04, uninstall row, D-33 cleanup until the build job ends; other REQ rows; Medium or lower issues
+WAITING 59628210808299 when TERMINATED run walk445_mvp.mjs --phase post --uc "Prioritize Stalled High-Value Leads" --keep at desktop and laptop (R03, R04 with --value-sql --warehouse 7c313dcbcd3119c1), then one uninstall walk without --keep, then D-33 cleanup
