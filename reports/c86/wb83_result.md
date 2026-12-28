@@ -1,0 +1,7 @@
+REQ-337 NOT-WALKABLE 484920d7a - - acceptance is a line ("not a JSON list" absent) in a use-case generation run log, not a UI element; builder m337r2 proof: f13_reask_format_test.py, f8_reask_junk_test.py, req337_content_blocks_test.py 34 passed on dev (not re-run here)
+REQ-381 NOT-WALKABLE 484920d7a - - deadline decision, not code; builder q381 recorded every listed UI row DONE and tag v1.5.4-rc.1 present; coordinator may mark DONE/SUPERSEDED
+REQ-397 PENDING 484920d7a - - needs installed build plus a completed MVP run holding records; builder q397 has local test req397RecordPanel.test.mjs 2/2 only (no live walk)
+REQ-398 PENDING 484920d7a - - same: record panel exists only in a generated MVP App; builder q398 has test/work.test.mjs REQ-398 1/1 only
+REQ-408 NOT-WALKABLE 484920d7a - - RfA schema-level request has no UI screen; dialog half superseded by REQ-518; proof test app/backend/test/req408b_schema_grants.test.js (builder q408: 3/3 local, not re-run; node suites held to GitHub CI per D-G13-14)
+Build: dry-run v1.6.2-rc.8 of origin/dev 484920d7a, scratch App inspire-c98-wb83 (my-aws). Created so far: App inspire-c98-wb83, workspace folder c98wb83, installer job run, schema in amr_ali_cat (D-33: delete after walk).
+WAITING 27908300484726 my-aws when the installer run succeeds: confirm App inspire-c98-wb83 up and asset hash = build, run an MVP build on a fixture schema, walk REQ-397/398 at 1440x900 and 1280x800 with submit_walk.py, then delete App/folder/schema

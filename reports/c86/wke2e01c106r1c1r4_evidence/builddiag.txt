@@ -1,0 +1,145 @@
+links=[]
+rebuild buttons=1
+
+--- #/build/1797662683892481318/AI021UC002
+go/inspire
+v1.6.2-rc.9
+01
+Start
+02
+Monitor
+03
+Review
+04
+Build
+05
+Run
+Live walk
+inspire_test_nonadmin
+AI: ready
+Build
+
+Every use case of this session.
+
+0 of 1 MVP ready
+
+1 failed or stopped. Open one to see why.
+
+1
+MVPS
+0
+BUILDING
+0
+READY
+1
+FAILED
+1
+DATABRICKS AI NOTEBOOKS
+5
+NOT STARTED
+
+Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.
+
+SHOW USE CASES WITH
+
+Notebook
+1
+App
+0
+Dashboard
+0
+Genie Agent
+0
+Alert
+0
+Needs attention
+(1)
+
+Failed or on hold
+
+Prioritize Retention Outreach by Tenure
+MVP STOPPED
+BELOW YOUR BAR
+Not built
+(5)
+
+Pick one
+
+Detect Duplicate Customer Records
+MEETS YOUR QUALITY BAR
+Forecast Customer Signup Volume
+BELOW YOUR BAR
+Segment Customers by Value
+BELOW YOUR BAR
+Identify Segment Growth Trends
+BELOW YOUR BAR
+Prioritize Regional Outreach Targets
+BELOW YOUR BAR
+Prioritize Retention Outreach by Tenure
+Customer › Customer Profile
+· v1
+MVP STOPPED
+GO/INSPIRE SCORE
+5.2
+Add or change features (0)
+Change choices and build again
+Uninstall this use case
+Use case details
+
+AVOID RISK: $355K a year (Reviewed calculation)
+
+App
+Not checked
+Versions
+Dashboard
+Not in this MVP
+Add
+Genie Agent
+Not checked
+Versions
+Alerts
+Not in this MVP
+Add
+Notebook
+Notebook ready
+Open
+Versions
+Job
+Not checked
+Versions
+Build progress · v1
+
+Stopped · Took 1h 51m
+
+Show progress
+Report issue
+Follow the job in Databricks
+
+the run building v1 ended (stopped outside go/inspire) while v1 was still filling. Rebuild in Add or change features submits a new version.
+
+Job
+: failed
+Notebook
+: not reached
+Genie Agent
+: not reached
+App
+: not reached
+Finish
+: not reached
+
+The build stopped
+
+Step: Plan
+
+the run building v1 ended (stopped outside go/inspire) while v1 was still filling. Rebuild in Add or change features submits a new version.
+
+Try again asks for v1 again as v2, with the same choices, and go/inspire repairs what it can on the way.
+
+What you can do now
+
+Build it without the App
+
+Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.
+
+Try again
