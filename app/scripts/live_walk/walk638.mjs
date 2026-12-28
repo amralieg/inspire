@@ -49,7 +49,7 @@ async function walkOne(browser, a, viewport, res, out) {
     if (schemaOut().length < 2) {
       const inNow = (await read(page, 'in')).filter((i) => i.level === 'schema' && !outNow.some((o) => o.fqn === i.fqn));
       const need = 2 - schemaOut().length;
-      if (inNow.length < need) throw new Error(`cannot leave two schemas out: only ${inNow.length} schema(s) in Included`);
+      if (inNow.length < need) throw new Error(`cannot leave two schemas out: schemas in Included, only ${inNow.length}`);
       for (const i of inNow.slice(0, need)) await list('in').locator(`[data-tree-item="${i.fqn}"]`).getByRole('checkbox').check();
       await click(`Exclude selected (${inNow.slice(0, need).map((i) => i.fqn).join(', ')})`, list('in').getByRole('button', { name: 'Exclude selected', exact: true }));
       await page.waitForTimeout(1000); outNow = await read(page, 'out'); r.walkLeftOut = inNow.slice(0, need).map((i) => i.fqn);
