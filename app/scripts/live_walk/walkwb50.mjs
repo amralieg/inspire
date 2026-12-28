@@ -23,6 +23,9 @@ const { context, page, log } = await openContext(browser, { viewport: vp, theme:
 const catalogCalls = [];
 page.on('request', (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /^\/api\/catalogs\/?$/.test(u.pathname) && r.method() === 'GET') catalogCalls.push(Date.now()); } catch { /* ignore */ } });
 const bodies = [];
+const tableCalls = []; // wb50r3: every /api/tables answer (status, ms, row count), written into the Data-step fail dump
+page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && u.pathname.startsWith('/api/tables/')) { const t = await r.text().catch(() => ''); let n = '?'; try { n = (JSON.parse(t).tables || []).length; } catch { /* not json */ } tableCalls.push(`${r.status()} ${u.pathname} rows=${n} len=${t.length} ${n === '?' ? t.slice(0, 200) : ''}`); } } catch { /* ignore */ } });
+page.on('requestfailed', (r) => { try { if (new URL(r.url()).pathname.startsWith('/api/tables/')) tableCalls.push(`FAILED ${r.url()} ${r.failure()?.errorText}`); } catch { /* ignore */ } });
 page.on('response', async (r) => { try { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 300)}`); } catch { /* ignore */ } });
 
 const text = () => page.locator('body').innerText();
@@ -78,7 +81,7 @@ await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({
 meta.catalogsShown = await page.getByRole('button', { name: /^Expand / }).count();
 await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
 await page.getByRole('button', { name: expandSchemaName(SCH) }).click(); await settle(page, 3000);
-try { await tickTables(page, TABLES, a.unreadable); } catch (e) { await failDump(page, `${out}/fail_data_${vp}`, String(e.message), fs); res.save(); throw e; } // wb50r2: leave a dump (grid rows, page text) when the Data step lists no table
+try { await tickTables(page, TABLES, a.unreadable); } catch (e) { await failDump(page, `${out}/fail_data_${vp}`, `${e.message}\n/api/tables calls: ${tableCalls.join(' || ') || 'none seen'}`, fs); res.save(); throw e; } // wb50r2: leave a dump (grid rows, page text) when the Data step lists no table
 await settle(page, 3000);
 meta.selectionBar = (await text()).match(/(\d+)\s+tables?\s+selected|Selected[^\n]*/i)?.[0] || '';
 meta.catalogCallsAtData = catalogCalls.length;
