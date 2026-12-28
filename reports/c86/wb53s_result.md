@@ -1,0 +1,9 @@
+# wb53s result (origin/dev 80ffe7d91, no live walk run; no App, job, schema or folder created outside my own clone, so D-33 has nothing to delete)
+REQ-668 BLOCKED 80ffe7d91 no-walk n/a Live check needs an exported PDF of a finished run with use cases; a fresh scratch install has none (needs discovery plus use case generation, over the 3600s budget). Not proven live. Local on dev: frontend c33PdfFit + c29PageFill = 17 pass, 0 fail, incl. "REQ-668: exactly one page per use case, two pages per domain (separator, summary)" and "a use case with very long texts is still exactly one page".
+REQ-670 BLOCKED 80ffe7d91 no-walk n/a Implement data step opens only from a built MVP use case; none exists on a fresh install (discovery plus MVP build needed). Not proven live. Local on dev: frontend/test/ui/implementFilters.ui.test.mjs = 8 pass, 0 fail (UI test, headless browser).
+REQ-671 FAIL-NOT-APPLICABLE 80ffe7d91 no-walk n/a Process rule for the coordinator (re-queue an AMBER the same day); no product code or UI. W72_rows.md:55 classes it OUT. Nothing to walk; cannot be proven by a walk.
+REQ-701 PASS 80ffe7d91 no-walk n/a Repo content, not UI: backend/test/repoLedger.test.js = 4 pass, 0 fail on dev; ledger at app/docs/requirements/ledger.md and CLAUDE.md in repo. Test proof only, no live walk (none applies).
+REQ-702 BLOCKED 80ffe7d91 no-walk n/a Coordinator heartbeat format, outside the repo; no site on dev ("Yet to come" appears only in the ledger). Cannot be walked.
+REQ-750 BLOCKED 80ffe7d91 no-walk n/a Coordinator reporting rule (UTC clock-time ETAs), outside the repo; cannot be walked.
+NOT worked on: the install, the discovery run and the MVP build needed to walk REQ-668 and REQ-670. Suggest a dedicated walk that builds one session with an MVP, then walks both rows.
+BLOCKED no discovery or MVP data exists on a fresh scratch App, so REQ-668 and REQ-670 cannot be walked live inside this budget; REQ-671, 702, 750 are process rules with no walk
