@@ -242,6 +242,7 @@ export function UseCaseList({ ucs, keys, openKey, renderRow, rowAttrsOf, onOpen 
   const [shown, setShown] = useState({ gen, limit: ROW_CHUNK });
   const fullRows = shown.gen === gen ? shown.limit : ROW_CHUNK;
   const step = useRef({ n: 2 }).current;
+  useEffect(() => { if (openKey) lastInput = performance.now(); }, [openKey]);
   useEffect(() => {
     if (fullRows >= ucs.length) return undefined;
     watchInput();
