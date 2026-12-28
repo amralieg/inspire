@@ -1,0 +1,10 @@
+# v104 REQ-104 live walk (Build next; gap: permission dialog Copy clipboard text and scrollable statement box)
+Read: the dialog (app/frontend/src/components/PermissionRequired.jsx) has a Copy button (copies only the GRANT statements, each ending ';') and a statement box (data-permission-box, max-h-56 overflow-y-auto). The earlier walks never opened Advanced or clicked Copy.
+Added app/scripts/live_walk/walk104gap.mjs (commit e341348d1): Build Now with the App SP lacking READ METADATA raises the dialog; it opens Advanced, checks the box scrolls and stays inside the viewport, clicks Copy, reads the clipboard and compares with the statements shown.
+Build: dry-run v1.6.2-rc.7 of origin/dev 56d14ea0e (0 leak hits), scratch App inspire-c98-v104, catalog amrali_cat_02, folder c98v104, profile my-gcp.
+Installer run 991557013829416 on my-gcp submitted 14:11Z.
+D-33 to delete at the end: App inspire-c98-v104, installer run, workspace folder c98v104, discovery/build jobs the walk creates.
+Not worked on yet: the walk fixture (a discovered session with an unbuilt sibling; needs a discovery run on the new App).
+v104r1: run 991557013829416 (my-gcp) FAILED, root cause infrastructure: installer step_create_app_and_find_sp "Workspace 8259555029405006 has reached the maximum limit of 100 apps." my-gcp and my-aws both hold 100 apps (58 and 49 inspire-c98-*); no app of another builder deleted (not mine).
+D-v104r1-1: resubmitted once on my-uae (97 apps, catalog amrali_semunity, warehouse 0ece1cdc84e98661), same dry-run release v1.6.2-rc.7 of dev 56d14ea0e, because it is the only profile with free app slots (Governor 18 calls my-uae light). Revert if Amr objects.
+WAITING 1056451334706549 my-uae when SUCCESS: check App inspire-c98-v104 RUNNING on my-uae (rcset ~/rcset_v104r1.json, catalog amrali_semunity), grant the walk identity and App SP on a source schema, run discovery for a multi-use-case session, then submit walk104gap.mjs first (without the READ METADATA grant) and walk104.mjs; D-33 delete App, folder c98v104, jobs at the end
