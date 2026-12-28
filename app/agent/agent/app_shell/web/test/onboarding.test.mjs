@@ -160,3 +160,31 @@ for (const [width, height] of [[1280, 800], [640, 400]]) {
     await context.close();
   });
 }
+
+// REQ-527: the generated App's tour opens by itself right after the last Make it yours answer (live walk q1202r5 saw it not start).
+test('answering the three questions opens the tour on the same visit, once', async () => {
+  const { page, context } = await open({ hash: '?onboard=1&tour=auto' });
+  await asking(page).waitFor();
+  assert.equal(await page.locator('.tour').count(), 0, 'no tour over the questions');
+  await pick(page, 'work', 'auto');
+  await pick(page, 'help', 'guide');
+  await pick(page, 'motion', 'calm');
+  await asking(page).waitFor({ state: 'detached' });
+  await page.waitForSelector('[data-tour-on] [data-tour-next]', { state: 'attached', timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.tour', { state: 'detached' });
+  await page.reload();
+  assert.equal(await tourLater(page), 0, 'seen once, not again');
+  await context.close();
+});
+
+test('answering Just the visuals opens no tour after the questions', async () => {
+  const { page, context } = await open({ hash: '?onboard=1&tour=auto' });
+  await asking(page).waitFor();
+  await pick(page, 'work', 'auto');
+  await pick(page, 'help', 'visuals');
+  await pick(page, 'motion', 'calm');
+  await asking(page).waitFor({ state: 'detached' });
+  assert.equal(await tourLater(page), 0);
+  await context.close();
+});
