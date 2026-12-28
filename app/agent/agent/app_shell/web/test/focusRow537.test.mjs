@@ -118,3 +118,19 @@ test('REQ-537 compare against other records: History, Picked (several records) a
   assert.ok(picked.keys || picked.others || Object.values(picked).some((v) => String(v).includes(THREE[1].record_key)), `picked sends the other records: ${JSON.stringify(picked)}`);
   await context.close();
 });
+
+test('REQ-537 the person can switch from One by One to All records, and each step offers Ask Genie in place', async () => {
+  const spec = rebind('allocation');
+  const { page, context } = await openFocus(spec);
+  const ask = page.locator('[data-focus-step] .focus-ask');
+  await ask.waitFor();
+  assert.ok(await ask.locator('button.sugg').count() >= 1, 'Ask Genie questions sit in the step');
+  const one = page.locator('[data-focus-mode] button', { hasText: 'One by one' });
+  const all = page.locator('[data-focus-mode] button', { hasText: 'All records' });
+  assert.equal(await one.getAttribute('aria-pressed'), 'true');
+  await all.click();
+  await page.locator('[data-focus-mode] button[aria-pressed="true"]', { hasText: 'All records' }).waitFor();
+  assert.equal(await one.getAttribute('aria-pressed'), 'false');
+  await page.locator('section[data-focus]').waitFor({ state: 'detached', timeout: 5000 });
+  await context.close();
+});
