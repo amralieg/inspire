@@ -1,0 +1,4 @@
+REQ-640 FIXED 327664c63 already on origin/dev (fix commits 5967d9394 f708d6d4b 23fa265ff 8fac48229; DomainsStep.jsx data-domains-dedupe line). No new code, 0 lines added/removed (src, tests). Evidence: app/frontend/test/ui/d4Domains.ui.test.mjs run on origin/dev 327664c63, 13/13 pass, incl. T-640-01 (tiles per chunk, n of N progressbar, "X found, merged to Y", ready only at end) and T-640-02 (failed chunk retried in halves, no table skipped). Earlier briefs ft58 and q640 reached the same result.
+REQ-640 live walk NOT-WALKABLE: it needs a multi-chunk Discover run on an installed build, and no walk script exists for it (q640 installed the dev build and found the same gap). The passing browser-harness tests above are the proof.
+Created assets: none (no App, job, alert, dashboard or Genie space).
+DONE 327664c63
