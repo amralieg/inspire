@@ -9,6 +9,12 @@ export const spec = {
   id: 'REQ-474', title: 'Value dialog: AI likely value and Economic trend factor', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
+    // diagnose: record whether the case-plan answer carried a likely value and factors (the walk fails when the plan is the saved one, which has neither)
+    page.on('response', async (r) => {
+      if (!r.url().includes('/api/inspire/value/case-plan')) return;
+      const b = await r.json().catch(() => null);
+      console.log('CASE-PLAN ' + r.status() + ' likely_value=' + JSON.stringify(b?.plan?.likely_value ?? null) + ' economic_factors=' + (b?.plan?.economic_factors || []).length + ' skipped=' + !!b?.skipped);
+    });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     if (!a.uc) { // no --uc: list the titles from the row checkboxes ("Select <title>") and take the first sales-like one, else the first
       const names = await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((es) => es.map((e) => (e.getAttribute('aria-label') || '').replace(/^Select /, '')));
