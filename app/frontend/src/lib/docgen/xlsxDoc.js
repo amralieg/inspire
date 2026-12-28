@@ -24,7 +24,7 @@ const yearOf = (u, n, m) => { const y = (u.value?.yearly || []).find((x) => Numb
 
 // Each column: the cell for one use case, { value, font?, numFmt?, fill? }; `m` is the model (the App address and run), the link cells need it.
 const CELL = {
-  id: (u, m) => link(caseLink(m.appUrl, m.sessionId, u.id), u.id),
+  id: (u) => ({ value: String(u.id) }),
   name: (u) => ({ value: u.name }),
   domain: (u) => ({ value: u.domain }),
   subdomain: (u) => ({ value: u.subdomain }),
