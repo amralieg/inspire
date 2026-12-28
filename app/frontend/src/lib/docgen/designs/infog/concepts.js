@@ -13,7 +13,7 @@ import { dashboardScreen, dataStack, person, mapField, constellation } from './s
 import { frame, useCaseLink, hero, heroPaint, heroWidth, tagline, leader, spline } from './common.js';
 
 export const SIZE = { landscape: { w: 1240, h: 698 }, portrait: { w: 1240, h: 1754 } };
-const BOX = { landscape: { x: 40, y: 200, w: 1160, h: 244 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
+const BOX = { landscape: { x: 40, y: 200, w: 1160, h: 244 }, row: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
 const cols = () => [P.lava, P.amber, P.blue, P.green, P.purple, P.cyan];
 const fitSize = (text, max, width) => { let s = max; while (s > 20 && heroWidth(text, s) > width) s -= 2; return s; };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -65,7 +65,6 @@ const unused = (steps, ...shown) => { const seen = new Set(shown.flat().filter(B
 // The page: header (id, technique, title, problem, the value), the concept's picture, the footer (who uses it, the screen or the logo).
 // The four parts (REQ-593 D13), each with its own icon: the problem, the solution, the benefits and the value, from the use case's own fields.
 // The labels come from the document labels (info_why, info_what, info_benefit, info_value), so they translate like the PDF and the deck.
-const first = (t, n) => phrase(String(t || '').split(/(?<=[.!?])\s/)[0], n);
 // Each part is a card: a coloured top edge, the icon and heading, 2-3 lines of the use case's own words and one graphic from its data:
 // the key number (problem), the data flow tables -> technique -> screen (solution), KPI chips (benefits), a value bar (value).
 const kpiIcon = (d) => (/decreas|down|reduc|lower|minimi|fewer|less/.test(d) ? 'trendDown' : /increas|up|grow|higher|maxim|more|improv/.test(d) ? 'trendUp' : 'target');
@@ -73,7 +72,7 @@ const tableName = (t) => { const n = String(t).split('.').pop().replace(/[`'"]/g
 const GFX = {
   // The first number the statement gives (not the hero) as a big figure with the words around it.
   why: (c, L, x, y, w, h, o) => { const f = c.facts.find((z) => !c.hero || (z.raw !== c.hero.value)); if (!f || h < 24) return '';
-    const sz = Math.max(20, Math.min(44, h)); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
+    const sz = Math.max(20, Math.min(44, h)); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = o.said && o.said.includes(f.raw) ? { svg: '' } : textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
     return `<g data-gfx="figure">${hero(x, y + sz * 0.86, f.raw, fitSize(f.raw, sz, fw), P.lava)}${t.svg}</g>`; },
   // Source tables -> the technique -> the screen the team uses, three discs joined by arrows with a word under each.
   what: (c, L, x, y, w, h, o) => { const r = Math.min(14, Math.floor(h / 2)); if (r < 10) return '';
@@ -96,25 +95,32 @@ function fourParts(c, L, x, y, w, h, grid, o) {
   const val = c.hero ? c.heroNote : L.notCalc;
   const steps = c.steps.map((x) => x.label).slice(0, 2).join(', ');
   const parts = [['why', 'alert', P.lava, [c.story.problem, c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution.replace(/^[^:.]{1,30}:\s+/, ''), steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
-  const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch = (h - (grid[1] - 1) * 12) / grid[1]; const pad = 12;
-  return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 12); const iw = cw - 2 * pad;
+  const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch0 = (h - (grid[1] - 1) * 12) / grid[1]; const pad = 12;
+  const build = (i, ch, py) => { const [k, ic, col, cands] = parts[i]; const px = x + (i % grid[0]) * (cw + 12); const iw = cw - 2 * pad;
     // Wide cards (the A4 page) put the graphic beside the text; narrow ones (the 16:9 page) put it under.
     const tw = o.side ? Math.round(iw * 0.62) : iw;
     // A card says its part in whole sentences (never a phrase cut from one): the first sentence that fits beside the graphic, else one that fits the card's width,
     // else the shortest sentence with one more line; the graphic (KPI chips, flow, figure, bar) takes what room is left under or beside the text.
-    const ss = cands.flatMap((t) => String(t || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)).map((t) => t.trim()).filter(Boolean);
+    const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim(); const key = (t) => norm(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); const nl = k === 'benefit' && c.kpis.length ? clamp(Math.floor((ch - 72) / 24), 1, o.lines) : o.lines; const all = cands.flatMap((t) => norm(t).split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)).map((t) => t.trim()).filter(Boolean); const ss = all.filter((t) => key(t) !== key(o.skip)); const clauses = (t) => { const q = t.split(/,\s+/); return q.slice(0, -1).map((_, j) => q.slice(0, j + 1).join(', ')).reverse(); };
     const whole = (wd, n, t) => { const d0 = textBlock.dropped; const r = textBlock(0, 0, wd, t, { size: 20, maxLines: n }).lines.join(' ') === t; textBlock.dropped = d0; return r; };
-    const tiers = [...(o.side ? [[tw, o.lines]] : []), [iw, o.lines]]; let text = ''; let wd = iw; let ml = o.lines;
-    for (const t of ss) { const hit = tiers.find(([w2, n]) => whole(w2, n, t)); if (hit) { [wd, ml] = hit; text = t; break; } }
-    if (!text) { ml = o.lines + 1; wd = iw; text = [...ss].sort((x, z) => x.length - z.length).find((t) => whole(iw, ml, t)) || ss[0] || ''; }
+    const kp = !o.side && k === 'benefit' ? GFX.benefit(c, L, px + pad, py + 33, iw, ch - 38, o) : '';
+    const tiers = [...(o.side ? [[tw, nl]] : []), [iw, nl]]; let text = ''; let wd = iw; let ml = nl;
+    for (const t of kp ? [] : ss) { const hit = tiers.find(([w2, n]) => whole(w2, n, t)); if (hit) { [wd, ml] = hit; text = t; for (const u of ss) if (/^[A-Z0-9$]/.test(u) && !key(text).includes(key(u)) && whole(wd, ml, `${text} ${u}`)) text = `${text} ${u}`; break; } }
+    if (!text && !kp && o.side) { ml = nl + 1; text = [...ss].sort((x, z) => x.length - z.length).find((t) => whole(iw, ml, t)) || ''; }
+    if (!text && !kp) { ml = nl; text = [...(ss.length ? ss : all)].flatMap((t) => [...clauses(t), phrase(t, o.cap)]).find((t) => t && shows(iw, t, { size: 20, maxLines: ml })) || ''; }
     const tb = textBlock(px + pad, py + 33, wd, text, { size: 20, color: o.muted, maxLines: ml });
     const beside = o.side && wd === tw && tw < iw; const gy = py + 33 + tb.h + 6;
-    const g = beside ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, gy, iw, py + ch - 5 - gy, o);
-    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink, fit: cw - 2 * pad - 34 }))}${tb.svg}${g}</g>`; }).join('');
+    const g = kp || (beside ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, { ...o, said: text }) : GFX[k](c, L, px + pad, gy, iw, py + ch - 5 - gy, { ...o, said: text }));
+    return { k, ic, col, px, py, tb, g, hh: ch, need: g ? 37 + (beside ? Math.max(tb.h, 40) : tb.h + 42) : 41 + tb.h }; };
+  const rowOf = (i) => Math.floor(i / grid[0]); let cards = parts.map((_, i) => build(i, ch0, y + rowOf(i) * (ch0 + 12)));
+  const rh = Array.from({ length: grid[1] }, (_, r) => clamp(Math.max(...cards.filter((_, i) => rowOf(i) === r).map((d) => d.need)), 60, ch0));
+  const top = rh.map((_, r) => y + rh.slice(0, r).reduce((a, v) => a + v + 12, 0)); cards = parts.map((_, i) => build(i, rh[rowOf(i)], top[rowOf(i)]));
+  return cards.map(({ k, ic, col, px, py, tb, g, hh }) => {
+    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(hh)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink, fit: cw - 2 * pad - 34 }))}${tb.svg}${g}</g>`; }).join('');
 }
 function page(c, orient, concept, draw, o = {}) {
   const L = { why: EN.info_why, what: EN.info_what, benefit: EN.info_benefit, value: EN.info_value, notCalc: EN.info_not_calc, tables: 'tables', ...o.labels };
-  const { w, h } = SIZE[orient]; const box = BOX[orient]; const land = orient === 'landscape';
+  const { w, h } = SIZE[orient]; const land = orient === 'landscape'; const rows = land && !draw.compact; const box = rows ? BOX.row : BOX[orient];
   const dark = !!o.dark; const ink = dark ? '#FFFFFF' : P.ink; const muted = dark ? '#C9D3DE' : P.body; const rule = dark ? '#2B3E54' : P.panel2;
   const k = { ink, muted, dark, accent: P.lava };
   const tag = [c.no, c.technique].filter(Boolean).join(' · ');
@@ -135,8 +141,8 @@ function page(c, orient, concept, draw, o = {}) {
     // No value to show: the header sits in the middle of its band instead of leaving an empty one above the picture.
     if (!c.hero) { const dy = Math.round((218 - (76 + t.h + 12 + prL.h) - 8) / 2); if (dy > 8) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += pic.svg;
-    b += `<rect x="40" y="452" width="1160" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 48, 460, 1144, 234, [2, 2], { ink, muted, cap: 60, lines: 3, side: true });
+    b += rows ? `<rect x="40" y="564" width="1160" height="2" fill="${rule}"/>` + fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, cap: 50, lines: 2 })
+      : `<rect x="40" y="452" width="1160" height="2" fill="${rule}"/>` + fourParts(c, L, 48, 460, 1144, 234, [2, 2], { ink, muted, cap: 60, lines: 3, side: true });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
   } else {
     const hStart = b.length;
@@ -160,8 +166,8 @@ function page(c, orient, concept, draw, o = {}) {
     if (!c.hero) { const dy = Math.round((626 - (124 + t.h + 18 + pr.h)) / 2) + 10; if (dy > 12) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += `<rect x="48" y="574" width="1144" height="2" fill="${rule}"/>`;
     b += pic.svg;
-    b += `<rect x="48" y="1524" width="1144" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 64, 1540, 1112, 204, [2, 2], { ink, muted, cap: 56, lines: 2, side: true });
+    b += `<rect x="48" y="1488" width="1144" height="2" fill="${rule}"/>`;
+    b += fourParts(c, L, 64, 1500, 1112, 244, [2, 2], { ink, muted, cap: 56, lines: 3, side: true, skip: c.problem });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1000" y="40" width="176" height="60" preserveAspectRatio="xMaxYMid meet"/>`;
   }
   return frame(concept, orient, w, h, '', b, { uc: c.no, concept, bg: dark ? P.ink : '#FBF9F6' });
@@ -583,6 +589,7 @@ function balance(c, b, land, k) {
   return { svg: s };
 }
 
+funnelConcept.compact = true;
 export const RENDER = { journey, cycle: cycleConcept, isometric, pictogram, beforeafter, timeline, funnel: funnelConcept, hub, map, network, waterfall, balance };
 
 // One concept drawn for one content (contentFor) in one orientation.
