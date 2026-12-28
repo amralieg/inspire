@@ -1,0 +1,208 @@
+{
+ "out": "/Workspace/Users/<owner>/c98wb31/walks/wb31r7rec_20261219T120339Z",
+ "net": [
+  {
+   "m": "GET",
+   "p": "/api/app",
+   "s": 200,
+   "body": "{\"title\":\"Live walk - Databricks go/inspire Use Cases Hub\",\"subtitle\":\"\",\"style\":\"a\",\"palette\":\"default\",\"theme\":\"light\",\"layout\":\"sidebar\",\"auth\":\"user\",\"options\":{\"modify\":false,\"replace_edits\":false,\"decisions\":true,\"alerts\":false},\"experience\":\"ui\",\"screens\":{\"runs\":true,\"impact\":true,\"performance\":true},\"image_export\":false,\"genie\":{\"enabled\":true,\"agent\":true,\"title\":\"Shift Acquisition Towar"
+  },
+  {
+   "m": "GET",
+   "p": "/api/summary?page=ai005uc006",
+   "s": 200,
+   "body": "{\"run\":{\"summary\":\"The run is ready to read: it has 1,327 usable rows, 100% join coverage, 9 reportable cohorts across 20 periods, and orders per customer at 2.67. None of the 10 current records need action now, with 0 Act now and 0 Review. Nothing is on the to fix list because no record has 0.03 orders per customer or more at stake, and the largest on any record is 0. No cohort is flagged as stic"
+  },
+  {
+   "m": "GET",
+   "p": "/api/defaults?page=ai005uc006",
+   "s": 200,
+   "body": "{\"page\":\"ai005uc006\",\"range\":{\"run_date\":{\"preset\":\"all\",\"from\":\"2024-08-22\",\"to\":\"2024-08-22\"},\"order_date\":{\"preset\":\"all\",\"from\":\"2023-01-01\",\"to\":\"2024-08-22\"}},\"errors\":{}}"
+  },
+  {
+   "m": "GET",
+   "p": "/api/value/counter?page=ai005uc006",
+   "s": 200,
+   "body": "{\"shown\":true,\"case_noun\":\"order\",\"per_case\":36.98620003780811,\"amount\":90000.0,\"cases_per_year\":2433.34,\"currency\":\"USD\",\"status\":\"estimated\",\"cases_from\":\"your data\",\"saved_at\":\"2026-12-19 09:20:36.225158\",\"mine\":{\"cases\":2,\"value\":0.0},\"team\":{\"cases\":2,\"value\":0.0},\"streak_weeks\":1,\"badges\":[{\"key\":\"first\",\"label\":\"First case\"}],\"next_badge\":{\"key\":\"p1\",\"label\":\"1% of the year\",\"remaining\":900"
+  },
+  {
+   "m": "GET",
+   "p": "/api/agent/status?page=ai005uc006",
+   "s": 200,
+   "body": "{\"mode\":\"agent\",\"note\":\"\",\"page\":\"ai005uc006\",\"genie\":true,\"model\":\"system.ai.claude-opus-5-5\"}"
+  },
+  {
+   "m": "GET",
+   "p": "/api/freshness?page=ai005uc006",
+   "s": 200,
+   "body": "{\"has_job\":true,\"source\":\"job\",\"last_success\":{\"run_id\":\"191565827514569\",\"trigger\":\"manual\",\"by\":\"the go/inspire build\",\"started\":\"2026-12-19T09:53:23Z\",\"ended\":\"2026-12-19T09:56:13Z\",\"duration_s\":170,\"state\":\"terminated\",\"result\":\"succeeded\",\"message\":\"\",\"url\":\"https://adb-3642885996758754.14.azuredatabricks.net/jobs/191292512238427/runs/191565827514569\"},\"last_run\":{\"run_id\":\"191565827514569\",\""
+  },
+  {
+   "m": "GET",
+   "p": "/api/value/leaders?page=ai005uc006",
+   "s": 200,
+   "body": "{\"shown\":true,\"currency\":\"USD\",\"people\":0,\"me\":{\"rank\":null,\"value\":0,\"records\":0},\"leaders\":[]}"
+  },
+  {
+   "m": "GET",
+   "p": "/api/settings?page=ai005uc006",
+   "s": 200,
+   "body": "{\"settings\":[{\"name\":\"minutes_per_record\",\"kind\":\"number\",\"group\":\"impact\",\"source\":\"app\",\"applies\":\"app\",\"label\":\"Minutes a person spends per record without go/inspire\",\"unit\":\"minutes\",\"low\":0.0,\"high\":1440.0,\"low_open\":true,\"high_open\":false,\"whole\":false,\"optional\":true,\"choices\":[],\"many\":false,\"default\":\"\",\"allowed\":\"more than 0 and at most 1,440 minutes, or empty\",\"reason\":\"not set until an"
+  },
+  {
+   "m": "GET",
+   "p": "/api/freshness?page=ai005uc006",
+   "s": 200,
+   "body": "{\"has_job\":true,\"source\":\"job\",\"last_success\":{\"run_id\":\"191565827514569\",\"trigger\":\"manual\",\"by\":\"the go/inspire build\",\"started\":\"2026-12-19T09:53:23Z\",\"ended\":\"2026-12-19T09:56:13Z\",\"duration_s\":170,\"state\":\"terminated\",\"result\":\"succeeded\",\"message\":\"\",\"url\":\"https://adb-3642885996758754.14.azuredatabricks.net/jobs/191292512238427/runs/191565827514569\"},\"last_run\":{\"run_id\":\"191565827514569\",\""
+  },
+  {
+   "m": "POST",
+   "p": "/api/overview",
+   "s": 200,
+   "body": "{\"today\":\"2026-12-19\",\"quarter\":\"2026-10-01\",\"since\":\"2026-09-28\",\"pages\":{\"ai005uc006\":{\"items\":[],\"total\":0,\"truncated\":false,\"weeks\":[{\"week\":\"2026-09-28\",\"saved\":0},{\"week\":\"2026-10-05\",\"saved\":0},{\"week\":\"2026-10-12\",\"saved\":0},{\"week\":\"2026-10-19\",\"saved\":0},{\"week\":\"2026-10-26\",\"saved\":0},{\"week\":\"2026-11-02\",\"saved\":0},{\"week\":\"2026-11-09\",\"saved\":0},{\"week\":\"2026-11-16\",\"saved\":0},{\"week\""
+  },
+  {
+   "m": "POST",
+   "p": "/api/page",
+   "s": 200,
+   "body": "{\"kpis\":{\"cohorts\":{\"now\":10,\"before\":10,\"left_out\":{\"text\":\"Scope: 9 checked records, 6 open, 1 held back, 2 done or closed. 1 could not be checked and are never open work.\"}},\"customers\":{\"now\":500,\"before\":500},\"tested_share\":{\"now\":90.0,\"before\":90.0},\"repeat_difference\":{\"now\":0.0,\"before\":0.0}},\"charts\":{\"profile\":{\"columns\":[{\"name\":\"x\",\"type\":\"STRING\",\"type_text\":\"STRING\"},{\"name\":\"y0\",\"ty"
+  },
+  {
+   "m": "POST",
+   "p": "/api/records",
+   "s": 200,
+   "body": "{\"rows\":[{\"record_key\":\"2023-04|phone\",\"entity_id\":\"2023-04|phone\",\"entity_label\":\"2023-04 first orders via phone\",\"priority_tier\":\"Monitor\",\"rank\":3,\"top_reasons\":[\"repeat rate 0% by month 3, against a baseline of 0%\",\"no same-season baseline\",\"repeat orders per customer 0, against a baseline of 0\"],\"recommended_action\":\"No action this cycle; keep monitoring\",\"as_of_date\":\"2024-08-22\",\"value\":0.0"
+  },
+  {
+   "m": "GET",
+   "p": "/api/filters?page=ai005uc006",
+   "s": 200,
+   "body": "{\"filters\":[{\"id\":\"run_date\",\"type\":\"date_range\",\"label\":\"Run date\",\"grain\":\"day\",\"default\":\"all\",\"low\":\"2024-08-22\",\"high\":\"2024-08-22\",\"presets\":[{\"id\":\"3m\",\"label\":\"Last 3 months\",\"from\":\"2024-08-22\",\"to\":\"2024-08-22\"},{\"id\":\"6m\",\"label\":\"Last 6 months\",\"from\":\"2024-08-22\",\"to\":\"2024-08-22\"},{\"id\":\"12m\",\"label\":\"Last 12 months\",\"from\":\"2024-08-22\",\"to\":\"2024-08-22\"},{\"id\":\"24m\",\"label\":\"Last 24"
+  },
+  {
+   "m": "GET",
+   "p": "/api/runs?page=ai005uc006&offset=0",
+   "s": 200,
+   "body": "{\"runs\":[{\"run_id\":\"fff68f9a-cbd2-4868-beed-d2c6f2c69d96\",\"job_run_id\":\"191565827514569\",\"url\":\"https://adb-3642885996758754.14.azuredatabricks.net/jobs/191292512238427/runs/191565827514569\",\"scope\":{\"scope\":\"groups\",\"key\":\"groups:aad13c0d527f3ce3\",\"text\":\"the 1 group channel = phone\",\"table\":\"inspire_walk_uae2.c93_walk1233e_fx.orders\",\"column\":\"\",\"values\":[\"channel = phone\"],\"suggested\":false,\"gr"
+  },
+  {
+   "m": "GET",
+   "p": "/api/app",
+   "s": 200,
+   "body": "{\"title\":\"Live walk - Databricks go/inspire Use Cases Hub\",\"subtitle\":\"\",\"style\":\"a\",\"palette\":\"default\",\"theme\":\"light\",\"layout\":\"sidebar\",\"auth\":\"user\",\"options\":{\"modify\":false,\"replace_edits\":false,\"decisions\":true,\"alerts\":false},\"experience\":\"ui\",\"screens\":{\"runs\":true,\"impact\":true,\"performance\":true},\"image_export\":false,\"genie\":{\"enabled\":true,\"agent\":true,\"title\":\"Shift Acquisition Towar"
+  },
+  {
+   "m": "GET",
+   "p": "/api/records/population?page=ai005uc006&record_key=2023-04%7Cphone",
+   "s": 200,
+   "body": "{\"count\":10,\"text\":\"Compared to the rest: its rank is 3, above normal (the average is 5.5, a normal band of 2.47 to 8.53). It ranks 3 of 10, ahead of 70% of records. Against: repeat rate 0% by month 3, against a baseline of 0%; no same-season baseline; repeat orders per customer 0, against a baseline of 0. 10 of 10 records are flagged.\",\"compared\":{\"x\":3.0,\"mean\":5.5,\"sd\":3.0276503540974917,\"band\""
+  },
+  {
+   "m": "GET",
+   "p": "/api/records/history?page=ai005uc006&record_key=2023-04%7Cphone",
+   "s": 200,
+   "body": "{\"record_key\":\"2023-04|phone\",\"fields\":[{\"name\":\"as_of_date\",\"type\":\"DATE\",\"kind\":\"date\",\"role\":\"run\",\"editable\":false},{\"name\":\"entity_id\",\"type\":\"STRING\",\"kind\":\"text\",\"role\":\"id\",\"editable\":false},{\"name\":\"entity_label\",\"type\":\"STRING\",\"kind\":\"text\",\"role\":\"business\",\"editable\":true},{\"name\":\"value\",\"type\":\"DOUBLE\",\"kind\":\"decimal\",\"role\":\"business\",\"editable\":true},{\"name\":\"value_type\",\"type\":"
+  },
+  {
+   "m": "POST",
+   "p": "/api/records/act",
+   "s": 200,
+   "body": "{\"written\":[\"2023-04|phone\"],\"conflicts\":[],\"conflicts_count\":0,\"left_out\":0,\"batch_id\":\"69e9db7ed0a1dadd4baf17de2d53ebd7\"}"
+  },
+  {
+   "m": "GET",
+   "p": "/api/settings?page=ai005uc006",
+   "s": 200,
+   "body": "{\"settings\":[{\"name\":\"minutes_per_record\",\"kind\":\"number\",\"group\":\"impact\",\"source\":\"app\",\"applies\":\"app\",\"label\":\"Minutes a person spends per record without go/inspire\",\"unit\":\"minutes\",\"low\":0.0,\"high\":1440.0,\"low_open\":true,\"high_open\":false,\"whole\":false,\"optional\":true,\"choices\":[],\"many\":false,\"default\":\"\",\"allowed\":\"more than 0 and at most 1,440 minutes, or empty\",\"reason\":\"not set until an"
+  },
+  {
+   "m": "GET",
+   "p": "/api/records/population?page=ai005uc006&record_key=2023-04%7Cphone",
+   "s": 200,
+   "body": "{\"count\":10,\"text\":\"Compared to the rest: its rank is 3, above normal (the average is 5.5, a normal band of 2.47 to 8.53). It ranks 3 of 10, ahead of 70% of records. Against: repeat rate 0% by month 3, against a baseline of 0%; no same-season baseline; repeat orders per customer 0, against a baseline of 0. 10 of 10 records are flagged.\",\"compared\":{\"x\":3.0,\"mean\":5.5,\"sd\":3.0276503540974917,\"band\""
+  },
+  {
+   "m": "GET",
+   "p": "/api/runs?page=ai005uc006&offset=0",
+   "s": 200,
+   "body": "{\"runs\":[{\"run_id\":\"fff68f9a-cbd2-4868-beed-d2c6f2c69d96\",\"job_run_id\":\"191565827514569\",\"url\":\"https://adb-3642885996758754.14.azuredatabricks.net/jobs/191292512238427/runs/191565827514569\",\"scope\":{\"scope\":\"groups\",\"key\":\"groups:aad13c0d527f3ce3\",\"text\":\"the 1 group channel = phone\",\"table\":\"inspire_walk_uae2.c93_walk1233e_fx.orders\",\"column\":\"\",\"values\":[\"channel = phone\"],\"suggested\":false,\"gr"
+  }
+ ],
+ "listStatus": 200,
+ "listBody": "{\"rows\":[{\"record_key\":\"2023-04|phone\",\"entity_id\":\"2023-04|phone\",\"entity_label\":\"2023-04 first orders via phone\",\"priority_tier\":\"Monitor\",\"rank\":3,\"top_reasons\":[\"repeat rate 0% by month 3, against a baseline of 0%\",\"no same-season baseline\",\"repeat orders per customer 0, against a baseline of 0\"],\"recommended_action\":\"No action this cycle; keep monitoring\",\"as_of_date\":\"2024-08-22\",\"value\":0.0",
+ "app": "{\"pages\":[{\"id\":\"ai005uc006\",\"records\":{\"title\":\"Acquisition cohorts to review\",\"hint\":\"Monthly first-order cohorts ranked for action using repeat behavior only; acquisition cost is unavailable.\",\"key\":\"record_key\",\"label\":\"entity_label\",\"sublabel\":\"channel\",\"rank\":\"rank\",\"tier\":\"priority_tier\",\"reasons\":\"top_reasons\",\"action\":\"recommended_action\",\"columns\":[{\"column\":\"cohort_month\",\"format\":\"text\",\"label\":\"First-order month\"},{\"column\":\"confidence_level\",\"format\":\"text\",\"label\":\"Confidence\"},{\"column\":\"value\",\"format\":\"number\",\"label\":\"Stickiness effect\"},{\"column\":\"value_at_stake\",\"format\":\"number\",\"label\":\"Repeat orders per customer at stake\"},{\"column\":\"evidence_quality\",\"format\":\"text\",\"label\":\"Evidence quality\"}],\"detail\":[{\"column\":\"cohort_orders_per_customer\",\"format\":\"number\",\"label\":\"Cohort repeat orders per customer\"},{\"column\":\"baseline_orders_per_customer\",\"format\":\"number\",\"label\":\"Baseline repeat orders per customer\"},{\"column\":\"reasons_text\",\"format\":\"text\",\"label\":\"Evidence\"}],\"column_filters\":[{\"column\":\"cohort_month\"},{\"column\":\"confidence_level\"},{\"column\":\"value\"},{\"column\":\"value_at_stake\"},{\"column\":\"evidence_quality\"}],\"filters\":{\"cohort_month\":\"cohort_month\",\"segment\":\"segment\",\"confidence_level\":\"confidence\",\"evidence_status\":\"evidence_status\",\"evidence_quality\":\"evidence_quality\",\"channel\":\"channel\"}}}]}",
+ "pageCountText": "Live walk - Databricks go/inspire Use Cases Hub Shift Acquisition Toward Sticky Channels Screen Genie $0 so far IT inspire_test_nonadmin Shift Acquisition Toward Sticky Channels Which acquisition cohorts retain customers best, and which channels should we expand or reduce based on repeat behavior? Acquisition cohorts 10 Views Overview KEY NUMBERS First run: the 1 group channel = phone Acquisition cohorts 10 ■ unchanged vs previous run Scope: 9 checked records, 6 open, 1 held back, 2 done or closed. 1 could not be checked and are never open work. Ask Genie Customers represented 500 ■ unchanged ",
+ "rowCount": 0,
+ "rowKey": null,
+ "panelOpen": 1,
+ "panel": {
+  "labels": [
+   "Could save",
+   "Why it is flagged",
+   "How sure the AI is",
+   "Next best action",
+   "Actions",
+   "Action",
+   "Ask Genie about this",
+   "Details",
+   "History"
+  ],
+  "prim": [
+   "Resolve +0 orders per customer",
+   "Save action"
+  ],
+  "primInActions": [
+   "Resolve +0 orders per customer"
+  ],
+  "secondary": [
+   "Not an issue",
+   "Later",
+   "More"
+  ],
+  "notes": [
+   "action_note"
+  ],
+  "formFields": [
+   "action_owner",
+   "action_choice",
+   "action_due",
+   "action_note"
+  ],
+  "text": "Shift acquisition toward sticky channel for 2023-04 first orders via phone Your job is to answer: Which acquisition cohorts retain customers best, and which channels should we expand or reduce based on repeat behavior?, now look at this record: 2023-04 first orders via phone Shift Acquisition Toward Sticky Channels Monitor Nobody yet COULD SAVE 0 orders per customer absolute difference between 0 cohort repeat orders per customer and 0 baseline repeat orders per customer = 0 orders per customer WHY IT IS FLAGGED Not explained yet Explain Compared to the rest: its rank is 3, above normal (the average is 5.5, a normal band of 2.47 to 8.53). It ranks 3 of 10, ahead of 70% of records. Against: re"
+ },
+ "hasDone": 1,
+ "toastSeen": null,
+ "pollTrace": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "closedAfterDone": true,
+ "toastLog": [
+  "@65 none",
+  "@6798 toast is-on |Marked done. The next run checks whether it worked. Undo|in:dialog",
+  "@6812 none",
+  "@6828 toast is-on |Marked done. The next run checks whether it worked. Undo|in:body"
+ ],
+ "actNet": [
+  "POST /api/records/act 200 {\"written\":[\"2023-04|phone\"],\"conflicts\":[],\"conflicts_count\":0,\"left_out\":0,\"batch_id\":\"69e9db7ed0a1dadd4baf17de2d53ebd7\"}"
+ ],
+ "reopenedAfterUndo": false
+}
