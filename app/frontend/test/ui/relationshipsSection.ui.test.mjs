@@ -418,7 +418,7 @@ test('REQ-370 #3: a read that finds the picked table is a metric view closes the
   }
 });
 
-test('REQ-382: Source list, Link button and Target list sit side by side in one row inside the section at 1440x900 and 1280x800', async () => {
+test('REQ-382: Source, Link and Target sit side by side inside the section with no sideways scroll, long names truncated with the full name on hover, and same-name tables showing their schema, at 1440x900 and 1280x800', async () => {
   const ui = await openUi('launch', SHARED_STATE);
   const { page } = ui;
   try {
@@ -430,9 +430,16 @@ test('REQ-382: Source list, Link button and Target list sit side by side in one 
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
     await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click();
     await page.locator('[data-relationships]').waitFor({ timeout: 15000 });
+    assert.equal(await source(page, LONG).getAttribute('title'), `main.s.${LONG}`, 'the long name carries its full name on hover');
+    assert.equal(await source(page, LONG).evaluate((el) => getComputedStyle(el).textOverflow), 'ellipsis', 'the long name is truncated');
+    assert.equal(await source(page, 's.orders').count(), 1, 'a same-name table shows its schema in the Source list');
+    assert.equal(await target(page, 't.orders').count(), 1, 'a same-name table shows its schema in the Target list');
+    assert.equal(await source(page, 'orders').count(), 0, 'a same-name table is never shown by its bare name');
     for (const [width, height] of [[1440, 900], [1280, 800]]) {
       await page.setViewportSize({ width, height });
       const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }, sel);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width}x${height}: no sideways scroll on the page`);
+      assert.ok(await page.evaluate(() => { const el = document.querySelector('[data-relationships]'); return el.scrollWidth <= el.clientWidth; }), `${width}x${height}: no sideways scroll in the section`);
       const section = await box('[data-relationships]');
       const src = await box('[data-list="source"]');
       const link = await box('[data-link-open]');
