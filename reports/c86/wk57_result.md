@@ -1,0 +1,6 @@
+# wk57 (REQ-541, REQ-542, REQ-591, REQ-594d, REQ-593g-2)
+BUILD dry-run release v1.6.2-rc.9-dry of origin/dev f8b593a78, leak scan 0 hits; entry assets index-LnQVPQbl.js, index-Du3_jRmY.js, index-BHxzpTyg.css (built hash index-LnQVPQbl.js). Work folder note: rc_release.py needs the repo root for both dirs and --assets an extracted folder.
+INSTALL my-gcp onto existing App inspire-c98-wb90, installer run 202862522817727 TERMINATED SUCCESS 20:29Z; databricks apps get: RUNNING, deployment SUCCEEDED; App https://inspire-c98-wb90-8259555029405006.gcp.databricksapps.com
+REQ-594d walk submitted: run 1124290593656048 (my-gcp, walk594d.mjs, no session; checks served bundle + marketplace API), results /Workspace/Users/amr.ali@databricks.com/c98wk57w/wk57_594d_20261219T202921Z
+NEXT: read the 594d results at both viewports (served hash vs index-LnQVPQbl.js); then discovery start walk on c98_wk8_data.fixture for a session (REQ-591 launch timing, REQ-593g-2 docs walk, REQ-541/542 via generated App); not yet worked: REQ-541, REQ-542, REQ-591, REQ-593g-2.
+WAITING 1124290593656048 my-gcp read results.json of the 594d walk, record PASS/FAIL per viewport, then submit the discovery start walk (journey.mjs --phase start --tables c98_wk8_data.fixture.*) for the session the other rows need
