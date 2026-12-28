@@ -1,0 +1,445 @@
+{
+ "walk": "walkwb37",
+ "session": "1797670156708416352",
+ "app": "https://inspire-c98-wb37-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-19T11:20:29.493Z",
+ "rows": [
+  {
+   "id": "REQ-510_desktop",
+   "req": "REQ-510",
+   "title": "Declutter on live Start, Review, Launch (More menus, one primary, Advanced folded, no function lost)",
+   "viewport": "desktop",
+   "clicks": [
+    "Start: open the first run's More menu",
+    "Review: click Advanced"
+   ],
+   "facts": {
+    "startMore": [
+     "Download profile",
+     "Go to Build",
+     "Quick view",
+     "Delete run"
+    ],
+    "start": {
+     "outsideLabels": [
+      "button:Show the 54 MVPs started in ",
+      "button:Show the 18 live MVPs in Bui",
+      "button:Show the 15 Apps in Build",
+      "button:Show the 16 Genie Agents in ",
+      "button:Recent",
+      "button:Value",
+      "input:Search runs and use cases",
+      "button:Open the demo",
+      "button:Lifecycle check mxubdgvc amr",
+      "div:DISCOVERY EFFORT SAVED $3K 1",
+      "button:2 use cases",
+      "button:1 good quality",
+      "button:1 high priority",
+      "button:1 domain",
+      "button:0 MVPs built",
+      "button:1 building",
+      "button:0 failed",
+      "button:Open run Lifecycle check mxu",
+      "button:Download run Lifecycle check",
+      "button:More for Lifecycle check mxu",
+      "button:Go to Build",
+      "button:Lifecycle check mxuboah5 amr",
+      "div:DISCOVERY EFFORT SAVED - run",
+      "button:Open run Lifecycle check mxu",
+      "button:More for Lifecycle check mxu",
+      "button:Live walk Latest for Live wa",
+      "div:DISCOVERY EFFORT SAVED $6K 2",
+      "button:4 use cases",
+      "button:1 good quality",
+      "button:0 high priority",
+      "button:1 domain",
+      "button:0 MVPs built",
+      "button:0 building",
+      "button:0 failed",
+      "button:Open run Live walk",
+      "button:Download run Live walk",
+      "button:More for Live walk, 2m ago"
+     ],
+     "above": 37,
+     "outsideRows": 37,
+     "primaries": [
+      "Start New Discovery"
+     ],
+     "perRow": []
+    },
+    "review": {
+     "outsideLabels": [
+      "button:Refresh: change run Live wal",
+      "button:Download run Live walk Use C",
+      "button:About this value",
+      "button:Why?",
+      "button:Discovery cost: show the hou",
+      "button:See the hours",
+      "button:Use cases 2",
+      "button:Overview",
+      "button:Domains 1 domain",
+      "button:All Domains",
+      "button:Customer 2 use cases",
+      "button:Strategy 2 tied to a goal · ",
+      "button:All use cases 2",
+      "button:Improve Customer Experience ",
+      "input:Search use cases",
+      "button:All Types",
+      "button:Problem",
+      "button:Opportunity",
+      "button:Invest 1",
+      "button:Plan 1",
+      "button:Explore 0",
+      "button:Investigate 0",
+      "button:Active",
+      "button:Archived 0",
+      "button:Help me choose",
+      "button:Advanced",
+      "input:Select all",
+      "button:# ↕",
+      "button:USE CASE ↕",
+      "button:MVP ↕",
+      "button:DOCS ↕",
+      "button:SCORE ↕",
+      "button:VALUE A YEAR ▼"
+     ],
+     "above": 39,
+     "outsideRows": 33,
+     "primaries": [
+      "Build MVP"
+     ],
+     "perRow": [
+      6,
+      6
+     ]
+    },
+    "launch": {
+     "outsideLabels": [
+      "button:Recent runs",
+      "button:How go/inspire keeps your da",
+      "input:Business Name",
+      "button:No profile",
+      "button:Walk profile L updated by 24",
+      "button:Hide catalog browser",
+      "input:INPUT",
+      "textarea:Focus on fraud detection, jo",
+      "button:Standard Discovery Counts de",
+      "button:AI Enhanced Discovery Also s",
+      "button:Start run"
+     ],
+     "above": 11,
+     "outsideRows": 11,
+     "primaries": [
+      "Start run"
+     ],
+     "perRow": []
+    }
+   },
+   "failures": [
+    "Review shows 33 controls above the fold outside the rows (cap 29)",
+    "Review row keeps Rename"
+   ],
+   "shot": "shots/REQ-510_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "url": "/#/launch",
+   "seconds": 23,
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-512f_desktop",
+   "req": "REQ-512f",
+   "title": "Review Docs column head sorts docs-made rows first, second click reverses",
+   "viewport": "desktop",
+   "clicks": [
+    "click the Docs column head",
+    "click the Docs column head again"
+   ],
+   "facts": {
+    "before": "10",
+    "first": "10",
+    "second": "01",
+    "ariaSortAfterFirst": "ascending"
+   },
+   "failures": [],
+   "shot": "shots/REQ-512f_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "url": "/#/review/1797670156708416352",
+   "seconds": 12,
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-510_laptop",
+   "req": "REQ-510",
+   "title": "Declutter on live Start, Review, Launch (More menus, one primary, Advanced folded, no function lost)",
+   "viewport": "laptop",
+   "clicks": [
+    "Start: open the first run's More menu",
+    "Review: click Advanced"
+   ],
+   "facts": {
+    "startMore": [
+     "Download profile",
+     "Go to Build",
+     "Quick view",
+     "Delete run"
+    ],
+    "start": {
+     "outsideLabels": [
+      "button:Recent",
+      "button:Value",
+      "input:Search runs and use cases",
+      "button:Open the demo",
+      "button:Lifecycle check mxubdgvc amr",
+      "div:DISCOVERY EFFORT SAVED $3K 1",
+      "button:2 use cases",
+      "button:1 good quality",
+      "button:1 high priority",
+      "button:1 domain",
+      "button:0 MVPs built",
+      "button:1 building",
+      "button:0 failed",
+      "button:Open run Lifecycle check mxu",
+      "button:Download run Lifecycle check",
+      "button:More for Lifecycle check mxu",
+      "button:Go to Build",
+      "button:Lifecycle check mxuboah5 amr",
+      "div:DISCOVERY EFFORT SAVED - run",
+      "button:Open run Lifecycle check mxu",
+      "button:More for Lifecycle check mxu",
+      "button:Live walk Latest for Live wa",
+      "div:DISCOVERY EFFORT SAVED $6K 2"
+     ],
+     "above": 23,
+     "outsideRows": 23,
+     "primaries": [
+      "Start New Discovery"
+     ],
+     "perRow": []
+    },
+    "review": {
+     "outsideLabels": [
+      "button:Refresh: change run Live wal",
+      "button:Download run Live walk Use C",
+      "button:About this value",
+      "button:Why?",
+      "button:Discovery cost: show the hou",
+      "button:See the hours",
+      "button:Use cases 2",
+      "button:Overview",
+      "button:Domains 1 domain",
+      "button:All Domains",
+      "button:Customer 2 use cases",
+      "button:Strategy 2 tied to a goal · ",
+      "button:All use cases 2",
+      "input:Search use cases",
+      "button:All Types",
+      "button:Problem",
+      "button:Opportunity",
+      "button:Invest 1",
+      "button:Plan 1",
+      "button:Explore 0",
+      "button:Investigate 0",
+      "button:Active",
+      "button:Archived 0",
+      "button:Help me choose",
+      "button:Advanced",
+      "input:Select all",
+      "button:# ↕",
+      "button:USE CASE ↕",
+      "button:MVP ↕",
+      "button:DOCS ↕",
+      "button:SCORE ↕",
+      "button:VALUE A YEAR ▼"
+     ],
+     "above": 34,
+     "outsideRows": 32,
+     "primaries": [
+      "Build MVP"
+     ],
+     "perRow": [
+      6,
+      6
+     ]
+    },
+    "launch": {
+     "outsideLabels": [
+      "button:Recent runs",
+      "button:How go/inspire keeps your da",
+      "input:Business Name",
+      "button:No profile",
+      "button:Walk profile L updated by 24",
+      "button:Hide catalog browser",
+      "input:INPUT",
+      "textarea:Focus on fraud detection, jo",
+      "button:Start run"
+     ],
+     "above": 9,
+     "outsideRows": 9,
+     "primaries": [
+      "Start run"
+     ],
+     "perRow": []
+    }
+   },
+   "failures": [
+    "Review shows 32 controls above the fold outside the rows (cap 29)"
+   ],
+   "shot": "shots/REQ-510_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "url": "/#/launch",
+   "seconds": 25,
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-512f_laptop",
+   "req": "REQ-512f",
+   "title": "Review Docs column head sorts docs-made rows first, second click reverses",
+   "viewport": "laptop",
+   "clicks": [
+    "click the Docs column head",
+    "click the Docs column head again"
+   ],
+   "facts": {
+    "before": "10",
+    "first": "10",
+    "second": "01",
+    "ariaSortAfterFirst": "ascending"
+   },
+   "failures": [],
+   "shot": "shots/REQ-512f_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "url": "/#/review/1797670156708416352",
+   "seconds": 12,
+   "rag": "PASS"
+  }
+ ],
+ "meta": {
+  "r510": {
+   "startMore": [
+    "Download profile",
+    "Go to Build",
+    "Quick view",
+    "Delete run"
+   ],
+   "start": {
+    "outsideLabels": [
+     "button:Recent",
+     "button:Value",
+     "input:Search runs and use cases",
+     "button:Open the demo",
+     "button:Lifecycle check mxubdgvc amr",
+     "div:DISCOVERY EFFORT SAVED $3K 1",
+     "button:2 use cases",
+     "button:1 good quality",
+     "button:1 high priority",
+     "button:1 domain",
+     "button:0 MVPs built",
+     "button:1 building",
+     "button:0 failed",
+     "button:Open run Lifecycle check mxu",
+     "button:Download run Lifecycle check",
+     "button:More for Lifecycle check mxu",
+     "button:Go to Build",
+     "button:Lifecycle check mxuboah5 amr",
+     "div:DISCOVERY EFFORT SAVED - run",
+     "button:Open run Lifecycle check mxu",
+     "button:More for Lifecycle check mxu",
+     "button:Live walk Latest for Live wa",
+     "div:DISCOVERY EFFORT SAVED $6K 2"
+    ],
+    "above": 23,
+    "outsideRows": 23,
+    "primaries": [
+     "Start New Discovery"
+    ],
+    "perRow": []
+   },
+   "review": {
+    "outsideLabels": [
+     "button:Refresh: change run Live wal",
+     "button:Download run Live walk Use C",
+     "button:About this value",
+     "button:Why?",
+     "button:Discovery cost: show the hou",
+     "button:See the hours",
+     "button:Use cases 2",
+     "button:Overview",
+     "button:Domains 1 domain",
+     "button:All Domains",
+     "button:Customer 2 use cases",
+     "button:Strategy 2 tied to a goal · ",
+     "button:All use cases 2",
+     "input:Search use cases",
+     "button:All Types",
+     "button:Problem",
+     "button:Opportunity",
+     "button:Invest 1",
+     "button:Plan 1",
+     "button:Explore 0",
+     "button:Investigate 0",
+     "button:Active",
+     "button:Archived 0",
+     "button:Help me choose",
+     "button:Advanced",
+     "input:Select all",
+     "button:# ↕",
+     "button:USE CASE ↕",
+     "button:MVP ↕",
+     "button:DOCS ↕",
+     "button:SCORE ↕",
+     "button:VALUE A YEAR ▼"
+    ],
+    "above": 34,
+    "outsideRows": 32,
+    "primaries": [
+     "Build MVP"
+    ],
+    "perRow": [
+     6,
+     6
+    ]
+   },
+   "launch": {
+    "outsideLabels": [
+     "button:Recent runs",
+     "button:How go/inspire keeps your da",
+     "input:Business Name",
+     "button:No profile",
+     "button:Walk profile L updated by 24",
+     "button:Hide catalog browser",
+     "input:INPUT",
+     "textarea:Focus on fraud detection, jo",
+     "button:Start run"
+    ],
+    "above": 9,
+    "outsideRows": 9,
+    "primaries": [
+     "Start run"
+    ],
+    "perRow": []
+   }
+  },
+  "docsBefore": "10",
+  "prep512f": {
+   "skipped": "a run already has docs-made rows",
+   "flags": "10"
+  }
+ },
+ "finished": "2026-12-19T11:21:41.832Z"
+}
