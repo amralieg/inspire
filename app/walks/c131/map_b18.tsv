@@ -1,0 +1,46 @@
+REQ	suite	test id	local result	walk needed	note (required for none)
+REQ-339	py	app/agent/tests/unit/rc2_fix_assets_per_build_test.py::test_two_builds_of_one_version_get_two_folders	PASS (1 passed)	no	
+REQ-350	shell	app/agent/agent/app_shell/web/test/agentHidden.test.mjs::the top bar and the avatar menu have no Agent entry	PASS (3/3)	yes	
+REQ-359	backend	app/backend/test/installerDataCatalogs.test.js::/api/defaults hands the installer catalog list	PASS (1/1)	yes	
+REQ-361	frontend	app/frontend/test/ui/dataManagementSections.ui.test.mjs::Data Management holds Relationships then Data filter	PASS (1/1)	no	
+REQ-363	frontend	app/frontend/test/ui/dataFilterSearch.ui.test.mjs::REQ-372	PASS (1/1)	no	
+REQ-366	frontend	app/frontend/test/ui/startProfiles.ui.test.mjs::Download profile saves the profile as inspire_profile_<name>.json with its settings	PASS (4/4)	no	
+REQ-370	frontend	app/frontend/test/ui/launchMetricView.ui.test.mjs::a saved Data Filters pick that is a metric view	PASS (1/1)	no	
+REQ-372	frontend	app/frontend/test/ui/dataFilterSearch.ui.test.mjs::REQ-372	PASS (1/1)	no	
+REQ-376	frontend	app/frontend/test/ui/c47pin_REQ-376.ui.test.mjs::REQ-376	PASS (1/1)	no	
+REQ-378	frontend	app/frontend/test/ui/rc3_04_network_plain.ui.test.mjs::RC3-04 a browser network error after the page	PASS (1/1)	no	
+REQ-379	frontend	app/frontend/test/ui/dataFilterSearch.ui.test.mjs::REQ-379	PASS (1/1)	no	
+REQ-382	frontend	app/frontend/test/ui/relationshipsSection.ui.test.mjs::REQ-382	PASS (1/1)	no	
+REQ-383	frontend	app/frontend/test/ui/dataFilterColumnsOnly.ui.test.mjs::REQ-383: the Data filter section shows no table	PASS (1/1)	no	
+REQ-385	frontend	app/frontend/test/ui/dataFilterColumnRows.ui.test.mjs::REQ-385: Collapse names is ticked by default	PASS (1/1)	no	
+REQ-392	shell	app/agent/agent/app_shell/web/test/agentHidden.test.mjs::a deep link to the Agent section	PASS (2/2)	yes	
+REQ-397	shell	app/agent/agent/app_shell/web/test/req397RecordPanel.test.mjs::REQ-397	PASS (2/2)	no	
+REQ-398	shell	app/agent/agent/app_shell/web/test/data.test.mjs::Explain on a record answers in place	PASS (1/1)	yes	
+REQ-399	shell	app/agent/agent/app_shell/web/test/data.test.mjs::Explain on a record answers in place and never opens the Genie panel	PASS (1/1)	no	
+REQ-400	py	app/agent/tests/unit/u14_record_population_test.py::test_the_sentence_states_score_sigma_rank_q_value_and_the_run_reasons_from_the_read	PASS (1 passed)	no	
+REQ-415	py	app/agent/tests/unit/req415_ai_function_probe_test.py::test_the_result_of_the_minimal_call_classifies_the_function	PASS (12 passed)	yes	
+REQ-416	py	app/agent/tests/unit/rc2_req416_app_kind_test.py::test_a_kind_built_page_carries_its_kind_id	PASS (1 passed)	yes	
+REQ-439	backend	app/backend/test/valueTotals.test.js::a run of 4 use cases: calculated, saved-not-calculated	PASS (1/1)	no	
+REQ-441a	frontend	app/frontend/test/c47pin_REQ-441a.test.mjs::REQ-441a	PASS (1/1)	no	
+REQ-442	frontend	app/frontend/test/ui/valueCalcNow.ui.test.mjs::C1: on the first page where Calculate now	PASS (1/1)	no	
+REQ-445	none	-	n/a	yes	a deep live test campaign row, not a code path; only a live walk campaign proves it
+REQ-457a	frontend	app/frontend/test/ui/buildWizardStandard.ui.test.mjs::2: the Standard path is three Nexts to Build	PASS (1/1)	no	
+REQ-459	frontend	app/frontend/test/ui/useCaseNoDbus.ui.test.mjs::a use case card shows its asset flags and no DBU text	PASS (1/1)	no	
+REQ-460	backend	app/backend/test/implementUninstallShared.test.js::with the person's agreement	PASS (1/1)	no	
+REQ-479	backend	app/backend/test/implementIdentity.test.js::on an App that runs as its service principal, the wizard	PASS (1/1)	yes	
+REQ-481	frontend	app/frontend/test/ui/valueDisclaimerFooter.ui.test.mjs::.	PASS (3/3)	no	
+REQ-482	frontend	app/frontend/test/ui/busyNote.ui.test.mjs::BusyNote shows a spinning element	PASS (1/1)	no	
+REQ-483	backend	app/backend/test/appReadsUser.test.js::a user-authorization App record names only its scope views	PASS (1/1)	yes	
+REQ-498	none	-	n/a	no	Amr dropped it (keep what there is now); the 4-asset layout is pinned by test_release per the row but no such test was found on dev
+REQ-506	none	-	n/a	yes	umbrella generated-App overhaul with subjective design asks; no single test proves it
+REQ-508	frontend	app/frontend/test/req508L1DesignTokens.test.mjs::one primary red	PASS (1/1)	yes	
+REQ-512d	frontend	app/frontend/test/ui/buildNext.ui.test.mjs::Review shows no Build next panel: the run box replaced it (REQ-511 D3)	PASS (1/1)	yes	covers no Build next; run name plus value in the box is not asserted here
+REQ-512f	frontend	app/frontend/test/ui/rc3DocsFlagFallback.ui.test.mjs::must-keep: when the run JSON id equals the table id	PASS (1/1)	yes	
+REQ-529	frontend	app/frontend/test/req529c_storedWording.test.mjs::aiWording: every variant reads Databricks AI	PASS (1/1)	no	
+REQ-537	shell	app/agent/agent/app_shell/web/test/focus.test.mjs::queueOf filters	PASS (1/1)	yes	
+REQ-540	py	app/agent/tests/unit/req540_focus_designer_test.py::test_three_kinds_get_valid_specs_with_three_different_block_sequences	PASS (1 passed)	yes	
+REQ-541	shell	app/agent/agent/app_shell/web/test/vizContract.test.mjs::the schema lists optional roles	PASS (1/1)	no	
+REQ-542	py	app/agent/tests/unit/req542_public_focus_spec_test.py::test_public_page_passes_the_focus_spec_through	PASS (1 passed)	yes	
+REQ-552	frontend	app/frontend/test/ui/c24RoiTune.ui.test.mjs::C24 (a)	PASS (1/1)	yes	
+REQ-563	frontend	app/frontend/test/c44PdfCat.test.mjs::REQ-668	PASS (1/1)	yes	
+REQ-593g	frontend	app/frontend/test/c98Req593gUcPageSlide.test.mjs::PDF: each use case has exactly one card page	PASS (1/1)	no	
