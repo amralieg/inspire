@@ -290,14 +290,17 @@ const ucSlide = async (uc, values) => {
   const runs = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1]));
   return { xml, runs, text: runs.join('\n'), files: Object.keys(zip.files) };
 };
-const offsetOf = (xml, name) => { const m = new RegExp(`name="${name}"[\\s\\S]*?<a:off x="(-?\\d+)" y="(-?\\d+)"`).exec(xml); return m ? [Number(m[1]), Number(m[2])] : null; };
+const offsetOf = (xml, name) => { const m = new RegExp(`name="${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[\\s\\S]*?<a:off x="(-?\\d+)" y="(-?\\d+)"`).exec(xml); return m ? [Number(m[1]), Number(m[2])] : null; };
 const ucA = (extra) => full('N30-U01', 'Sales', 'Demand', 'Rescue bookings likely to lapse', { Statement: `${LONGWORDS}.`, Solution: 'The Ticketing Desk Supervisor watches every booking and flags the ones at risk each morning.', 'Business Value': 'The Ticketing Desk Supervisor recovers lapsing bookings before they are lost.', ...extra });
 
-test('(c178-a) a long statement is never cut mid-sentence', async () => {
+test('(c178-a) a long statement that the 60-word slide cannot hold ends on a whole phrase, never on a word that needs what follows', async () => {
   const { runs } = await ucSlide(ucA(), VALUES);
   const i = runs.findIndex((r) => r === 'Problem/Opportunity');
   assert.ok(i >= 0);
-  assert.equal(runs[i + 1], `${LONGWORDS}.`);
+  const shown = runs[i + 1].replace(/\.$/, '');
+  assert.ok(LONGWORDS.startsWith(shown) && shown.split(' ').length >= 5, runs[i + 1]);
+  assert.ok(!/\b(without|across|that|the|a|by|to|of|are|is|and|or|before|after|into|every|all)$/i.test(shown), `ends on a dangling word: ${runs[i + 1]}`);
+  assert.ok(runs.join(' ').split(/\s+/).filter(Boolean).length <= 60);
 });
 
 test('(c178-b) Solution and Benefits show their own text, never the same words', async () => {
@@ -335,17 +338,18 @@ test('(c178-e) the use case PDF page shows exactly three scores: go/inspire scor
   assert.deepEqual(tilesOf(pdfCard(ucA(), {})), ['go/inspire Score', 'Feasibility', 'Value a year']);
 });
 
-test('(c178-f) the PDF page has no projection and no Below bar ribbon for a use case without a real value, and keeps the projection for one with a value', () => {
+test('(c178-f) the PDF page has no projection table and no Below bar ribbon, valued or not: its only numbers are the three tiles', () => {
   const none = pdfCard(ucA({ elite_status: 'FALLBACK_BELOW_BAR' }), { 'N30-U01': { amount: 0.4, yearly: [], currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [{ name: 'Revenue uplift', share: 1 }] } });
   assert.ok(!none.includes('class="pcard"') && !none.includes('Below bar') && !none.includes('$0') && !none.includes('&lt;$1'));
   assert.ok(none.includes('Not calculated yet'));
   const real = pdfCard(ucA(), { 'N30-U01': { amount: 500000, yearly: Y(500000), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [] } });
-  assert.ok(real.includes('class="pcard"'));
+  assert.ok(!real.includes('class="pcard"') && !real.includes('class="proj"') && !real.includes('$1.5M') && real.includes('$500K'), 'only the value a year, no projection');
 });
 
-test('(c178-g) the PDF text clipper never cuts a sentence: a long sentence stays whole, a long text ends after a whole sentence', () => {
+test('(c178-g) the PDF text clipper keeps a text that fits whole, and a long text ends after a whole sentence, else after a whole clause', () => {
   const one = 'Revenue recovered from bookings that would otherwise lapse unticketed before the ticketing deadline passes';
-  assert.equal(clipText(one, 40), one);
+  assert.equal(clipText(one, 400), one);
+  assert.equal(clipText('Revenue recovered from bookings, that would otherwise lapse unticketed before the ticketing deadline passes', 60), 'Revenue recovered from bookings.');
   const two = 'The desk calls the riskiest bookings first. The sales team then works the ranked list every morning before noon.';
   assert.equal(clipText(two, 60), 'The desk calls the riskiest bookings first.');
 });
@@ -363,4 +367,20 @@ test('(c178-h) the infographic has no empty card and the why, what and benefit c
     assert.ok(text.length > 0, `${key} card is empty`);
     if (want[key]) assert.ok(text.includes(norm(want[key])), `${key} card must hold its whole sentence "${want[key]}", got "${text}"`);
   }
+});
+
+test('(c178-i) each of Problem/Opportunity, Solution and Benefits fits its own box on the slide: no text runs into the next heading', async () => {
+  const long = 'Telecommunications subscribers experiencing intermittent connectivity degradation abandon contracts disproportionately whenever unresolved infrastructure complaints accumulate unnoticed overnight.';
+  const { xml } = await ucSlide(ucA({ Statement: long, Solution: 'Flag risky subscribers.', 'Business Value': 'Keep contracts longer.' }), VALUES);
+  const wrap = (t, pt, wPt) => t.split(' ').reduce(([n, line], w) => { const next = line ? `${line} ${w}` : w; return next.length * pt * 0.58 > wPt && line ? [n + 1, w] : [n, next]; }, [1, '']).at(0);
+  const boxes = ['Problem/Opportunity', 'Solution', 'Benefits'].map((label) => {
+    const sp = xml.split('<p:sp>').find((x) => x.includes(`<a:t>${label}</a:t>`));
+    assert.ok(sp, label);
+    const [, y] = /<a:off x="-?\d+" y="(-?\d+)"/.exec(sp); const [, cx, cy] = /<a:ext cx="(\d+)" cy="(\d+)"/.exec(sp);
+    const paras = [...sp.matchAll(/<a:p>[\s\S]*?<\/a:p>/g)].map((p) => [Number((/sz="(\d+)"/.exec(p[0]) || [0, 1800])[1]) / 100, [...p[0].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => unxml(m[1])).join('')]).filter(([, t]) => t);
+    const need = paras.reduce((a, [pt, t]) => a + wrap(t, pt, Number(cx) / 12700 - 8) * pt * 1.2, 0);
+    return { label, y: Number(y), cy: Number(cy), need, have: Number(cy) / 12700 };
+  });
+  for (const b of boxes) assert.ok(b.need <= b.have, `${b.label} needs ${b.need.toFixed(0)}pt in a ${b.have.toFixed(0)}pt box`);
+  for (let i = 1; i < boxes.length; i += 1) assert.ok(boxes[i - 1].y + boxes[i - 1].cy <= boxes[i].y, `${boxes[i - 1].label} box overlaps ${boxes[i].label}`);
 });

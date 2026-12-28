@@ -20,7 +20,7 @@ const S = { numeral: 60, hero: 44, display: 32, title: 28, card_title: 28, headi
 const CT = 1.5; const CB = 6.95; // content area top and bottom (the master keeps the footer below CB)
 const FONT = 'DM Sans'; const INK = '14263A'; // the template master (~/claude/template DECK_DESIGN_RULES.md, deck_helpers FONT)
 const ICONS = ['gear6', 'lightningBolt', 'upArrow', 'diamond', 'star5', 'cloud', 'heart', 'sun'];
-const LEAN = /^(on|of|to|in|for|by|with|at|from|about|the|a|an|as)$/i; // a word that needs what follows it: a cut never ends right after one
+const LEAN = /^(on|of|to|in|for|by|with|at|from|about|the|a|an|as|without|within|across|into|onto|over|under|through|between|before|after|during|per|via|than|and|or|but|nor|that|which|who|whose|where|when|while|is|are|was|were|be|been|being|has|have|had|will|would|can|could|should|may|might|must|their|its|his|her|our|your|my|this|these|those|every|each|all|any|some|no|not)$/i; // a word that needs what follows it: a cut never ends right after one
 const W_ = (t, n, hard) => { // hard: never more than n words (no clause end after n, no word past it): a slide with a word budget // about n words, ending where a sentence or clause ends: whole sentences up to n words; a longer first sentence stops before its last clause word (, ; : that which so) within n words, with a full stop
   const out = []; let used = 0;
   for (const sent of String(t ?? '').trim().replace(/\s+/g, ' ').match(/(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$)|$)/g) || []) {
@@ -31,7 +31,7 @@ const W_ = (t, n, hard) => { // hard: never more than n words (no clause end aft
       for (let i = lo; i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || (/^(that|which|so)$/.test(w[i]) && !LEAN.test(w[i - 1]))) k = i;
       for (let i = n + 1; !k && !hard && i < c; i += 1) if (/[,;:]$/.test(w[i - 1])) k = i; // no clause end within n words: the first one after
       for (let i = lo; !k && !hard && i < Math.min(c, n + 2); i += 1) if (/^(that|which|so|and|before)$/.test(w[i]) && !LEAN.test(w[i - 1])) k = i;
-      if (!k) { out.push(q); break; } // no clause end within the budget: the whole sentence stays, a clause is never cut off mid-way
+      if (!k) { k = n; while (k > 1 && LEAN.test(w[k - 1])) k -= 1; } // no clause end at all: stop at n words, never right after a word that needs what follows
       out.push(`${w.slice(0, k).join(' ').replace(/[,;:.]$/, '')}.`); break;
     }
     out.push(q); used += c;
@@ -358,10 +358,13 @@ function useCaseSlide(d, m, v) {
   const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${v.title}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k, true)), 0);
   let k = 24; let f = 3; while ((k > 1 || f > 1) && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) { if (k > 1) k -= 1; else { f -= 1; lines = mk(f); } } // the texts shorten first, then the value drivers
   const dropped = ucHead(d, s, v, left(k));
+  const TW = LW - 0.8; const TH = ph - 0.05; const PAD = 0.04;
+  const partH = (label, text, z) => [[label, Math.min(20, z)], [text, z]].reduce((a, [t, q]) => a + wrapLines(t, q, (TW - 2 * PAD) * 72 / 1.12, { bold: true }) * q * 1.22, 2) / 72 + 2 * PAD;
+  const z = [22, 20, 18, 16, 14].find((q) => parts.every(([label, text]) => partH(label, W_(text, k, true), q) <= TH)) || 14;
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
     d.badge(s, CM, y + 0.05, 0.6, color, icon);
-    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, k, true), { size: 22 }]]], { spacing: 2, color: C.ink });
+    d.text(s, CM + 0.8, y, TW, TH, [[[label, { bold: true, color, size: Math.min(20, z) }]], [[W_(text, k, true), { size: z }]]], { spacing: 2, color: C.ink, pad: PAD, name: `uc-part:${i}` });
   });
   const BY = Y0; const proj = valued && Math.max(0, ...val.projection.map((q) => q.n)) > 0 ? val.projection : []; const HH = valued ? 1.5 : CB - BY; const SH = proj.length ? 1.5 : CB - BY - HH - 0.1; // the story panel grows to the room the chart leaves
   d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });

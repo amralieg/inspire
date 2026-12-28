@@ -6,7 +6,7 @@ import {
   buildAgentModel, agentOutline, withDocTheme, DOC_COLORS, DOC_BRAND, DOC_QUALITY_ORDER, DOC_INDEX_COLUMNS, DOC_VALUE_LEFT,
   qualityColor, docJoin, scoreText,
 } from './agentModel.js';
-import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
+import { portfolioChartSvg } from './designs/ucCharts.js';
 import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick, fitExecSummary, execShown } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { withDocLanguage } from '../valueWizard.js';
@@ -45,9 +45,8 @@ a { color: #__C_teal__; text-decoration: none; }
 .rule { height: 3px; width: 54px; background: #__C_gold__; margin: 9px 0 13px; border-radius: 2px; }
 .eyebrow.pillb { display: inline-block; color: #__C_on_teal__; border-radius: 20px; padding: 3px 12px; letter-spacing: 1.6px; }
 .rule.wide { width: 140px; height: 5px; border-radius: 3px; }
-.ucharts { display: flex; justify-content: space-between; margin: 2px 0 12px; }
-.ucharts svg, .pcharts svg { display: block; flex: none; height: auto; max-width: 100%; }
-.ucharts svg:not(:only-child), .pcharts svg:not(:only-child) { width: calc(50% - 7px); }
+.pcharts svg { display: block; flex: none; height: auto; max-width: 100%; }
+.pcharts svg:not(:only-child) { width: calc(50% - 7px); }
 .pcharts svg:only-child { width: 100%; }
 .pcharts { display: flex; justify-content: space-between; margin: 4px 0 14px; }
 .purp p { font-size: __F_lead__; line-height: 1.6; }
@@ -254,26 +253,11 @@ table.bars.vbars td.n { width: 24%; text-align: __E__; white-space: nowrap; }
 table.bars.vbars td.nm { width: 34%; }
 table.index td.ix-amount { white-space: nowrap; font-weight: 700; color: #__M_value__; text-align: __E__; }
 .vnote { font-size: __F_small__; color: #__C_muted__; margin-top: 8px; } .vnote.disc { color: #__C_body__; }
-table.proj { width: 100%; border-collapse: collapse; font-size: __F_small__; }
-table.proj th { text-align: __E__; padding: 3px 6px; color: #__C_muted__; font-size: __F_label__; border-bottom: 1px solid #__C_line__; }
-table.proj td { text-align: __E__; padding: 4px 6px; border-bottom: 1px solid #__C_sand2__; white-space: nowrap; }
-table.proj td:first-child, table.proj th:first-child { text-align: __S__; }
-table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 
-.uc .pcard { display: flex; gap: 14px; align-items: center; margin-top: 10px; box-sizing: border-box; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 10px 14px; }
 .uc h4 { font-size: __F_heading__; margin: 0 0 6px; }
 .uc .tech { margin-top: 10px; box-sizing: border-box; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 8px 14px; }
 .uc .tech h4 { margin: 0 0 6px; } .uc .tech .flow { display: flex; align-items: stretch; gap: 6px; } .uc .tech .arw { flex: none; align-self: center; font-size: __F_small__; }
 .uc .tech .nd { flex: 1 1 0; min-width: 0; box-sizing: border-box; border: 1px solid #__C_sand2__; border-radius: 8px; padding: 4px 8px; font-size: __F_label__; } .uc .tech .nd b { display: block; font-size: __F_small__; } .uc .tech .nd i { display: block; font-style: normal; opacity: 0.8; }
-.uc .pcard h4 { margin: 0; flex: none; } .uc .pcard table.proj { flex: 1 1 auto; width: auto; }
-.uc .how { flex: 1 1 50%; min-width: 0; border-__S__: 1px solid #__C_sand2__; padding-__S__: 14px; }
-.uc .how h5 { margin: 0 0 4px; } .uc .how .hf { font-size: __F_small__; line-height: 1.35; margin-bottom: 5px; color: #__C_body2__; }
-.uc .how .hf b { color: #__C_ink__; } .uc .how .sh { font-weight: 700; color: #__C_teal__; }
-.uc .pcard .pj { flex: 1 1 45%; min-width: 0; } .uc .pcard .pj h4 { margin: 0 0 4px; } .uc .pcard .pj table.proj { width: 100%; }
-.uc table.proj { background: #__C_page__; border-radius: 10px; }
-.uc table.proj th { padding: 4px 8px; }
-.uc table.proj td { padding: 4px 8px; }
-.uc table.proj tbody tr:nth-child(even) td { background: #__C_sand3__; }
 
 .opener { height: 979px; display: flex; flex-direction: column; }
 .opener .band { flex: none; margin-bottom: 0; padding: 14mm 15mm 10mm; }
@@ -337,7 +321,6 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc table.stats.chipsrow td { padding: 5px 4px; border-radius: 10px; height: 48px; }
 .uc table.stats.chipsrow .v { font-size: __F_heading__; }
 .uc table.stats.chipsrow .l { font-size: 11px; white-space: nowrap; margin-top: 1px; }
-.uc .ucharts { margin-top: 0; }
 .uc .cols { flex: 1 1 auto; display: flex; gap: 0; margin-top: 6px; }
 .uc .cols > * { display: block; width: auto; }
 .uc .lcol { flex: 0 0 __LCOL__px; padding-__E__: 24px; }
@@ -388,7 +371,6 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.tight.tighter { padding-top: 5px; padding-bottom: 5px; } .uc.tight.tighter .sub { margin-top: 2px; } .uc.tight.tighter .cols { margin: 0 0 2px; } .uc.tight.tighter .how .hf { font-size: 13.4px; line-height: 1.3; }
 .uc.tight .val { margin-top: 4px; padding-top: 6px; } .uc.tight .val .blk { margin-bottom: 4px; }
 .uc.tight .pcard { margin-top: 4px; padding: 5px 12px; } .uc.tight table.proj th, .uc.tight table.proj td { padding: 1px 8px; } .uc.tight .how .hf { margin-bottom: 3px; }
-.uc.tight .ucharts { margin-bottom: 6px; }
 .uc.tight .cols { margin: 2px 0 4px; } .uc.tight .foot { padding-top: 4px; }
 .btn { font-size: __F_label__; padding: 6px 14px; } .ribbons .nb { margin-__S__: auto; align-self: center; }
 .ribbon { font-size: __F_small__; padding: 9px 14px; margin-bottom: 10px; }
@@ -617,18 +599,16 @@ const card = (inner, h, extra = '') => ({ html: `<div class="card ${extra}">${in
 // ---- the use case card (_pdf_use_case_card) plus its value; a card taller than a page is cut at block and line boundaries ----
 const CARD_IN = CW - 44; // the card's border and 22 px padding each side
 const LCOL = Math.round(CARD_IN * 0.57);
-const COL = LCOL - 24; // the narrative column's text width
-const RCOL = CARD_IN - LCOL; // the facts panel's outer width
-const KV_K = (RCOL - 28) * 0.4 - 8;
-const KV_V = (RCOL - 28) * 0.6;
-const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
 
 // REQ-668: a use case is exactly one page. REQ-563: a text over the limit is cut after a whole sentence (else a whole phrase, else a word), never with an ellipsis; the limits shrink until the card fits, then the lists get shorter.
+const VCOL = CARD_IN / 2 - 16; // the value lists below the details
 const CARD_TEXT_MAX = 1500; const CARD_TEXT_MIN = 200; const CARD_TEXT_FLOOR = 60; const CARD_TITLE_MAX = 160; const CARD_LIST_MAX = 8;
 export const clipText = (t, max) => {
   if (typeof t !== 'string' || t.length <= max) return t;
-  const head = t.slice(0, max + 1); let sentence = -1; for (const x of head.matchAll(/[.!?\u061F\u3002](?=\s|$)/g)) sentence = x.index + 1;
-  return sentence > max * 0.3 ? head.slice(0, sentence).trim() : t; // a long sentence stays whole: the page gives way (smaller texts, shorter lists), a clause is never cut off
+  const head = t.slice(0, max + 1); const at = (re) => { let k = -1; for (const x of head.matchAll(re)) k = x.index + x[0].length; return k; };
+  const sentence = at(/[.!?\u061F\u3002](?=\s|$)/g); if (sentence > max * 0.3) return head.slice(0, sentence).trim();
+  const phrase = Math.max(at(/[;:,\u00B7]/g), at(/\s[\u2013\u2014-]\s/g)); const cut = phrase > max * 0.3 ? phrase : head.lastIndexOf(' ');
+  return `${head.slice(0, cut > 0 ? cut : max).replace(/[\s,;:\u00B7\u2013\u2014-]+$/, '')}.`;
 };
 const clipEntry = (max, cap) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, cap).map((t) => clipText(t, max)) : clipText(value, max)];
 function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX) {
@@ -667,21 +647,29 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
   const left = v.narrative.map(([, label, value]) => ({
     html: `<div class="blk"><h5>${esc(label)}</h5><p${b.dir(value)}>${b.text(value)}</p></div>`, h: h5H + textH(value, F.body, FULL) + 14, label, value,
   }));
-  const s = v.value;
+  const strat = v.valueFacts.find((f) => f[0] === 'strategy');
+  if (strat) left.push({ html: `<div class="blk"><h5>${esc(strat[1])}</h5>${strat[2].map((t) => `<p${b.dir(t)}>${b.text(t)}</p>`).join('')}</div>`, h: h5H + strat[2].reduce((a, t) => a + textH(t, F.body, FULL), 0) + 14 });
+  const sv = v.value; const why = [[T('value_story'), sv.story], [T('value_basis'), hasValue ? sv.basis : ''], [T('value_note'), hasValue ? sv.note : '']].filter(([, t]) => t);
+  left.push({ html: `<div class="stake"><div class="hd"><h5>${esc(T('value_kicker'))}</h5><span>${esc(T('value_at_stake'))}</span></div>${hasValue ? '' : `<div class="money none">${b.html(sv.text)}</div>`}${why.map(([k, t]) => `<div class="why"><b>${esc(k)}</b>: ${b.html(t)}</div>`).join('')}</div>`,
+    h: 36 + h5H + (hasValue ? 0 : F.small * 1.5) + why.reduce((a, [k, t]) => a + 6 + textH(`${k}: ${t}`, F.small, FULL - 34), 0) });
   const cols = { left, right: [], render: (l) => `<div class="cols one"><div class="lcol">${l.map((x) => x.html).join('')}</div></div>`, pad: 6, extra: () => 0 };
-  const det = v.facts.filter((f) => ['beneficiary', 'business_priority_alignment', 'strategic_goals_alignment', 'kind'].includes(f[0]));
+  const det = v.facts.filter((f) => f !== sponsor);
   const detRows = []; for (let i = 0; i < det.length; i += 2) detRows.push(det.slice(i, i + 2));
   const detW = FULL / 2 - 20;
   const details = det.length ? { html: `<div class="panel"><table class="kv det">${detRows.map((r) => `<tr>${r.map(([, label, value]) => `<td class="k">${esc(label)}</td><td>${b.html(value)}</td>`).join('')}${r.length < 2 ? '<td></td><td></td>' : ''}</tr>`).join('')}</table></div>`,
     h: 28 + detRows.reduce((a, r) => a + 8 + Math.max(...r.map(([, label, value]) => Math.max(textH(label, F.small, detW * 0.4, 1.5, { bold: true }), textH(value, F.small, detW * 0.6)))), 0) } : { html: '', h: 0 };
+  const valueItems = (facts) => facts.flatMap(([, label, items]) => items.map((item, i) => ({ label: i ? '' : label, html: `<li${b.dir(item)}>${b.text(item)}</li>`, h: (i ? 0 : h5H + 6) + textH(item, F.small, VCOL - 16) + 5 })));
+  const valueBlock = (items) => {
+    const groups = [];
+    for (const it of items) { if (it.label || !groups.length) groups.push({ label: it.label, items: [] }); groups[groups.length - 1].items.push(it.html); }
+    return groups.map((g) => `<div class="blk">${g.label ? `<h5>${esc(g.label)}</h5>` : ''}<ul>${g.items.join('')}</ul></div>`).join('');
+  };
+  const valAll = [...valueItems(v.valueFacts.filter((f) => f[0] !== 'strategy' && DOC_VALUE_LEFT.includes(f[0]))), ...valueItems(v.valueFacts.filter((f) => f[0] !== 'strategy' && !DOC_VALUE_LEFT.includes(f[0])))];
+  const valSum = valAll.reduce((a, x) => a + x.h, 0);
+  let run = 0; let cut = valAll.length; let best = valSum;
+  for (const [i, x] of valAll.entries()) { if (x.label && i > 0 && Math.abs(valSum - 2 * run) < best) { best = Math.abs(valSum - 2 * run); cut = i; } run += x.h; }
+  const val = valAll.length ? { left: valAll.slice(0, cut), right: valAll.slice(cut), render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))}</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
-  // C27 (REQ-564): two charts under the head; REQ-593g-2: a use case with a value adds its 3-year projection (low, likely, high a year) as a full-width row under the text.
-  const proj = s.projection;
-  const facs = s.factors; const facW = Math.round(CARD_IN * 0.5) - 28; // REQ-593g L5s: how the value is worked out, each factor with its share and its formula
-  const facH = facs.length ? F.label * 1.5 + 6 + facs.reduce((a, f) => a + textH(`${f.name} ${f.share}%`, F.small, facW, 1.35, { bold: true }) + (f.formula ? textH(f.formula, F.small, facW, 1.35) : 0) + 5, 0) : 0;
-  const projH = proj.length || facs.length ? 30 + Math.max(F.heading * 1.2, proj.length ? F.heading * 1.2 + 4 + (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9) : 0, facH) : 0;
-  const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
-    + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
   const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const jr = drop < 2 ? (v.journey || []).slice(0, 5) : [];
@@ -689,11 +677,11 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
   const jTables = (j) => (j.tables || []).slice(0, 3).join(', ');
   const techHtml = jr.length ? `<div class="tech" data-tech=""><h4>${esc(T('doc_tech_title'))}</h4><div class="flow">${jr.map((j, i) => `${i ? '<span class="arw">&rarr;</span>' : ''}<div class="nd"><b${b.dir(j.step)}>${b.text(j.step)}</b><i>${b.html(j.feature || '')}</i><i dir="ltr">${esc(jTables(j))}</i></div>`).join('')}</div></div>` : '';
   const techH = jr.length ? 16 + 10 + F.heading * 1.2 + 6 + Math.max(...jr.map((j) => textH(j.step, F.small, jw, 1.3, { bold: true }) + textH(j.feature || ' ', F.label, jw, 1.3) + textH(jTables(j) || ' ', F.label, jw, 1.3))) + 14 : 0;
-  const segs = [top, cols, details, { html: techHtml, h: techH }, { html: projHtml, h: projH }, foot]; // the projection shows only for a use case with a value (the model empties it otherwise)
+  const segs = [top, cols, details, ...(val ? [val] : []), { html: techHtml, h: techH }, foot]; // C178: the page carries three numbers only (go/inspire Score, Feasibility, Value a year)
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_FLOOR) return cardPage(card, m, b, Math.floor(max * 0.75), drop, cap); // texts are cut to 200 first,
-  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 4) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go (the projection stays),
+  if (total > ROOM * SQUEEZE && drop < 4) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go (the projection stays),
   if (drop >= 4 && total > ROOM && cap > 1) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1), so nothing runs under the footer
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
