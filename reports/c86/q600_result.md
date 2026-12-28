@@ -1,0 +1,7 @@
+# q600 result (REQ-600)
+Step 1: origin/dev f039e503e already satisfies REQ-600: c82251823 (Standard Discovery default, AI Enhanced opt-in), 9bceb54d2 (same steps both paths), and REQ-649 fix 600fef800 (shared component tree) are all ancestors of dev. Prior live walk on rc.8 (my-gcp, report c104w51r8): REQ-600 PASS desktop+laptop (same 8 steps for choose and find, no Advanced in the happy path, tree progress bar with counts, 0 console errors, 0 4xx/5xx). No code change needed (src 0/0, tests 0/0).
+Step 3 (live proof on my-aws): dry-run release v1.6.2-rc.9-dry built from dev f039e503e (leak scan 0 hits). Installer run 479644833041605 on my-aws, scratch App inspire-c98-q600, install schema in an existing writable catalog (amr_ali_cat), workspace folder c98q600.
+Next: when the installer run is SUCCESS and App inspire-c98-q600 is RUNNING, grant the App SP read on a small existing table scope, walk choose pass at 1440x900 and 1280x800 (submit_walk.py with the bare walk script name, --app the App URL, --base /Workspace/..., '--' before the script args), then D-33 cleanup (App, installer job, workspace folder, walk runs).
+D-33 to delete: App inspire-c98-q600, installer job and run 479644833041605, workspace folder c98q600, any walk folder.
+REQ-600 FIXED-ALREADY-ON-DEV f039e503e (live my-aws proof pending)
+WAITING 479644833041605 my-aws check run SUCCESS and App inspire-c98-q600 RUNNING, then walk REQ-600 at 1440x900 and 1280x800 and clean up
