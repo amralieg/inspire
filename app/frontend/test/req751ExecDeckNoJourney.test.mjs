@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import JSZip from 'jszip';
+import { buildAgentPptx } from '../src/lib/docgen/agentPptx.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const show = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(ROOT, 'app/backend/showcase/kinds-retail.json.br'))));
+const rows = Object.entries(show.inspire).find(([k]) => k.startsWith('GET /api/inspire/results?'))[1].body.results.domains.flatMap((d) => d.use_cases);
+const JOURNEY = [
+  { step: 'Point of sale emits sales events', databricks_feature: 'Auto Loader', tables: ['main.sales.events'] },
+  { step: 'Clean and join with stock', databricks_feature: 'Lakeflow pipelines', tables: ['main.sales.events', 'main.stock.levels'] },
+  { step: 'Planner approves the reorder', databricks_feature: 'Databricks Apps', tables: [] },
+];
+const argsWith = (journeyOn) => ({ businessName: 'Retail', useCases: rows.map((u, i) => (journeyOn && i === 0 ? { ...u, 'Data Journey': JOURNEY } : u)), values: {}, language: 'English', date: '2026-11-27', foundations: [], summary: ['Retail sells through stores and the web.'] });
+
+const textOf = async (bytes) => {
+  const zip = await JSZip.loadAsync(bytes);
+  const names = Object.keys(zip.files).filter((n) => /^ppt\/(slides|notesSlides)\/[^/]+\.xml$/.test(n));
+  return (await Promise.all(names.map((n) => zip.file(n).async('string')))).join(' ');
+};
+
+test('REQ-751 / REQ-561: the executive PPTX stays free of the technical section even when a use case carries a data journey', async () => {
+  const withJourney = await textOf(await buildAgentPptx(argsWith(true)));
+  const without = await textOf(await buildAgentPptx(argsWith(false)));
+  assert.ok(withJourney.length > 1000, 'the deck has slide text');
+  assert.equal(withJourney, without, 'the journey changes nothing in the deck');
+  for (const t of ['Technical architecture and data journey', 'Point of sale emits sales events', 'Auto Loader', 'main.sales.events', 'main.stock.levels', 'Planner approves the reorder']) assert.ok(!withJourney.includes(t), `deck leaks: ${t}`);
+});
