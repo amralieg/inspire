@@ -26,7 +26,7 @@ const STATE = {
     status_message: `Preview run failed: ${ERROR}`, job_id: '77', implement_run_id: '5555', last_preview_run_id: '9001',
     notebook_path: `/Users/${OWNER}/inspire/Acme_implemented/N01-U01`, created_at: '2026-11-08T10:00:00.000Z', updated_at: '2026-11-08T10:12:00.000Z',
   }],
-  steps: Array.from({ length: N }, (_, i) => ({ ...step('Preview run', 'ended_error', '2026-11-08T10:12:00.000Z', `${ERROR} in use case ${i}`), step_id: `s${i}`, sub_step_name: `Completed: n01-u${i}`, result_json: JSON.stringify({ use_case_id: `N${String(Math.floor(i / 50) + 1).padStart(2, '0')}-U${String((i % 50) + 1).padStart(2, '0')}`, phase: 'Preview run', spec_version: 1 }) })),
+  steps: Array.from({ length: N }, (_, i) => ({ ...step('Preview run', 'ended_error', '2026-11-08T10:12:00.000Z', `${ERROR} in use case ${i}`), step_id: `s${i}`, sub_step_name: `Completed: n01-u${i}` })),
 };
 
 test.after(closeBrowser);
