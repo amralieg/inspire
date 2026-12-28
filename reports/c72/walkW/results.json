@@ -1,0 +1,1173 @@
+{
+ "walk": "walkW",
+ "session": "1797236243847445306",
+ "expect": [
+  "index-BjLwG32I.js",
+  "index-Bfb111OH.css"
+ ],
+ "app": "https://inspire-fw8-adp-7405617889454112.12.azure.databricksapps.com",
+ "started": "2026-12-14T09:26:08.590Z",
+ "rows": [
+  {
+   "id": "INSTALL_desktop",
+   "viewport": "desktop",
+   "defaultsStatus": 200,
+   "defaults": {
+    "envSkipsSetupWizard": true,
+    "agentVersion": "v1.6.2"
+   },
+   "assets": [
+    "index-BjLwG32I.js",
+    "index-Bfb111OH.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "hashMatchesBuild": true,
+   "shot": "shots/INSTALL_desktop.png",
+   "text": "go/inspire\nDiscover\nAnalyze\nHow it works\nAgent\nWhat you get\nTry it\nsales.transactions.orders\nhr.employees.payroll\niot.sensors.telemetry\nfinance.ledger.entries\nmarketing.campaigns.clicks\nsupply.invento",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "INSTALL_laptop",
+   "viewport": "laptop",
+   "defaultsStatus": 200,
+   "defaults": {
+    "envSkipsSetupWizard": true,
+    "agentVersion": "v1.6.2"
+   },
+   "assets": [
+    "index-BjLwG32I.js",
+    "index-Bfb111OH.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "hashMatchesBuild": true,
+   "shot": "shots/INSTALL_laptop.png",
+   "text": "go/inspire\nDiscover\nAnalyze\nHow it works\nAgent\nWhat you get\nTry it\nsales.transactions.orders\nhr.employees.payroll\niot.sensors.telemetry\nfinance.ledger.entries\nmarketing.campaigns.clicks\nsupply.invento",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "RESULTS_desktop",
+   "viewport": "desktop",
+   "g": {
+    "order": {
+     "summary": 731,
+     "tiles": 1621,
+     "mvpTiles": null,
+     "valueMap": 1951
+    },
+    "found": true,
+    "scale": 1.2733333333333334,
+    "vb": [
+     900,
+     380
+    ],
+    "circles": [
+     {
+      "no": "AI005UC001",
+      "valued": true,
+      "r": 14.79560892640154,
+      "rPx": 18.8394775390625,
+      "box": [
+       1236.3,
+       575.2,
+       1274,
+       612.9
+      ],
+      "label": "Rank Customers by Future Value, $3.6K a year, score 8.3, domain Customer"
+     },
+     {
+      "no": "AI005UC002",
+      "valued": true,
+      "r": 24.517808766278833,
+      "rPx": 31.2188720703125,
+      "box": [
+       1183.3,
+       315.6,
+       1245.7,
+       378.1
+      ],
+      "label": "Reduce Ineffective Sales Discounts, $72K a year, score 8.2, domain Customer"
+     },
+     {
+      "no": "AI005UC003",
+      "valued": true,
+      "r": 14.418670438251993,
+      "rPx": 18.3594970703125,
+      "box": [
+       1097.1,
+       578.9,
+       1133.9,
+       615.6
+      ],
+      "label": "Plan Regional Campaign Timing, $2.7K a year, score 7.8, domain Customer"
+     },
+     {
+      "no": "AI005UC004",
+      "valued": true,
+      "r": 14.828073784830416,
+      "rPx": 18.8807373046875,
+      "box": [
+       1043.3,
+       574.8,
+       1081.1,
+       612.6
+      ],
+      "label": "Hold Suspicious Orders for Review, $3.7K a year, score 7.6, domain Customer"
+     },
+     {
+      "no": "AI005UC005",
+      "valued": true,
+      "r": 23.68940856960198,
+      "rPx": 30.164093017578125,
+      "box": [
+       1011.7,
+       350,
+       1072.1,
+       410.3
+      ],
+      "label": "Merge Duplicate Customer Records, $62.8K a year, score 7.5, domain Customer"
+     },
+     {
+      "no": "AI005UC006",
+      "valued": true,
+      "r": 15.960243130107918,
+      "rPx": 20.3223876953125,
+      "box": [
+       978.4,
+       560.6,
+       1019.1,
+       601.3
+      ],
+      "label": "Move Customers to the Right Tier, $7.2K a year, score 7.3, domain Customer"
+     },
+     {
+      "no": "AI005UC007",
+      "valued": true,
+      "r": 21.88827662724377,
+      "rPx": 27.870635986328125,
+      "box": [
+       828.7,
+       416.8,
+       884.5,
+       472.5
+      ],
+      "label": "Correct Monthly Revenue Drops by Region, $44.9K a year, score 6.8, domain Customer"
+     },
+     {
+      "no": "AI005UC008",
+      "valued": true,
+      "r": 21.896196753965867,
+      "rPx": 27.880706787109375,
+      "box": [
+       717,
+       416.5,
+       772.8,
+       472.3
+      ],
+      "label": "Review Customers Given Heavy Discounts, $45K a year, score 6.3, domain Customer"
+     },
+     {
+      "no": "AI005UC009",
+      "valued": true,
+      "r": 14.168148078262604,
+      "rPx": 18.040496826171875,
+      "box": [
+       673.5,
+       581.1,
+       709.6,
+       617.2
+      ],
+      "label": "Find Why Orders Fail, $2.2K a year, score 6.1, domain Customer"
+     },
+     {
+      "no": "AI005UC010",
+      "valued": true,
+      "r": 25.520778787751656,
+      "rPx": 32.4959716796875,
+      "box": [
+       1215,
+       271,
+       1280,
+       336
+      ],
+      "label": "Offer Customers Their Next Product, $84K a year, score 8.3, domain Customer"
+     },
+     {
+      "no": "AI005UC011",
+      "valued": true,
+      "r": 26,
+      "rPx": 33.106201171875,
+      "box": [
+       1176.3,
+       248.5,
+       1242.5,
+       314.7
+      ],
+      "label": "Keep Customers Likely to Lapse, $90.1K a year, score 8.1, domain Customer"
+     },
+     {
+      "no": "AI005UC012",
+      "valued": true,
+      "r": 23.98488944254528,
+      "rPx": 30.540283203125,
+      "box": [
+       1013.9,
+       338,
+       1075,
+       399.1
+      ],
+      "label": "Re-engage New Signups without Orders, $66K a year, score 7.5, domain Customer"
+     },
+     {
+      "no": "AI005UC013",
+      "valued": true,
+      "r": 14.291135191636618,
+      "rPx": 18.197113037109375,
+      "box": [
+       455.1,
+       580.1,
+       491.5,
+       616.5
+      ],
+      "label": "Group Customers by Buying Behavior, $2.4K a year, score 5.2, domain Customer"
+     }
+    ],
+    "labels": [
+     {
+      "no": "AI005UC001",
+      "text": "UC001",
+      "box": [
+       1253.5,
+       622.8,
+       1301,
+       642.8
+      ]
+     },
+     {
+      "no": "AI005UC002",
+      "text": "UC002",
+      "box": [
+       1219.1,
+       386.3,
+       1266.8,
+       406.3
+      ]
+     },
+     {
+      "no": "AI005UC003",
+      "text": "UC003",
+      "box": [
+       1113.7,
+       625.6,
+       1161.4,
+       645.6
+      ]
+     },
+     {
+      "no": "AI005UC004",
+      "text": "UC004",
+      "box": [
+       1060.6,
+       622.5,
+       1108.4,
+       642.5
+      ]
+     },
+     {
+      "no": "AI005UC005",
+      "text": "UC005",
+      "box": [
+       1046,
+       418.7,
+       1093.7,
+       438.7
+      ]
+     },
+     {
+      "no": "AI005UC006",
+      "text": "UC006",
+      "box": [
+       975,
+       617.1,
+       1022.7,
+       637.1
+      ]
+     },
+     {
+      "no": "AI005UC007",
+      "text": "UC007",
+      "box": [
+       859.5,
+       481.2,
+       907.2,
+       501.2
+      ]
+     },
+     {
+      "no": "AI005UC008",
+      "text": "UC008",
+      "box": [
+       747.8,
+       481,
+       795.6,
+       501
+      ]
+     },
+     {
+      "no": "AI005UC009",
+      "text": "UC009",
+      "box": [
+       689.6,
+       627.2,
+       737.3,
+       647.2
+      ]
+     },
+     {
+      "no": "AI005UC010",
+      "text": "UC010",
+      "box": [
+       1252.7,
+       344.1,
+       1300.5,
+       364.1
+      ]
+     },
+     {
+      "no": "AI005UC011",
+      "text": "UC011",
+      "box": [
+       1121.7,
+       308.9,
+       1169.2,
+       328.9
+      ]
+     },
+     {
+      "no": "AI005UC012",
+      "text": "UC012",
+      "box": [
+       992.7,
+       310.4,
+       1040.4,
+       330.4
+      ]
+     },
+     {
+      "no": "AI005UC013",
+      "text": "UC013",
+      "box": [
+       471.4,
+       626.5,
+       519.1,
+       646.5
+      ]
+     }
+    ],
+    "leaders": [
+     "AI005UC001",
+     "AI005UC002",
+     "AI005UC003",
+     "AI005UC004",
+     "AI005UC005",
+     "AI005UC006",
+     "AI005UC007",
+     "AI005UC008",
+     "AI005UC009",
+     "AI005UC010",
+     "AI005UC011",
+     "AI005UC012",
+     "AI005UC013"
+    ],
+    "labelLabel": 0,
+    "labelBubble": 0,
+    "bad": [],
+    "ticks": [
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "gaps": [
+     253.8,
+     253.8,
+     253.8
+    ],
+    "tickOverlap": 0,
+    "text": "VALUE MAP\n\n$260.9K a year from 8 use cases\n\nCustomer (13)\nInvest\nPlan\nExplore\nInvestigate\nBuild first\nNo value\n5\n6\n7\n8\ngo/inspire score\n$45K\n$90.1K\nYearly value\nUC001\nUC002\nUC003\nUC004\nUC005\nUC006\nUC007\nUC008\nUC009\nUC010\nUC011\nUC012\nUC013",
+    "tileSelectors": {
+     "mvp": false
+    }
+   },
+   "url": "/?view=overview#/review/1797236243847445306",
+   "shot657": "shots/REQ-657_desktop.png",
+   "shot812": "shots/REQ-812_desktop.png",
+   "shot530": "shots/REQ-530_desktop.png",
+   "jsonUrls": [
+    "/api/inspire/value/estimates",
+    "/api/inspire/value/totals"
+   ],
+   "apiVals": 13,
+   "valued": [
+    {
+     "no": "AI005UC001",
+     "r": 14.79560892640154,
+     "rPx": 18.8394775390625,
+     "v": 3591.11
+    },
+    {
+     "no": "AI005UC002",
+     "r": 24.517808766278833,
+     "rPx": 31.2188720703125,
+     "v": 72000
+    },
+    {
+     "no": "AI005UC003",
+     "r": 14.418670438251993,
+     "rPx": 18.3594970703125,
+     "v": 2688
+    },
+    {
+     "no": "AI005UC004",
+     "r": 14.828073784830416,
+     "rPx": 18.8807373046875,
+     "v": 3675
+    },
+    {
+     "no": "AI005UC005",
+     "r": 23.68940856960198,
+     "rPx": 30.164093017578125,
+     "v": 62785.73
+    },
+    {
+     "no": "AI005UC006",
+     "r": 15.960243130107918,
+     "rPx": 20.3223876953125,
+     "v": 7206.42
+    },
+    {
+     "no": "AI005UC007",
+     "r": 21.88827662724377,
+     "rPx": 27.870635986328125,
+     "v": 44928
+    },
+    {
+     "no": "AI005UC008",
+     "r": 21.896196753965867,
+     "rPx": 27.880706787109375,
+     "v": 45000
+    },
+    {
+     "no": "AI005UC009",
+     "r": 14.168148078262604,
+     "rPx": 18.040496826171875,
+     "v": 2160
+    },
+    {
+     "no": "AI005UC010",
+     "r": 25.520778787751656,
+     "rPx": 32.4959716796875,
+     "v": 84000
+    },
+    {
+     "no": "AI005UC011",
+     "r": 26,
+     "rPx": 33.106201171875,
+     "v": 90060
+    },
+    {
+     "no": "AI005UC012",
+     "r": 23.98488944254528,
+     "rPx": 30.540283203125,
+     "v": 66000
+    },
+    {
+     "no": "AI005UC013",
+     "r": 14.291135191636618,
+     "rPx": 18.197113037109375,
+     "v": 2412
+    }
+   ],
+   "nCircles": 13,
+   "ratios": [
+    {
+     "no": "AI005UC001",
+     "v": 3591.11,
+     "rOverRmax": 0.569,
+     "sqrtRatio": 0.2,
+     "areaRatio": 0.324,
+     "valueRatio": 0.04
+    },
+    {
+     "no": "AI005UC002",
+     "v": 72000,
+     "rOverRmax": 0.943,
+     "sqrtRatio": 0.894,
+     "areaRatio": 0.889,
+     "valueRatio": 0.799
+    },
+    {
+     "no": "AI005UC003",
+     "v": 2688,
+     "rOverRmax": 0.555,
+     "sqrtRatio": 0.173,
+     "areaRatio": 0.308,
+     "valueRatio": 0.03
+    },
+    {
+     "no": "AI005UC004",
+     "v": 3675,
+     "rOverRmax": 0.57,
+     "sqrtRatio": 0.202,
+     "areaRatio": 0.325,
+     "valueRatio": 0.041
+    },
+    {
+     "no": "AI005UC005",
+     "v": 62785.73,
+     "rOverRmax": 0.911,
+     "sqrtRatio": 0.835,
+     "areaRatio": 0.83,
+     "valueRatio": 0.697
+    },
+    {
+     "no": "AI005UC006",
+     "v": 7206.42,
+     "rOverRmax": 0.614,
+     "sqrtRatio": 0.283,
+     "areaRatio": 0.377,
+     "valueRatio": 0.08
+    },
+    {
+     "no": "AI005UC007",
+     "v": 44928,
+     "rOverRmax": 0.842,
+     "sqrtRatio": 0.706,
+     "areaRatio": 0.709,
+     "valueRatio": 0.499
+    },
+    {
+     "no": "AI005UC008",
+     "v": 45000,
+     "rOverRmax": 0.842,
+     "sqrtRatio": 0.707,
+     "areaRatio": 0.709,
+     "valueRatio": 0.5
+    },
+    {
+     "no": "AI005UC009",
+     "v": 2160,
+     "rOverRmax": 0.545,
+     "sqrtRatio": 0.155,
+     "areaRatio": 0.297,
+     "valueRatio": 0.024
+    },
+    {
+     "no": "AI005UC010",
+     "v": 84000,
+     "rOverRmax": 0.982,
+     "sqrtRatio": 0.966,
+     "areaRatio": 0.963,
+     "valueRatio": 0.933
+    },
+    {
+     "no": "AI005UC011",
+     "v": 90060,
+     "rOverRmax": 1,
+     "sqrtRatio": 1,
+     "areaRatio": 1,
+     "valueRatio": 1
+    },
+    {
+     "no": "AI005UC012",
+     "v": 66000,
+     "rOverRmax": 0.922,
+     "sqrtRatio": 0.856,
+     "areaRatio": 0.851,
+     "valueRatio": 0.733
+    },
+    {
+     "no": "AI005UC013",
+     "v": 2412,
+     "rOverRmax": 0.55,
+     "sqrtRatio": 0.164,
+     "areaRatio": 0.302,
+     "valueRatio": 0.027
+    }
+   ],
+   "maxAbsDevRadius": 0.39,
+   "monotone": true,
+   "distinctRadii": 13,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "RESULTS_laptop",
+   "viewport": "laptop",
+   "g": {
+    "order": {
+     "summary": 731,
+     "tiles": 1621,
+     "mvpTiles": null,
+     "valueMap": 1967
+    },
+    "found": true,
+    "scale": 1.0955555555555556,
+    "vb": [
+     900,
+     380
+    ],
+    "circles": [
+     {
+      "no": "AI005UC001",
+      "valued": true,
+      "r": 14.79560892640154,
+      "rPx": 16.20880126953125,
+      "box": [
+       1099,
+       510.3,
+       1131.4,
+       542.7
+      ],
+      "label": "Rank Customers by Future Value, $3.6K a year, score 8.3, domain Customer"
+     },
+     {
+      "no": "AI005UC002",
+      "valued": true,
+      "r": 24.517808766278833,
+      "rPx": 26.85968017578125,
+      "box": [
+       1053.4,
+       287,
+       1107.1,
+       340.7
+      ],
+      "label": "Reduce Ineffective Sales Discounts, $72K a year, score 8.2, domain Customer"
+     },
+     {
+      "no": "AI005UC003",
+      "valued": true,
+      "r": 14.418670438251993,
+      "rPx": 15.7958984375,
+      "box": [
+       979.3,
+       513.5,
+       1010.9,
+       545.1
+      ],
+      "label": "Plan Regional Campaign Timing, $2.7K a year, score 7.8, domain Customer"
+     },
+     {
+      "no": "AI005UC004",
+      "valued": true,
+      "r": 14.828073784830416,
+      "rPx": 16.244415283203125,
+      "box": [
+       933,
+       510,
+       965.5,
+       542.5
+      ],
+      "label": "Hold Suspicious Orders for Review, $3.7K a year, score 7.6, domain Customer"
+     },
+     {
+      "no": "AI005UC005",
+      "valued": true,
+      "r": 23.68940856960198,
+      "rPx": 25.952178955078125,
+      "box": [
+       905.8,
+       316.5,
+       957.7,
+       368.4
+      ],
+      "label": "Merge Duplicate Customer Records, $62.8K a year, score 7.5, domain Customer"
+     },
+     {
+      "no": "AI005UC006",
+      "valued": true,
+      "r": 15.960243130107918,
+      "rPx": 17.484710693359375,
+      "box": [
+       877.1,
+       497.8,
+       912.1,
+       532.7
+      ],
+      "label": "Move Customers to the Right Tier, $7.2K a year, score 7.3, domain Customer"
+     },
+     {
+      "no": "AI005UC007",
+      "valued": true,
+      "r": 21.88827662724377,
+      "rPx": 23.97900390625,
+      "box": [
+       748.3,
+       374,
+       796.3,
+       422
+      ],
+      "label": "Correct Monthly Revenue Drops by Region, $44.9K a year, score 6.8, domain Customer"
+     },
+     {
+      "no": "AI005UC008",
+      "valued": true,
+      "r": 21.896196753965867,
+      "rPx": 23.9876708984375,
+      "box": [
+       652.2,
+       373.8,
+       700.2,
+       421.8
+      ],
+      "label": "Review Customers Given Heavy Discounts, $45K a year, score 6.3, domain Customer"
+     },
+     {
+      "no": "AI005UC009",
+      "valued": true,
+      "r": 14.168148078262604,
+      "rPx": 15.521484375,
+      "box": [
+       614.8,
+       515.4,
+       645.9,
+       546.5
+      ],
+      "label": "Find Why Orders Fail, $2.2K a year, score 6.1, domain Customer"
+     },
+     {
+      "no": "AI005UC010",
+      "valued": true,
+      "r": 25.520778787751656,
+      "rPx": 27.95843505859375,
+      "box": [
+       1080.7,
+       248.6,
+       1136.6,
+       304.5
+      ],
+      "label": "Offer Customers Their Next Product, $84K a year, score 8.3, domain Customer"
+     },
+     {
+      "no": "AI005UC011",
+      "valued": true,
+      "r": 26,
+      "rPx": 28.48345947265625,
+      "box": [
+       1047.4,
+       229.2,
+       1104.4,
+       286.2
+      ],
+      "label": "Keep Customers Likely to Lapse, $90.1K a year, score 8.1, domain Customer"
+     },
+     {
+      "no": "AI005UC012",
+      "valued": true,
+      "r": 23.98488944254528,
+      "rPx": 26.27587890625,
+      "box": [
+       907.7,
+       306.2,
+       960.2,
+       358.8
+      ],
+      "label": "Re-engage New Signups without Orders, $66K a year, score 7.5, domain Customer"
+     },
+     {
+      "no": "AI005UC013",
+      "valued": true,
+      "r": 14.291135191636618,
+      "rPx": 15.656219482421875,
+      "box": [
+       426.9,
+       514.5,
+       458.2,
+       545.8
+      ],
+      "label": "Group Customers by Buying Behavior, $2.4K a year, score 5.2, domain Customer"
+     }
+    ],
+    "labels": [
+     {
+      "no": "AI005UC001",
+      "text": "UC001",
+      "box": [
+       1113.9,
+       551,
+       1154.7,
+       569
+      ]
+     },
+     {
+      "no": "AI005UC002",
+      "text": "UC002",
+      "box": [
+       1084.2,
+       347.5,
+       1125.5,
+       365.5
+      ]
+     },
+     {
+      "no": "AI005UC003",
+      "text": "UC003",
+      "box": [
+       993.5,
+       553.4,
+       1034.3,
+       571.4
+      ]
+     },
+     {
+      "no": "AI005UC004",
+      "text": "UC004",
+      "box": [
+       947.9,
+       550.8,
+       989.2,
+       568.8
+      ]
+     },
+     {
+      "no": "AI005UC005",
+      "text": "UC005",
+      "box": [
+       935.3,
+       375.4,
+       976.1,
+       393.4
+      ]
+     },
+     {
+      "no": "AI005UC006",
+      "text": "UC006",
+      "box": [
+       874.2,
+       546.1,
+       915.5,
+       564.1
+      ]
+     },
+     {
+      "no": "AI005UC007",
+      "text": "UC007",
+      "box": [
+       774.9,
+       429.2,
+       816.2,
+       447.2
+      ]
+     },
+     {
+      "no": "AI005UC008",
+      "text": "UC008",
+      "box": [
+       678.8,
+       429,
+       720.1,
+       447
+      ]
+     },
+     {
+      "no": "AI005UC009",
+      "text": "UC009",
+      "box": [
+       628.7,
+       554.8,
+       670,
+       572.8
+      ]
+     },
+     {
+      "no": "AI005UC010",
+      "text": "UC010",
+      "box": [
+       1113.2,
+       311.2,
+       1154.5,
+       329.2
+      ]
+     },
+     {
+      "no": "AI005UC011",
+      "text": "UC011",
+      "box": [
+       1000.5,
+       280.9,
+       1041.3,
+       298.9
+      ]
+     },
+     {
+      "no": "AI005UC012",
+      "text": "UC012",
+      "box": [
+       889.4,
+       282.2,
+       930.7,
+       300.2
+      ]
+     },
+     {
+      "no": "AI005UC013",
+      "text": "UC013",
+      "box": [
+       440.9,
+       554.2,
+       481.7,
+       572.2
+      ]
+     }
+    ],
+    "leaders": [
+     "AI005UC001",
+     "AI005UC002",
+     "AI005UC003",
+     "AI005UC004",
+     "AI005UC005",
+     "AI005UC006",
+     "AI005UC007",
+     "AI005UC008",
+     "AI005UC009",
+     "AI005UC010",
+     "AI005UC011",
+     "AI005UC012",
+     "AI005UC013"
+    ],
+    "labelLabel": 0,
+    "labelBubble": 0,
+    "bad": [],
+    "ticks": [
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "gaps": [
+     218.4,
+     218.4,
+     218.4
+    ],
+    "tickOverlap": 0,
+    "text": "VALUE MAP\n\n$260.9K a year from 8 use cases\n\nCustomer (13)\nInvest\nPlan\nExplore\nInvestigate\nBuild first\nNo value\n5\n6\n7\n8\ngo/inspire score\n$45K\n$90.1K\nYearly value\nUC001\nUC002\nUC003\nUC004\nUC005\nUC006\nUC007\nUC008\nUC009\nUC010\nUC011\nUC012\nUC013",
+    "tileSelectors": {
+     "mvp": false
+    }
+   },
+   "url": "/?view=overview#/review/1797236243847445306",
+   "shot657": "shots/REQ-657_laptop.png",
+   "shot812": "shots/REQ-812_laptop.png",
+   "shot530": "shots/REQ-530_laptop.png",
+   "jsonUrls": [
+    "/api/inspire/value/totals",
+    "/api/inspire/value/estimates"
+   ],
+   "apiVals": 13,
+   "valued": [
+    {
+     "no": "AI005UC001",
+     "r": 14.79560892640154,
+     "rPx": 16.20880126953125,
+     "v": 3591.11
+    },
+    {
+     "no": "AI005UC002",
+     "r": 24.517808766278833,
+     "rPx": 26.85968017578125,
+     "v": 72000
+    },
+    {
+     "no": "AI005UC003",
+     "r": 14.418670438251993,
+     "rPx": 15.7958984375,
+     "v": 2688
+    },
+    {
+     "no": "AI005UC004",
+     "r": 14.828073784830416,
+     "rPx": 16.244415283203125,
+     "v": 3675
+    },
+    {
+     "no": "AI005UC005",
+     "r": 23.68940856960198,
+     "rPx": 25.952178955078125,
+     "v": 62785.73
+    },
+    {
+     "no": "AI005UC006",
+     "r": 15.960243130107918,
+     "rPx": 17.484710693359375,
+     "v": 7206.42
+    },
+    {
+     "no": "AI005UC007",
+     "r": 21.88827662724377,
+     "rPx": 23.97900390625,
+     "v": 44928
+    },
+    {
+     "no": "AI005UC008",
+     "r": 21.896196753965867,
+     "rPx": 23.9876708984375,
+     "v": 45000
+    },
+    {
+     "no": "AI005UC009",
+     "r": 14.168148078262604,
+     "rPx": 15.521484375,
+     "v": 2160
+    },
+    {
+     "no": "AI005UC010",
+     "r": 25.520778787751656,
+     "rPx": 27.95843505859375,
+     "v": 84000
+    },
+    {
+     "no": "AI005UC011",
+     "r": 26,
+     "rPx": 28.48345947265625,
+     "v": 90060
+    },
+    {
+     "no": "AI005UC012",
+     "r": 23.98488944254528,
+     "rPx": 26.27587890625,
+     "v": 66000
+    },
+    {
+     "no": "AI005UC013",
+     "r": 14.291135191636618,
+     "rPx": 15.656219482421875,
+     "v": 2412
+    }
+   ],
+   "nCircles": 13,
+   "ratios": [
+    {
+     "no": "AI005UC001",
+     "v": 3591.11,
+     "rOverRmax": 0.569,
+     "sqrtRatio": 0.2,
+     "areaRatio": 0.324,
+     "valueRatio": 0.04
+    },
+    {
+     "no": "AI005UC002",
+     "v": 72000,
+     "rOverRmax": 0.943,
+     "sqrtRatio": 0.894,
+     "areaRatio": 0.889,
+     "valueRatio": 0.799
+    },
+    {
+     "no": "AI005UC003",
+     "v": 2688,
+     "rOverRmax": 0.555,
+     "sqrtRatio": 0.173,
+     "areaRatio": 0.308,
+     "valueRatio": 0.03
+    },
+    {
+     "no": "AI005UC004",
+     "v": 3675,
+     "rOverRmax": 0.57,
+     "sqrtRatio": 0.202,
+     "areaRatio": 0.325,
+     "valueRatio": 0.041
+    },
+    {
+     "no": "AI005UC005",
+     "v": 62785.73,
+     "rOverRmax": 0.911,
+     "sqrtRatio": 0.835,
+     "areaRatio": 0.83,
+     "valueRatio": 0.697
+    },
+    {
+     "no": "AI005UC006",
+     "v": 7206.42,
+     "rOverRmax": 0.614,
+     "sqrtRatio": 0.283,
+     "areaRatio": 0.377,
+     "valueRatio": 0.08
+    },
+    {
+     "no": "AI005UC007",
+     "v": 44928,
+     "rOverRmax": 0.842,
+     "sqrtRatio": 0.706,
+     "areaRatio": 0.709,
+     "valueRatio": 0.499
+    },
+    {
+     "no": "AI005UC008",
+     "v": 45000,
+     "rOverRmax": 0.842,
+     "sqrtRatio": 0.707,
+     "areaRatio": 0.709,
+     "valueRatio": 0.5
+    },
+    {
+     "no": "AI005UC009",
+     "v": 2160,
+     "rOverRmax": 0.545,
+     "sqrtRatio": 0.155,
+     "areaRatio": 0.297,
+     "valueRatio": 0.024
+    },
+    {
+     "no": "AI005UC010",
+     "v": 84000,
+     "rOverRmax": 0.982,
+     "sqrtRatio": 0.966,
+     "areaRatio": 0.963,
+     "valueRatio": 0.933
+    },
+    {
+     "no": "AI005UC011",
+     "v": 90060,
+     "rOverRmax": 1,
+     "sqrtRatio": 1,
+     "areaRatio": 1,
+     "valueRatio": 1
+    },
+    {
+     "no": "AI005UC012",
+     "v": 66000,
+     "rOverRmax": 0.922,
+     "sqrtRatio": 0.856,
+     "areaRatio": 0.851,
+     "valueRatio": 0.733
+    },
+    {
+     "no": "AI005UC013",
+     "v": 2412,
+     "rOverRmax": 0.55,
+     "sqrtRatio": 0.164,
+     "areaRatio": 0.302,
+     "valueRatio": 0.027
+    }
+   ],
+   "maxAbsDevRadius": 0.39,
+   "monotone": true,
+   "distinctRadii": 13,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  }
+ ],
+ "finished": "2026-12-14T09:26:58.697Z"
+}
