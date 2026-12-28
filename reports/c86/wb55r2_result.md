@@ -1,0 +1,8 @@
+# wb55r2 result (REQ-769..774 live-walk proof)
+Build: dry-run v1.6.2-rc.9 of origin/dev d3e8b1a94, installed on my-uae (installer run 534479534773220 SUCCESS), App inspire-c98-wb55 RUNNING at https://inspire-c98-wb55-3642885996758754.14.azure.databricksapps.com (SP bfc11496-2565-4019-9ccd-221b5a36a61d).
+Fixture: schema amrali_semunity.c98_wb55_src (customers 500, orders 5000, products 100), SELECT granted to the App SP and account users. Delete at the end (D-33): App inspire-c98-wb55, schema c98_wb55_src, installer job runs, workspace folder c98wb55, walk folders.
+Step 1 done: walk journey.mjs --phase start (run 29317099933350, my-uae) launches Discover on the fixture tables.
+Rows not yet walked: REQ-769 REQ-770 REQ-771 REQ-772 REQ-773 REQ-774 (all need a finished run with valued use cases; none PASS yet).
+Review walk run 1071609351979759 (my-uae) FAILED: Discover itself finished (session 1797669854599156308 done, 100%, 15 use cases), but the walker page was redirected to the Databricks login (login.html) so M02_monitor_done timed out after 90 min. Infrastructure (walker sign-in), not product; not resubmitted, the next walks open the review page directly.
+Submitted on my-uae: walkwk768.mjs (REQ-769, REQ-770) run 852725397956818 at /Workspace/Users/amr.ali@databricks.com/walks/wb55r2a_20261219T121032Z; walkc104w65.mjs (REQ-771..774) run 573525277989807 at /Workspace/Users/amr.ali@databricks.com/walks/wb55r2b_20261219T121241Z.
+WAITING 852725397956818+573525277989807 my-uae when both TERMINATED, read results.json in the two folders above, record one PASS/FAIL line per REQ-769..774 (check the walk did not hit login.html), then D-33 cleanup (App inspire-c98-wb55, schema c98_wb55_src, walk folders, c98wb55 folder)

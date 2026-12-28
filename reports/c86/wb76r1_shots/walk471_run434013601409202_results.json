@@ -1,0 +1,35 @@
+{
+ "walk": "REQ-471",
+ "title": "Defaults skip the Setup Wizard; Data step catalog list loads",
+ "app": "https://inspire-c98-wb76-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-19T13:10:35.556Z",
+ "rows": [
+  {
+   "id": "REQ-471_desktop",
+   "viewport": "desktop",
+   "title": "Defaults skip the Setup Wizard; Data step catalog list loads",
+   "failures": [],
+   "shot": "shots/REQ-471_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-471_laptop",
+   "viewport": "laptop",
+   "title": "Defaults skip the Setup Wizard; Data step catalog list loads",
+   "failures": [],
+   "shot": "shots/REQ-471_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-19T13:11:10.801Z"
+}
