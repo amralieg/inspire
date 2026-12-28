@@ -13,6 +13,7 @@ import os
 import pytest
 
 from _nbload import strip_magic_lines
+from _samebytes import first_difference
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 AGENT_COPY = os.path.join(ROOT, "agent", "dbx_inspire_ai_agent.ipynb")
@@ -41,7 +42,8 @@ def test_every_code_cell_of_the_agent_notebook_ends_with_a_newline():
 
 def test_both_notebook_copies_are_identical_and_clean():
     with open(AGENT_COPY, "rb") as a, open(APP_COPY, "rb") as b:
-        assert a.read() == b.read(), "the two notebook copies must stay byte-identical"
+        diff = first_difference(a.read(), b.read())
+        assert not diff, "the two notebook copies must stay byte-identical: " + diff
     assert cells_missing_newline(_load(APP_COPY)) == []
 
 

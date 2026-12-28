@@ -10,6 +10,8 @@ import re
 
 import pytest
 
+from _samebytes import first_difference
+
 APP = pathlib.Path(__file__).resolve().parents[2]
 PIN = re.compile(r'INSPIRE_LIB_SHA256\s*=\s*"([0-9a-f]{64})"')
 LIBS = (APP / "inspire_lib.py", APP / "agent" / "agent" / "inspire_lib.py")
@@ -22,7 +24,8 @@ def _pins(path):
 
 
 def test_libs_are_identical():
-    assert LIBS[0].read_bytes() == LIBS[1].read_bytes()
+    diff = first_difference(LIBS[0].read_bytes(), LIBS[1].read_bytes())
+    assert not diff, diff
 
 
 def test_every_thin_notebook_pin_equals_shipped_lib_sha256():
@@ -46,5 +49,6 @@ BYTE_COPIES = (
 
 @pytest.mark.parametrize("source,copy", BYTE_COPIES)
 def test_every_byte_copy_equals_its_source(source, copy):
-    assert (REPO / copy).read_bytes() == (REPO / source).read_bytes(), f"{copy} drifted from {source}"
+    diff = first_difference((REPO / copy).read_bytes(), (REPO / source).read_bytes())
+    assert not diff, f"{copy} drifted from {source}: {diff}"
 
