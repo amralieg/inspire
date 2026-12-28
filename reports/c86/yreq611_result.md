@@ -1,0 +1,3 @@
+REQ-611 DUPLICATE scratch/c98_yreq611 1b5feaf54 Superseded by REQ-780 note (ledger, 2026-12-04, Amr: "Remove it from the app too"): the Expected ROI half of REQ-611 is withdrawn. The rename half (Discovery effort saved) already landed on origin/dev (67e6dc8fe, test f5f8eb59f; user-visible labels in RunMetrics, RunHeader, ValueTotalsPanel, ConfigPage, docgen). Closing grep: no "Expected ROI" or "consultant cost" label remains in app/frontend/src UI strings (only code comments and the unchanged consultantSaved key names, per spec A "keep keys").
+Added/removed lines: src 0/0, tests 0/0. No App, job or alert created; nothing to delete (D-33).
+DONE 1b5feaf54
