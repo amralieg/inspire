@@ -1,0 +1,4 @@
+REQ-700-c27 ALREADY-ON-DEV a8da2df4b (R6 signal-column gate plus results readout; dev tip fe8591650). Tests on this checkout: app/agent/tests/unit/req700c27_signal_readout_test.py + req413_table_coverage_test.py 26 passed (includes test_the_gate_retries_a_covered_table_whose_signal_column_no_use_case_names and test_a_signal_column_no_use_case_names_flags_its_table); app/frontend/test/req700c27SignalGaps.test.mjs 2 passed. Existing tests cover the behaviour, so no new test was added.
+REQ-700-c27 NOT-WALKED: a live proof needs an LLM run that leaves a role column unread; no App created (HARD STOP D-C109-1). Nothing created, so nothing to delete (D-33).
+Note: the clean red check of the readout test on the pre-fix notebook was not obtained (the pre-fix asset fails the loader with InspireAssetError); the pre-fix code lacks the signal_column_gaps key, which the test asserts.
+DONE fe8591650
