@@ -88,15 +88,26 @@ billed AS (
   WHERE id IS NOT NULL
   GROUP BY workspace_id, kind, id
 ),
+wh_share AS (
+  SELECT q.workspace_id, q.compute.warehouse_id AS warehouse_id,
+         SUM(q.total_duration_ms) AS all_ms,
+         SUM(CASE WHEN try_element_at(q.query_tags, 'dbx_inspire_ai_app_name') IS NOT NULL THEN q.total_duration_ms END) AS tagged_ms
+  FROM main.centralized_system_tables.query_history q
+  JOIN (SELECT DISTINCT workspace_id, id FROM warehouse_keys) w ON q.workspace_id = w.workspace_id AND q.compute.warehouse_id = w.id
+  WHERE q.compute.type = 'WAREHOUSE' AND q.start_time >= current_timestamp() - INTERVAL 90 DAYS
+  GROUP BY q.workspace_id, q.compute.warehouse_id
+),
 dbu_by_account AS (
   SELECT k.account_id,
          SUM(CASE WHEN k.kind = 'job' AND coalesce(k.run_type, '') = 'discovery' THEN b.dbu END) AS discover_job_dbu,
          SUM(CASE WHEN k.kind = 'job' AND coalesce(k.run_type, '') <> 'discovery' THEN b.dbu END) AS mvp_job_dbu,
          SUM(CASE WHEN k.kind = 'app' THEN b.dbu END) AS app_dbu,
          SUM(CASE WHEN k.kind = 'lakebase' THEN b.dbu END) AS lakebase_dbu,
-         SUM(CASE WHEN k.kind = 'warehouse' THEN b.dbu END) AS shared_warehouse_dbu
+         SUM(CASE WHEN k.kind = 'warehouse' THEN b.dbu END) AS shared_warehouse_dbu,
+         SUM(CASE WHEN k.kind = 'warehouse' THEN b.dbu * coalesce(h.tagged_ms, 0) / nullif(h.all_ms, 0) END) AS shared_warehouse_dbu_share
   FROM (SELECT * FROM keys UNION ALL SELECT * FROM warehouse_keys) k
   JOIN billed b ON k.workspace_id = b.workspace_id AND k.kind = b.kind AND k.id = b.id
+  LEFT JOIN wh_share h ON k.kind = 'warehouse' AND k.workspace_id = h.workspace_id AND k.id = h.warehouse_id
   GROUP BY k.account_id
 )
 SELECT ws.account_name,
@@ -106,7 +117,10 @@ SELECT ws.account_name,
        round(d.mvp_job_dbu, 2) AS mvp_job_dbu_exact,
        round(d.app_dbu, 2) AS app_dbu_exact,
        round(d.lakebase_dbu, 2) AS lakebase_dbu_exact,
-       round(d.shared_warehouse_dbu, 2) AS shared_warehouse_dbu_all_workloads
+       round(d.shared_warehouse_dbu, 2) AS shared_warehouse_dbu_all_workloads,
+       round(d.shared_warehouse_dbu_share, 2) AS shared_warehouse_dbu_share,
+       round(coalesce(d.discover_job_dbu, 0) + coalesce(d.mvp_job_dbu, 0) + coalesce(d.app_dbu, 0)
+             + coalesce(d.lakebase_dbu, 0) + coalesce(d.shared_warehouse_dbu_share, 0), 2) AS total_dbu
 FROM (SELECT DISTINCT account_id, account_name FROM ws) ws
 LEFT JOIN asset_counts ac ON ws.account_id = ac.account_id
 LEFT JOIN alert_counts alc ON ws.account_id = alc.account_id
