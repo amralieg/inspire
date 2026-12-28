@@ -1874,3 +1874,27 @@ test('Rebuild closes the Add or change features dialog on the click while the se
     await ui.close();
   }
 });
+
+test('REQ-375: Rebuild from the Features drawer closes it and shows the Build progress panel with a reachable Close', async () => {
+  const ui = await openTower();
+  const { page, made } = ui;
+  try {
+    await openFeatures(page);
+    await mvpBox(page).fill('Show the last 12 weeks');
+    await addVibes(page).click();
+    await dialog(page).getByRole('group', { name: 'What happens to v3?' }).getByRole('radio', { name: /^Keep v3 live/ }).check();
+    await rebuildButton(page).click();
+    await until(() => made.jobs.length === 1, 'the rebuild is queued');
+    await dialog(page).waitFor({ state: 'detached', timeout: 15000 });
+    const progress = page.locator('[data-mvp-progress]');
+    await progress.waitFor({ timeout: 15000 });
+    const close = progress.getByRole('button', { name: 'Close', exact: true });
+    await close.waitFor();
+    assert.equal(await close.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return el === top || el.contains(top); }), true, 'nothing covers the progress panel Close');
+    await close.click();
+    await progress.waitFor({ state: 'detached' });
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
