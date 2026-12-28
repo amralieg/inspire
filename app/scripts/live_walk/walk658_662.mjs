@@ -135,9 +135,11 @@ async function row659(page) {
   return f;
 }
 
-const ROWS = [['REQ-659', row659, false], ['REQ-658', row658, true], ['REQ-660', row660, true], ['REQ-661', row661, true], ['REQ-662', row662, true]];
+const ALL_ROWS = [['REQ-659', row659, false], ['REQ-658', row658, true], ['REQ-660', row660, true], ['REQ-661', row661, true], ['REQ-662', row662, true]];
 
 const a = lib.args();
+// --only REQ-662 limits the rows; --built <asset hash, e.g. Cvo2vtHT> adds a served-hash row (the App must serve the build, CLAUDE.md section 5).
+const ROWS = a.only ? ALL_ROWS.filter(([id]) => String(a.only).split(',').includes(id)) : ALL_ROWS;
 const out = a.out || '.';
 const res = lib.results(out, { walk: 'REQ-658..662', title: 'Review and Runs rows' });
 const browser = await lib.launch();
@@ -145,6 +147,19 @@ let red = 0;
 for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
   let opened = null;
+  if (a.built) {
+    const row = { id: `HASH_${viewport}`, viewport, title: 'served asset hash' };
+    try {
+      await page.goto(`${lib.APP}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      const served = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((x) => /assets\/index-/.test(x)));
+      const want = String(a.built).split(',');
+      row.served = served; row.failures = want.every((h) => served.some((x) => x.includes(h))) ? [] : [`served ${served.join(',')} want ${a.built}`];
+    } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
+    row.consoleErrors = []; row.pageErrors = []; row.badResponses = [];
+    row.rag = row.failures.length ? 'FAIL' : 'PASS'; if (row.rag !== 'PASS') red++;
+    console.log(`${row.rag} ${row.id} served=${(row.served || []).join(',')} want=${a.built} ${row.failures.join(' | ')}`);
+    res.rows.push(row);
+  }
   for (const [id, fn, needsReview] of ROWS) {
     const row = { id: `${id}_${viewport}`, viewport, title: id };
     let m = lib.mark(log);
