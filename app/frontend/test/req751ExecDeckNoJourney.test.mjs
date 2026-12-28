@@ -5,6 +5,7 @@ import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
+import { agentPdfPages } from '../src/lib/docgen/agentPdf.js';
 import { buildAgentPptx } from '../src/lib/docgen/agentPptx.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -29,4 +30,13 @@ test('REQ-751 / REQ-561: the executive PPTX stays free of the technical section 
   assert.ok(withJourney.length > 1000, 'the deck has slide text');
   assert.equal(withJourney, without, 'the journey changes nothing in the deck');
   for (const t of ['Technical architecture and data journey', 'Point of sale emits sales events', 'Auto Loader', 'main.sales.events', 'main.stock.levels', 'Planner approves the reorder']) assert.ok(!withJourney.includes(t), `deck leaks: ${t}`);
+});
+
+test('REQ-751: the generated use case document carries the technical section, its Databricks steps and the user tables, while the deck above stays free of them', () => {
+  const cards = agentPdfPages(argsWith(true)).filter((p) => p.kind === 'cards');
+  const page = cards.find((p) => p.svg.includes('data-tech'));
+  assert.ok(page, 'a use case document page has the technical section');
+  for (const t of ['Technical architecture and data journey', 'Point of sale emits sales events', 'Auto Loader', 'Lakeflow pipelines', 'Databricks Apps', 'main.sales.events', 'main.stock.levels', 'Planner approves the reorder']) assert.ok(page.svg.includes(t), t);
+  assert.equal(cards.filter((p) => p.svg.includes('data-tech')).length, 1, 'only the use case that has a journey');
+  assert.ok(!agentPdfPages(argsWith(false)).some((p) => p.kind === 'cards' && p.svg.includes('data-tech')), 'no journey, no technical section');
 });
