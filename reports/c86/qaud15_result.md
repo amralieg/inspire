@@ -1,0 +1,2 @@
+REQ-AUD-15 NOT-WALKABLE scratch/c98_qaud15 aa1381c5c ledger.md line 975 (origin/dev aa1381c5c): the row is a legal-document edit request (AI only inside the perimeter, licence wording, support model, suggestion mode), marked "legal document, not product code; tracked here only", status TRACKED, "not in RC2 scope". No product code or UI change applies; git log origin/dev --grep REQ-AUD-15 finds no earlier attempt. No App, job or asset created, so nothing to delete (D-33). No code changed, so no test added.
+DONE aa1381c5c
