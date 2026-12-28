@@ -27,3 +27,13 @@ def test_req208_the_check_fails_when_the_old_phrase_is_left_in_a_language_file(t
         assert "labels.json" in str(e)
     else:
         raise AssertionError("an old phrase left in a language file was not caught")
+
+
+def test_req208_the_curated_language_pack_has_no_stake_key_in_any_of_its_22_languages():
+    import json
+    pack = json.loads((APP / "agent" / "agent" / "app_shell" / "translations.json").read_text(encoding="utf-8"))
+    frozen = json.loads((APP / "agent" / "tests" / "fixtures" / "translation_frozen_keys.json").read_text(encoding="utf-8"))["keys"]
+    assert len(pack) == 22, sorted(pack)
+    assert [(lang, k) for lang, words in pack.items() for k in words if re.search(r"stake", k, re.I)] == []
+    assert [k for k in frozen if re.search(r"stake", k, re.I)] == []
+    assert [(lang, k) for lang, words in pack.items() for k, v in words.items() if re.search(r"value[\s_-]*at[\s_-]*(stake|risk)", str(v), re.I)] == []
