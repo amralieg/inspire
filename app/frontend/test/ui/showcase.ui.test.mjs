@@ -124,10 +124,8 @@ const startReadsLate = (page) => page.addInitScript((ms) => {
     const at = new URL(typeof input === 'string' ? input : input.url, window.location.href);
     if (!at.pathname.startsWith('/api/')) return real(input, init);
     window.__lateReads = (window.__lateReads || 0) + 1;
-    (window.__lateOpen ||= new Map()).set(window.__lateSeq = (window.__lateSeq || 0) + 1, [at.pathname + at.search, Date.now()]);
-    const key = window.__lateSeq;
     const read = new Promise((resolve) => { setTimeout(resolve, ms); }).then(() => real(input, init));
-    read.then(() => { window.__lateReads -= 1; window.__lateOpen.delete(key); }, () => { window.__lateReads -= 1; window.__lateOpen.delete(key); });
+    read.then(() => { window.__lateReads -= 1; }, () => { window.__lateReads -= 1; });
     return read;
   };
 }, LATE_MS);
@@ -137,7 +135,7 @@ const checkedSettle = (page, settle) => {
   const checked = async (...args) => {
     const done = await settle(...args);
     const pending = await page.evaluate(() => window.__lateReads || 0);
-    if (pending) { early.push(pending); console.error('EARLY', Date.now(), JSON.stringify(await page.evaluate(() => [...window.__lateOpen.values()].map(([u, t]) => [u, Date.now() - t])))); }
+    if (pending) early.push(pending);
     return done;
   };
   return { settle: checked, early };
@@ -186,6 +184,18 @@ test('the recording walk waits for what a slow page draws late: with every read 
     assert.deepEqual(blocked, [], 'viewing the demo sends no write');
     assert.deepEqual(unrecorded(exchanges, { ...DEMO_READS, ...DEMO_READS_WHEN }), [], 'the slow walk still recorded every read the demo answers');
     assert.deepEqual(besidesRefusals(ui.pageErrors), []);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('a settle sees reads the page started while the watch was still being set up: reads begun before the first settle are waited for', async () => {
+  const { ui } = await recordDemo({ late: true });
+  try {
+    const watched = checkedSettle(ui.page, apiWatch(ui.page));
+    await ui.page.evaluate(() => { for (let i = 0; i < 5; i += 1) fetch('api/defaults'); });
+    await watched.settle();
+    assert.deepEqual(watched.early, [], 'the first settle returned only once the reads the page began before it were done');
   } finally {
     await ui.close();
   }

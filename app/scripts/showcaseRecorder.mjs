@@ -274,6 +274,7 @@ function serveDist(route, distDir, pathname) {
 
 export async function routeInspireDemo(page, { origin, distDir = '', summary, real, authHeaders = {}, exchanges, blocked, passed = () => {} }) {
   for (const k of REAL_KEYS) if (!real[k]) throw new Error(`the Inspire App has no ${k}, so the demo cannot be recorded`);
+  await (await watchReads(page)).ready;
   await page.route((u) => u.origin === origin, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
