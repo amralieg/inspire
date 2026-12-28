@@ -1,0 +1,1 @@
+S0	BLOCKED	none	03d029b57ee0	assets build failed: pypi.org/pypi/psycopg/3.3.6/json unreachable (egress); run_assets.py rewrites only files.pythonhosted.org, not the pypi.org JSON endpoint; no release built, no install, S2 not started; time budget exhausted
