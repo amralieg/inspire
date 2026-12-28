@@ -277,3 +277,16 @@ def test_must_fail_REQ_0840_a_session_revived_through_emit_shows_no_delivery_lin
     assert not any("REQ-0840" in v for v in C.event_gate(tmp_path))
     raw = [{"kind": "session_down", "id": "s2"}, {"kind": "revived", "id": "s2"}]
     assert any("revived but no delivery shown" in v for v in C.down_without_revive_delivery(raw, None))
+
+
+def uncalled_gate_modules(scripts=SCRIPTS):
+    entry = "".join(p.read_text(encoding="utf-8") for p in scripts.glob("conduct_*.py"))
+    return [m for m in gate_modules(scripts) if not re.search(r"\b%s\.\w+\(" % m, entry)]
+
+
+def test_must_fail_REQ_1621_a_gate_module_the_entry_never_calls_is_reported(tmp_path):
+    assert uncalled_gate_modules() == []
+    for p in SCRIPTS.glob("*.py"):
+        (tmp_path / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "planted_gate.py").write_text("def violations(text):\n    return []\n", encoding="utf-8")
+    assert uncalled_gate_modules(tmp_path) == ["planted_gate"]
