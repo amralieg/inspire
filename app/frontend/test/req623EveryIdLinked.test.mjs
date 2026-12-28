@@ -44,8 +44,10 @@ test('REQ-623: every use case ID shown in the deck is a hyperlink to its own use
 });
 
 test('REQ-623: every use case infographic links to its own use case page', () => {
-  for (const r of ROWS) {
-    const svg = infographicFor(r, { orientation: 'landscape', scenario: 'journey', appUrl: APP, sessionId: SID });
-    assert.ok(linksIn(svg).map(decoded).includes(`${APP}/#/review/${SID}/${r.No}`), `${r.No} links`);
+  for (const scenario of ['journey', 'story']) {
+    for (const r of ROWS) {
+      const svg = infographicFor(r, { orientation: 'landscape', scenario, appUrl: APP, sessionId: SID });
+      assert.ok(linksIn(svg).map(decoded).includes(`${APP}/#/review/${SID}/${r.No}`), `${r.No} links in the ${scenario} infographic`);
+    }
   }
 });
