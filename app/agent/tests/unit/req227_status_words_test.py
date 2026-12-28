@@ -117,7 +117,6 @@ def test_a_genie_change_line_shows_the_plain_table_name_without_a_version_suffix
 
 
 def test_the_genie_facing_companion_feedback_and_gate_verdict_keep_exact_names_and_wording(agent_ns):
-    """D-NAMES: what is sent back to Genie names the table exactly; only the person copy is made plain."""
     from customer_jargon_test import _code_cells
 
     found = "main.inspire.demand_out__series does not exist"
