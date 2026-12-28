@@ -15,6 +15,8 @@ export const spec = {
       if (!m) { this.seen.push({ word, error: 'not in demo: ' + page.url() }); continue; }
       await page.goto(page.url().split('#')[0] + `#/demo/${m[1]}/${word}`, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(6000);
+      // D-34 (REQ-609 newer wireframe): Review holds the disclaimer behind "An estimate, not a promise. Why?"; the row passes when Why? reveals the full text.
+      if (word === 'review') await page.getByRole('button', { name: 'Why?', exact: true }).first().click({ timeout: 5000 }).catch(() => {});
       const text = await page.locator('body').innerText();
       const hit = text.match(/.{0,40}\$\s?\d[\d,.]*\s?[KMB]?.{0,20}/);
       const money = !!hit;
