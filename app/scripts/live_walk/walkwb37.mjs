@@ -126,16 +126,18 @@ const controls = (page) => page.evaluate(() => {
   const SEL = 'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], summary';
   const fold = window.innerHeight;
   const vis = (e) => { if (!e.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top < fold && r.bottom > 0; };
-  const all = [...document.querySelectorAll(SEL)].filter((e) => vis(e) && !e.closest('header, [role=menu], [role=dialog]'));
+  const all = [...document.querySelectorAll(SEL)].filter((e) => vis(e) && !e.closest('header, [data-harness-header], [data-showcase-bar], [role=menu], [role=dialog], [aria-modal=true], .sr-only, output'));
   const outside = all.filter((e) => !e.closest('[data-use-case-row]'));
   const primaries = [...document.querySelectorAll('button')].filter((b) => b.dataset.variant === 'primary' && b.checkVisibility?.());
   const perRow = [...document.querySelectorAll('[data-use-case-row]')].slice(0, 12).map((r) => r.querySelectorAll(SEL).length);
-  return { above: all.length, outsideRows: outside.length, primaries: primaries.map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 40)), perRow };
+  const label = (e) => ((e.getAttribute('aria-label') || e.innerText || e.getAttribute('placeholder') || e.getAttribute('name') || e.tagName) + '').trim().replace(/\s+/g, ' ').slice(0, 28);
+  return { outsideLabels: outside.map((e) => `${e.tagName.toLowerCase()}:${label(e)}`), above: all.length, outsideRows: outside.length, primaries: primaries.map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 40)), perRow };
 });
 async function req510(ctx, c) {
   const { page } = ctx;
   const out = {};
-  await page.goto(`${APP}/#/choose`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+  await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+  await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
   const more = page.getByRole('button', { name: /^More for / });
   c.ok(await more.count() >= 1, 'Start: no "More for <run>" menu on any run');
   if (await more.count()) {
@@ -190,7 +192,8 @@ async function prepDocs(ctx, c) {
   c.ok(await btn.count() >= 1, 'no "Generate docs for 1" after ticking one use case');
   await click(ctx, btn, 'click Generate docs for 1');
   await dlg(page).waitFor({ state: 'visible', timeout: 20000 });
-  await click(ctx, dlg(page).locator('[data-doc-scope=each]'), 'Documents for: Each use case');
+  const scope = dlg(page).locator('[data-doc-scope=each]'); // the scope picker is absent when one use case is selected (GenerateDocsPages.jsx: !single)
+  if (await scope.count()) await click(ctx, scope, 'Documents for: Each use case');
   for (const k of ['infographic', 'pdf', 'xlsx']) { const b = page.locator(`[data-doc-kind=${k}]`); if (await b.count() && (await b.getAttribute('aria-checked')) === 'true') await click(ctx, b, `untick ${k}`); }
   for (let k = 0; k < 14 && !(await dlg(page).getByRole('button', { name: /Generate \d+ files?/ }).count()); k++) { await click(ctx, dlg(page).getByRole('button', { name: /^Next/ }), 'Next'); await page.waitForTimeout(1200); }
   const fin = dlg(page).getByRole('button', { name: /Generate \d+ files?/ });

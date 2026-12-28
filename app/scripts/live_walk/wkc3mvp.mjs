@@ -52,6 +52,13 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
     const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
     if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
+    // REQ-460 (--join-app): put this use case into an App another built MVP already holds, so two use cases share one App.
+    if (a['join-app']) {
+      const join = dlg.locator('[data-app-place="join"] input[type=radio]').first();
+      if (await join.count() && await join.isEnabled().catch(() => false) && !(await join.isChecked().catch(() => true))) { await join.check().catch(() => join.click()); meta.joinedApp = true; await page.waitForTimeout(1500); }
+      const pick = dlg.locator('[data-app-list] input[type=radio]:not(:checked):enabled').first();
+      if (meta.joinedApp && await pick.count() && !(await dlg.locator('[data-app-list] input[type=radio]:checked').count())) { await pick.check().catch(() => pick.click()); await page.waitForTimeout(1000); }
+    }
     // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
     if (a['alert-email']) {
       const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
