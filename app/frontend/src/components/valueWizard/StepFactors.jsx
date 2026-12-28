@@ -19,7 +19,7 @@ function EffectBar({ pct, f, on }) {
   );
 }
 
-export default function StepFactors({ plan, answers, yearly, onFactor, status, error }) {
+export default function StepFactors({ plan, answers, yearly, onFactor, onSkip, status, error }) {
   const stale = status === 'error';
   const unit = yearly?.total?.unit;
   const factors = factorsOf(plan);
@@ -27,9 +27,10 @@ export default function StepFactors({ plan, answers, yearly, onFactor, status, e
   const sum = effects.reduce((s, p) => s + (p ? p.amount : 0), 0);
   return (
     <div data-wizard-page="factors" className="space-y-2">
+      <div data-external-choice="" className="space-y-2">
       <div>
-        <h3 className="text-base font-bold text-text-primary">Market and customer factors</h3>
-        <p className="text-sm text-text-secondary">Trends can lift or lower extra sales. Tick the ones you believe. Costs stay the same.</p>
+        <h3 data-choice-question="" className="text-base font-bold text-text-primary">Do outside trends change your extra sales?</h3>
+        <p data-choice-does="" className="text-sm text-text-secondary">Tick the trends you believe; each one lifts or lowers extra sales and costs stay the same.</p>
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-2">
@@ -59,6 +60,8 @@ export default function StepFactors({ plan, answers, yearly, onFactor, status, e
         <span>Total effect of the factors: <b className="tabular-nums">{stale ? 'Not set' : `${sum >= 0 ? '+' : ''}${moneyText(unit, sum) || '...'}`} per year</b></span>
         <span>Running total: <b data-run-total="" className="tabular-nums">{stale ? 'Not set' : totalText(yearly) || '...'} per year</b></span>
       </div>
+      </div>
+      {onSkip && <button type="button" data-variant="secondary" className="rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle" onClick={onSkip}>Skip this step</button>}
     </div>
   );
 }
