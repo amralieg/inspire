@@ -299,7 +299,8 @@ def balanced_shard(files, i, n, durations=None):
     return balanced_shards(files, n, durations)[i - 1][1]
 
 
-NODE_FILE_S = {"frontend": 45.0}
+NODE_FILE_S = {"frontend": 9.0}
+SUITE_SHARD_CAP_S = {"frontend": 900}
 
 
 def file_costs(suite, paths, durations=None):
@@ -307,7 +308,7 @@ def file_costs(suite, paths, durations=None):
 
 
 def suite_shard_count(suite, paths, durations=None):
-    return max(1, len(plan_shards(paths, file_costs(suite, paths, durations))))
+    return max(1, len(plan_shards(paths, file_costs(suite, paths, durations), SUITE_SHARD_CAP_S.get(suite, SHARD_CAP_S))))
 
 
 BROWSER_SUITES = ("frontend", "shell")
@@ -589,7 +590,8 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
-    mine = balanced_shard(collect(root, use, files_globs), i, n, load_durations(root))
+    found = collect(root, use, files_globs)
+    mine = balanced_shard(found, i, n, file_costs(use, found, load_durations(root)))
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))

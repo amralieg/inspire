@@ -66,3 +66,15 @@ def test_c174_files_that_assert_on_elapsed_time_run_alone_not_beside_two_other_b
     assert runner.timed_files(repo, real) == real[:2]
     bar = ["app/frontend/test/ui/fx94BuildBareRoute.ui.test.mjs", "app/frontend/test/ui/access.ui.test.mjs"]
     assert runner.timed_files(repo, bar) == bar[:1]
+
+
+def test_r73_frontend_shards_stay_under_900s_and_hold_every_file_exactly_once():
+    import subprocess
+    root = os.path.dirname(os.path.dirname(SCRIPTS))
+    paths = runner.select_paths(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).split("\n"), "frontend", "")
+    n = runner.suite_shard_count("frontend", paths)
+    costs = runner.file_costs("frontend", paths)
+    parts = [runner.balanced_shard(paths, k, n, costs) for k in range(1, n + 1)]
+    assert n >= 8
+    assert sorted(f for part in parts for f in part) == sorted(paths)
+    assert all(sum(costs[f] for f in part) <= 900 for part in parts)
