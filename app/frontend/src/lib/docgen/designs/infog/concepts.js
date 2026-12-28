@@ -105,9 +105,9 @@ function fourParts(c, L, x, y, w, h, grid, o) {
     const whole = (wd, n, t) => { const d0 = textBlock.dropped; const r = textBlock(0, 0, wd, t, { size: 20, maxLines: n }).lines.join(' ') === t; textBlock.dropped = d0; return r; };
     const kp = !o.side && k === 'benefit' ? GFX.benefit(c, L, px + pad, py + 33, iw, ch - 38, o) : '';
     const tiers = [...(o.side ? [[tw, nl]] : []), [iw, nl]]; let text = ''; let wd = iw; let ml = nl;
-    for (const t of kp ? [] : ss) { const hit = tiers.find(([w2, n]) => whole(w2, n, t)); if (hit) { [wd, ml] = hit; text = t; for (const u of ss) if (/^[A-Z0-9$]/.test(u) && !key(text).includes(key(u)) && whole(wd, ml, `${text} ${u}`)) text = `${text} ${u}`; break; } }
+    for (const t of kp ? [] : ss) { const hit = tiers.find(([w2, n]) => whole(w2, n, t)); if (hit) { [wd, ml] = hit; text = t; for (const u of ss) if (/^[A-Z0-9$]/.test(u) && !key(text).includes(key(u)) && key(`${text} ${u}`) !== key(o.skip) && whole(wd, ml, `${text} ${u}`)) text = `${text} ${u}`; break; } }
     if (!text && !kp && o.side) { ml = nl + 1; text = [...ss].sort((x, z) => x.length - z.length).find((t) => whole(iw, ml, t)) || ''; }
-    if (!text && !kp) { ml = nl; text = [...(ss.length ? ss : all)].flatMap((t) => [...clauses(t), phrase(t, o.cap)]).find((t) => t && shows(iw, t, { size: 20, maxLines: ml })) || ''; }
+    if (!text && !kp) { ml = nl; text = [...(ss.length ? ss : all)].flatMap((t) => [...clauses(t), phrase(t, o.cap)]).find((t) => t && key(t) !== key(o.skip) && shows(iw, t, { size: 20, maxLines: ml })) || ''; }
     const tb = textBlock(px + pad, py + 33, wd, text, { size: 20, color: o.muted, maxLines: ml });
     const beside = o.side && wd === tw && tw < iw; const gy = py + 33 + tb.h + 6;
     const g = kp || (beside ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, { ...o, said: text }) : GFX[k](c, L, px + pad, gy, iw, py + ch - 5 - gy, { ...o, said: text }));

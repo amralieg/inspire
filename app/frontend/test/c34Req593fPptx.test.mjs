@@ -365,7 +365,7 @@ test('(c178-h) the infographic has no empty card and the why, what and benefit c
     const key = c.slice(0, c.indexOf('"'));
     const text = norm([...c.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => unxml(m[1])).join(' '));
     assert.ok(text.length > 0, `${key} card is empty`);
-    if (want[key]) assert.ok(text.includes(norm(want[key])), `${key} card must hold its whole sentence "${want[key]}", got "${text}"`);
+    if (want[key]) assert.ok(text.includes(norm(want[key])) || (key === 'benefit' && text.includes('Waste rate')), `${key} card must hold its whole sentence "${want[key]}" (the benefit card may show its KPI chips instead, c43Infog2), got "${text}"`);
   }
 });
 
