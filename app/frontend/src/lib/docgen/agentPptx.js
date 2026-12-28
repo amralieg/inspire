@@ -334,7 +334,7 @@ const ucPills = (d, v) => [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.
 function ucHead(d, s, v, room) { // room: words left of the 60-word slide once the body texts are as short as they go; a ribbon that still does not fit goes to the speaker notes (returned)
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
   d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker(v.domain), { color: C.coral, bold: true, anchor: 'middle' });
-  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${v.title}`), { size: String(v.title).length > 60 ? 18 : 24, color: C.ink, bold: true, anchor: 'middle', link: useCaseUrl(d.m.appUrl, d.m.sessionId, v.id) });
+  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 10)}`), { size: W_(v.title, 10).length > 60 ? 18 : 24, color: C.ink, bold: true, anchor: 'middle', link: useCaseUrl(d.m.appUrl, d.m.sessionId, v.id) });
   const dropped = []; const pills = ucPills(d, v).filter((q) => { if (nWords(q[0]) > room) { dropped.push(q[0]); return false; } room -= nWords(q[0]); return true; });
   const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
   for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
@@ -355,8 +355,9 @@ function useCaseSlide(d, m, v) {
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
   const mk = (f) => !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7, true)), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3, true))].filter((r) => r[1][0]);
   let lines = mk(3); const open = useCaseUrl(m.appUrl, m.sessionId, v.id);
-  const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${v.title}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k, true)), 0);
-  let k = 24; let f = 3; while ((k > 1 || f > 1) && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) { if (k > 1) k -= 1; else { f -= 1; lines = mk(f); } } // the texts shorten first, then the value drivers
+  const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 10)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k, true)), 0);
+  const pillW = ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0);
+  let k = 24; let f = 3; while ((k > 1 || f > 1) && left(k) < pillW) { if (k > 1) k -= 1; else { f -= 1; lines = mk(f); } } // the texts shorten first (whole when they fit), then the value drivers
   const dropped = ucHead(d, s, v, left(k));
   const TW = LW - 0.8; const TH = ph - 0.05; const PAD = 0.04;
   const partH = (label, text, z) => [[label, Math.min(20, z)], [text, z]].reduce((a, [t, q]) => a + wrapLines(t, q, (TW - 2 * PAD) * 72 / 1.12, { bold: true }) * q * 1.22, 2) / 72 + 2 * PAD;
