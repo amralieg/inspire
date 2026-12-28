@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { spec } from '../walk619.mjs';
+import { spec } from '../walk619b.mjs';
 // REQ-619 (wb27r2): the walk is red when fewer rows than the SQL count are on the page, or Report issue is missing or errors.
 test('REQ-619: every row and Report issue passes', async () => { assert.deepEqual(await spec.expect(null, { rows: 696, count: '696', rep: 1, after: 'Report an issue' }), []); });
 test('REQ-619: missing rows fail', async () => { assert.ok((await spec.expect(null, { rows: 20, count: '696', rep: 1 })).length > 0); });
