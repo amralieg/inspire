@@ -43,6 +43,15 @@ def check_reply(text):
     return out
 
 
+def yet_to_come_problems(text):
+    """Every 'Yet to come' row carries a planned UTC time and a planned live run time."""
+    out = []
+    for l in text.splitlines():
+        if re.search(r"yet to come", l, re.I) and not (len(re.findall(CLOCK, l)) >= 2 and re.search(r"live run\b[^|\n]*" + CLOCK, l, re.I)):
+            out.append(f"'Yet to come' row lacks a planned UTC time and a planned live run time: {l.strip()}")
+    return out
+
+
 RC_ETA_LINE = re.compile(r"RC ETA: \d{2}:\d{2}Z / features open \d+/\d+ / Critical \d+ / High \d+ / basis: \S.*")
 
 MEASURED = (
@@ -67,7 +76,8 @@ def main(argv):
     if len(argv) != 1:
         print(__doc__)
         return 2
-    problems = check_reply(open(argv[0], encoding="utf-8").read())
+    text = open(argv[0], encoding="utf-8").read()
+    problems = check_reply(text) + yet_to_come_problems(text)
     print("\n".join(problems))
     return 1 if problems else 0
 
