@@ -290,3 +290,13 @@ def test_must_fail_REQ_1621_a_gate_module_the_entry_never_calls_is_reported(tmp_
         (tmp_path / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
     (tmp_path / "planted_gate.py").write_text("def violations(text):\n    return []\n", encoding="utf-8")
     assert uncalled_gate_modules(tmp_path) == ["planted_gate"]
+
+
+def test_must_fail_a_planted_uncalled_gate_module_fails_the_every_gate_called_check(tmp_path):
+    for p in SCRIPTS.glob("*.py"):
+        (tmp_path / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "zz_planted_gate.py").write_text("def violations(text):\n    return []\n", encoding="utf-8")
+    found = C.gates(FIXTURE, now=2_000_000_000)
+    assert "zz_planted_gate" in gate_modules(tmp_path)
+    assert "zz_planted_gate" not in found
+    assert not ((set(gate_modules(tmp_path)) | {"conduct_check"}) <= set(found))
