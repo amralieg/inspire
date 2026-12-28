@@ -51,3 +51,98 @@ def test_run_returns_when_the_command_ends_even_if_a_child_keeps_the_output_open
 
 def test_an_unreadable_commit_leaves_every_suite_one_shard():
     assert ci.node_shard_counts(".", "a" * 40, ["frontend"], lister=lambda r, s: None, shower=lambda r, s, p: "") == {}
+
+
+def test_c174_files_that_assert_on_elapsed_time_run_alone_not_beside_two_other_browser_files(tmp_path):
+    ui = tmp_path / "app/frontend/test/ui"
+    ui.mkdir(parents=True)
+    (ui / "slow.ui.test.mjs").write_text("assert.ok(out.ms < BUDGET_MS, `took ${out.ms} ms`);\n")
+    (ui / "again.ui.test.mjs").write_text("import './slow.ui.test.mjs';\n")
+    (ui / "plain.ui.test.mjs").write_text("assert.equal(a, b);\n")
+    names = ["app/frontend/test/ui/%s.ui.test.mjs" % n for n in ("slow", "again", "plain")]
+    assert runner.timed_files(str(tmp_path), names) == names[:2]
+    repo = os.path.dirname(os.path.dirname(SCRIPTS))
+    real = ["app/frontend/test/ui/w86Pdf600.ui.test.mjs", "app/frontend/test/ui/req1257Pdf600.ui.test.mjs", "app/frontend/test/ui/access.ui.test.mjs"]
+    assert runner.timed_files(repo, real) == real[:2]
+    bar = ["app/frontend/test/ui/fx94BuildBareRoute.ui.test.mjs", "app/frontend/test/ui/access.ui.test.mjs"]
+    assert runner.timed_files(repo, bar) == bar[:1]
+
+
+def test_r73_frontend_shards_stay_under_the_suite_cap_and_hold_every_file_exactly_once():
+    import subprocess
+    root = os.path.dirname(os.path.dirname(SCRIPTS))
+    paths = runner.select_paths(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).split("\n"), "frontend", "")
+    n = runner.suite_shard_count("frontend", paths)
+    costs = runner.file_costs("frontend", paths)
+    parts = [runner.balanced_shard(paths, k, n, costs) for k in range(1, n + 1)]
+    assert n >= 8
+    assert sorted(f for part in parts for f in part) == sorted(paths)
+    assert all(sum(costs[f] for f in part) <= runner.SUITE_SHARD_CAP_S["frontend"] for part in parts)
+
+
+def test_r73c_each_tick_credits_the_live_files_their_share_of_the_wall_clock(tmp_path):
+    root = str(tmp_path)
+    cwd = os.path.join(root, "app", "frontend")
+    shares = runner.credit_live({}, ["test/ui/a.test.mjs", "test/ui/b.test.mjs"], cwd, root, 20)
+    shares = runner.credit_live(shares, ["test/ui/a.test.mjs"], cwd, root, 20)
+    assert shares == {"app/frontend/test/ui/a.test.mjs": 30.0, "app/frontend/test/ui/b.test.mjs": 10.0}
+    out = tmp_path / "d.json"
+    runner.write_shares(str(out), shares, list(shares) + ["app/frontend/test/ui/c.test.mjs"])
+    import json
+    assert json.loads(out.read_text()) == {"app/frontend/test/ui/a.test.mjs": 30.0, "app/frontend/test/ui/b.test.mjs": 10.0, "app/frontend/test/ui/c.test.mjs": 1.0}
+
+
+def test_r73c_the_submitter_times_the_same_files_the_runner_picks_when_durations_are_recorded():
+    durations = {f: (300.0 if f.endswith(("000.test.mjs", "001.test.mjs", "002.test.mjs")) else 2.0) for f in FILES}
+    n = runner.suite_shard_count("frontend", FILES, durations)
+    picked = [runner.shard_plan("frontend", FILES, k, n, durations) for k in range(1, n + 1)]
+    assert sorted(f for mine, _ in picked for f in mine) == sorted(FILES)
+    assert all(est == sum(durations[f] for f in mine) <= runner.SUITE_SHARD_CAP_S["frontend"] for mine, est in picked)
+    shown = {"app/scripts/ci_durations.json": __import__("json").dumps(durations).encode()}
+    assert ci.repo_durations(".", "x", lambda repo, sha, path: shown.get(path)) == durations
+
+
+MEASURED_FRONTEND_SETUP_S = 137
+
+
+def test_r73d_a_600s_frontend_shard_gets_a_timeout_that_covers_the_measured_setup_and_no_more_than_a_hang_needs():
+    assert runner.shard_timeout(600, "frontend") >= MEASURED_FRONTEND_SETUP_S + 2 * 600
+    assert runner.shard_timeout(600, "frontend") == runner.SUITE_SETUP_S["frontend"] + 2 * 600 <= 2 * 600 + 2 * MEASURED_FRONTEND_SETUP_S
+    assert runner.shard_timeout(600) == 2 * 600
+
+
+def test_r73d_a_failed_serverless_shard_is_not_rerun_by_the_platform_into_a_timeout():
+    p = ci.check_payload(ci.build_payload("a" * 40, "frontend", "5/23", "", "/nb", "/snap", 1350))
+    assert p["tasks"][0]["max_retries"] == 0 and p["tasks"][0]["disable_auto_optimization"] is True
+    del p["tasks"][0]["disable_auto_optimization"]
+    import pytest
+    with pytest.raises(ValueError, match="disable_auto_optimization"):
+        ci.check_payload(p)
+
+
+def test_r73d_a_timed_out_shard_names_the_files_still_running():
+    class Api:
+        def get(self, path):
+            if "get-output" in path:
+                return {}
+            return {"tasks": [{"run_id": 7, "state": {"result_state": "TIMEDOUT"}, "notebook_task": {"base_parameters": {
+                "snapshot": "/Workspace/u/inspire_ci/snap/%s/repo.tgz" % ("b" * 40), "sha": "b" * 40, "suite": "frontend", "shard": "5/23"}}}]}
+
+        def read(self, path):
+            assert path == "/Workspace/u/inspire_ci/progress/%s_frontend_5-23.log" % ("b" * 10)
+            return "2026-12-28T13:18:14Z LIVE test/ui/showcase.ui.test.mjs\nok 1\n"
+
+    assert ci.verdict(ci.run_report(Api(), 1)) == "HUNG at the job timeout: test/ui/showcase.ui.test.mjs"
+
+
+def test_r73d_the_recorded_costs_put_every_file_in_one_shard_whose_timeout_covers_setup_and_twice_its_cost():
+    import subprocess
+    root = os.path.dirname(os.path.dirname(SCRIPTS))
+    paths = runner.select_paths(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).split("\n"), "frontend", "")
+    durations = runner.load_durations(root)
+    assert set(paths) <= set(durations)
+    n = runner.suite_shard_count("frontend", paths, durations)
+    picked = [runner.shard_plan("frontend", paths, k, n, durations) for k in range(1, n + 1)]
+    assert sorted(f for mine, _ in picked for f in mine) == sorted(paths)
+    assert all(est <= runner.SUITE_SHARD_CAP_S["frontend"] or len(mine) == 1 for mine, est in picked)
+    assert all(runner.shard_timeout(est, "frontend") >= MEASURED_FRONTEND_SETUP_S + 2 * est for _, est in picked)

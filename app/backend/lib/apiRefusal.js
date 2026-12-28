@@ -3,6 +3,7 @@ const { redactSecrets } = require('./redact');
 
 const REASON_CAP = 300;
 // RC6-WIZ-01: the workspace's raw scope refusal (with its ReqId) is never shown; the person gets what to do instead.
+const NO_GRANTS_ASKED = '(this request asked go/inspire to change no grants)';
 const SCOPE_REFUSED = /does not have required scopes|missing the required OAuth scope|required scope/i;
 const SCOPE_PLAIN = 'Access to this data is approved by its owner. Copy the SQL below and send it to them';
 // RC11K5-K04-01: the workspace's "service principal ID is missing" is about Inspire's own account, never a thing the person can fix.
@@ -53,7 +54,7 @@ function apiRefusalText(action, status, body, who = null) {
   const reason = platformReasonOf(body);
   if (code === 403) {
     const because = reason ? `${reason}. ` : '';
-    if (who) return `go/inspire could not ${action}: ${because}${capabilityText(who)}.`;
+    if (who && !reason.includes(NO_GRANTS_ASKED)) return `go/inspire could not ${action}: ${because}${capabilityText(who)}.`;
     return `go/inspire could not ${action}: ${because}Your sign-in or the App lacks a permission it needs. `
       + 'Ask an App manager to check the grants, then try again.';
   }
@@ -66,4 +67,4 @@ function logApiBody(action, status, body) {
   console.error(`${action} failed (HTTP ${status}): ${String(body || '').slice(0, 1200)}`);
 }
 
-module.exports = { SCOPE_REFUSED, plainScope, apiRefusalText, capabilityText, logApiBody, platformReasonOf };
+module.exports = { NO_GRANTS_ASKED, SCOPE_REFUSED, plainScope, apiRefusalText, capabilityText, logApiBody, platformReasonOf };

@@ -33,3 +33,11 @@ def test_the_genie_space_is_told_the_open_work_scope_once_when_the_table_carries
     agent_ns["implement_genie_space_grounding"](space, columns, RESULT, [RESULT, ORDERS], (), LATEST, "", "")
     text = "".join(space["instructions"]["text_instructions"][0]["content"])
     assert problems == [] and text.count(fact) == 1
+
+
+def test_the_scope_fact_tells_genie_about_wake_now_and_the_could_not_be_checked_filter(agent_ns):
+    full = agent_ns["implement_scope_fact"](RESULT, _columns("data_quality_flag", "held_back", "snooze_until"))
+    assert "snoozed until a later date (Wake now in the App brings one back to open work)" in full
+    assert "the App lists them under its Could not be checked filter" in full
+    bare = agent_ns["implement_scope_fact"](RESULT, _columns("data_quality_flag"))
+    assert "Wake now" not in bare and "Could not be checked filter" in bare

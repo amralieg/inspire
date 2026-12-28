@@ -115,7 +115,7 @@ export function clearWizardDraft(key, storage) {
 // RC7W-W1a-03: the Start wizard's own draft (step, inputs, picks), per workspace and user, in session storage so Cancel, Escape or a reload loses nothing.
 // Only what the person typed or picked is kept; the classifier answer, domains and run plan are rebuilt when those steps open again.
 export const WIZ_STAMP = 'wiz:1';
-const WIZ_KEEP = ['path', 'businessName', 'profileId', 'currency', 'dataChoice', 'scopeCatalogs', 'chosen', 'advancedTab', 'useCases', 'useCaseSource', 'tree'];
+const WIZ_KEEP = ['path', 'businessName', 'profileId', 'currency', 'dataChoice', 'scopeCatalogs', 'chosen', 'advancedTab', 'useCases', 'useCaseSource', 'tree', 'tableScopes'];
 const WIZ_RESUME = ['start', 'path', 'usecases', 'data', 'tree'];
 export const wizDraftKey = ({ host = '', user = '' } = {}) => `inspire_wizard_start:${JSON.stringify([workspaceOf(host), user || 'me'])}`;
 export const pickDraft = (draft) => Object.fromEntries(WIZ_KEEP.filter((k) => draft[k] !== undefined).map((k) => [k, draft[k]]));

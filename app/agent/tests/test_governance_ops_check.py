@@ -33,9 +33,33 @@ def test_must_fail_REQ_1101_done_reports_carry_a_sha_and_a_ci_run():
     assert got == ["REQ-1101 x: DONE report without ci"]
 
 
+def test_must_fail_REQ_0822_a_commitment_past_its_time_needs_a_run_id_or_a_close():
+    items = [{"id": "a", "due": 10}, {"id": "b", "due": 10, "run_id": "r1"}, {"id": "c", "due": 10, "closed": True}, {"id": "d", "due": 10, "walk_closed": True}, {"id": "e", "due": 30}]
+    assert G.commitment_lines(items, 20) == ["REQ-0822 a: due 10, no live run id and not closed"]
+
+
 def test_must_fail_the_gate_entry_runs_all_five_checks_and_breaks_when_unwired(monkeypatch):
     found = C.gates(FIXTURE, now=NOW)["governance_ops_check"]
-    for r in ("REQ-1096", "REQ-1097", "REQ-1100", "REQ-1101"):
+    for r in ("REQ-0822", "REQ-1096", "REQ-1097", "REQ-1100", "REQ-1101"):
         assert any(l.startswith(r) for l in found), r
     monkeypatch.setattr(C.governance_ops_check, "violations", lambda s, now: [])
     assert C.main(["conduct_check.py", "gates", str(FIXTURE), "--self-test"]) == 1
+
+
+def test_req1096_ready_queue_lines_takes_the_caller_wording():
+    assert G.ready_queue_lines({"ready": [1], "ready_min": 2}, "REQ-1238 {} of {} ready briefs") == ["REQ-1238 1 of 2 ready briefs"]
+
+
+def test_must_fail_REQ_1605_idle_active_arclet_without_named_owner_runs_through_the_entry():
+    s = {"arclets": [{"name": "w16", "state": "ACTIVE", "sessions": 0}]}
+    assert any(l.startswith("REQ-1605 ") for l in C.state_gates(s, NOW)["coord_conduct_check"])
+    s["arclets"][0].update(owner="coordinator", work_or_stopped=True)
+    assert not any(l.startswith("REQ-1605 ") for l in C.state_gates(s, NOW)["coord_conduct_check"])
+
+
+def test_must_fail_REQ_506_short_ready_queue_is_reported_once_through_the_entry():
+    s = {"slots": {"ready": ["a"], "ready_min": 3}, "cap": 2, "backlog": 0, "refill_cron_min": 5, "builders": []}
+    r = C.state_gates(s, NOW, fleet=True)
+    assert len(r["coord_conduct_check"]) + len(r["governance_ops_check"]) == 1
+    assert any("ready briefs" in l for l in r["coord_conduct_check"])
+    assert any(l.startswith("REQ-1096 ") for l in C.state_gates({"slots": {"ready": [], "ready_min": 2}}, NOW)["governance_ops_check"])

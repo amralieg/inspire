@@ -1,5 +1,6 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { parseExactJson } = require('./exactJson');
+const { NO_GRANTS_ASKED } = require('./apiRefusal');
 
 const SCIM_ME_PATH = '/api/2.0/preview/scim/v2/Me';
 const APP_TOKEN = 'app';
@@ -34,7 +35,7 @@ const APP_GRANTING_STEP = /^\/api\/(?:settings\/run|access)(?:[/?]|$)/;
 
 function appCallNotRun(req, method, path) {
   const held = grantsHeld.getStore() || headerText(req, NO_PERSON_GRANTS_HEADER);
-  return held && String(method).toUpperCase() === 'POST' && APP_GRANTING_STEP.test(String(path)) ? `not run: POST ${String(path).split('?')[0]} on the use case's App (this request asked go/inspire to change no grants)` : '';
+  return held && String(method).toUpperCase() === 'POST' && APP_GRANTING_STEP.test(String(path)) ? `not run: POST ${String(path).split('?')[0]} on the use case's App ${NO_GRANTS_ASKED}` : '';
 }
 
 function noPersonGrantsHeaders(req) {
@@ -57,7 +58,7 @@ function grantNotRun(apiPath, options = {}) {
     : /\/unity-catalog\//.test(path) && /"owner"\s*:/.test(String(options.body || '')) ? `${method} ${path} (owner)`
     : /\/jobs\/(?:create|reset|update|runs\/submit)\/?$/.test(path) && GRANTING_JOB.test(String(options.body || '')) ? `${method} ${path} (a job whose code grants)`
     : /\/jobs\/(?:run-now|runs\/repair)\/?$/.test(path) && !grantsHeld.getStore().jobs.has((JOB_ID.exec(String(options.body || '')) || [])[1]) ? `${method} ${path} (a job this request did not create)` : '';
-  return changes ? `not run: ${changes} (this request asked go/inspire to change no grants)` : '';
+  return changes ? `not run: ${changes} ${NO_GRANTS_ASKED}` : '';
 }
 
 async function noteJobCreated(apiPath, resp) {

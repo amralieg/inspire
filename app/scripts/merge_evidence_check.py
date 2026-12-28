@@ -16,9 +16,12 @@ def missing_branches(required, merges):
     return [f"{b}: not merged" for b in required if b not in done]
 
 
+def violations(data):
+    return missing_branches(data["required"], data["merges"]) + unproven(data["merges"], set(data["remote_shas"]), data["deadline"])
+
+
 if __name__ == "__main__":
     import json
-    data = json.load(open(sys.argv[1], encoding="utf-8"))
-    bad = missing_branches(data["required"], data["merges"]) + unproven(data["merges"], set(data["remote_shas"]), data["deadline"])
+    bad = violations(json.load(open(sys.argv[1], encoding="utf-8")))
     print("\n".join(bad) or "OK")
     sys.exit(1 if bad else 0)

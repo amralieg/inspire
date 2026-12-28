@@ -27,3 +27,13 @@ def test_current_tree_has_no_stray_root_entries():
     import subprocess
     files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n")
     assert _load().stray_root_entries([f for f in files if f]) == []
+
+
+def test_premerge_check_runs_the_root_guard():
+    assert "check_repo_root.py" in (ROOT / "app/scripts/premerge-check.sh").read_text()
+
+
+def test_root_guard_passes_when_run_from_app_dir():
+    import subprocess, sys
+    r = subprocess.run([sys.executable, "scripts/check_repo_root.py"], cwd=ROOT / "app", capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout

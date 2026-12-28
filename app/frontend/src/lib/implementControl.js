@@ -3,7 +3,7 @@ import { sameUseCaseId, displayId } from '../../../shared/useCaseId.mjs';
 import {
   BUILT_ASSET_STATES, IMPLEMENT_DONE_STATUSES, IMPLEMENT_OUTPUTS, IMPLEMENT_UNINSTALLED, IMPLEMENT_VIBE_NOT_MET, assetLabel, builtVersion, heldAsks,
   holderNames, holdersText, holdoutText, joinWords, partAsks, partLabel, partOf, rebuildableOutputs, statusChip, versionActive, vibesKey, VIBE_NOT_MET_FIRST,
-  APP_INSIDE_PLACEMENT, VIBE_FEATURES_LABEL, VIBE_PREVIOUS_DEFAULT, insideInspire, isAppUpdate, liveAppVersion, mvpFilterMatches, sideAppVersion, nextSpecFrom, openVibeAsks, undeliveredOutputs, withCollectedVibes,
+  APP_INSIDE_PLACEMENT, VIBE_FEATURES_LABEL, VIBE_PREVIOUS_DEFAULT, insideInspire, isAppUpdate, liveAppVersion, mvpFilterMatches, shownSideAppVersion, nextSpecFrom, openVibeAsks, undeliveredOutputs, withCollectedVibes,
 } from './implementWizard.js';
 import { formatWhen } from './formatWhen.js';
 import { noteBuildStarted } from './progressView.js';
@@ -778,7 +778,7 @@ export function vibeCards(history, latest, stalled = null, notebookUrl = '', pla
   const liveAt = (version) => (version == null ? null : { version, at: at(rows.find((r) => r.spec_version === version)) });
   // REQ-241 (D-LIVE): the App's live version is the one whose App serves the live App name; the newest build's App is the side App until published.
   const liveApp = liveAppVersion(rows);
-  const sideApp = sideAppVersion(rows);
+  const sideApp = shownSideAppVersion(rows);
   const sideAt = (version) => (version == null ? null : { version, at: at(rows.find((r) => r.spec_version === version)) });
   const urlOf = (output) => (output === 'notebook' ? String(notebookUrl || '') : String(base[OUTPUT_URLS[output]] || latest[OUTPUT_URLS[output]] || ''));
   const impact = rowImpact(base);

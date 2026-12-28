@@ -1821,6 +1821,18 @@ test('a job create refused with 403 names the App identity and the grant to add'
   assert.ok(text.includes(capabilityText(jobCreateWho('inspire-app'))), 'one shared sentence');
 });
 
+test('a job create go/inspire did not send under the no-grants ask names no missing App permission', () => {
+  const { apiRefusalText } = require('../lib/apiRefusal');
+  const { jobCreateWho } = require('../lib/capabilityCheck');
+  const { grantNotRun, withoutGrantsWhenAsked } = require('../lib/requestPerson');
+  const asked = { headers: { 'x-inspire-no-person-grants': '1' } };
+  const reason = withoutGrantsWhenAsked(asked, {}, () => grantNotRun('/api/2.1/jobs/create', { method: 'POST', body: '{"tasks":[{"notebook_task":{"base_parameters":{"dbx_inspire_ai_type":"implement"}}}]}' }));
+  assert.match(reason, /^not run: /);
+  const text = apiRefusalText('create the job for this run', 403, JSON.stringify({ error_code: 'PERMISSION_DENIED', message: reason }), jobCreateWho('inspire-app'));
+  assert.match(text, /change no grants/);
+  assert.doesNotMatch(text, /lacks permission to create jobs|an App manager can grant it/);
+});
+
 // RC11D-D-02 (c23_timeouts): the first open of the Review check runs on a cold warehouse; its reads stop at the access check deadline (under the
 // 60 s the person waits), and the check answers with the warning instead of waiting for the Apps proxy to cut it.
 test('preflight reads run under the access check deadline', async () => {

@@ -75,7 +75,11 @@ Order (REQ-AUD-16, Amr 27 Nov): the live walk is the last thing before you hand 
 
 ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. Every ETA to the owner is a UTC clock time ("ETA DONE 18:40Z", REQ-750), with the previous time and the reason when it moved; never a duration such as "120m", never a bare "unknown" and never a clock time invented to fill the slot (REQ-702). An ETA that cannot be computed from the open rows says "ETA unknown" only with the missing input and the UTC time that input will be known ("ETA unknown, missing the CI result, known 19:10Z"), then is worked until it is known. Every heartbeat reply carries a "Yet to come" row listing each unfinished feature or bug with its planned UTC time and the planned live run time (REQ-702). `app/scripts/heartbeat_format.py` checks a reply; `app/scripts/conduct_check.py gates` runs it on beat.txt.
 
+Unknown ETA (REQ-AUD-17): an ETA is unknown with the missing input named and the UTC time it will be known.
+
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
+
+Builder slots (REQ-517-proc, REQ-477, Amr 24 Nov "why only 1 agent working? get many builders and integrators"): while open rows exist, keep at least 6 builders running on disjoint files; an empty slot is refilled in the same beat, and a beat with fewer than 6 names the reason.
 
 Behaviour checks and AMBER (REQ-671, Amr 2 Dec): a walk row that is AMBER on an explicit owner ask (a feature never seen, a line not shown) is never left OPEN without a re-queue: the coordinator queues a builder for it the same day and records the new brief in the row. "Same path" and streaming checks run behaviour, not text presence: diff the DOM or component tree of both paths step by step, and record timing (the first item shown before the last chunk answers, progress moves n of N, the dedupe line "X found, merged to Y" appears, ready only at the end). A stepper label or a string found on the page is not evidence for either.
 
