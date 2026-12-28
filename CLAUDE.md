@@ -92,6 +92,7 @@ Behaviour checks and AMBER (REQ-671, Amr 2 Dec): a walk row that is AMBER on an 
 4. Mark latest and move `main` only after the owner accepts; until then `main` and the latest link are untouched and `dev` is never reset or rewritten.
 5. The release check downloads every file via the pre-release links, verifies each sha256 against `manifest.json`, and runs the installer from a fresh folder.
 6. Release notes are very brief: two-sentence summary, one line per user-facing change, known issues, how to install. No essays, tables, suite counts, lane lists or walk logs. Never mention billing or usage tags.
+7. Delete old non-latest releases only when more than 5 exist (D-REL-1); with 5 or fewer, delete none.
 
 ## 5. Deploy and install
 
