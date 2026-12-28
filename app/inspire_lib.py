@@ -32838,7 +32838,6 @@ def implement_app_read_scopes_for_pages(pages, scopes, skip, columns_of, view_da
     return implement_app_unscoped_read_scopes(implement_app_page_sources(pages, candidates, skip), scopes, columns_of, view_database, use_case_id)
 
 def implement_app_genie_read_scopes(allowed, result_table, scopes, skip, columns_of, view_database="", use_case_id="") -> dict:
-    # A service-principal App asks its Genie space as the App, so every source the space may name is read through an App-owned view.
     skip = {*(t for t in skip if t), *implement_app_result_reads(_implement_plain_table(result_table or ""))}
     return implement_app_unscoped_read_scopes([t for t in allowed or () if t and t not in skip], scopes, columns_of, view_database, use_case_id)
 
@@ -61121,7 +61120,6 @@ class JobLauncher:
         return {**self._genie_scopes(context["use_case"]), **(context.get("app_read_scopes") or {})}
 
     def _implement_app_genie_scopes(self, context: dict) -> dict:
-        # D-C179-4: the Genie space a service-principal App asks names App-owned views, so the App is granted no source table.
         outputs = context["spec"]["outputs"] or {}
         if not (outputs.get("app") and outputs.get("genie_space")) or implement_app_access_of(outputs, context.get("app_host") or {}) == "user":
             return {}
