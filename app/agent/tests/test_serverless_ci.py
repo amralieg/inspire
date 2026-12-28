@@ -1211,6 +1211,25 @@ def test_req328_node_suite_progress_is_written_while_the_suite_still_runs_and_na
     assert box["res"][0] == 0 and "ok 1 - first" in box["res"][1]
 
 
+def test_ci_red_28_py_suite_streams_pytest_progress_to_the_workspace_log(tmp_path, monkeypatch):
+    import tarfile
+    r = _runner()
+    (tmp_path / "src" / "app" / "agent" / "tests").mkdir(parents=True)
+    (tmp_path / "src" / "app" / "agent" / "tests" / "test_ok.py").write_text("def test_ok():\n    pass\n")
+    snap = tmp_path / "snap.tgz"
+    with tarfile.open(snap, "w:gz") as tf:
+        tf.add(tmp_path / "src" / "app", arcname="app")
+    log = str(tmp_path / "progress" / "p.log")
+    path = r.progress_path
+    monkeypatch.setattr(r, "progress_path", lambda *a: log)
+    seen, real = [], r.run
+    monkeypatch.setattr(r, "run", lambda cmd, cwd, env=None, progress=None: (seen.append((cmd, progress)), real(cmd, cwd, env, progress))[1])
+    r.main(SHA, "py", "1/1", "", str(snap))
+    assert [p for c, p in seen if "no:cacheprovider" in c] == [log]
+    assert "test_ok.py::test_ok PASSED" in open(log).read()
+    assert path("/Workspace/u/ci/snap/x.tgz", SHA, "py", 1, 4) == "/Workspace/u/progress/%s_py_1-4.log" % SHA[:10]
+
+
 def _lock_repo(tmp_path, lock=b'{"lock": 1}'):
     import subprocess
     repo = str(tmp_path / "repo")

@@ -100,6 +100,7 @@ const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
 const { jobCreateWho, runProbe } = require('./lib/capabilityCheck');
+const { createJobWithRunAsFallback } = require('./lib/jobCreate');
 const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable, plainTable } = require('./lib/inspireImplement');
 const { keepLongInteger, parseExactJson } = require('./lib/exactJson');
 const { int64Id, isInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
@@ -1199,10 +1200,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
 
   let job_id;
   console.log(`📋 Creating job: ${resolvedPath}`);
-  const createResp = await dbFetch(host, token, '/api/2.1/jobs/create', {
-    method: 'POST',
-    body: JSON.stringify(createPayload),
-  });
+  const createResp = await createJobWithRunAsFallback(dbFetch, host, token, createPayload);
 
   if (!createResp.ok) {
     const refusalBody = await createResp.text();
