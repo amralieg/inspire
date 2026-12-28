@@ -4,7 +4,6 @@ import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
-// REQ-384: every matching column is one flat row: the column name (matched text highlighted), then its table and type in small text, then Read, Row filter and (text columns) Load groups. No header rows.
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const COL = (name, type, n) => ({ column_name: name, data_type: type, ordinal_position: n });
 const STATE = {
