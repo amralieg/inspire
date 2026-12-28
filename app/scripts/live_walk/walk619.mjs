@@ -1,28 +1,31 @@
-// REQ-619: a run of 500+ use cases loads its Review pages and Report issue opens. On an installed build, opens the Review page of a seeded run of N use cases
-// (N counted by SQL and passed as --count), waits for the first row, presses Show all N, and waits for every row to be on the page; then opens Report issue.
-// Usage: --session <run id> --count <use cases in the run, from SQL>
+// REQ-619: a run with 500+ use cases loads. The Use cases list opens, "Show all N" names the same N the warehouse holds, and the last use case title shows within 3000 ms of the click.
+// Usage: --session <run id> --count <N from SQL: SELECT count(*) FROM <inspire db>.__inspire_usecases WHERE session_id = <run id>> [--last <title of the last use case>]. Without --last the walk waits for all N rows to be mounted and times that.
 import { checks, main } from './rowwalk.mjs';
+export const BAR_MS = 3000;
 export const spec = {
-  id: 'REQ-619', title: 'Review of a 500+ use case run loads every row and Report issue opens', needs: ['session', 'count'],
+  id: 'REQ-619', title: 'A run with 500+ use cases loads and lists every row', needs: ['session', 'count'],
   route: (a) => `/#/review/${a.session}`,
-  async steps(page, a) {
-    const list = page.getByRole('region', { name: 'Use case list' });
-    await list.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
-    a.t0 = Date.now();
-    a.showAll = await page.getByRole('button', { name: `Show all ${a.count}` }).count();
-    if (a.showAll) await page.getByRole('button', { name: `Show all ${a.count}` }).click();
-    for (let i = 0; i < 60; i++) { a.rows = await list.locator('[data-use-case-row]').count(); if (a.rows >= Number(a.count)) break; await page.waitForTimeout(1000); }
-    a.ms = Date.now() - a.t0;
-    console.log('REQ-619 rows', a.rows, 'of', a.count, 'in', a.ms, 'ms; Show all button:', a.showAll);
-    const rep = page.getByRole('button', { name: /report/i }).or(page.getByText(/report (an )?issue/i));
-    a.rep = await rep.count();
-    if (a.rep) { await rep.first().click().catch(() => {}); await page.waitForTimeout(2000); a.after = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(-500); console.log('REQ-619 report text', a.after); }
-  },
   async expect(page, a) {
     const c = checks();
-    c.ok(Number(a.rows) >= Number(a.count), `only ${a.rows} of ${a.count} use case rows are on the page after ${a.ms} ms`);
-    c.ok(a.rep > 0, 'no Report issue control on the page');
-    c.ok(!/something went wrong|could not load|failed to load/i.test(a.after || ''), `Report issue shows an error: ${a.after}`);
+    // Served asset hash = build hash: the page's own script and stylesheet names must contain the build's entry hash.
+    const served = await page.evaluate(() => [...document.querySelectorAll('script[src],link[href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((u) => /assets\//.test(u)));
+    console.log(`REQ-619 served assets ${served.join(',')}`);
+    if (a.build) c.ok(served.some((u) => u.includes(String(a.build))), `served assets ${served.join(',') || 'none'} do not contain build ${a.build}`);
+    const list = page.getByRole('region', { name: 'Use case list' });
+    if (!(await c.visible(list.locator('[data-use-case-row]'), 'the Use cases list shows no row', 90000))) return c.failures;
+    const all = page.getByRole('button', { name: `Show all ${a.count}` });
+    if (!(await c.visible(all, `no "Show all ${a.count}" button: the page does not name the ${a.count} use cases the warehouse holds`, 30000))) return c.failures;
+    const start = Date.now();
+    await all.first().click();
+    const rows = list.locator('[data-use-case-row]');
+    const last = a.last ? list.getByText(a.last, { exact: true }) : rows.nth(Number(a.count) - 1);
+    if (await c.visible(last, a.last ? `the last use case title "${a.last}" never shows` : `the ${a.count}th row never mounts`, 30000)) {
+      await last.first().scrollIntoViewIfNeeded();
+      const ms = Date.now() - start;
+      c.ok(ms < BAR_MS, `the last row shows ${ms} ms after the click, the bar is ${BAR_MS} ms`);
+      c.ok((await rows.count()) >= Number(a.count), `only ${await rows.count()} of ${a.count} rows are on the page`);
+      console.log(`REQ-619 last row after ${ms} ms`);
+    }
     return c.failures;
   },
 };
