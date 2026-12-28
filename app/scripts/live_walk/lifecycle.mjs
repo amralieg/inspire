@@ -1,6 +1,6 @@
 // REQ-800: the scripted live lifecycle lane. Runs the plan in lifecyclePlan.mjs against an installed App, as the walk SP, in one serverless job:
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
-// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90] [--start discover|match]
+// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90] [--start discover|match] [--out-folder GRANTED_FOLDER]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
@@ -31,7 +31,7 @@ const waitRun = (id) => until(`run ${id}`, async () => { const s = await api('GE
 const runVerdict = (id, run) => (run.result_state === 'SUCCESS' ? [] : [`run ${id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`]);
 const MATCH_CASES = ['Revenue by customer tier: total order value per customer tier and region', 'Product margin: unit price against unit cost by product category', 'Payment method mix: share of amounts paid by each payment method'];
 
-const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, business: a.business || `Lifecycle check ${Date.now().toString(36)}`, version: 0 };
+const ctx = { outFolder: a['out-folder'] || '', session: a.session || '', uc: a.uc || '', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, business: a.business || `Lifecycle check ${Date.now().toString(36)}`, version: 0 };
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
@@ -67,7 +67,7 @@ const handlers = {
   async 'L02-match'() {
     if (!ctx.db && a['fixture-catalog']) ctx.db = await fixtureSchema({ catalog: a['fixture-catalog'], stamp: Date.now().toString(36) });
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const params = launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: await ownRunFolder({ appSp: a['app-sp'], stamp: Date.now().toString(36) }), warehouse: ctx.wh }).params;
+    const params = launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: ctx.outFolder || await ownRunFolder({ appSp: a['app-sp'], stamp: Date.now().toString(36) }), warehouse: ctx.wh }).params;
     const where = { inspire_database: ctx.db, warehouse_id: ctx.wh };
     const start = await followLaunch(await api('POST', '/api/inspire/match/start', { ...where, business_name: ctx.business, use_cases: MATCH_CASES.map((d, i) => ({ input_no: i + 1, name: d.split(':')[0], description: d })), params }), (p) => api('GET', p));
     if (!start.ok || !start.json.session_id) return fail(`match/start ${start.status} ${start.text}`);
