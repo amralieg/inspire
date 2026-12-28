@@ -338,8 +338,11 @@ def timed_files(root, files):
     return out
 
 
-def shard_timeout(estimate_s):
-    return max(TEST_TIMEOUT + 600, int(2 * estimate_s))
+SUITE_SETUP_S = {"frontend": 150}
+
+
+def shard_timeout(estimate_s, suite=""):
+    return max(TEST_TIMEOUT + 600, SUITE_SETUP_S.get(suite, 0) + int(2 * estimate_s))
 
 
 def glob_matches(path, base, glob_text):

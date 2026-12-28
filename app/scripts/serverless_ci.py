@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, shard_plan, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, progress_path, shard_timeout, shard_plan, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -105,6 +105,7 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
         task["libraries"] = [] if wheels else [{"pypi": {"package": d}} for d in PIP_DEPS]
     else:
         task["environment_key"] = "ci"
+        task["disable_auto_optimization"] = True
         payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": [] if wheels else list(PIP_DEPS)}}]
     return payload
 
@@ -122,6 +123,8 @@ def check_payload(p, classic=False):
                 raise ValueError("payload carries a cluster spec (%s); CI runs are serverless only" % key)
         if not p.get("environments") or not task.get("environment_key"):
             raise ValueError("payload has no serverless environment spec")
+        if task.get("disable_auto_optimization") is not True:
+            raise ValueError("serverless payload must set disable_auto_optimization, or a failed suite reruns and ends TIMEDOUT")
     sha = (task.get("notebook_task", {}).get("base_parameters") or {}).get("sha", "")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("payload does not pin a full SHA")
@@ -160,6 +163,9 @@ class Cli:
 
     def get(self, path):
         return json.loads(self._run(["api", "get", path]).stdout)
+
+    def read(self, path):
+        return self._run(["workspace", "export", path, "--format", "AUTO"], check=False).stdout
 
 
 def archive(repo, sha, dest):
@@ -453,7 +459,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     timeout = args.timeout
     if args.suite in NODE_FILE_S and parse_shard(args.shard)[1] > 1:
         mine = select_paths(lister(args.repo, args.sha), args.suite, args.files)
-        timeout = min(timeout, shard_timeout(shard_plan(args.suite, mine, *parse_shard(args.shard), repo_durations(args.repo, args.sha))[1]))
+        timeout = min(timeout, shard_timeout(shard_plan(args.suite, mine, *parse_shard(args.shard), repo_durations(args.repo, args.sha))[1], args.suite))
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, timeout, classic, deps, wheels, getattr(args, "collect_only", False)), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
@@ -481,9 +487,21 @@ def run_report(api, run_id):
     out = []
     for t in api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id).get("tasks", []):
         o = api.get("/api/2.2/jobs/runs/get-output?run_id=%s" % t["run_id"])
-        out.append("task %s %s\n%s" % (t["run_id"], t.get("state", {}).get("result_state"),
-                                       o.get("error") or (o.get("notebook_output") or {}).get("result") or ""))
+        state = t.get("state", {}).get("result_state")
+        out.append("task %s %s\n%s%s" % (t["run_id"], state, o.get("error") or (o.get("notebook_output") or {}).get("result") or "",
+                                         "\n" + hung_files(api, t) if state == "TIMEDOUT" else ""))
     return "\n".join(out)
+
+
+def hung_files(api, task):
+    p = (task.get("notebook_task") or {}).get("base_parameters") or {}
+    try:
+        path = progress_path(p.get("snapshot", ""), p.get("sha", ""), p.get("suite", ""), *parse_shard(p.get("shard", "1/1")))
+    except ValueError:
+        path = None
+    head = (api.read(path) if path else "").split("\n", 1)[0]
+    live = head.split(" LIVE ", 1)[1].strip() if " LIVE " in head else ""
+    return "HUNG at the job timeout: %s" % (live if live and live != "none" else "no live test file in the progress log")
 
 
 def verdict(report, cap=3):
@@ -492,7 +510,7 @@ def verdict(report, cap=3):
     failed = re.findall(r"^FAILED (\S+)", text, re.M)
     if failed:
         return "%d failed: %s%s" % (len(failed), ", ".join(failed[:cap]), " +%d more" % (len(failed) - cap) if len(failed) > cap else "")
-    m = re.search(r"suite \S+ shard \S+ (?:failed|exited)[^\n]{0,600}", text)
+    m = re.search(r"suite \S+ shard \S+ (?:failed|exited)[^\n]{0,600}|HUNG at the job timeout: [^\n]*", text)
     return m.group(0) if m else "no test verdict in the run output"
 
 

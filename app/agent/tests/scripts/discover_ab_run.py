@@ -95,7 +95,7 @@ def _import_notebook(ws, sha: str, directory: str, git_show) -> str:
 def _submit_run(ws, run_name: str, notebook_path: str, params: dict) -> int:
     spec = {"run_name": run_name,
             "tasks": [{"task_key": "main", "notebook_task": {"notebook_path": notebook_path, "base_parameters": params},
-                       "environment_key": "default"}],
+                       "environment_key": "default", "max_retries": 0, "disable_auto_optimization": True}],
             "environments": [{"environment_key": "default", "spec": {"client": "2"}}]}
     return int(ws.api_client.do("POST", "/api/2.1/jobs/runs/submit", body=spec)["run_id"])
 
