@@ -11,6 +11,10 @@ export function peakInflight(events) {
   return peak;
 }
 export const verdict = (peak, picked) => (picked < POOL + 1 ? `ticked ${picked} use cases; need ${POOL + 1} or more to show the pool` : peak === POOL ? null : `peak of ${peak} value requests in flight, expected exactly ${POOL}`);
+// The dialog (BulkCalculateDialog) defaults to "Only the N with no value"; on a run whose use cases all have a value that is "Calculate 0" and starts nothing,
+// so the walk first picks the "All N, from the defaults" option, then presses "Calculate N".
+export const DIALOG_ALL = /^All \d+, from the defaults/;
+export const DIALOG_GO = /^Calculate \d+$/;
 // The dialog (some ticked use cases already have a value) defaults to only those with no value, which can be fewer than the pool: pick "All N", then confirm.
 export async function confirmAll(dlg) {
   if (!(await dlg.isVisible().catch(() => false))) return false;

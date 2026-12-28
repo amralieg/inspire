@@ -1,6 +1,6 @@
 // REQ-585 items 8 and 9 on the live wizard (rows R8A dev badge, R8B dev pick kept with a warning, R9 labelling progress n of N).
 // Usage: --catalog C --schema S [--launch] (launch on each viewport; the caller cancels the runs). Both screens 1440x900 and 1280x800.
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { SCREENS } from './rowwalk.mjs';
 import { devPickFailures, labelProgress, waitEnabled } from './devWarnings.mjs';
@@ -54,15 +54,18 @@ for (const [vi, viewport] of SCREENS.entries()) {
   });
   if (a.launch) {
     await row('R9_progress', 'REQ-585 item 9: Start shows "Labelling tables: n of N tables" while the launch is pending', async () => {
-      await next(); // Classify
-      await next(); // Links
-      await next(); // Filters
-      await next(); // Domains (waits for grouping)
-      await next(); // Review
-      await page.waitForTimeout(5000);
-      await page.getByRole('button', { name: 'Deselect all', exact: true }).click().catch(() => {});
-      await page.getByRole('checkbox', { name: /^Run / }).first().check();
-      await page.locator('[data-wiz-start]').click();
+      let stage = 'next';
+      const dump = async (why) => writeFileSync(`${out}/R9_dom_${viewport}.txt`, `stage=${stage} why=${why}\nurl=${page.url()}\nstart: ${await page.locator('[data-wiz-start]').evaluateAll((l) => l.map((e) => `disabled=${e.disabled} text=${e.innerText}`).join(';')).catch((e) => String(e))}\ncheckboxes: ${await page.getByRole('checkbox').evaluateAll((l) => l.map((e) => `${e.getAttribute('aria-label') || e.name || ''}=${e.checked}/${e.disabled}`).join(' | ')).catch((e) => String(e))}\n${(await text(page)).slice(0, 2500)}`);
+      try {
+        const crumb = async (tag) => appendFileSync(`${out}/R9_crumbs_${viewport}.txt`, `${tag} url=${page.url()} wizStep=${await page.locator('[data-wiz-step]').evaluateAll((l) => l.map((e) => e.getAttribute('data-wiz-step')).join(',')).catch(() => '?')} nextBtn=${await page.getByRole('button', { name: 'Next', exact: true }).count()} dialog=${await page.locator('[role=dialog]').count()}\n`);
+        await crumb('before-next-1');
+        for (const s of ['Classify', 'Links', 'Filters', 'Domains', 'Review']) { stage = `next->${s}`; await next(); await crumb(`after-${stage}`); }
+        await page.waitForTimeout(5000);
+        stage = 'deselect-all'; await page.getByRole('button', { name: 'Deselect all', exact: true }).click({ timeout: 3000 }).catch(() => {});
+        stage = 'tick-run'; await page.getByRole('checkbox', { name: /^Run / }).first().check();
+        stage = 'start-click';
+        await page.locator('[data-wiz-start]').click();
+      } catch (e) { await dump(String(e.message).split('\n')[0]); throw e; }
       const seen = [];
       for (let k = 0; k < 120 && !/#\/monitor\/\d+/.test(page.url()); k++) {
         const p = labelProgress(await text(page)); if (p) seen.push(`${p.done}/${p.total}`);

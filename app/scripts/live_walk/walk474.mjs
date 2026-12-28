@@ -9,6 +9,12 @@ export const spec = {
   id: 'REQ-474', title: 'Value dialog: AI likely value and Economic trend factor', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
+    // diagnose: record whether the case-plan answer carried a likely value and factors (the walk fails when the plan is the saved one, which has neither)
+    page.on('response', async (r) => {
+      if (!r.url().includes('/api/inspire/value/case-plan')) return;
+      const b = await r.json().catch(() => null);
+      console.log('CASE-PLAN ' + r.status() + ' likely_value=' + JSON.stringify(b?.plan?.likely_value ?? null) + ' economic_factors=' + (b?.plan?.economic_factors || []).length + ' skipped=' + !!b?.skipped);
+    });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     if (!a.uc) { // no --uc: list the titles from the row checkboxes ("Select <title>") and take the first sales-like one, else the first
       const names = await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((es) => es.map((e) => (e.getAttribute('aria-label') || '').replace(/^Select /, '')));
@@ -21,9 +27,14 @@ export const spec = {
     await page.locator('[data-value-calculate-again], button:text-matches("^Calculate value")').first().click();
     const d = page.locator('[role=dialog]').filter({ has: page.locator('[data-wizard-page]') }).first();
     await d.waitFor({ timeout: 20000 });
-    for (let i = 0; i < 8 && !(await d.locator('[data-wizard-page=kinds]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
+    // an already-valued use case reopens on its last page (terms), so go Back to Kinds first, then Next if the dialog opened on an earlier page
+    for (let i = 0; i < 12 && !(await d.locator('[data-wizard-page=kinds]').count()); i++) {
+      const back = d.getByRole('button', { name: /^Back/ }).first();
+      const onEarly = await d.locator('[data-wizard-page=data]').count();
+      await (onEarly ? d.getByRole('button', { name: /^Next/ }) : back).first().click().catch(() => {}); await page.waitForTimeout(2500);
+    }
     a._likely = (await d.locator('[data-likely-value]').first().innerText({ timeout: 20000 }).catch(() => '')).trim();
-    for (let i = 0; i < 8 && !(await d.locator('[data-factor]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
+    for (let i = 0; i < 10 && !(await d.locator('[data-factor]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
     // FX-97: the AI names its own market and customer factors (the old single "Economic trend" is one of them only for an old stored plan), so take the first factor, whatever its label
     a._page = await d.locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => '');
     a._labels = await d.locator('[data-factor]').evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')));

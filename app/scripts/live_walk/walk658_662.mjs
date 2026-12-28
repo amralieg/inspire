@@ -19,13 +19,17 @@ async function openReview(page, a) {
     const n = await rows.count();
     let opened = false;
     for (let i = 0; i < n && !opened; i++) {
-      const txt = (await rows.nth(i).innerText()).toLowerCase();
-      if (/running|queued|planned|deferred|failed/.test(txt)) continue;
-      await rows.nth(i).click();
-      // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
-      await page.getByRole('button', { name: 'Open', exact: true }).last().click();
-      // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
-      if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false)) { opened = true; break; }
+      // a Runs row can re-render while it is read (innerText timeout): that row is skipped, the next finished run is tried
+      const ok = await (async () => {
+        const txt = (await rows.nth(i).innerText()).toLowerCase();
+        if (/running|queued|planned|deferred|failed/.test(txt)) return false;
+        await rows.nth(i).click();
+        // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
+        await page.getByRole('button', { name: 'Open', exact: true }).last().click();
+        // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
+        return page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false);
+      })().catch(() => false);
+      if (ok) { opened = true; break; }
       await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await rows.first().waitFor({ timeout: 45000 }).catch(() => {});
     }
@@ -99,9 +103,10 @@ async function row662(page) {
   const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor({ timeout: 20000 });
   const cur = (d) => d.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
-  const eachScope = dialog.locator('[data-doc-scope="each"]'); if (await eachScope.count()) await eachScope.click(); // a single selected use case hides the scope radios (single mode)
-  for (const k of ['pptx', 'pdf', 'xlsx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
-  const info = dialog.locator('[data-doc-kind="infographic"]'); if ((await info.getAttribute('aria-checked')) !== 'true') await info.click(); // defaults are Excel, PDF, PowerPoint: Infographic is ticked by the walker
+  const scope = dialog.locator('[data-doc-scope="each"]'); // hidden when a single use case is selected (one document per use case already)
+  if (await scope.count()) await scope.click();
+  for (const k of ['pptx', 'pdf', 'xlsx', 'docx']) { const l = dialog.locator(`[data-doc-kind="${k}"]`); if (await l.count() && (await l.getAttribute('aria-checked')) === 'true') await l.click(); }
+  { const inf = dialog.locator('[data-doc-kind="infographic"]'); if (await inf.count() && (await inf.getAttribute('aria-checked')) !== 'true') await inf.click(); }
   fail(f, (await dialog.locator('[data-doc-kind="infographic"]').getAttribute('aria-checked')) === 'true', 'Infographic is not the ticked kind');
   const pages = [await cur(dialog)]; const texts = [await dialog.locator('[data-docs-page]:visible').first().innerText()];
   let clicks = 0;
