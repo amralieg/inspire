@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
+import { closeBrowser, goToStep, openUi, totalsQueryMissing } from './uiSupport.mjs';
+
+test.after(closeBrowser);
 
 const root = new URL('../../', import.meta.url).pathname;
 const req = createRequire(import.meta.url);
@@ -37,4 +40,37 @@ test('REQ-1540 no sentence on the value page runs over 20 words', async () => {
 test('REQ-1540 the value page uses none of the banned technical terms', async () => {
   const pages = [(await load('./src/components/ValueBigNumber.jsx', 'default'))({ yearly: YEARLY, answers: ANSWERS }), (await load('./src/components/ValueBox.jsx', 'DeepValue'))({ deep: DEEP })];
   for (const html of pages) assert.doesNotMatch(html.replace(/<[^>]+>/g, ' '), BANNED);
+});
+
+const ID = 'N01-U01';
+const PAGE_YEARLY = { ...YEARLY, verb: 'REDUCE COST', period: 'Per Year', calculated: true, version: 3, stale: false, saved_by: 'sara@example.com', saved_at: '2026-11-20T10:42:00Z' };
+const PAGE_ANSWERS = { ...ANSWERS, shape: 2, attribution_pct: 100, calculated: true };
+
+test('REQ-1540 the real value page at 1440x900 renders only the wireframe blocks, no sentence over 20 words, no banned term', async () => {
+  const ui = await openUi('wizard', { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } }, '', { mount: (app) => {
+    app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json({ run: { totals: [], n: 1, n_calculated: 1, n_estimated: 0, n_none: 0, n_measured: 0, by_verb: [] }, use_cases: { [ID]: { status: 'calculated', verb: 'REDUCE COST', amount: 207889, currency: 'USD' } } }));
+    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: { [ID]: { version: 3, answers: PAGE_ANSWERS, yearly: PAGE_YEARLY, saved_at: '2026-11-20T10:42:00Z', saved_by: 'sara@example.com', stale: false } } }));
+  } });
+  try {
+    const { page } = ui;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await goToStep(page, 'Review & build');
+    const root = page.locator('[data-mvp-value]');
+    await root.waitFor({ timeout: 15000 });
+    await root.locator('[data-value-big-number]').waitFor({ timeout: 15000 });
+    const shape = await root.evaluate((el) => {
+      const kind = (n) => (n.matches('h3') ? 'title' : n.querySelector('[data-value-box]') ? 'value box' : n.matches('[data-value-big]') ? 'big' : n.tagName.toLowerCase());
+      const bigKind = (n) => (n.querySelector('[data-value-big-number]') ? 'big number' : n.querySelector('[data-value-tile]') ? 'tiles' : n.matches('[data-value-years]') ? 'year bars' : n.querySelector('button[aria-expanded]') ? 'how' : n.tagName.toLowerCase());
+      const big = el.querySelector('[data-value-big]');
+      return { page: [...el.children].map(kind), big: [...big.children].map(bigKind), tiles: big.querySelectorAll('[data-value-tile]').length, years: big.querySelectorAll('[data-value-year]').length, bars: big.querySelectorAll('[data-value-big-number]').length,
+        text: el.innerText, overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+    });
+    assert.deepEqual(shape.page, ['title', 'value box', 'big'], 'the page has only the title, the value box and the big-number block');
+    assert.deepEqual(shape.big, ['big number', 'tiles', 'year bars', 'how'], 'the big-number block has only the wireframe blocks, in order');
+    assert.deepEqual([shape.bars, shape.tiles, shape.years], [1, 3, 3]);
+    assert.equal(shape.overflow, false, 'nothing runs past 1440 wide');
+    for (const sentence of shape.text.split(/(?<=[.?!])\s+|\n+/).map((x) => x.trim()).filter(Boolean)) assert.ok(sentence.split(/\s+/).length <= 20, sentence);
+    assert.doesNotMatch(shape.text, BANNED);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
 });
