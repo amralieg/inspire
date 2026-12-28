@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultSpecFromUseCase } from '../../src/lib/implementWizard.js';
 import { HARNESS_INSPIRE_URL, HARNESS_USE_CASE, HARNESS_SETTINGS, HARNESS_SESSION_ID } from './implementFixtures.js';
-import { closeBrowser, openUi } from './uiSupport.mjs';
+import { closeBrowser, openUi, until } from './uiSupport.mjs';
+import { mountReview } from './req512Support.mjs';
+import { REVIEW_RESULTS, REVIEW_STATE } from './reviewFixtures.js';
 
 const OWNER = ['owner', 'example.com'].join('@');
 const SECRET_TABLE = 'main.s.orders';
@@ -24,7 +26,7 @@ const STATE = {
     status_message: `Preview run failed: ${ERROR}`, job_id: '77', implement_run_id: '5555', last_preview_run_id: '9001',
     notebook_path: `/Users/${OWNER}/inspire/Acme_implemented/N01-U01`, created_at: '2026-11-08T10:00:00.000Z', updated_at: '2026-11-08T10:12:00.000Z',
   }],
-  steps: Array.from({ length: N }, (_, i) => ({ ...step('Preview run', 'ended_error', '2026-11-08T10:12:00.000Z', `${ERROR} in use case ${i}`), step_id: `s${i}`, sub_step_name: `Completed: n01-u${i}` })),
+  steps: Array.from({ length: N }, (_, i) => ({ ...step('Preview run', 'ended_error', '2026-11-08T10:12:00.000Z', `${ERROR} in use case ${i}`), step_id: `s${i}`, sub_step_name: `Completed: n01-u${i}`, result_json: JSON.stringify({ use_case_id: `N${String(Math.floor(i / 50) + 1).padStart(2, '0')}-U${String((i % 50) + 1).padStart(2, '0')}`, phase: 'Preview run', spec_version: 1 }) })),
 };
 
 test.after(closeBrowser);
@@ -48,6 +50,34 @@ test('REQ-619: with 600 use case steps the Build page loads and Report issue ope
     assert.ok(route.text.length < 100000, `the report text is readable in size (${route.text.length})`);
     assert.equal((await text.textContent()).trim(), route.text.trim(), 'the dialog shows the report text');
     assert.ok((await text.textContent()).includes('UNRESOLVED_COLUMN'), 'the errors are in the report');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+const MANY = 600;
+const manyResults = () => {
+  const domains = Array.from({ length: 12 }, (_, d) => ({
+    domain_name: `Domain ${d}`,
+    use_cases: Array.from({ length: MANY / 12 }, (_, i) => {
+      const n = d * (MANY / 12) + i;
+      return { ...REVIEW_RESULTS.domains[0].use_cases[0], No: `N${String(d + 1).padStart(2, '0')}-U${String(i + 1).padStart(2, '0')}`, Name: `Use case number ${n}`, inspire_score: String((n % 10) + 0.5) };
+    }),
+  }));
+  return { ...REVIEW_RESULTS, domains, delivery_order: domains.flatMap((d) => d.use_cases.map((u) => u.No)) };
+};
+
+test('REQ-619: with 600 use cases the Review list loads every use case and the page has no errors', async () => {
+  const useCases = manyResults().domains.flatMap((d) => d.use_cases).map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
+  const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: manyResults() }, '', { mount: mountReview });
+  const { page } = ui;
+  try {
+    const start = Date.now();
+    const list = page.getByRole('region', { name: 'Use case list' });
+    await list.locator('[data-use-case-row]').first().waitFor({ timeout: 30000 });
+    assert.ok(Date.now() - start < 20000, 'the Review list opens in under 20 s');
+    await page.getByRole('button', { name: new RegExp(`Show all ${MANY}`) }).click();
+    await until(async () => (await list.locator('[data-use-case-row]').count()) === MANY, 'every one of the 600 use cases is listed', 30000);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
