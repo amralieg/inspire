@@ -234,7 +234,7 @@ export function UseCaseList({ ucs, keys, openKey, renderRow, rowAttrsOf, onOpen 
   const step = useRef({ n: 2, t: 0 }).current;
   useLayoutEffect(() => {
     if (!step.t) return;
-    step.n = Math.max(1, Math.min(ROW_STEP, Math.floor((step.n * STEP_MS) / Math.max(1, performance.now() - step.t))));
+    step.n = Math.max(1, Math.min(ROW_STEP, Math.ceil((step.n * STEP_MS) / Math.max(1, performance.now() - step.t))));
     step.t = 0;
   }, [fullRows, step]);
   useEffect(() => {
