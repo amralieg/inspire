@@ -277,3 +277,9 @@ def test_must_fail_REQ_0840_a_session_revived_through_emit_shows_no_delivery_lin
     assert not any("REQ-0840" in v for v in C.event_gate(tmp_path))
     raw = [{"kind": "session_down", "id": "s2"}, {"kind": "revived", "id": "s2"}]
     assert any("revived but no delivery shown" in v for v in C.down_without_revive_delivery(raw, None))
+
+
+def test_must_fail_REQ_0839_a_session_shut_down_and_never_revived_is_named_and_a_delivered_one_is_not():
+    down = [{"kind": "session_down", "id": "s3"}]
+    assert any("s3: shut down and never revived" in v for v in C.down_without_revive_delivery(down, None))
+    assert C.down_without_revive_delivery(down + [{"kind": "delivered", "id": "s3"}], None) == []
