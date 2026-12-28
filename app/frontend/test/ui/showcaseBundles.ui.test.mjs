@@ -98,14 +98,16 @@ async function openMvpFromBuild(page, settle, u, screen = true) {
 // REQ-506 (78804977a): the Screen opens on Work (with a first-time welcome card); the kinds layout that holds the plan table is the Dashboard in the avatar menu.
 async function openPlan(frame, rows) {
   const welcome = frame.locator('[data-welcome-choice="screen"]');
-  await welcome.or(rows().first()).waitFor({ timeout: 60000 });
+  await welcome.or(frame.locator('[data-page-section]')).first().waitFor({ timeout: 60000 });
   if (await welcome.count()) await welcome.click();
   const menu = frame.locator('[data-avatar-menu]');
   await menu.locator('button').first().click();
   const dashboard = menu.getByRole('menuitem', { name: 'Dashboard', exact: true });
   await menu.getByRole('menuitem').first().waitFor();
-  if (await dashboard.count()) await dashboard.click();
-  else await frame.locator('body').press('Escape');
+  if (await dashboard.count()) {
+    await dashboard.click();
+    await frame.locator('[data-page-section="dashboard"]').waitFor({ timeout: 60000 });
+  } else await frame.locator('body').press('Escape');
   await rows().first().waitFor({ timeout: 60000 });
 }
 
