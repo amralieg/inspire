@@ -1,0 +1,13 @@
+REQ-483 PASS-PENDING 1f47cb151 origin/dev already satisfies the row in code: Build is never disabled by app read access (fail-first test 7156319e8, fix 09f5438c6, fc6a47de1), owned tables granted with the person's permissions (7859d5c7d, 4c36f9b2d), wizard wording (eb7a4a633). Tests on dev: app/frontend/test/ui/buildNeverBlocked.ui.test.mjs, app/backend/test/fx69cGrantOrder.test.js. No code change needed; live walk pending.
+Install: dry-run release v1.6.2-rc.9-dry built from 1f47cb151 (0 leak hits), scratch App inspire-c98-q483 on my-uae, catalog inspire_01, settings ~/rcset_q483.json, workspace folder c98q483.
+D-33 cleanup owed: App inspire-c98-q483, workspace folder c98q483, installer job.
+q483r1: installer run 814039587280878 SUCCESS on my-uae; App inspire-c98-q483 ACTIVE (build v1.6.2-rc.9-dry from 1f47cb151).
+q483r1 fixture: table inspire_walk_uae2.q483_src.orders owned by the walk service principal; the App service principal's grants on that catalog revoked so it cannot read it.
+q483r1 walk 1 (journey start, wizard to Discover launch): serverless run 24330806774262 on my-uae, results folder /Workspace/Users/amr.ali@databricks.com/walks/q483r1_20261218T083743Z.
+D-33 cleanup owed: App inspire-c98-q483, workspace folder c98q483, installer job, schema inspire_walk_uae2.q483_src, walk folder q483r1_*.
+q483r2: continuing q483r1; run 24330806774262 ended INTERNAL_ERROR/FAILED on my-uae, reading output.
+q483r2 run 24330806774262 (my-uae) FAILED: walker pre-check "--tables needs at least 2 tables that are readable ... got 1" at W03_data (rows J01_home, J02_getstarted, W01_start, W02_path PASS; W03_data FAIL; W04-W09 BLOCKED by W03). Cause: fixture and submit had one table. Not infrastructure, not a product error (0 console errors, 0 4xx/5xx). No product change.
+q483r2 fixture fix: created inspire_walk_uae2.q483_src.customers (same owner as orders, App SP still cannot read). Granted my user USE SCHEMA and CREATE TABLE on scratch schema q483_src to do it (scratch catalog, brief authorises).
+q483r2 resubmitted walk 1 on my-uae (same App inspire-c98-q483, ACTIVE) with --tables orders,customers: run 642068246327388, results /Workspace/Users/amr.ali@databricks.com/walks/q483r2_20261218T084637Z.
+D-33 cleanup owed: App inspire-c98-q483, workspace folder c98q483, installer job, schema inspire_walk_uae2.q483_src (tables orders, customers), walk folders q483r1_* and q483r2_*.
+WAITING 642068246327388 my-uae export results folder q483r2_20261218T084637Z, read results.json: if W03..W09 PASS and Discover launched, wait for first use case then run mvp.mjs --session <id> at 1440x900 and 1280x800 (Build enabled, one click grants, MVP App reads table); record rows; then D-33 cleanup (App, folders, installer job, schema) and DONE

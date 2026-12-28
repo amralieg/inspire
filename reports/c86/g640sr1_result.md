@@ -1,0 +1,3 @@
+REQ-640 FIXED-ON-DEV origin/dev already holds the fix: 23fa265ff (found/merged line on every multi-chunk pass), f708d6d4b (chunks asked one at a time), 8fac48229 + 51f89a0c8 (halving retry tests); tests d4Domains T-640-01/02 in app/frontend/test/ui/d4Domains.ui.test.mjs; source app/frontend/src/components/startWizard/DomainsStep.jsx. Node suites not run serverless (CI hold); local node_modules absent.
+REQ-640 FIXED-ON-DEV (carried from g640s) fix on origin/dev: 23fa265ff f708d6d4b 8fac48229 51f89a0c8; g640s install ran on a different Arclet and its log was lost; rebuilding on inspire-w16
+WAITING build-install my-gcp building scratch release from origin/dev then walk Domains step
