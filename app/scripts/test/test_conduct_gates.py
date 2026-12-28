@@ -285,3 +285,16 @@ def test_D_NO30M_the_30m_row_copy_is_excluded_from_the_row_walk_and_no_live_walk
     assert "D-NO30M" in entry and "blocked: true" in entry
     assert not [p.name for p in walks.glob("*.mjs") if re.search(r"30_?000_?000|\b30M\b", p.read_text())
                 and p.name != "walkx1.mjs"]
+
+
+def uncalled_gate_modules(scripts=SCRIPTS):
+    entry = "".join(p.read_text(encoding="utf-8") for p in scripts.glob("conduct_*.py"))
+    return [m for m in gate_modules(scripts) if not re.search(r"\b%s\.\w+\(" % m, entry)]
+
+
+def test_must_fail_REQ_1621_a_gate_module_the_entry_never_calls_is_reported(tmp_path):
+    assert uncalled_gate_modules() == []
+    for p in SCRIPTS.glob("*.py"):
+        (tmp_path / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "planted_gate.py").write_text("def violations(text):\n    return []\n", encoding="utf-8")
+    assert uncalled_gate_modules(tmp_path) == ["planted_gate"]
