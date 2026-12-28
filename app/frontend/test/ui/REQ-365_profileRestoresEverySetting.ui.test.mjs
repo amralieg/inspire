@@ -37,6 +37,10 @@ test('REQ-365: picking a saved profile restores every saved parameter and table,
     await page.getByRole('button', { name: 'Start run' }).waitFor({ timeout: 20000 });
     await page.locator('[data-launch-profile] [data-option-card="profile-9"]').click();
     await until(async () => (await page.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').inputValue()) === 'Globex', 'the business name is restored');
+    const name = await page.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').boundingBox();
+    const list = await page.locator('[data-launch-profile]').first().boundingBox();
+    assert.ok(list.x >= name.x + name.width - 1, 'the profile list sits to the right of the business name');
+    assert.ok(list.y < name.y + name.height && name.y < list.y + list.height, 'the profile list sits on the business name row');
     await page.getByRole('button', { name: 'Start run' }).click();
     await until(() => made.launches.length === 1, 'the run was sent once');
     const sent = made.launches[0];
@@ -44,6 +48,7 @@ test('REQ-365: picking a saved profile restores every saved parameter and table,
     const changed = Object.entries(PARAMS).filter(([key, value]) => value !== '' && sent.params[key] !== value).map(([key]) => [key, sent.params[key]]);
     assert.deepEqual(changed, [], 'every saved parameter comes back as the profile saved it');
     assert.equal(sent.params['01_uc_metadata'], 'main.s.orders,main.s.customers', 'every saved table reaches the run');
+    assert.deepEqual(Object.keys(sent.params).filter((key) => /^09_/.test(key)), [], 'the saved PDF Catalog, Presentation and Excel choices add no output option to the run (FX-116 retired it)');
     assert.match(sent.params['10_strategic_context'], /Margin first/, 'the saved custom priority reaches the run');
   } finally {
     await ui.close();
