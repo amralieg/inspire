@@ -417,3 +417,31 @@ test('REQ-370 #3: a read that finds the picked table is a metric view closes the
     await ui.close();
   }
 });
+
+test('REQ-382: Source list, Link button and Target list sit side by side in one row inside the section at 1440x900 and 1280x800', async () => {
+  const ui = await openUi('launch', SHARED_STATE);
+  const { page } = ui;
+  try {
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="t"]').click();
+    await idle(page);
+    await page.getByRole('button', { name: /Advanced Settings/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click();
+    await page.locator('[data-relationships]').waitFor({ timeout: 15000 });
+    for (const [width, height] of [[1440, 900], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }, sel);
+      const section = await box('[data-relationships]');
+      const src = await box('[data-list="source"]');
+      const link = await box('[data-link-open]');
+      const tgt = await box('[data-list="target"]');
+      assert.ok(src.right <= link.left + 1 && link.right <= tgt.left + 1, `${width}x${height}: Source, Link and Target are left to right`);
+      assert.ok(link.top < src.bottom && link.bottom > src.top && tgt.top < src.bottom && tgt.bottom > src.top, `${width}x${height}: the three share one row`);
+      assert.ok(src.left >= section.left - 1 && tgt.right <= section.right + 1, `${width}x${height}: all three are inside the section`);
+    }
+  } finally {
+    await ui.close();
+  }
+});
