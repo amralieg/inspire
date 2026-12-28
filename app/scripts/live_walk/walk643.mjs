@@ -42,6 +42,17 @@ export const spec = {
       await until(async () => (await dialog().locator('[role="progressbar"]:visible').count()) === 0, `${step} settles`);
       if (step === 'links') a.links = await dialog().locator('[data-wiz-link]').count();
       if (step === 'tree') a.tables = await dialog().locator('[data-wiz-step="tree"] input[type=checkbox]').count();
+      // A scope of more than 100 tables arrives with everything Excluded (by design): a user moves one small schema to Included, as the step says.
+      if (step === 'tree' && (await next().isDisabled())) {
+        const out = dialog().locator('[data-tree-list="out"]');
+        await out.locator(`[data-tree-expand="${a.catalog}"]`).click();
+        const schemas = out.locator(`[data-tree-item][data-level="schema"]`);
+        await schemas.first().waitFor({ timeout: 30000 });
+        await schemas.first().locator('input[type=checkbox]').check();
+        await out.getByRole('button', { name: 'Include selected' }).click();
+        a.movedSchema = await dialog().locator('[data-tree-list="in"] [data-tree-item][data-level="schema"]').first().getAttribute('data-tree-item').catch(() => null);
+        a.reached.push('schema moved to Included');
+      }
       a.reached.push(step);
       await until(async () => (await startBtn.isVisible()) || !(await next().isDisabled()), `${step} reports ready`);
       if (await startBtn.isVisible()) break;
