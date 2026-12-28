@@ -25,7 +25,7 @@ with open(os.path.join(ROOT, "agent", "app_shell", "example_page.json"), encodin
 SETTINGS = {"version": 2, "title": "Pricing desk", "subtitle": "Built by go/inspire", "style": "a", "layout": "sidebar", "auth": "sp",
             "theme": "light", "palette": "default", "options": {"modify": False, "replace_edits": False, "decisions": False},
             "genie": {"space_id": "01f0aa11bb22cc33", "title": "Pricing desk"}, "pages": ["n01_u05"], "built_at": "2026-10-26T10:00:00Z",
-            "admin": "@".join(("owner", "example.com")), "jobs": {}}
+            "admin": "@".join(("owner", "example.com")), "jobs": {}, "sources": ["main.pricing.loss_trend"]}
 
 
 def page(**changes):
@@ -466,7 +466,7 @@ def shell(tmp_path, settings=None, pages=None):
 
 
 def call(s, method, path, query=None, headers=None, body=None):
-    return s.handle(method, path, query or {}, headers or {}, json.dumps(body).encode() if body is not None else b"")
+    return s.handle(method, path, query or {}, ({} if s.settings.get("auth") == "user" else {"x-forwarded-access-token": "tok"}) | (headers or {}), json.dumps(body).encode() if body is not None else b"")
 
 
 def test_the_genie_off_sentence_never_shows_a_uuid_or_a_file_path_req044():
@@ -648,8 +648,8 @@ def test_a_page_on_another_site_cannot_change_anything_in_the_app(tmp_path):
         assert len(sp_ws.sql) + len(user_ws.sql) == before, headers
     for headers in [{"sec-fetch-site": "same-origin"}, {"sec-fetch-site": "none"}, {},
                     {"origin": "https://app.example.com", "x-forwarded-host": "app.example.com", "host": "10.0.0.1:8000"}]:
-        assert s.handle("POST", "page", {}, headers, body)[0] == 200, headers
-    assert s.handle("GET", "app", {}, {"sec-fetch-site": "cross-site"}, b"")[0] == 200
+        assert s.handle("POST", "page", {}, {"x-forwarded-access-token": "tok", **headers}, body)[0] == 200, headers
+    assert s.handle("GET", "app", {}, {"sec-fetch-site": "cross-site", "x-forwarded-access-token": "tok"}, b"")[0] == 200
 
 
 def test_user_mode_needs_a_token_and_separates_cache(tmp_path):

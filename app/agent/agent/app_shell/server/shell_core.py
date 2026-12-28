@@ -3366,6 +3366,8 @@ class Shell:
                 self.execute(ws, f"SELECT 1 FROM {shell_sql.table_name(table)} LIMIT 0", [], 1, delta=True)
             except (QueryError, HttpError, ValueError) as error:
                 text = str(getattr(error, "message", None) or error)
+                if isinstance(error, HttpError) and "has no SQL warehouse" in text:
+                    return None
                 if not NO_ACCESS.search(text):
                     raise
                 if WAREHOUSE_REFUSAL.search(text) and not any(t.replace("`", "").lower() in text.replace("`", "").lower() for t in sources):
