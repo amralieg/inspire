@@ -1,5 +1,6 @@
 // REQ-631 colour walk: value boxes are red, discovery cost (saved) green, score blue, on every screen that shows them, at 1440x900 and 1280x800.
 // Usage: --session <id>. Reads every [data-metric] element on the Review list, the use case detail and the run Monitor/Overview and checks the hue of its fill or ink.
+import { plural } from '../../backend/lib/plural.js';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -33,7 +34,7 @@ for (const viewport of ['desktop', 'laptop']) {
       }
       r.kinds = [...new Set(found.map((f) => f.metric))];
       if (!found.length) r.note = 'no [data-metric] element on this screen';
-      else if (r.bad.length) r.error = `${r.bad.length} metric element(s) not in their colour: ${r.bad[0]}`;
+      else if (r.bad.length) r.error = `${plural(r.bad.length, 'metric element')} not in their colour: ${r.bad[0]}`;
     } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 400); }
     r.shot = `shots/${id}_${viewport}.png`; await page.screenshot({ path: `${a.out}/${r.shot}` }).catch(() => {});
     Object.assign(r, since(log, m));
