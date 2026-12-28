@@ -1,0 +1,5 @@
+REQ-459-status FIXED scratch/c98_g459status@cbd61fded already on origin/dev: 72a1c19d9 (usecase-dbus route, billing helpers, card DBU line removed; test 1746720da) and 3504ca9d5 (billing table name out of source). Both are ancestors of origin/dev.
+Closing grep (app/backend, app/frontend/src, installer): no usecase-dbus / system.billing in source; remaining "billing" hits are prose in classifier prompts, a tracking-row comment, and test fixtures only.
+Local test run on origin/dev cbd61fded: node --test backend/test/useCaseAssets.test.js 4/4 pass (REQ-459 404 route + no system.billing source); noCompanyNames 11/11 pass. No GitHub CI run exists for those two commits (gh run list returned none), so the node-suite proof is this local run only.
+REQ-459-status live walk (card shows no DBU line, 1440x900 and 1280x800): NOT DONE. It needs an installed scratch App plus a built use case; not started in this session. No change was needed, so no code commit and no App, job or dashboard was created (D-33: nothing to delete).
+DONE cbd61fded
