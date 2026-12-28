@@ -2,7 +2,7 @@
 // Usage: --genapp <generated App URL> (the walk token must be allowed on it). Missing chip or switch is a FAIL.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
-  id: 'REQ-506', title: 'Generated App shell: top bar with value chip, Screen | Genie, avatar menu, no side rail', needs: ['genapp'],
+  id: 'REQ-506_D-29', title: 'Generated App shell: top bar with value chip, Screen | Genie, avatar menu, no side rail', needs: ['genapp'],
   route: () => '/#/home',
   async steps(page) { await page.waitForTimeout(4000); },
   async expect(page) {
