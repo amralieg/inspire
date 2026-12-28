@@ -1,0 +1,2 @@
+REQ-795 PASS-on-dev (no source change needed): row asks that Request access answers through the API instead of opening the Databricks page. Code already on origin/dev: 9e9d0b5b (merge c42b_access), 5f349ffe (application id in the Request for Access body), 605d4772; tests backend/test/accessRequest.test.js and frontend/test/accessRequest.test.mjs; earlier live PASS in reports/c86/c104w61_result.md 
+WAITING 622276971197166 my-aws read walk795 result from the run, record PASS/FAIL per viewport, delete App inspire-c98-q795, workspace folder c98q795 and its schema, write DONE
