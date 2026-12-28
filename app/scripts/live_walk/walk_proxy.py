@@ -255,8 +255,8 @@ class LoopbackServer(http.server.ThreadingHTTPServer):
 
 
 class WalkProxy:
-    def __init__(self, upstream, policy=lambda m, p, b, q="": None, extra=None):
-        self.up, self.policy, self.refused, self.extra = upstream, policy, [], extra or {}
+    def __init__(self, upstream, policy=lambda m, p, b, q="": None, extra=None, bare=lambda p: False):
+        self.up, self.policy, self.refused, self.extra, self.bare = upstream, policy, [], extra or {}, bare
         proxy = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -300,7 +300,7 @@ class WalkProxy:
                     self.wfile.write(data)
                     return
                 headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() not in {x.lower() for x in proxy.extra}}
-                headers.update(proxy.extra)
+                headers.update({} if proxy.bare(path) else proxy.extra)
                 headers["Authorization"] = f"Bearer {proxy.up.token()}"
                 headers["Content-Length"] = str(len(body))
                 c = proxy.up.connect()
@@ -378,7 +378,7 @@ def app_policy(method, path, body, query="", catalog=None):
 def start_walk(host, app, token, catalog=None):
     up = Upstream(host, token)
     ledger = GrantLedger(up)
-    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token), lambda m, p, b, q="": app_policy(m, p, b, q, catalog), {NO_PERSON_GRANTS: "1"})
+    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token), lambda m, p, b, q="": app_policy(m, p, b, q, catalog), {NO_PERSON_GRANTS: "1"}, APP_CATALOG_ROUTES.match)
 
 
 def child_env(base, host_proxy, app_proxy, **extra):

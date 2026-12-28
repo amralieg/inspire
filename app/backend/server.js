@@ -4649,12 +4649,12 @@ async function linkProfileToRun(req, { profileId, sessionId, inspireDatabase }) 
   }
 }
 
-async function attachSessionProfiles(req, inspireDatabase, sessions) {
+async function attachSessionProfiles(req, inspireDatabase, sessions, present = null) {
   const names = profileTableNames();
   const statement = names ? BP.linksOfSessionsStatement(names.links, names.profiles, inspireDatabase, sessions.map((s) => s.session_id)) : null;
   if (!statement) return;
   try {
-    if (!(await profileTablesPresent(req))) return;
+    if (!(await (present || profileTablesPresent(req)))) return;
     BP.withProfiles(sessions, await launchSql(req.dbHost, statement, req.dbToken));
   } catch (err) {
     if (!isMissingTableError(err)) console.warn(`[sessions] the business profiles of the runs could not be read: ${err.message}`);
@@ -4690,11 +4690,14 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     // Full results load per session via GET /api/inspire/results.
     // c128b1 (REQ-1389): the App's ACL (who manages it) is asked by the visibility checks, the pin and the edit rights below; it is read now, beside the session list, and once.
     isManager(req).catch(() => {});
+    // REQ-1389 (c178r31): whether the profile tables exist does not depend on the listed runs, so it is asked in the first round and the links wait one round less.
+    const profilesPresent = profileTableNames() ? profileTablesPresent(req) : null;
+    if (profilesPresent) profilesPresent.catch(() => {});
     const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, sessionListCap(req.query.all === '1'));
     // RC6-SET-01: the use case figures are read while the starting runs and the visibility checks run; attach never rejects.
     const figures = attachSessionUsecaseOverviews(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sessions.slice());
     // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
-    const profiles = attachSessionProfiles(req, inspire_database, sessions.slice());
+    const profiles = attachSessionProfiles(req, inspire_database, sessions.slice(), profilesPresent);
     // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed. RC11K-K16-02: the listed runs are checked while the starting runs are read.
     // REQ-1389: the run currencies of the listed runs are read in the same round as the starting runs and the visibility checks (rows are shared, so a hidden run's field is never sent); only the starting runs are read after.
     const listedCurrencies = attachRunCurrencies(req, inspire_database, sessions.slice());
@@ -4715,7 +4718,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
       s.completed_percent = parseFloat(s.completed_percent) || 0;
     }
 
-    await Promise.all([figures, profiles, starting.length ? attachSessionProfiles(req, inspire_database, starting) : null]);
+    await Promise.all([figures, profiles, starting.length ? attachSessionProfiles(req, inspire_database, starting, profilesPresent) : null]);
 
     // D00-5b (RC7W-W2-03, RC7W-W5-06): mayEdit is the answer of the run-wide save rule (launcher or App manager), so a reader's Review page makes no owners-only call.
     const managerMemo = req.managerMemo || (req.managerMemo = new Map()); // the ACL the visibility checks read is not read again

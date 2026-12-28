@@ -31,15 +31,9 @@ test('A3: REQ-564 no business domains list: no domains-list page and no contents
   assert.ok(toc && !/Business domains/i.test(flat(toc.svg).replace(/\d+ business domains/gi, '')), 'no Business domains entry in the contents');
 });
 
-test('A4: every use case has at least 2 charts, the chart types depend on the use case, 6+ types in all', () => {
+test('A4 (C178, Amr 28 Dec 2026: "too many numbers, only keep inspire score, feasibility and $value"): no use case page draws a chart', () => {
   const list = charts(all);
-  const byUc = new Map(IDS.map((id) => [id, list.filter((c) => sameUseCaseId(c.uc, id)).map((c) => c.type)]));
-  for (const [id, types] of byUc) assert.ok(types.length >= 2, `${id} has ${types.length} charts`);
-  const first = new Map(IDS.map((id) => [id, byUc.get(id)[0]]));
-  const tech = new Map(ROWS.map((r) => [String(r.No), String(r['Analytics Technique'])]));
-  for (const a of IDS) for (const b of IDS) if (tech.get(a) === tech.get(b)) assert.equal(first.get(a), first.get(b), `${a} and ${b} share a technique`);
-  assert.ok(new Set(first.values()).size >= 6, `lead chart types: ${[...new Set(first.values())]}`);
-  assert.ok(new Set(list.map((c) => c.type)).size >= 8, `chart types overall: ${[...new Set(list.map((c) => c.type))]}`);
+  for (const id of IDS) assert.equal(list.filter((c) => sameUseCaseId(c.uc, id)).length, 0, `${id} has no chart`);
 });
 
 test('A5: the PDF stays readable in length (at most 70 pages)', () => {
