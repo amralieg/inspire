@@ -510,6 +510,10 @@ def write_progress(path, lines, live=None):
         f.write("%s LIVE %s\n%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), " ".join(live) or "none", "".join(lines[-PROGRESS_LINES:])))
 
 
+def progress_path(snapshot, sha, suite, i, n):
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], suite, i, n)) if snapshot.startswith("/Workspace/") else None
+
+
 def run(cmd, cwd, env=None, progress=None):
     with tempfile.TemporaryFile() as sink:
         p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
@@ -589,6 +593,8 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
+    progress = progress_path(snapshot, sha, use, i, n)
+    print("PROGRESS %s" % (progress or "none"))
     if use in PY_SUITES:
         code, out = install_deps(snapshot, work, root)
         print(out[-2000:] if code else "deps ok")
@@ -612,7 +618,7 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         env = pre_314_env(test_host_env(dict(node_env or os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
         for attempt in (1, 2):
             mode = ["--collect-only", "-q"] if collect_only else ["-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit]
-            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider"] + mode + mine, root, env)
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider"] + mode + mine, root, env, progress)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
             if code >= 0 or attempt == 2 or dropped:
                 break
@@ -632,8 +638,6 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         code, out = run(list(pre), cwd, env) if pre else (0, "")
         if code:
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
-        progress = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], use, i, n)) if snapshot.startswith("/Workspace/") else None
-        print("PROGRESS %s" % (progress or "none"))
         timed = timed_files(root, mine) if use in BROWSER_SUITES else []
         rel = lambda fs: [os.path.relpath(os.path.join(root, f), cwd) for f in fs]  # noqa: E731
         code, out = run(list(cmd) + rel([f for f in mine if f not in timed]), cwd, env, progress) if len(timed) < len(mine) else (0, "")
