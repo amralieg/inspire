@@ -1,0 +1,4 @@
+REQ-637 FIXED 327664c63 Already on origin/dev (327664c63): tests 7c3dcac49, implementation 16b4a2db9, merged f740f7a58 (ancestor of dev). ClassifyTreeStep.jsx shows side-by-side Included/Excluded lists by catalog with move both ways and select all / deselect all per list. Local run of app/frontend/test/ui/d2ClassifyTreeStep.ui.test.mjs on current dev: 12 pass, 0 fail (includes the "REQ-637" test). No new code, so no fail-first test added; lines added/removed src 0/0, tests 0/0. Earlier attempts q637 and ft57 reached the same verdict.
+Live walk (1440x900, 1280x800) NOT run: it needs a scratch install plus a completed discovery run, which exceeds the REQ-1088 5 min wait. Walk still owed by a later walk builder; the ledger row still reads OPEN, so the coordinator may mark it done on the test evidence.
+Assets created: none (no App, job, alert, dashboard or Genie space), nothing to delete (D-33). Skipped: none.
+DONE 327664c63
