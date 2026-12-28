@@ -1,0 +1,11 @@
+S0	PASS-PARTIAL	608287125988444	03d029b57ee0	built 4 files v1.6.2-rc.1 (not rc.10); installer job SUCCESS offline-local on my-adp App inspire-e2e-c154adp; /api/defaults and asset-hash check NOT done (verify() needed local src dir)
+S5	BLOCKED	-	03d029b57ee0	TIME BUDGET 7200s exhausted; S5 MVP build and add-ons not started; SETUP S1-S4 not run; all walkextra S5 rows NOT-SEENREQ-186	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-1146	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-1395	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-210	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-1576	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-1457	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-261	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-1565	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-1571	NOT-SEEN	S5	budget exhausted before the stage started
+REQ-1228	NOT-SEEN	S5	budget exhausted before the stage started
