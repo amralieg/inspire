@@ -38,3 +38,9 @@ test('REQ-1544 must-keep: the scan catches the old label and passes the new one'
   assert.ok(!OLD.test('Strategy Docs for 2'));
   assert.ok(!OLD.test('Update Strategy Docs'));
 });
+
+test('REQ-1544: the agent notebook text a person reads has no "Generate docs" label', () => {
+  const nb = path.resolve(root, '..', 'agent', 'agent', 'dbx_inspire_ai_agent.ipynb');
+  const lines = fs.readFileSync(nb, 'utf8').split('\n').map((line, i) => [line, i + 1]).filter(([line]) => OLD.test(line));
+  assert.deepEqual(lines.map(([line, n]) => `${n}: ${line.trim().slice(0, 120)}`), []);
+});
