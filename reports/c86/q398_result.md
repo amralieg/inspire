@@ -1,0 +1,6 @@
+REQ-398 NOT-WALKABLE scratch/c98_q398 744cdc83a origin/dev already satisfies the row: 5f2f9a239 (Undo after Mark done reopens the record panel) and 4edb909e1 (test waits for the panel history read) are on dev; no code change made.
+Reason: the record panel and Mark done toast exist only inside a generated MVP App (app shell), which needs a full Discover plus Build MVP run on a workspace; a scratch Inspire install does not contain it, so no UI walk of the row is possible within this brief.
+Proof: from app/agent/agent/app_shell/web on dev 744cdc83a, `node --test --test-name-pattern=REQ-398 test/work.test.mjs` passes 1/1 (panel closes on the action, toast on at most 2 lines at 1280x800 with Undo and Apply to N similar, Undo reopens the same panel). Fail-first: with src/Records.jsx and src/Work.jsx from 5f2f9a239^ the same run fails (0 pass, 1 fail; the whole file fails, no named assertion captured). The test is now titled "Resolve closes the record panel ..." on dev (action label renamed since).
+Created: no App, job, alert, dashboard or Genie space (D-33: nothing to delete). Nothing skipped. 1440x900 screenshot not taken (not walkable).
+Not done: live walk of the generated App (needs an MVP build).
+DONE 744cdc83a
