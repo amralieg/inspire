@@ -33,7 +33,8 @@ async function row(id, title, fn) {
   note(`${r.rag} ${id} ${viewport} err=${r.error || ''} bad=${r.badResponses.join(',')} con=${r.consoleErrors.length}`);
   return r;
 }
-const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
+const titleRe = (title) => new RegExp(`^Select\\s+${title.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}\\s*$`, 'i');
+const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: titleRe(title) }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
 let uc = a.uc || '';
 await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async () => {
   await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
@@ -49,6 +50,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   meta.alreadyBuilt = !!v.alreadyBuilt;
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
+  meta.checkboxNames = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
 });
 const storageOnly = !!a['storage-only'];
 const noStart = !!a['no-start'] || storageOnly;
@@ -57,9 +59,19 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   await rowOf(uc).getByRole('button', { name: START_BUTTON }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
   const start = dlg.getByRole('button', { name: FINAL_BUTTON });
+  // wb77r7: the wizard first shows "Loading the steps…" (and, after a slow load, "Try again"); wait for its Next button before stepping, press Try again once.
+  const nextBtn = dlg.getByRole('button', { name: /^Next/ });
+  for (let w = 0; w < 2 && !(await nextBtn.count()); w++) {
+    await nextBtn.first().waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
+    const retry = dlg.getByRole('button', { name: /^Try again/ });
+    if (!(await nextBtn.count()) && await retry.count()) { meta.wizardRetried = true; await retry.first().click().catch(() => {}); }
+  }
   for (let k = 0; k < 14 && !(await start.count()); k++) {
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
     const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
+    // wb77r11: a default App target can be another session's App whose pages are gone (run 117052019599935 ended 'pages of the App ... could not be read'); always build a new App.
+    const newApp = dlg.getByRole('radio', { name: /Create a new App/ }).first();
+    if (await newApp.count() && !(await newApp.isChecked().catch(() => true))) { await newApp.check().catch(() => newApp.click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
     if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
     // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
     if (a['alert-email']) {

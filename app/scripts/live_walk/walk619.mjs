@@ -7,6 +7,10 @@ export const spec = {
   route: (a) => `/#/review/${a.session}`,
   async expect(page, a) {
     const c = checks();
+    // Served asset hash = build hash: the page's own script and stylesheet names must contain the build's entry hash.
+    const served = await page.evaluate(() => [...document.querySelectorAll('script[src],link[href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((u) => /assets\//.test(u)));
+    console.log(`REQ-619 served assets ${served.join(',')}`);
+    if (a.build) c.ok(served.some((u) => u.includes(String(a.build))), `served assets ${served.join(',') || 'none'} do not contain build ${a.build}`);
     const list = page.getByRole('region', { name: 'Use case list' });
     if (!(await c.visible(list.locator('[data-use-case-row]'), 'the Use cases list shows no row', 90000))) return c.failures;
     const all = page.getByRole('button', { name: `Show all ${a.count}` });
