@@ -1,0 +1,7 @@
+REQ-575 ON-DEV 3397c496e (c29_runcard, ancestor of origin/dev c707eb7af); test frontend/test/ui/c29RunCard.ui.test.mjs: 4 REQ-575 cases (score+value right column, chips filter, search, inline-end) in a 25/25 pass run with c29ValueStyle.ui.test.mjs
+REQ-576 ON-DEV 3397c496e (c29_valuestyle; later tint work 4c080b0ce, D-C52-23 keeps one disclaimer line); test frontend/test/ui/c29ValueStyle.ui.test.mjs REQ-576 a/b/c (one disclaimer at top, neutral boxes): 25/25 pass with c29RunCard
+REQ-580 ON-DEV cece62c97 (All Tables skips the classifier; fail-first 6e3c41b36); test app/agent/tests/unit/c34_alltables_test.py: 9 passed
+REQ-581 ON-DEV be47d13b1 (U2 skipped, U3 provisional cards, U4 pending artifacts) + agent 17c011e29, 824e82f11, 57a4b12cd, 4923df2ae; tests: c36_flags, c36_incremental (agent, 39 passed with c38_removed_joins), backend c36Candidates, c36Pending, c47U2U4Lib (15/15), UI c47U2Stages, c47U3Candidates, c47U4Pending (9/9). Left open (not this row's code): the one live walk of agent plus App together is REQ-755-c27, a later walk builder
+REQ-584 ON-DEV c6bfc7042 (wizard suggests name-match joins, removable, U9) + agent d166edb36 (removed join never re-added; c38_removed_joins); tests: backend c38WizardJoins, c38RelationshipsAcrossRoute, relationships (34/34), agent c38_removed_joins (in the 39 passed), UI c38WizJoins.ui.test.mjs (6/6)
+No product code changed, no new App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No live walk (per brief).
+DONE c707eb7af
