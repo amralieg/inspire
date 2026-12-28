@@ -1,7 +1,7 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--app-name APP] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, re, shutil, subprocess, tempfile, time, urllib.parse
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.parse
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 MAX_LIVE_WALKS = 6
@@ -77,6 +77,19 @@ def app_name_of(app, named=None):
     return named or re.sub(r"-\d+$", "", urllib.parse.urlsplit(app if "//" in app else "//" + app).hostname.split(".")[0])
 
 
+def flag_value(extra, flag):
+    return extra[extra.index(flag) + 1] if flag in extra[:-1] else ""
+
+
+def source_grants(extra, app_sp):
+    # CI-RED-33 (my-aws run 2042167585634): the MVP build runs as the App and refused to deploy "the App could not be given read access to 1 source
+    # table" because the App held only SELECT on the walk's source catalog. A data owner grants the builder its sources; the walk's owner does it here.
+    tables, warehouse = flag_value(extra, "--tables"), flag_value(extra, "--warehouse")
+    schemas = dict.fromkeys(".".join(t.strip().split(".")[:2]) for t in tables.split(",") if t.count(".") == 2)
+    return [{"warehouse_id": warehouse, "statement": "GRANT MANAGE ON SCHEMA " + ".".join(f"`{p}`" for p in s.split(".")) + f" TO `{app_sp}`", "wait_timeout": "30s"}
+            for s in schemas] if app_sp and warehouse else []
+
+
 def walk_extra(extra, app_sp):
     # REQ-515: the lifecycle walk makes its own output folder and needs --app-sp to give the App CAN MANAGE there (run 112857149589844 died at L02 without it);
     # the submitter already holds the id for --grant-app-sp, so it hands the same id to the walk unless the caller passed one.
@@ -129,6 +142,11 @@ if __name__ == "__main__":
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
+    for body in source_grants(a.extra, a.grant_app_sp):
+        done = json.loads(subprocess.run(["databricks", "api", "post", "/api/2.0/sql/statements", "--json", json.dumps(body), "--profile", a.profile],
+                                         check=True, capture_output=True, text=True).stdout)
+        if done.get("status", {}).get("state") != "SUCCEEDED":
+            sys.exit(f"walk setup: {body['statement']} answered {done.get('status')}")
     a.app_name = app_name_of(a.app, a.app_name)
     if a.app_name:
         import base64
