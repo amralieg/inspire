@@ -173,11 +173,15 @@ const whyOf = (err) => String((err && err.message) || err);
 
 async function schemaPlan(dbFetch, host, token, catalog, schema, listed) {
   const name = `${catalog}.${schema}`;
-  const readableRead = readableListing(listed, dbFetch, host, token, catalog, schema); // REQ-803 R3: asked together with the browse listing, read after it
+  const browsed = listTables(dbFetch, host, token, catalog, schema, { browse: true });
+  const key = `${token}|${catalog}.${schema}`;
+  const readableOf = () => browsed.then((got) => ({ ...got, items: got.items.filter((t) => t && t.browse_only !== true) }));
+  if (listed && !listed.has(key)) listed.set(key, readableOf());
+  const readableRead = listed ? listed.get(key) : readableOf();
   readableRead.catch(() => {});
   let run;
   try {
-    run = whole(await listTables(dbFetch, host, token, catalog, schema, { browse: true }), name, 'tables');
+    run = whole(await browsed, name, 'tables');
   } catch (err) {
     return unseen(err) ? kept(name) : unsure(name, whyOf(err));
   }
