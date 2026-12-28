@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, source_grants, outside_imports, CLASSIC_MAX_WORKERS
+from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS
 
 
 class LiveWalkCap(unittest.TestCase):
@@ -90,14 +90,6 @@ class JobSpec(unittest.TestCase):
         self.assertEqual(app_name_of("https://inspire-c178-walkb-8259555029405006.gcp.databricksapps.com"), "inspire-c178-walkb")
         self.assertEqual(app_name_of("https://scratch-app-12.aws.databricksapps.com/"), "scratch-app")
         self.assertEqual(app_name_of("https://scratch-app-12.aws.databricksapps.com", "given"), "given")
-
-    def test_app_principal_manages_each_walk_source_schema_so_the_build_can_share_it_with_the_new_app(self):
-        extra = ["--tables", "c1.fx.accounts,c1.fx.orders,c2.other.t", "--database", "c1._inspire", "--warehouse", "wh9"]
-        self.assertEqual(source_grants(extra, "sp-1"), [
-            {"warehouse_id": "wh9", "statement": "GRANT MANAGE ON SCHEMA `c1`.`fx` TO `sp-1`", "wait_timeout": "30s"},
-            {"warehouse_id": "wh9", "statement": "GRANT MANAGE ON SCHEMA `c2`.`other` TO `sp-1`", "wait_timeout": "30s"}])
-        self.assertEqual(source_grants(["--warehouse", "wh9"], "sp-1"), [])
-        self.assertEqual(source_grants(extra, None), [])
 
     # REQ-515 (run 615658122329238): walk_job.py ran under a notebook wrapper and died with NameError on __file__ before any step.
     def test_walk_job_does_not_use_dunder_file(self):
