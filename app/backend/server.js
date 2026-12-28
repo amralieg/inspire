@@ -1199,7 +1199,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
   };
 
   let job_id;
-  console.log(`📋 Creating job: ${resolvedPath}`);
+  console.log(`📋 Creating job via '/api/2.1/jobs/create': ${resolvedPath}`);
   const createResp = await createJobWithRunAsFallback(dbFetch, host, token, createPayload);
 
   if (!createResp.ok) {
