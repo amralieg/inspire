@@ -104,6 +104,21 @@ test('REQ-659: the Discovery effort saved card has its own See the hours toggle 
   await page.close();
 });
 
+// REQ-659 (v06 re-verify): the Discovery cost figure itself is the clickable control, not only the "See the hours" link beside it.
+test('REQ-659: clicking the Discovery cost figure opens the hours breakdown and a second click closes it', async () => {
+  const page = await open(() => { localStorage.clear(); window.showHeader(); });
+  const c = card(page, 'Discovery effort saved');
+  const figure = c.getByRole('button', { name: 'Discovery cost: show the hours' });
+  assert.equal(await figure.count(), 1, 'the cost figure is a button');
+  assert.equal(await figure.getAttribute('aria-expanded'), 'false');
+  await figure.click();
+  assert.equal(await figure.getAttribute('aria-expanded'), 'true');
+  assert.ok(await c.locator('[data-consultant-hours]').isVisible(), 'the hours breakdown opens in the card');
+  await figure.click();
+  assert.equal(await c.locator('[data-consultant-hours]').count(), 0, 'a second click closes it');
+  await page.close();
+});
+
 test('REQ-609 probe: the header has no small targets, no low contrast', async () => {
   const page = await open(() => window.showHeader());
   await page.getByRole('button', { name: 'Why?' }).click();
