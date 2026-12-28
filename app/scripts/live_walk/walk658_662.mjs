@@ -19,13 +19,17 @@ async function openReview(page, a) {
     const n = await rows.count();
     let opened = false;
     for (let i = 0; i < n && !opened; i++) {
-      const txt = (await rows.nth(i).innerText()).toLowerCase();
-      if (/running|queued|planned|deferred|failed/.test(txt)) continue;
-      await rows.nth(i).click();
-      // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
-      await page.getByRole('button', { name: 'Open', exact: true }).last().click();
-      // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
-      if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false)) { opened = true; break; }
+      // a Runs row can re-render while it is read (innerText timeout): that row is skipped, the next finished run is tried
+      const ok = await (async () => {
+        const txt = (await rows.nth(i).innerText()).toLowerCase();
+        if (/running|queued|planned|deferred|failed/.test(txt)) return false;
+        await rows.nth(i).click();
+        // a Runs row opens a side drawer; its footer Open button (last Open on the page) goes to the review
+        await page.getByRole('button', { name: 'Open', exact: true }).last().click();
+        // a run the launch ledger cannot place is refused by design (SEC-02, 403 on /api/run/<id>): try the next finished run
+        return page.locator('[data-use-case-row]').first().waitFor({ timeout: 25000 }).then(() => true, () => false);
+      })().catch(() => false);
+      if (ok) { opened = true; break; }
       await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await rows.first().waitFor({ timeout: 45000 }).catch(() => {});
     }
@@ -145,6 +149,17 @@ const ROWS = a.only ? ALL_ROWS.filter(([id]) => String(a.only).split(',').includ
 const out = a.out || '.';
 const res = lib.results(out, { walk: 'REQ-658..662', title: 'Review and Runs rows' });
 const browser = await lib.launch();
+// --only REQ-661[,REQ-662]: walk just these rows. The served index asset is recorded so a walk can be matched to the build (the built name is in dist/index.html).
+const only = typeof a.only === 'string' ? a.only.split(',') : null;
+const walked = ROWS.filter(([id]) => !only || only.includes(id));
+{
+  const { context, page } = await lib.openContext(browser, { viewport: 'desktop', theme: 'light' });
+  await page.goto(`${lib.APP}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await lib.settle(page, 2000);
+  res.servedAssets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
+  console.log(`served ${res.servedAssets.join(' ')}`);
+  await context.close();
+}
 let red = 0;
 for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
@@ -162,7 +177,7 @@ for (const viewport of ['desktop', 'laptop']) {
     console.log(`${row.rag} ${row.id} served=${(row.served || []).join(',')} want=${a.built} ${row.failures.join(' | ')}`);
     res.rows.push(row);
   }
-  for (const [id, fn, needsReview] of ROWS) {
+  for (const [id, fn, needsReview] of walked) {
     const row = { id: `${id}_${viewport}`, viewport, title: id };
     let m = lib.mark(log);
     try {
