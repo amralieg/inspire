@@ -19,4 +19,8 @@ CHECK node tests: inspireJobParams + mvpChecks + lifecyclePlan 71/71; implementP
 CHECK no decided test edited: removed lines in the merged diffs are source only; the 3000 ms bar untouched; c94_walkgenie3 not merged; my-adp not used
 CHECK python serverless runs submitted on my-aws at sha e510b05e2dbc289be871bc0f59c8d2dbb87e4942: py run 810095228719057 (test_serverless_ci, v215_outcome_contract, v130_genie_value, v141_app_shell, v140_implement) and installer run 1106410481739672 (test_req1476_own_output_grant)
 CREATED none (no App, job, alert, dashboard or Genie space; D-33 n/a)
-WAITING 810095228719057,1106410481739672 my-aws read both runs: all SUCCESS means append CHECK lines and the last line "DONE e510b05e2dbc289be871bc0f59c8d2dbb87e4942"; a failure means fix the cause on this branch, re-run
+CHECK python serverless run 810095228719057 my-aws (inspire-ci py, sha e510b05e): TERMINATED SUCCESS, task ci SUCCESS (read via databricks jobs get-run)
+CHECK installer serverless run 1106410481739672 my-aws (test_req1476_own_output_grant): TERMINATED SUCCESS, task ci SUCCESS
+CHECK GitHub CI: no workflow run exists for scratch/c98_mtrV (gh run list empty); node suites proven locally only (71/71 and 21/21, see above), serverless node run held by D-G13-14
+CHECK created assets: none (D-33 n/a); mtrV_result.md renamed to this file
+DONE e510b05e2dbc289be871bc0f59c8d2dbb87e4942
