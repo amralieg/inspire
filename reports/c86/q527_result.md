@@ -1,0 +1,2 @@
+REQ-527 DUPLICATE scratch/c98_q527 92c9a45ed Row text is Amr's question "what happen to the new generated app design, did it implement"; it carries no acceptance check of its own and its ledger answer points at REQ-506 (generated App overhaul, work landed on dev, many REQ-506 commits e.g. fa4295386, cb33a5f5b) and REQ-543 (tour/settings). Its walk is tracked by issue rows REQ-1214 and REQ-1228. Superseded by REQ-506; no code change, no install, nothing created (D-33 n/a).
+DONE 850b1e423
