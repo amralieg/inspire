@@ -221,6 +221,13 @@ def test_must_fail_req1617_no_live_walk_asserts_the_superseded_column_only_data_
     assert stale == []
 
 
+def test_must_fail_req1617_no_test_or_walk_doc_mentions_req383_without_its_superseding_decision():
+    app = pathlib.Path(C.REPO_ROOT) / "app"
+    files = [f for root in ("walks", "frontend/test", "backend/test", "agent/tests", "agent/agent/app_shell/web/test", "scripts/live_walk") for f in (app / root).rglob("*") if f.is_file() and f.suffix in (".md", ".mjs", ".js", ".py", ".jsx") and "node_modules" not in f.parts]
+    stale = [str(f.relative_to(app)) for f in files if "REQ-383" in f.read_text(encoding="utf-8", errors="ignore") and "D-G53-12" not in f.read_text(encoding="utf-8", errors="ignore")]
+    assert stale == []
+
+
 def test_must_fail_REQ_1306_REQ_1332_premerge_runs_both_blocked_checks(tmp_path):
     lines = (SCRIPTS / "premerge-check.sh").read_text().splitlines()
     for var, script, bad in (("REPORT_TSV", "blocked_tsv_check.py", "REQ-1\tBLOCKED-RUN\tabc1234\t\tno build\n"),
