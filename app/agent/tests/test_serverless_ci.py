@@ -1474,3 +1474,17 @@ def test_c172_q23_the_py_suite_ships_node_so_the_node_spawning_tests_do_not_hit_
 def test_per_merge_gate_runs_the_scripts_suite_once():
     assert "scripts" in ci.GATE_SUITES
     assert ("scripts", "1/1") in ci.gate_jobs(ci.GATE_SUITES)
+
+
+@pytest.mark.parametrize("where", ["top", "task"])
+@pytest.mark.parametrize("key", ["existing_cluster_id", "job_cluster_key", "job_clusters"])
+def test_classic_payload_is_ephemeral_only_no_shared_or_existing_cluster(where, key):
+    p = ci.build_payload(SHA, "py", "1/4", "", "/nb", "/snap", classic={"node_type_id": "nt", "spark_version": "sv"})
+    (p if where == "top" else p["tasks"][0])[key] = "c-1"
+    with pytest.raises(ValueError, match="at most"):
+        ci.check_payload(p, True)
+
+
+def test_the_walk_and_the_ci_script_share_one_classic_cap():
+    import submit_walk
+    assert ci.CLASSIC_MAX_WORKERS == submit_walk.CLASSIC_MAX_WORKERS
