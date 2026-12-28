@@ -11,6 +11,8 @@ KEY = rf"{PART}(?:\.{PART}){{0,2}}"
 PRIV = r"[A-Za-z][A-Za-z_ ]*?"
 RESTORE = re.compile(rf"^\s*GRANT\s+({PRIV})\s+ON\s+({'|'.join(TYPES)})\s+({KEY})\s+TO\s+({PART})\s*;?\s*$", re.I)
 REVOKE = re.compile(rf"^\s*REVOKE\s+({PRIV})\s+ON\s+({'|'.join(TYPES)})\s+({KEY})\s+FROM\s+({PART})\s*;?\s*$", re.I)
+DIR_ACL = re.compile(r"^/api/2\.0/permissions/directories/(\d+)$")
+MKDIRS = "/api/2.0/workspace/mkdirs"
 WRITE_PATHS = re.compile(r"^/api/2\.[01]/(?:sql/statements(?:/[\w-]+/cancel)?|workspace/(?:mkdirs|import|delete)|alerts(?:/[\w-]+)?|sql/alerts(?:/[\w-]+)?|lakeview/dashboards(?:/[\w/-]+)?|genie/spaces(?:/[\w/-]+)?|jobs/runs/cancel|jobs/delete)$")
 HOP = {"connection", "keep-alive", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade", "host", "authorization", "content-length"}
 
@@ -92,6 +94,14 @@ class Upstream:
             return http.client.HTTPSConnection(self.netloc, timeout=600, context=ssl.create_default_context())
         return http.client.HTTPConnection(self.netloc, timeout=600)
 
+    def get(self, path):
+        c = self.connect()
+        c.request("GET", path, headers={"Authorization": f"Bearer {self.token()}"})
+        r = c.getresponse()
+        j = json.loads(r.read() or b"{}")
+        c.close()
+        return j if r.status == 200 else {}
+
     def sql(self, warehouse, statement):
         c = self.connect()
         c.request("POST", "/api/2.0/sql/statements", json.dumps({"warehouse_id": warehouse, "statement": statement, "wait_timeout": "50s"}),
@@ -107,6 +117,28 @@ class Upstream:
 class GrantLedger:
     def __init__(self, upstream):
         self.up, self.before, self.warehouse, self.me, self.lock = upstream, {}, None, None, threading.Lock()
+        self.folders = set()
+
+    def made(self, body):
+        try:
+            j = json.loads(body)
+        except ValueError:
+            return
+        if isinstance(j, dict) and isinstance(j.get("path"), str) and j["path"].startswith("/"):
+            self.folders.add(posixpath.normpath(j["path"]))
+
+    def own_folder(self, folder_id):
+        with self.lock:
+            paths = sorted(self.folders)
+        return any(str(self.up.get("/api/2.0/workspace/get-status?" + urllib.parse.urlencode({"path": f})).get("object_id")) == folder_id for f in paths)
+
+    def own_manage_grant(self, body):
+        try:
+            j = json.loads(body)
+        except ValueError:
+            return False
+        acl = j.get("access_control_list") if isinstance(j, dict) and set(j) == {"access_control_list"} else None
+        return bool(acl) and isinstance(acl, list) and all(isinstance(a, dict) and set(a) == {"service_principal_name", "permission_level"} and a["permission_level"] == "CAN_MANAGE" for a in acl)
 
     def show(self, sec):
         rows = self.up.sql(self.warehouse, f"SHOW GRANTS ON {sec[0]} {quote_key(sec[1])}")
@@ -159,6 +191,15 @@ def host_policy(ledger):
         if method in ("GET", "HEAD", "OPTIONS"):
             return None
         p = path.lower()
+        d = DIR_ACL.match(p)
+        if d and method == "PATCH":
+            if not ledger.own_manage_grant(body):
+                return f"{method} {path}: not a CAN_MANAGE grant to a service principal"
+            if not ledger.own_folder(d.group(1)):
+                return f"{method} {path}: not a folder the walk created"
+            return None
+        if p == MKDIRS:
+            ledger.made(body)
         if not WRITE_PATHS.match(p):
             return f"{method} {path}: not a walk write endpoint"
         bad = [t for t in texts(body) if GRANTISH.search(t)]
