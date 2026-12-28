@@ -114,7 +114,7 @@ function fourParts(c, L, x, y, w, h, grid, o) {
     return { k, ic, col, px, py, tb, g, hh: ch, need: g ? 37 + (beside ? Math.max(tb.h, 40) : tb.h + 42) : 41 + tb.h }; };
   const rowOf = (i) => Math.floor(i / grid[0]); let cards = parts.map((_, i) => build(i, ch0, y + rowOf(i) * (ch0 + 12)));
   const rh = Array.from({ length: grid[1] }, (_, r) => clamp(Math.max(...cards.filter((_, i) => rowOf(i) === r).map((d) => d.need)), 60, ch0));
-  const top = rh.map((_, r) => y + rh.slice(0, r).reduce((a, v) => a + v + 12, 0)); cards = parts.map((_, i) => build(i, rh[rowOf(i)], top[rowOf(i)]));
+  const top = rh.map((_, r) => y + rh.slice(0, r).reduce((a, v) => a + v + 12, 0)); cards = parts.map((_, i) => build(i, o.side ? clamp(cards[i].need, 60, rh[rowOf(i)]) : rh[rowOf(i)], top[rowOf(i)]));
   return cards.map(({ k, ic, col, px, py, tb, g, hh }) => {
     return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(hh)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink, fit: cw - 2 * pad - 34 }))}${tb.svg}${g}</g>`; }).join('');
 }
