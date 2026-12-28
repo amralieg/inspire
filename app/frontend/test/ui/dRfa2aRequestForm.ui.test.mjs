@@ -54,3 +54,14 @@ test('D-RFA-2A: when the App can send, Request access sends in the App and opens
   await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => { el.open = true; });
   assert.equal(await dialog.getByRole('button', { name: 'Copy' }).count(), 1, 'Copy stays under Advanced');
 });
+
+test('D-RFA-2A: Request access is shown at once and Copy sits only inside the closed Advanced section', async () => {
+  const { dialog } = await openDialog({ accessCheck: { offered: true, destinations: ['owner@example.com'], reason: '', links: [FORM] } });
+  await dialog.getByRole('button', { name: 'Request access' }).waitFor({ timeout: 15000 });
+  const advanced = dialog.locator('details[data-permission-advanced=""]');
+  assert.equal(await advanced.evaluate((el) => el.open), false, 'Advanced starts closed');
+  assert.equal(await dialog.locator('button', { hasText: /^Copy$/ }).count(), 1, 'one Copy button');
+  assert.equal(await advanced.locator('button', { hasText: /^Copy$/ }).count(), 1, 'Copy is inside Advanced');
+  assert.equal(await dialog.locator('button', { hasText: /^Copy$/ }).isVisible(), false, 'Copy is hidden while Advanced is closed');
+  assert.equal(await dialog.locator('details[data-permission-advanced=""] [data-request-access]').count(), 0, 'Request access is not under Advanced');
+});
