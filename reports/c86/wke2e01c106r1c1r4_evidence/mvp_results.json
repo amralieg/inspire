@@ -1,0 +1,74 @@
+{
+ "walk": "journey-mvp",
+ "session": "1797662683892481318",
+ "app": "https://inspire-c98-wke2e01c1-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-19T07:34:07.739Z",
+ "rows": [
+  {
+   "id": "B01_list_build_mvp",
+   "title": "Review list shows a Build MVP button",
+   "viewport": "desktop",
+   "theme": "light",
+   "shot": "shots/B01_list_build_mvp_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "rag": "PASS",
+   "seconds": 36
+  },
+  {
+   "id": "B04_open_mvp",
+   "title": "MVP builds and the row offers Open MVP",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "MVP cell ended as \"Rebuild MVP\"",
+   "shot": "shots/B04_open_mvp_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 3657
+  },
+  {
+   "id": "B05_mvp_page_data",
+   "title": "The Open MVP page renders the built use case data, not an empty shell",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "Open MVP did not reach a build page: undefined",
+   "shot": "shots/B05_mvp_page_data_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 2
+  },
+  {
+   "id": "B06_mvp_assets_green",
+   "title": "The built MVP assets are green: App Running, Dashboard Published, Genie Agent Live, Alert not in error, none in an error state",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "Open MVP did not reach a build page: undefined",
+   "shot": "shots/B06_mvp_assets_green_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "badBodies": [],
+   "seconds": 2
+  }
+ ],
+ "meta": {
+  "session": "1797662683892481318",
+  "buildButtons": 5,
+  "uc": "Prioritize Retention Outreach by Tenure",
+  "mvpCell": "Rebuild MVP"
+ },
+ "finished": "2026-12-19T08:35:44.007Z"
+}
