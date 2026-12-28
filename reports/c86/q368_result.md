@@ -1,0 +1,2 @@
+REQ-368 DUPLICATE c433ec946 Row is a decision record, not a build ask: its four Amr decisions (D-UI1B Discover UI tested on rc7 by Amr, D-PROF2A shared business profiles showing who saved and when, D-VER3A v1.5.4-rc.1 ship date, D-EXTRA4 ordering of REQ-353/357/355/356) have empty Evidence, Live acceptance check reads "not in RC2 scope". Profile behaviour is tracked by REQ-364/REQ-365 (DONE); REQ-353/357 stay tracked as their own rows (OPEN), REQ-355/356 DONE. No code change, no live walk, nothing created (D-33: none to delete).
+DONE c433ec946
