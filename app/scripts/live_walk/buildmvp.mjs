@@ -25,7 +25,7 @@ try {
   meta.titles = titles; const uc = a.uc || titles[0]; meta.uc = uc;
   const row = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
   await row.getByRole('button', { name: /Build MVP/ }).first().click(); await settle(page, 4000);
-  await dlg.first().waitFor({ timeout: 30000 }); await snap('open');
+  await dlg.first().waitFor({ timeout: 30000 }); await snap('open'); await dlg.getByRole('button', { name: /^Next/ }).first().waitFor({ timeout: 60000 }).catch(() => {});
   for (let k = 0; k < 16; k++) {
     const bs = await names();
     const fin = bs.find((b) => /^(Build MVP|Build now|Start build|Build)$/i.test(b) || /^Review & build$/i.test(b) && false);
