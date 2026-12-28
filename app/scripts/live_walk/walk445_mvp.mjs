@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, firstNumber, sameValue } from './walk445_parts.mjs';
+import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue } from './walk445_parts.mjs';
 
 const o = parseWalkArgs(args());
 const res = results(o.out, { walk: `walk445-${o.phase}`, phase: o.phase, session: o.session, vp: o.vp });
@@ -15,7 +15,8 @@ const dlg = page.locator('[role=dialog]');
 const meta = {};
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, vp: o.vp };
-  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = `${meta.step || ''}: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
+  if (r.error) writeFileSync(`${o.out}/fail_${id}_${o.vp}.txt`, `${r.error}\n` + (await page.evaluate(() => [...document.querySelectorAll('button, a, [role=tab], [role=dialog]')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${e.disabled ? 'DIS' : ''}|${(e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 80)}`).join('\n')).catch(() => '')));
   await settle(page, 1000);
   r.shot = `shots/${id}_${o.vp}.png`; await page.screenshot({ path: `${o.out}/${r.shot}` }).catch(() => {});
   Object.assign(r, since(log, m)); r.url = page.url().replace(APP, '');
@@ -32,6 +33,8 @@ async function pickUc() {
   const labels = (await boxes.evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, '')))).filter((x) => x !== 'all');
   return o.uc || labels[0];
 }
+// the Build page lists every use case and selects the first; the actions (Open App, Uninstall) act on the selected one
+const selectUc = async (uc) => { const b = page.getByRole('button', { name: uc, exact: false }).first(); await b.click({ timeout: 20000 }); await settle(page, 3000); };
 const sql = async (statement) => {
   const r = await fetch(`${HOST}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${TOK}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: o.warehouse, statement, wait_timeout: '50s' }) });
   const j = await r.json(); return { state: j.status?.state, v: j.result?.data_array?.[0]?.[0] ?? null };
@@ -43,11 +46,22 @@ if (o.phase === 'build') {
     await goto(reviewHash(o.session));
     const { checkbox, button } = cardSelector(uc);
     const card = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: checkbox, exact: true }) }).filter({ has: page.getByRole('button', { name: button }) }).last();
+    meta.cards = await card.count(); meta.step = 'open wizard';
     await card.getByRole('button', { name: button }).first().click(); await settle(page, 3000);
     // the wizard: Build with these choices is offered from the second step on; the last step offers All Good, Build it Now
     for (let k = 0; k < 14; k++) {
       const go = page.getByRole('button', { name: LABELS.buildIt }).or(page.getByRole('button', { name: LABELS.buildNow }));
-      if (await go.count() && await go.first().isEnabled()) { await go.first().click(); break; }
+      await go.first().or(page.getByRole('button', { name: LABELS.next, exact: true }).first()).waitFor({ timeout: 60000 }).catch(() => {}); // the step renders after its data loads
+      if (await go.count()) { // last step: the button stays disabled while the use case schema is created in the background
+        const t0 = Date.now(); while (!(await go.first().isEnabled()) && Date.now() - t0 < 120000) await page.waitForTimeout(3000);
+        meta.step = 'build button'; await go.first().click({ timeout: 20000 }); break;
+      }
+      if (await page.getByText('Permission Required').count()) { // the App cannot read its sources: say which, press Check again once, record both
+        writeFileSync(`${o.out}/permission_${k}.txt`, await page.locator('div').filter({ hasText: /^Permission Required/ }).last().innerText().catch(() => ''));
+        const again = page.getByRole('button', { name: 'Check again' }); if (await again.count()) { await again.first().click(); await page.waitForTimeout(30000); }
+        writeFileSync(`${o.out}/permission_after_${k}.txt`, await text()); meta.permission = true;
+      }
+      meta.step = `wizard next ${k}`; writeFileSync(`${o.out}/wizard_${k}.txt`, await text());
       await page.getByRole('button', { name: LABELS.next, exact: true }).first().click(); await page.waitForTimeout(2500);
     }
     await settle(page, 8000);
@@ -57,7 +71,7 @@ if (o.phase === 'build') {
   });
 } else {
   const uc = o.uc; if (!uc) throw new Error('--uc required in the post phase');
-  await goto(buildHash(o.session)); const bt = await text(); writeFileSync(`${o.out}/build_page.txt`, bt);
+  await goto(buildHash(o.session)); await selectUc(uc); const bt = await text(); writeFileSync(`${o.out}/build_page.txt`, bt);
   const open = page.locator('[data-open-app]').first();
   const appUrl = await open.getAttribute('href').catch(() => null); meta.appUrl = appUrl;
   const out = {};
@@ -68,6 +82,7 @@ if (o.phase === 'build') {
     const g = spawnSync('node', [new URL('./walk634_gen.mjs', import.meta.url).pathname, '--out', o.out, ...(process.env.WALK445_GEN_ARGS || '').split(' ').filter(Boolean)], { env: { ...process.env, WALK_APP: appUrl }, encoding: 'utf8', timeout: 600000 });
     writeFileSync(`${o.out}/gen_walk.log`, `${g.stdout}\n${g.stderr}`.slice(-4000)); meta.genRc = g.status;
     await page.goto(appUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+    if (appDown(await text())) return { rag: 'BLOCKED', detail: 'the generated App answered HTTP 500 (C80-MVPAPP-500), no Genie control can be reached' };
     const tab = page.getByRole('link', { name: LABELS.genieWord }).or(page.getByRole('button', { name: LABELS.genieWord })).or(page.getByRole('tab', { name: LABELS.genieWord }));
     if (!(await tab.count())) return { rag: 'FAIL', detail: `no Genie or Ask control in the App (gen walk rc ${g.status})` };
     await tab.first().click(); await settle(page, 3000);
@@ -77,14 +92,17 @@ if (o.phase === 'build') {
   });
   out.R04 = await row('R04', 'Value in the App equals the SQL on the source', async () => {
     if (!o.valueSql) return { rag: 'BLOCKED', detail: 'no --value-sql given' };
+    await page.goto(appUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+    if (appDown(await text())) return { rag: 'BLOCKED', detail: 'the generated App answered HTTP 500 (C80-MVPAPP-500), no value to read' };
     await goto(reviewHash(o.session));
     const shown = firstNumber((await page.locator('[data-value-box], [aria-label*=value i]').first().innerText().catch(() => '')) || await text());
     const q = await sql(o.valueSql); const want = firstNumber(q.v);
     return { detail: `shown ${shown}, sql ${want} (${q.state})`, rag: sameValue(shown, want) ? 'PASS' : 'FAIL' };
   });
-  out.R02 = await row('R02', 'Uninstall the generated App from the Build page', async () => {
-    await goto(buildHash(o.session, ''));
+  if (!o.keep) out.R02 = await row('R02', 'Uninstall the generated App from the Build page', async () => {
+    await goto(buildHash(o.session, '')); await selectUc(uc);
     await page.getByRole('button', { name: LABELS.uninstall }).first().click(); await settle(page, 2000);
+    const id = confirmId(await dlg.innerText()); if (id) await dlg.getByRole('textbox').fill(id); // the confirm button stays disabled until the id is typed
     await dlg.getByRole('button', { name: confirmName(uc) }).or(dlg.getByRole('button', { name: /^Uninstall /, exact: false })).last().click();
     for (let k = 0; k < 20; k++) { await page.waitForTimeout(15000); if (/Uninstalled in v/.test(await text())) break; }
     const t = await text(); const gone = /Uninstalled in v/.test(t);

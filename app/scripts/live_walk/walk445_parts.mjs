@@ -6,7 +6,7 @@ export const LABELS = {
 export const PHASES = ['build', 'post'];
 export const ROW_ORDER = ['R01', 'R03', 'R04', 'R02']; // uninstall (R02) runs last: it removes the App the other rows read
 
-// --phase build|post --session ID [--uc TITLE] [--vp desktop|laptop] [--value-sql "SELECT ..."] [--warehouse ID]
+// --phase build|post --session ID [--uc TITLE] [--vp desktop|laptop] [--value-sql "SELECT ..."] [--warehouse ID] [--keep: skip R02 uninstall]
 export function parseWalkArgs(a) {
   const phase = a.phase || 'build';
   if (!PHASES.includes(phase)) throw new Error(`--phase must be one of ${PHASES.join(', ')}`);
@@ -15,13 +15,17 @@ export function parseWalkArgs(a) {
   const vp = a.vp || 'desktop';
   if (!['desktop', 'laptop'].includes(vp)) throw new Error('--vp must be desktop or laptop');
   if (a['value-sql'] && !a.warehouse) throw new Error('--value-sql needs --warehouse');
-  return { phase, session: String(a.session), uc: a.uc || '', vp, out: a.out, valueSql: a['value-sql'] || '', warehouse: a.warehouse || '' };
+  return { phase, session: String(a.session), uc: a.uc || '', vp, out: a.out, valueSql: a['value-sql'] || '', warehouse: a.warehouse || '', ...(a.keep ? { keep: true } : {}) };
 }
 export const reviewHash = (session) => `#/review/${session}`;
 export const buildHash = (session, uc = '') => `#/build/${session}${uc ? '/' + uc : ''}`;
 // the Build MVP button inside the card of one use case (the card holds that use case's checkbox)
-export const cardSelector = (title) => ({ checkbox: `Select ${title}`, button: new RegExp(`^${LABELS.build}$`) });
+export const cardSelector = (title) => ({ checkbox: `Select ${title}`, button: new RegExp(LABELS.build) });
 export const confirmName = (name) => new RegExp(`^Uninstall ${String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+// the uninstall dialog asks to type the use case id ("Type AI007UC005 to confirm") before its button enables; null when absent
+export const confirmId = (text) => (/Type\s+(\S+)\s+to confirm/.exec(String(text || '')) || [])[1] || null;
+// the generated App's start-error page (C80-MVPAPP-500): rows that read the App are BLOCKED, not FAIL
+export const appDown = (text) => /This App could not start|The App answered HTTP 5\d\d/.test(String(text || ''));
 // first number in a value text such as "$1,250,000 per year" -> 1250000; null when none
 export function firstNumber(text) {
   const m = /-?\d[\d,]*(?:\.\d+)?/.exec(String(text || ''));
