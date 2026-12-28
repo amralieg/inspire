@@ -117,7 +117,13 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   }
   // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
   const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
-  if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
+  // The wizard probes five names and then offers a plain next number, so with many same-named Apps from other walks one click is not enough: click again while the name is still refused (at most 12 times).
+  for (let c = 0; c < 12 && (await freeName.count()); c++) {
+    await freeName.click().catch(() => {}); meta.usedFreeAppName = (meta.usedFreeAppName || 0) + 1;
+    await page.waitForTimeout(6000);
+  }
+  // the final step renders after the access check finishes (REQ-460 walk): wait for its button instead of counting it once.
+  await start.first().waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
 
   // REQ-1421: the last step runs the Build MVP preflight ("Checking access..."); wait for it to finish before judging the step, and record what it answered.
   await start.waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
@@ -169,7 +175,19 @@ await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => 
     await page.waitForTimeout(60000);
   }
   meta.mvpCell = label;
-  if (!/Open MVP/.test(label)) return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
+  if (!/Open MVP/.test(label)) {
+    // REQ-460: a failed build only says "Rebuild MVP" here; record the Build page's per-step errors so the cause is readable without another run.
+    // f460r10: the stepper "Build" is not a link, so f460r9 read the Review page again; go to the build route itself.
+    const ucId = ((await page.locator('body').innerText().catch(() => '')).match(/\b[A-Z]{2}\d{3}UC\d{3}\b/) || [''])[0];
+    for (const route of [`#/build/${session}${ucId ? `/${ucId}` : ''}`, `#/build/${session}`]) {
+      await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+      meta.failedBuildUrl = page.url().replace(APP, '');
+      meta.failedBuildText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 3000);
+      meta.failedBuildAlerts = await page.locator('[role=alert]').allInnerTexts().catch(() => []);
+      if (/\/build\//.test(meta.failedBuildUrl) && /error|failed|ended/i.test(meta.failedBuildText)) break;
+    }
+    return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
+  }
   await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
   meta.openUrl = page.url().replace(APP, '');
 });
