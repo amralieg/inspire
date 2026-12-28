@@ -32,3 +32,19 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }])
     } finally { await ui.close(); }
   });
 }
+
+test('C178-VWIZ: the value dialog has no left side panel and the step navigation sits at the top', async () => {
+  const { ui, card, page } = await openCard(mountWizard());
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const dialog = await openWizard(page, card);
+    const steps = dialog.locator('ol[aria-label="Steps"]');
+    await steps.waitFor({ timeout: 15000 });
+    assert.equal(await dialog.locator('[data-wizard-rail]').count(), 0, 'no left side panel');
+    assert.equal(await steps.getAttribute('data-wizard-stepper-layout'), 'horizontal');
+    const [stepsBox, bodyBox] = await Promise.all([steps.boundingBox(), dialog.locator('[data-wizard-body]').boundingBox()]);
+    assert.ok(stepsBox.y + stepsBox.height <= bodyBox.y + 1, 'the steps are above the body');
+    assert.ok(stepsBox.height < 80, 'the steps are one row, not a column');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
