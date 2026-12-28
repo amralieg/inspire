@@ -1,4 +1,4 @@
-// C47-CUJ-B-BUG-13/14 (REQ-812, REQ-813, REQ-813a, REQ-814, REQ-815): the run value map draws dashed curved tier bands and the 4 tier names on its left axis, top to bottom.
+// C47-CUJ-B-BUG-13/14 (REQ-812, REQ-813, REQ-813a, REQ-814, REQ-815): the run value map draws dashed curved tier bands and the 4 tier names along its top edge, each in its own band from the top-right corner.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, toView, totalsQueryMissing } from './uiSupport.mjs';
@@ -26,7 +26,7 @@ function mount(app) {
   app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(TOTALS));
   app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
 }
-test('C47-B13: value map has 3 dashed wave curves and the tier names Invest, Plan, Explore, Investigate down the left axis', async () => {
+test('C47-B13: value map has 3 dashed wave curves and the tier names Invest, Plan, Explore, Investigate along the top edge from the right', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS }, '', { mount });
   try {
     const { page } = ui;
@@ -35,12 +35,12 @@ test('C47-B13: value map has 3 dashed wave curves and the tier names Invest, Pla
     await map.locator('[data-map-point]').first().waitFor({ timeout: 15000 });
     const m = await map.evaluate((el) => {
       const svg = el.querySelector('svg[aria-label="go/inspire score against yearly value"]');
-      const names = ['Invest', 'Plan', 'Explore', 'Investigate'].map((n) => { const t = [...svg.querySelectorAll('text')].find((x) => x.textContent === n); return t ? { n, y: t.getBoundingClientRect().top } : { n, y: null }; });
+      const names = ['Invest', 'Plan', 'Explore', 'Investigate'].map((n) => { const t = [...svg.querySelectorAll('text')].find((x) => x.textContent === n); return t ? { n, y: t.getBoundingClientRect().top, x: t.getBoundingClientRect().left } : { n, y: null, x: null }; });
       return { curves: svg.querySelectorAll('path[data-tier-curve][stroke-dasharray]').length, names };
     });
     assert.equal(m.curves, 3, 'three dashed tier curves');
     assert.ok(m.names.every((x) => x.y !== null), `tier names present: ${JSON.stringify(m.names)}`);
-    for (let i = 1; i < 4; i += 1) assert.ok(m.names[i].y > m.names[i - 1].y, 'names run top to bottom');
+    for (let i = 1; i < 4; i += 1) assert.ok(m.names[i].x < m.names[i - 1].x, 'names run right to left');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
@@ -57,12 +57,11 @@ test('C47-B14: every bubble sits inside the band of its own tier, and that tier 
       const svg = el.querySelector('svg[aria-label="go/inspire score against yearly value"]');
       const nums = (d) => d.match(/-?\d+(?:\.\d+)?/g).map(Number);
       const c = [...svg.querySelectorAll('path[data-tier-curve]')].map((p) => nums(p.getAttribute('d')));
-      const [sx, base] = c[0]; const L = c[0].slice(-2)[0]; const top = base - (base - c[0].slice(-1)[0]) / rs[0];
-      const W = (sx - L) / rs[0];
-      return [...svg.querySelectorAll('[data-map-point]')].map((p) => ({ no: p.getAttribute('data-use-case-no'), a: (Number(p.getAttribute('cx')) - L) / W, b: (base - Number(p.getAttribute('cy'))) / (base - top) }));
+      const [sx, top] = c[0]; const [ex, ey] = c[0].slice(-2); const H = (ey - top) / rs[0]; const base = top + H; const W = (ex - sx) / rs[0]; const L = ex - W;
+      return [...svg.querySelectorAll('[data-map-point]')].map((p) => ({ no: p.getAttribute('data-use-case-no'), a: (Number(p.getAttribute('cx')) - L) / W, b: (base - Number(p.getAttribute('cy'))) / H }));
     }, [radii]);
     assert.equal(got.length, 10);
-    const drawn = Object.fromEntries(got.map((g) => [g.no, TIERS[radii.filter((r) => (Math.max(0, g.a) ** pw + Math.max(0, g.b) ** pw) ** (1 / pw) >= r).length]]));
+    const drawn = Object.fromEntries(got.map((g) => [g.no, TIERS[3 - radii.filter((r) => ((1 - Math.min(1, g.a)) ** pw + (1 - Math.min(1, g.b)) ** pw) ** (1 / pw) >= r).length]]));
     const expect = Object.fromEntries(FACTS.map((f) => [f.id.replace(/^N(\d+)-U(\d+)$/, 'AI$1-UC$2'), tierOf(f, FACTS)]));
     assert.equal(new Set(Object.values(expect)).size, 4, 'fixture spans all four tiers');
     assert.deepEqual(drawn, expect, 'each bubble is in the band of its tier');

@@ -62,8 +62,8 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   // REQ-809/810/812/813: every circle carries its UC part (AI001UC025 -> UC025), 12px bold, beside the bubble: above, below, right, then left, the first spot clear of earlier labels, bubbles and the plot edge.
   // REQ-1123: the tag width is measured in the real 12px bold font of the page, so a wide font or a long id never overlaps its neighbour.
   const measure = useMemo(() => { try { const g = document.createElement('canvas').getContext('2d'); g.font = `700 12px ${getComputedStyle(document.body).fontFamily}`; return (t) => g.measureText(t).width || estimateWidth(t); } catch { return estimateWidth; } }, []);
-  const tierName = (n, k) => { const i = 3 - k; const lo = i ? TIER_RADII[i - 1] : 0; const hi = i < 3 ? TIER_RADII[i] : 1; return { n, y: T + PLOT_H - FLOOR - ((lo + hi) / 2) * (PLOT_H - FLOOR) + 4 }; };
-  const avoid = [...TIERS].reverse().map(tierName).map((t) => [L + 4, t.y - 12, L + 8 + estimateWidth(t.n), t.y + 4]);
+  const tierName = (n, k) => ({ n, x: L + (k === 3 ? 0 : 1 - TIER_RADII[k]) * PLOT_W + 6, y: T + 16 });
+  const avoid = [...TIERS].reverse().map(tierName).map((t) => [t.x - 2, t.y - 12, t.x + 2 + estimateWidth(t.n), t.y + 4]);
   const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true, measure, avoid, height: TAG_HEIGHT });
   const tipP = tip && visible.find((p) => p.no === tip);
 
@@ -84,10 +84,10 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         </div>
       </div>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxHeight: 520 }} role="group" aria-label="go/inspire score against yearly value">
-        {/* REQ-812/813/813a: filled tier bands and dashed arcs centred on the bottom-left corner, geometric radii (the shared tier shape) and the tier names down the left axis, Invest on top. */}
+        {/* REQ-812/813/813a: filled tier bands and dashed arcs centred on the top-right corner, geometric radii (the shared tier shape) and the tier names along the top edge, each inside its own band, Invest at the right. */}
         {TIERS.map((n, i) => <path key={n} data-tier-band={i} d={`M${tierBand(i).map(([a, b]) => `${(L + a * PLOT_W).toFixed(1)} ${(T + PLOT_H - FLOOR - b * (T + PLOT_H - FLOOR - T)).toFixed(1)}`).join(' L')}Z`} fill="var(--color-primary)" fillOpacity={[0.04, 0.08, 0.14, 0.22][i]} stroke="none" />)}
         {TIER_RADII.map((r) => <path key={r} data-tier-curve="" d={`M${tierArc(r).map(([a, b]) => `${(L + a * PLOT_W).toFixed(1)} ${(T + PLOT_H - FLOOR - b * (T + PLOT_H - FLOOR - T)).toFixed(1)}`).join(' L')}`} fill="none" stroke="var(--color-border-strong)" strokeWidth="1.5" strokeDasharray="6 5" strokeLinecap="round" />)}
-        {[...TIERS].reverse().map(tierName).map((t) => <text key={t.n} x={L + 6} y={t.y} fontSize="12" fill={AXIS}>{t.n}</text>)}
+        {[...TIERS].reverse().map(tierName).map((t) => <text key={t.n} x={t.x} y={t.y} fontSize="12" fill={AXIS}>{t.n}</text>)}
         <rect x={x(7)} y={T} width={x(10) - x(7)} height={y(maxValue * 0.5) - T} fill="var(--color-success)" fillOpacity="0.08" stroke="var(--color-success)" strokeDasharray="4 4" />
         <text x={Math.min(x(7) + 8, W - R - 68)} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
         <line x1={L} x2={W - R} y1={floorY + 10} y2={floorY + 10} stroke="var(--color-border-strong)" strokeDasharray="3 3" />
