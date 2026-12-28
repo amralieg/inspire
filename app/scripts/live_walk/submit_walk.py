@@ -1,7 +1,7 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--app-name APP] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, re, shutil, subprocess, tempfile, time
+import argparse, json, os, re, shutil, subprocess, tempfile, time, urllib.parse
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 MAX_LIVE_WALKS = 6
@@ -51,6 +51,16 @@ def job_spec(name, ws, app, script, extra, classic=None):
     return spec
 
 
+OFF_RUNNER = re.compile(r"Arclet browser|no renderer|PAT bearer", re.I)
+
+
+def redispatch_name(report):
+    m = re.search(r"\b(walk\w*?)([a-y])\b[^\n]*\bBLOCKED\b", report)
+    if not m or not OFF_RUNNER.search(report):
+        return None
+    return m.group(1) + chr(ord(m.group(2)) + 1)
+
+
 def grant_body(app_sp):
     # The results folder belongs to the submitter; the walk principal cannot read or change its permissions (HTTP 403 at L02, run 754266005338011),
     # so the submitter gives the App service principal CAN MANAGE (the App writes the run's files there with its own token, REQ-620).
@@ -61,6 +71,10 @@ def app_grant_body(walk_sp):
     # REQ-515 (run 644130057920765): the lifecycle walk's uninstall was refused 403 "Only an App manager can uninstall an MVP": the walk principal
     # (secret inspire_walk/client_id) had no CAN MANAGE on the scratch App, so a red walk left its App behind. The submitter grants it before the walk starts.
     return {"access_control_list": [{"service_principal_name": walk_sp, "permission_level": "CAN_MANAGE"}]}
+
+
+def app_name_of(app, named=None):
+    return named or re.sub(r"-\d+$", "", urllib.parse.urlsplit(app if "//" in app else "//" + app).hostname.split(".")[0])
 
 
 def walk_extra(extra, app_sp):
@@ -80,10 +94,16 @@ if __name__ == "__main__":
     ap.add_argument("--app-name", help="App name: the walk principal gets CAN MANAGE on it so the walk can uninstall what it built")
     ap.add_argument("--also-profile", action="append", default=[], help="another profile whose running walks count toward the cap")
     ap.add_argument("--max-live-walks", type=int, default=MAX_LIVE_WALKS)
+    ap.add_argument("--redispatch-from", help="walk report of a walk BLOCKED off the serverless runner; submits its next letter on serverless")
     ap.add_argument("script")
-    ap.add_argument("name")
+    ap.add_argument("name", nargs="?")
     ap.add_argument("extra", nargs="*", default=[])
     a, rest = ap.parse_known_args(); a.extra += rest
+    if a.redispatch_from:
+        a.name = redispatch_name(open(a.redispatch_from, encoding="utf-8").read())
+        if not a.name:
+            raise SystemExit("the report names no walk BLOCKED off the serverless walk runner")
+        a.classic_node_type = None
     listings = [json.loads(subprocess.run(["databricks", "jobs", "list-runs", "--active-only", "-o", "json", "--profile", p], check=True, capture_output=True, text=True).stdout or "[]")
                 for p in [a.profile, *a.also_profile]]
     refused = over_cap(listings, a.max_live_walks)
@@ -109,6 +129,7 @@ if __name__ == "__main__":
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
+    a.app_name = app_name_of(a.app, a.app_name)
     if a.app_name:
         import base64
         sec = json.loads(subprocess.run(["databricks", "secrets", "get-secret", "inspire_walk", "client_id", "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)

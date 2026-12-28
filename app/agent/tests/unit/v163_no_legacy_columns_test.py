@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 LISTED = {"record_key", "entity_id", "entity_label", "priority_tier", "rank"}
 BARE = ("record_key", "entity_id", "entity_label", "priority_tier", "rank", "use_case_id", "run_id", "as_of_date")
 GONE_SHELL = ("history_problems", "action_problems", "unkept_action_columns", "_columns_problems", "HISTORY_TYPES", "keeps_runs")
-GONE_AGENT = ("inspire_ensure_history", "inspire_ensure_actions", "inspire_history_backfill_sql", "inspire_history_pending_sql")
+GONE_AGENT = ("inspire_ensure_history", "inspire_history_backfill_sql", "inspire_history_pending_sql")
 GONE_TEXTS = ("keeps no change history yet", "keeps no actions yet", "rebuild the use case so its runs write", "Rebuild the use case so people",
               "keeps no {', '.join(unkept)} yet", "cannot tell its runs apart to keep their change history", "has no {' or '.join(missing)}",
               "keeps no history of its runs", "rebuild the MVP so its notebook keeps that history")

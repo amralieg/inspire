@@ -44,3 +44,9 @@ def test_REQ_1057_REQ_1058_REQ_1065_sweep_must_act_and_never_pause_on_haiku(tmp_
     assert lines(tmp_path, {"crons": [{"name": "SELFWAKE", "paused": True}]}, "REQ-0988")
     assert lines(tmp_path, {"sweep": {"model": "sonnet"}}, "REQ-0989")
     assert not lines(tmp_path, {"sweep": {"model": "haiku"}, "sweep_builders": [{"name": "b", "state": "done", "acted": True}]}, "REQ-00")
+
+
+def test_REQ_1054_deadline_needs_a_feature_done_through_the_entry(tmp_path):
+    assert lines(tmp_path, {"feature_done_deadline": {"passed": True, "done": 0, "required": 1}}, "REQ-1054")
+    assert not lines(tmp_path, {"feature_done_deadline": {"passed": True, "done": 1, "required": 1}}, "REQ-1054")
+    assert not lines(tmp_path, {"feature_done_deadline": {"passed": False, "done": 0, "required": 1}}, "REQ-1054")

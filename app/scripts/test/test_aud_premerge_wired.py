@@ -20,6 +20,21 @@ class AudChecksWired(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("LEGAL: missing", r.stdout)
 
+    def test_premerge_runs_both_generated_notebook_pin_checks(self):
+        self.assertIn("python3 app_shell/embed.py check", PREMERGE)
+        self.assertIn("python3 gen_notebooks.py check", PREMERGE)
+
+    def test_wired_pin_check_line_fails_on_a_stale_pin(self):
+        line = next(l for l in PREMERGE.splitlines() if "embed.py check" in l)
+        with tempfile.TemporaryDirectory() as t:
+            work = Path(t, "app")
+            subprocess.run(["cp", "-r", str(SCRIPTS.parent / "agent"), str(work.parent / "agent")], check=True)
+            lib = work.parent / "agent" / "agent" / "inspire_lib.py"
+            lib.write_text(lib.read_text() + "\n# drift\n")
+            script = "set -e\ncd %s\n%s\n" % (work.parent, line)
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

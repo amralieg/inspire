@@ -189,6 +189,18 @@ test('the recording walk waits for what a slow page draws late: with every read 
   }
 });
 
+test('a settle sees reads the page started while the watch was still being set up: reads begun before the first settle are waited for', async () => {
+  const { ui } = await recordDemo({ late: true });
+  try {
+    const watched = checkedSettle(ui.page, apiWatch(ui.page));
+    await ui.page.evaluate(() => { for (let i = 0; i < 5; i += 1) fetch('api/defaults'); });
+    await watched.settle();
+    assert.deepEqual(watched.early, [], 'the first settle returned only once the reads the page began before it were done');
+  } finally {
+    await ui.close();
+  }
+});
+
 test('the late-read check fails a walk that does not wait: a settle that returns at once is caught with reads still on their way (must-fail)', async () => {
   const { ui } = await recordDemo({ late: true });
   try {

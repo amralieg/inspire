@@ -303,6 +303,10 @@ test('a version whose run ended while it was still active is written failed once
       ['/api/2.1/jobs/runs/get?run_id=5555555555555555'], 'its one run lookup finds the link to the run for the failed panel');
     assert.ok('build_run_url' in got.data);
   });
+  await withApp({ history: [{ ...fresh()[0], status: 'built', job_id: '777' }] }, async (url) => {
+    const got = await call(url, `/api/inspire/implement/status?${Q}`);
+    assert.match(String(got.data.build_run_url), /#job\/777\/run\/5555555555555555$/, 'REQ-607: a finished build links its run from the stored run id when the run lookup gives nothing');
+  });
   await withApp({ history, implementRun: { run_id: 5555555555555555, state: { life_cycle_state: 'RUNNING' } } }, async (url) => {
     const status = await call(url, `/api/inspire/implement/status?${Q}`);
     assert.equal(status.data.stalled, null);
@@ -1815,6 +1819,18 @@ test('a job create refused with 403 names the App identity and the grant to add'
   assert.match(text, /inspire-app/);
   assert.match(text, /User cannot create jobs/);
   assert.ok(text.includes(capabilityText(jobCreateWho('inspire-app'))), 'one shared sentence');
+});
+
+test('a job create go/inspire did not send under the no-grants ask names no missing App permission', () => {
+  const { apiRefusalText } = require('../lib/apiRefusal');
+  const { jobCreateWho } = require('../lib/capabilityCheck');
+  const { grantNotRun, withoutGrantsWhenAsked } = require('../lib/requestPerson');
+  const asked = { headers: { 'x-inspire-no-person-grants': '1' } };
+  const reason = withoutGrantsWhenAsked(asked, {}, () => grantNotRun('/api/2.1/jobs/create', { method: 'POST', body: '{"tasks":[{"notebook_task":{"base_parameters":{"dbx_inspire_ai_type":"implement"}}}]}' }));
+  assert.match(reason, /^not run: /);
+  const text = apiRefusalText('create the job for this run', 403, JSON.stringify({ error_code: 'PERMISSION_DENIED', message: reason }), jobCreateWho('inspire-app'));
+  assert.match(text, /change no grants/);
+  assert.doesNotMatch(text, /lacks permission to create jobs|an App manager can grant it/);
 });
 
 // RC11D-D-02 (c23_timeouts): the first open of the Review check runs on a cold warehouse; its reads stop at the access check deadline (under the

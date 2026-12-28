@@ -376,3 +376,44 @@ test('REQ-371: Source and Target list exactly the picked tables; an unpicked tab
     await ui.close();
   }
 });
+
+test('REQ-370 #4: a relationship read that never answers ends with the reason and Try again, not a reading line that never ends', async () => {
+  const mount = (app) => app.post('/api/relationships', (req, res, next) => (req.body.table ? undefined : next()));
+  const ui = await openUi('launch', STATE, '', { mount });
+  const { page } = ui;
+  try {
+    await openRelationships(page);
+    await source(page, 'orders').click();
+    await target(page, 'customers').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).click();
+    await page.locator('[data-link-loading]').waitFor({ timeout: 10000 });
+    const error = page.locator('[data-link-dialog] [role="alert"]');
+    await error.waitFor({ timeout: 30000 });
+    assert.match(await error.innerText(), /did not get an answer in time/, 'the end state names why the read ended');
+    assert.equal(await page.locator('[data-link-loading]').count(), 0, 'the reading line is gone once the read has ended');
+    assert.equal(await page.locator('[data-link-dialog]').getByRole('button', { name: 'Try again', exact: true }).count(), 1, 'Try again is offered');
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-370 #3: a read that finds the picked table is a metric view closes the dialog and names it once, in one whole sentence', async () => {
+  const mount = (app) => app.post('/api/relationships', (req, res, next) => (req.body.table ? res.json({ tables: {}, suggestions: [], metric_views: [ORDERS] }) : next()));
+  const ui = await openUi('launch', STATE, '', { mount });
+  const { page } = ui;
+  try {
+    await openRelationships(page);
+    await source(page, 'orders').click();
+    await target(page, 'customers').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).click();
+    const line = page.locator('[data-metric-views-left-out]');
+    await line.waitFor({ timeout: 15000 });
+    assert.equal(await line.count(), 1, 'the metric view is named in one line');
+    assert.equal(await line.locator('p').innerText(), '1 metric view is left out of Data Management: it cannot be filtered. Show it');
+    assert.equal(await page.locator('[data-link-dialog]').count(), 0, 'the dialog closes instead of reading forever');
+    assert.equal(await page.locator('[data-list="source"]').getByRole('button', { name: 'orders', exact: true }).count(), 0, 'the metric view leaves the Source list');
+    assert.equal(await page.locator('[data-list="target"]').getByRole('button', { name: 'orders', exact: true }).count(), 0, 'and the Target list');
+  } finally {
+    await ui.close();
+  }
+});

@@ -20,7 +20,7 @@ const S = { numeral: 60, hero: 44, display: 32, title: 28, card_title: 28, headi
 const CT = 1.5; const CB = 6.95; // content area top and bottom (the master keeps the footer below CB)
 const FONT = 'DM Sans'; const INK = '14263A'; // the template master (~/claude/template DECK_DESIGN_RULES.md, deck_helpers FONT)
 const ICONS = ['gear6', 'lightningBolt', 'upArrow', 'diamond', 'star5', 'cloud', 'heart', 'sun'];
-const LEAN = /^(on|of|to|in|for|by|with|at|from|about|the|a|an|as)$/i; // a word that needs what follows it: a cut never ends right after one
+const LEAN = /^(on|of|to|in|for|by|with|at|from|about|the|a|an|as|without|within|across|into|onto|over|under|through|between|before|after|during|per|via|than|and|or|but|nor|that|which|who|whose|where|when|while|is|are|was|were|be|been|being|has|have|had|will|would|can|could|should|may|might|must|their|its|his|her|our|your|my|this|these|those|every|each|all|any|some|no|not)$/i; // a word that needs what follows it: a cut never ends right after one
 const W_ = (t, n, hard) => { // hard: never more than n words (no clause end after n, no word past it): a slide with a word budget // about n words, ending where a sentence or clause ends: whole sentences up to n words; a longer first sentence stops before its last clause word (, ; : that which so) within n words, with a full stop
   const out = []; let used = 0;
   for (const sent of String(t ?? '').trim().replace(/\s+/g, ' ').match(/(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$)|$)/g) || []) {
@@ -32,12 +32,21 @@ const W_ = (t, n, hard) => { // hard: never more than n words (no clause end aft
       for (let i = n + 1; !k && !hard && i < c; i += 1) if (/[,;:]$/.test(w[i - 1])) k = i; // no clause end within n words: the first one after
       for (let i = lo; !k && !hard && i < Math.min(c, n + 2); i += 1) if (/^(that|which|so|and|before)$/.test(w[i]) && !LEAN.test(w[i - 1])) k = i;
       if (!k) { k = n; while (k > 1 && LEAN.test(w[k - 1])) k -= 1; } // no clause end at all: stop at n words, never right after a word that needs what follows
-      out.push(`${w.slice(0, k).join(' ').replace(/[,;:.]$/, '')}.`); break;
+      out.push(w.slice(0, k).join(' ').replace(/[,;:.]$/, '')); break;
     }
     out.push(q); used += c;
   }
   return out.join(' ');
 };
+const SENT = /(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$)|$)/g; const CLAUSE = /^(that|which|who|by|so|before|after|when|while|because|and|but|without|within|across|during|on|in|from|for|with|to|at|into|through|via|using)$/i; const WHEN = /^(day|week|month|morning|evening|quarter|year|night|hour|shift|time)s?[,.;:]?$/i;
+const clauses = (t) => {
+  const sents = (String(t ?? '').trim().replace(/\s+/g, ' ').match(SENT) || []).map((q) => q.trim()); const out = new Set(); const w = (sents[0] || '').split(' ');
+  for (let i = 3; i < w.length; i += 1) if ((/[,;:]$/.test(w[i - 1]) || CLAUSE.test(w[i]) || (/^(every|each)$/i.test(w[i]) && WHEN.test(w[i + 1] || ''))) && !LEAN.test(w[i - 1].replace(/[,;:]$/, ''))) out.add(w.slice(0, i).join(' ').replace(/[,;:]$/, ''));
+  sents.forEach((_, i) => out.add(sents.slice(0, i + 1).join(' ')));
+  return [...out].sort((a, b) => nWords(a) - nWords(b));
+};
+const clause = (t, n) => clauses(t).filter((q) => nWords(q) <= n).pop() ?? W_(t, n, true);
+const same = (a, b) => String(a).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim() === String(b).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim();
 const hero = (c) => fit(`#${c}`, [`#${C.hero_a}`, `#${mix(`#${C.hero_a}`, `#${C.hero_c}`, 0.3)}`]).slice(1); // DOC-03: text on the cover and closing ground reads at 4.5:1 on it, whichever design
 const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 // T-593-D6-01: THE slide word budget. A slide holds at most LIMIT words as the walk counts them (every text shape, the slide number included).
@@ -78,6 +87,7 @@ class Deck {
     this.m = m; this.T = m.T; this.rtl = m.rtl;
     const themed = m.theme && m.theme.design !== 'original'; this.font = themed ? (m.theme.fonts?.body || m.theme.font).split(',')[0].replace(/['"]/g, '').trim() : FONT; this.ink = themed || m.theme?.mode === 'dark' ? C.ink : INK; this.themed = themed;
     this.pptx = new PptxGenJS();
+    this.pptx.author = BRAND_NAME; this.pptx.company = BRAND_NAME; this.pptx.title = `${BRAND_NAME} use cases`;
     this.pptx.layout = 'LAYOUT_WIDE'; this.pptx.masterSlide.background = { color: C.page }; // the master carries the ground too
     this.pptx.defineSlideMaster({ title: 'INSPIRE_DECK', background: { color: C.page },
       objects: [{ rect: { x: 0, y: 7.05, w: W, h: 0.02, fill: { color: C.line } } },
@@ -329,15 +339,14 @@ function domainSlide(d, m, dom) {
 
 const CM = 0.5; const CW = W - 2 * CM; // use case slides: 0.5 in margins
 // The use case slide header: rank badge, domain kicker and the title led by the UC id; the ribbons and the notebook button in one row under it.
-const ucPills = (d, v) => [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.on_teal], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.on_teal]].filter((q) => q[0]);
-function ucHead(d, s, v, room) { // room: words left of the 60-word slide once the body texts are as short as they go; a ribbon that still does not fit goes to the speaker notes (returned)
+const ucPills = (d, v) => [[v.meetsBar, C.green, C.on_teal], [v.star && v.star.split(' \u00B7 ')[0].replace(/^\u2605\s*/, ''), C.gold, C.gold_ink], [v.coverage?.[0] === d.m.T('doc_fallback_pick') && v.value.amount === null ? '' : v.coverage?.[0], C.coral, C.on_teal], [v.notebook && d.m.T('doc_open_notebook'), C.teal, C.on_teal]].filter((q) => q[0]);
+function ucHead(d, s, v, pills, chips) {
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
   d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker(v.domain), { color: C.coral, bold: true, anchor: 'middle' });
-  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 5)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle', link: useCaseUrl(d.m.appUrl, d.m.sessionId, v.id) });
-  const dropped = []; const pills = ucPills(d, v).filter((q) => { if (nWords(q[0]) > room) { dropped.push(q[0]); return false; } room -= nWords(q[0]); return true; });
-  const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
+  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 10)}`), { size: W_(v.title, 10).length > 60 ? 18 : 24, color: C.ink, bold: true, anchor: 'middle', link: useCaseUrl(d.m.appUrl, d.m.sessionId, v.id) });
+  let cx = W - CM; for (const t of [...chips].reverse()) { cx -= chipW(t); d.chip(s, cx, 0.95, chipW(t), t, C.ink, C.on_teal); cx -= 0.1; }
+  const fit = Math.min(1, (cx - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
   for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
-  return dropped;
 }
 
 // REQ-593g (STORY A, FIELDS A): one slide per use case with the PDF page's fields: the scores, the ribbons, Problem/Opportunity, Solution, Benefits, the facts,
@@ -349,20 +358,34 @@ function useCaseSlide(d, m, v) {
   const part = (k) => v.narrative.find((n) => n[0] === k)?.[2];
   const parts = [[T('info_why'), part('statement'), C.coral, 'lightningBolt'], [T('info_what'), part('solution'), C.teal, 'gear6'], [T('info_benefit'), part('business_value'), C.green, 'upArrow']];
   const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 1.6; const ph = (CB - Y0) / 3;
-  // T-593-D6 / A1c-01: the slide holds at most 60 words. The labels, ribbons, notebook button and the value panel (story, how, basis) are kept whole; the three parts are
-  // the texts that shorten (cap k, from 5 words down) to what is left, and the notes carry them whole. A ribbon gives way only when even the shortest parts do not fit.
+  // T-593-D6 / A1c-01 / D-C179-2: the slide holds at most 60 words. First the scores, the value panel and each part's shortest whole clause, then the value drivers,
+  // the "Open in" link, the ribbons and the notebook button, then longer whole clauses; what gives way is in the notes. A part never ends on a cut word.
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
-  const mk = (f) => !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7, true)), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3, true))].filter((r) => r[1][0]);
-  let lines = mk(3); const open = useCaseUrl(m.appUrl, m.sessionId, v.id);
-  const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k, true)), 0);
-  let k = 5; let f = 3; while ((k > 1 || f > 1) && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) { if (k > 1) k -= 1; else { f -= 1; lines = mk(f); } } // the texts shorten first, then the value drivers
-  const dropped = ucHead(d, s, v, left(k));
+  const mk = (f, g = 3) => !valued ? [] : [run(T('value_story'), g > 2 ? clause(val.story || val.note, 7) : ''), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), g > 1 ? W_(String(val.basis).split(' · ')[0], 3, true) : '')].filter((r) => r[1][0]);
+  let lines = mk(3); const open = useCaseUrl(m.appUrl, m.sessionId, v.id); let showOpen = false; let taken = 0;
+  const chips = ['inspire_score', 'feasibility_score'].map((key) => v.metrics.find((q) => q[0] === key)).filter(Boolean).map(([key, , t]) => `${key === 'inspire_score' ? BRAND_NAME : T('feasibility_score')} ${String(t).split(' ')[0]}`);
+  const opts = parts.map(([, t]) => clauses(t));
+  const kept = opts[2].filter((q) => !opts[1].some((o) => same(o, q)));
+  const kr = (key) => v.valueFacts.find((q) => q[0] === key)?.[2]?.[0];
+  opts[2] = kept.length && !same(parts[2][1], parts[1][1]) ? kept : clauses(kr('expected_key_results') || kr('kpis') || opts[2][0]);
+  const pick = [0, 0, 0]; const shown = (i) => opts[i][pick[i]] ?? '';
+  const left = () => 60 - 2 - (showOpen ? nWords(`Open in ${BRAND_NAME}`) : 0) - taken - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 10)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - chips.reduce((n, t) => n + nWords(t), 0) - parts.reduce((n, [l], i) => n + nWords(l) + nWords(shown(i)), 0);
+  let f = 3; while (f > 0 && left() < 0) { f -= 1; lines = mk(f); }
+  for (let g = 2; g >= 0 && left() < 0; g -= 1) lines = mk(0, g);
+  while (left() < 0) { const i = [0, 1, 2].reduce((a, b) => (nWords(shown(b)) > nWords(shown(a)) ? b : a)); if (nWords(shown(i)) < 2) break; opts[i] = [clause(shown(i), nWords(shown(i)) - 1)]; pick[i] = 0; }
+  showOpen = Boolean(open) && left() >= nWords(`Open in ${BRAND_NAME}`);
+  const dropped = []; const pills = ucPills(d, v).filter((q) => { if (nWords(q[0]) > left()) { dropped.push(q[0]); return false; } taken += nWords(q[0]); return true; });
+  for (let grew = true; grew;) { grew = false; for (let i = 0; i < 3; i += 1) { if (pick[i] + 1 >= opts[i].length) continue; pick[i] += 1; if (left() < 0) pick[i] -= 1; else grew = true; } }
+  ucHead(d, s, v, pills, chips);
+  const TW = LW - 0.8; const TH = ph - 0.05; const PAD = 0.04;
+  const partH = (label, text, z) => [[label, Math.min(20, z)], [text, z]].reduce((a, [t, q]) => a + wrapLines(t, q, (TW - 2 * PAD) * 72 / 1.12, { bold: true }) * q * 1.22, 2) / 72 + 2 * PAD;
+  const z = [22, 20, 18, 16, 14].find((q) => parts.every(([label], i) => partH(label, shown(i), q) <= TH)) || 14;
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
     d.badge(s, CM, y + 0.05, 0.6, color, icon);
-    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, k, true), { size: 22 }]]], { spacing: 2, color: C.ink });
+    d.text(s, CM + 0.8, y, TW, TH, [[[label, { bold: true, color, size: Math.min(20, z) }]], [[shown(i), { size: z }]]], { spacing: 2, color: C.ink, pad: PAD, name: `uc-part:${i}` });
   });
-  const BY = Y0; const proj = valued ? val.projection : []; const HH = valued ? 1.5 : CB - BY; const SH = proj.length ? 1.5 : CB - BY - HH - 0.1; // the story panel grows to the room the chart leaves
+  const BY = Y0; const proj = valued && Math.max(0, ...val.projection.map((q) => q.n)) > 0 ? val.projection : []; const HH = valued ? 1.5 : CB - BY; const SH = proj.length ? 1.5 : CB - BY - HH - 0.1; // the story panel grows to the room the chart leaves
   d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });
   d.badge(s, RX + 0.15, BY + 0.08, 0.5, C.gold, 'diamond');
   d.text(s, RX + 0.8, BY + 0.05, RW - 0.95, 0.55, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true, anchor: 'middle' });
@@ -370,7 +393,7 @@ function useCaseSlide(d, m, v) {
   if (!valued) return notes(s, T, v, dropped);
   const SY = BY + HH + 0.1; d.rect(s, RX, SY, RW, SH, C.ice);
   if (lines.length) d.text(s, RX + 0.15, SY + 0.05, RW - 0.3, SH - 0.1, lines, { color: C.ink, spacing: 3 });
-  const cy = SY + SH + 0.15; const BH = CB - cy - (open ? 0.3 : 0); // the "Open in" link sits under the chart, not over its labels
+  const cy = SY + SH + 0.15; const BH = CB - cy - (showOpen ? 0.3 : 0); // the "Open in" link sits under the chart, not over its labels
   if (proj.length) {
     const cx = RX; const cw = RW;
     d.rect(s, cx, cy, cw, BH, C.page, { radius: 0.12, line: [C.line, 1] });
@@ -389,7 +412,7 @@ function useCaseSlide(d, m, v) {
       d.text(s, bx - lw / 2, cy + 0.1 + fh * (0.02 + 0.78 * (1 - values[d.rtl ? proj.length - 1 - i : i] / top)) - 0.34, lw, 0.32, d.ltr(q.likely), { bold: true, color: C.ink, align: 'center', anchor: 'bottom', pad: 0, name: `bar-label:${q.likely}` });
     });
   }
-  if (open) d.text(s, 9.3, 6.72, 3.43, 0.3, `Open in ${BRAND_NAME}`, { size: 12, color: C.teal_dark, bold: true, align: 'end', link: open });
+  if (showOpen) d.text(s, 9.3, 6.72, 3.43, 0.3, `Open in ${BRAND_NAME}`, { size: 12, color: C.teal_dark, bold: true, align: 'end', link: open });
   notes(s, T, v, dropped);
 }
 
@@ -527,11 +550,11 @@ function infographicSlide(d, m) {
   const title = T('info_title');
   const s = d.new('infographic', title);
   d.header(s, title);
-  const line = (u, k, n) => W_(u?.narrative?.find((e) => e[0] === k)?.[2] || '', n, true);
+  const line = (u, k, n) => clause(u?.narrative?.find((e) => e[0] === k)?.[2] || '', n);
   const purpose = purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0] || '';
   const hl = m.headline; const hasValue = m.value.total.amount > 0;
   const boxes = [
-    ['info_why', 'lightningBolt', C.coral, hl[3], W_(purpose, 7, true), 'score'],
+    ['info_why', 'lightningBolt', C.coral, hl[3], clause(purpose, 7), 'score'],
     ['info_what', 'gear6', C.teal, hl[0], line(top[0], 'solution', 7)],
     ['info_benefit', 'upArrow', C.green, hl[2], line(top[0], 'business_value', 7)],
     ['info_value', 'diamond', C.gold, [hasValue ? m.value.total.text : T('info_not_calc'), T('value_total')], T('info_value_n', { with: m.value.nWith, total: m.total }), hasValue ? 'value' : ''],

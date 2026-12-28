@@ -5,19 +5,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
 const root = new URL('../../', import.meta.url).pathname;
 const src = (f) => readFileSync(new URL(`../../src/components/${f}`, import.meta.url), 'utf8');
-const dir = mkdtempSync(path.join(os.tmpdir(), 'r1540-'));
-async function load(file, name) {
-  const outfile = path.join(dir, `${name}.cjs`);
-  await build({ stdin: { contents: `export { createElement } from 'react'; export { renderToStaticMarkup } from 'react-dom/server'; export { default as ${name} } from '${file}';`, resolveDir: root, loader: 'jsx', sourcefile: 'x.jsx' },
-    bundle: true, platform: 'node', format: 'cjs', outfile, logLevel: 'silent', jsx: 'automatic', loader: { '.css': 'empty' } });
-  const b = createRequire(import.meta.url)(outfile);
-  return (props) => b.renderToStaticMarkup(b.createElement(b[name], props));
+const req = createRequire(import.meta.url);
+const loaded = new Map();
+function load(file, name) {
+  const key = `${file}#${name}`;
+  if (!loaded.has(key)) loaded.set(key, build({ stdin: { contents: `export { default as ${name} } from '${file}';`, resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx' },
+    bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic', packages: 'external', loader: { '.css': 'empty' } }).then((r) => {
+    const m = { exports: {} };
+    new Function('require', 'module', 'exports', r.outputFiles[0].text)(req, m, m.exports);
+    const { createElement } = req('react'); const { renderToStaticMarkup } = req('react-dom/server');
+    return (props) => renderToStaticMarkup(createElement(m.exports[name], props));
+  }));
+  return loaded.get(key);
 }
 
 // Words a person reads at the top of each step: the StepQuestion question, explainer and example, with its "For example:" lead.

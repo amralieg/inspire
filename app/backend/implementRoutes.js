@@ -1352,16 +1352,16 @@ function registerImplementRoutes(app, deps) {
   async function sourceVerdict(req, warehouseId, useCase, latest, resultTable = '', scope = null) {
     const spec = latest && latest.spec_json;
     const withOutput = I.withResultTable(spec || {}, resultTable || (spec && spec.config && spec.config.result_table) || '');
-    return sourceAccess(req, warehouseId, I.checkedSourceTables(withOutput, I.useCaseTables(useCase || {})), 'build', scope || await buildScopeOf(req, warehouseId));
+    return sourceAccess(req, warehouseId, I.checkedSourceTables(withOutput, I.useCaseTables(useCase || {})), 'build', scope || await buildScopeOf(req, warehouseId), true);
   }
 
   const NO_READS = { refusal: null, skipped: [], uncheckedWarnings: [] };
 
-  async function sourceCheckOf(req, warehouseId, useCase, spec, history) {
+  async function sourceCheckOf(req, warehouseId, useCase, spec, history, perTable = true) {
     if (!sourcesReadBy(spec, history)) return { refusal: null, reads: NO_READS, app_unreadable: null };
     // REQ-324: the App's probes and the person's read plan are independent, so they run together.
     const tables = I.sourceTables(spec, I.useCaseTables(useCase));
-    const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', () => buildScopeOf(req, warehouseId)), U.runReadPlan(dbFetch, req, { tables })]);
+    const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', () => buildScopeOf(req, warehouseId), perTable), U.runReadPlan(dbFetch, req, { tables })]);
     const blocking = I.blockingMissingTables(sourced.missing, spec, useCase);
     const refusal = sourced.app_unreadable
       ? Object.assign(I.badRequest(sourced.app_unreadable.text, 409), { details: { missing_tables: sourced.missing, app_unreadable: sourced.app_unreadable } })
@@ -1447,7 +1447,7 @@ function registerImplementRoutes(app, deps) {
         const history = seen(historyDone, []);
         const sent = specSentOf(history);
         const checkSpec = I.withResultTable(sent, resultTable || (sent.config && sent.config.result_table) || '');
-        return { checkSpec, sourcesRead: useCaseDone === UNKNOWN || useCaseDone === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, checkSpec, history)) };
+        return { checkSpec, sourcesRead: useCaseDone === UNKNOWN || useCaseDone === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, checkSpec, history, false)) };
       });
       sourcesStage.catch(() => {});
       const [outputRead, useCaseRead, historyRead] = await Promise.all([
@@ -1476,7 +1476,7 @@ function registerImplementRoutes(app, deps) {
       const checkSpec = I.withResultTable(specSentOf(historyNow), finalTable);
       const sourcesRead = finalTable === askedSpec.config.result_table || useCaseNow === null
         ? speculated
-        : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow));
+        : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow, false));
       const verdict = seen(sourcesRead, { refusal: null, reads: NO_READS, app_unreadable: null, sample_copies: [] });
       // REQ-131, REQ-260: the detail is plain words; the GRANT statements ride the check's Permission Required entry (BuildNext raises it)
       const sourcePermission = verdict.refusal?.details?.app_unreadable?.permissions?.[0];
@@ -2435,7 +2435,7 @@ function registerImplementRoutes(app, deps) {
       latest: history[0] || null,
       stalled,
       ...(taskOut && taskOut.ok ? { run_error: { message: String(taskOut.data.error || ''), trace: String(taskOut.data.error_trace || '') } } : {}),
-      build_run_url: (stalled && stalled.run_url) || (buildRun && buildRun.ok && String(buildRun.data?.run_page_url || '')) || null,
+      build_run_url: (stalled && stalled.run_url) || (buildRun && buildRun.ok && String(buildRun.data?.run_page_url || '')) || (/^\d{1,19}$/.test(String(history[0]?.implement_run_id || '')) ? databricksJobRunUrl(req.dbHost, int64Id(history[0].job_id), history[0].implement_run_id) : null),
       history,
       steps,
       log_path: logPath,
