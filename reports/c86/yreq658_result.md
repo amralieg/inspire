@@ -1,0 +1,5 @@
+REQ-658 PASS 327664c63 origin/dev already satisfies the row: 55ea1d246 (sort tiles removed, sort markers, inline priority pills, Excel on Use cases) and a8da2df4b (Advanced button) are ancestors of dev; pinned by app/frontend/test/ui/req658Advanced.ui.test.mjs and req658Excel.ui.test.mjs. No code change, 0 lines added or removed (src, tests).
+REQ-658_desktop PASS earlier live walk (brief q658r2, commit 46942c53e): build v1.6.2-rc.8, scratch App inspire-c98-q658 on my-aws, installer run 997298806593434, walk run 1108089586739913, 1440x900: no sort tiles, 1 inline primary pill, Advanced opens 6 filters, 6/6 sort heads with markers, 0 console errors, no 4xx/5xx. Since that build, 'git diff 52026c5fe origin/dev -- app/frontend/src' shows no change to Use cases/Review/sort files, so the walk still holds; no new App installed.
+REQ-658_laptop PASS same build and run, 1280x800, shot REQ-658_laptop.png
+D-33: nothing created in this session; the q658r2 App and folders were already deleted per its result.
+DONE 327664c63
