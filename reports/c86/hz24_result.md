@@ -1,0 +1,5 @@
+# hz24 result (branch scratch/c98_hz24, base origin/dev 77dfb9587, includes febd13410)
+Build: dry-run v1.6.2-rc.9 from 77dfb9587 (assets via pypi-proxy). Installer run 856153720853536 on my-aws onto existing App inspire-c98-w669 (https://inspire-c98-w669-7474654331476930.aws.databricksapps.com). Settings outside git.
+REQ-760-c27 NOT-WALKABLE coordinator hand-over rule, no product site on origin/dev; earlier triage b2406039e (reports/c86/c104w103_result.md) and branch scratch/c98_q760c27 3503ffc94. Nothing to build or install.
+REQ-761-c27 NOT-WALKABLE CI tooling (app/scripts/serverless_ci.py --classic-node-type, cap 8 workers, shared with submit_walk.py), dev commit 5f5e55642; test run now: python3 -m pytest app/agent/tests/test_serverless_ci.py = 46 passed (1 file); live check PASS recorded in 88009b42a.
+WAITING 856153720853536 my-aws read installer result (databricks jobs get-run), confirm App RUNNING and served hash = built hash, then walk REQ-534 REQ-535 REQ-543 REQ-552 REQ-554 at both viewports and write NOT-WALKABLE evidence for REQ-756 REQ-758 REQ-759
