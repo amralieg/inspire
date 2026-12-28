@@ -1,0 +1,5 @@
+# yreq566 result (base origin/dev 1b5feaf54; no source change, 0 lines added/removed in src and tests)
+REQ-566 NOT-WALKABLE scratch/c98_yreq566 1b5feaf54 (= origin/dev): already fixed on dev. Verified ancestors of origin/dev: 5056b01ad (PDF pages 202 DPI PNG, Word charts 258 DPI, index ID column no overlap), 1989de612 (infographic pages through crisp rasterPage), 84a702a16, 7eb25d50b, 51f59c85d, 578df6740, f354646b6 (Word/PDF use case pages fill the page). Tests on dev: app/frontend/test/c28Crisp.test.mjs and c29PageFill2.test.mjs (earlier builders q566 and ft45 recorded 33/33 and 8/10 pass; the 2 c29PageFill2 Word real-render cases need soffice, absent on worker Arclets, so the coordinator must cover them in serverless CI).
+The row's live check is a visual look at a downloaded PDF/Word at 200% zoom, not a UI flow, so no install, no scratch App, no screenshots. This session did not re-run the tests: its clone has no node_modules (jszip missing); it relies on the earlier recorded results.
+Not worked on: install, App walk, screenshots. Created nothing (D-33 n/a).
+DONE 1b5feaf54
