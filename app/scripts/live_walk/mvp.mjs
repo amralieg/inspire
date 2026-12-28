@@ -33,7 +33,8 @@ async function row(id, title, fn) {
   note(`${r.rag} ${id} ${viewport} err=${r.error || ''} bad=${r.badResponses.join(',')} con=${r.consoleErrors.length}`);
   return r;
 }
-const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
+const titleRe = (title) => new RegExp(`^Select\\s+${title.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}\\s*$`, 'i');
+const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: titleRe(title) }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
 let uc = a.uc || '';
 await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async () => {
   await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
@@ -49,6 +50,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   meta.alreadyBuilt = !!v.alreadyBuilt;
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
+  meta.checkboxNames = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
 });
 const storageOnly = !!a['storage-only'];
 const noStart = !!a['no-start'] || storageOnly;
@@ -67,6 +69,9 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   for (let k = 0; k < 14 && !(await start.count()); k++) {
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
     const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
+    // wb77r11: a default App target can be another session's App whose pages are gone (run 117052019599935 ended 'pages of the App ... could not be read'); always build a new App.
+    const newApp = dlg.getByRole('radio', { name: /Create a new App/ }).first();
+    if (await newApp.count() && !(await newApp.isChecked().catch(() => true))) { await newApp.check().catch(() => newApp.click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
     if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
     // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
     if (a['alert-email']) {
@@ -122,7 +127,13 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   }
   // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
   const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
-  if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
+  // The wizard probes five names and then offers a plain next number, so with many same-named Apps from other walks one click is not enough: click again while the name is still refused (at most 12 times).
+  for (let c = 0; c < 12 && (await freeName.count()); c++) {
+    await freeName.click().catch(() => {}); meta.usedFreeAppName = (meta.usedFreeAppName || 0) + 1;
+    await page.waitForTimeout(6000);
+  }
+  // the final step renders after the access check finishes (REQ-460 walk): wait for its button instead of counting it once.
+  await start.first().waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
 
   // REQ-1421: the last step runs the Build MVP preflight ("Checking access..."); wait for it to finish before judging the step, and record what it answered.
   await start.waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
@@ -174,7 +185,19 @@ await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => 
     await page.waitForTimeout(60000);
   }
   meta.mvpCell = label;
-  if (!/Open MVP/.test(label)) return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
+  if (!/Open MVP/.test(label)) {
+    // REQ-460: a failed build only says "Rebuild MVP" here; record the Build page's per-step errors so the cause is readable without another run.
+    // f460r10: the stepper "Build" is not a link, so f460r9 read the Review page again; go to the build route itself.
+    const ucId = ((await page.locator('body').innerText().catch(() => '')).match(/\b[A-Z]{2}\d{3}UC\d{3}\b/) || [''])[0];
+    for (const route of [`#/build/${session}${ucId ? `/${ucId}` : ''}`, `#/build/${session}`]) {
+      await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+      meta.failedBuildUrl = page.url().replace(APP, '');
+      meta.failedBuildText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 3000);
+      meta.failedBuildAlerts = await page.locator('[role=alert]').allInnerTexts().catch(() => []);
+      if (/\/build\//.test(meta.failedBuildUrl) && /error|failed|ended/i.test(meta.failedBuildText)) break;
+    }
+    return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
+  }
   await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
   meta.openUrl = page.url().replace(APP, '');
 });

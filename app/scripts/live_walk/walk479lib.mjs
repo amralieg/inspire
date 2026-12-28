@@ -17,17 +17,12 @@ export function namedTwice(text) {
 }
 // REQ-479: the body of POST /api/run for a Discover run. The notebook reads its widgets by name ("01_uc_metadata" holds the tables, "02_inspire_database"
 // the database); the database and warehouse are read from the body's top level, not from params. Legacy keys (catalogs, tables) leave UC Metadata empty.
-// The session id is the walker's own, in the page's form (newSessionId in frontend/src/lib/runState.js): the launch record is keyed by it, so a
-// session the walker did not name has no launcher on record and grant-access answers 403 "no record of who launched" (run 971536164019955).
-export function newWalkSessionId(now = Date.now(), random = Math.random()) {
-  return String(now) + String(Math.floor(random * 1e6));
-}
-export function discoveryRunBody({ business, db, wh, tables, out, session }) {
-  if (!/^\d+$/.test(String(session || ''))) throw new Error('a Discover run needs the walker\'s own numeric 14_session_id');
+export function discoveryRunBody({ business, db, wh, tables, out }) {
   return {
     inspire_database: db,
     warehouse_id: wh,
-    params: { '14_session_id': String(session), '00_business_name': business, '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out },
+    // The Start page names the session itself (newSessionId in frontend/src/lib/runState.js); without it the launch record holds no session id and no one is its launcher.
+    params: { '00_business_name': business, '01_uc_metadata': tables.join(','), '02_inspire_database': db, '14_session_id': String(Date.now()) + String(Math.floor(Math.random() * 1e6)), '15_operation': 'Discover Use Cases', '11_generation_path': out },
   };
 }
 // REQ-479: POST /api/run answers 202 { state: 'starting', launch_id } while the launch is still starting (REQ-C65-RUNLAUNCH); the client asks
@@ -66,17 +61,9 @@ export async function submitWithPersonGrant(submit, grant) {
   return { first, granted, final: await submit() };
 }
 
-// REQ-479: the Build's own App is created at publish, so its service principal cannot be granted at submit. The build job runs as the Inspire App
-// principal, which may hold no MANAGE; the build then ends failed with "could not be given read access" and the page offers the person's own
-// Grant click (app-reads, action grant). The walk does what the page does: wait for the build to end, on that failure grant once with the person
-// token, build again once, wait again. `wait()` answers the first built or failed status { st, body }; `grantApp()` and `resubmit()` answer { ok, json }.
-export const APP_UNREAD_RE = /could not be given read access/;
-export async function buildWithAppGrant({ wait, grantApp, resubmit }) {
-  const first = await wait();
-  if (first.st !== 'failed' || !APP_UNREAD_RE.test(JSON.stringify(first.body))) return { final: first, grant: null, rebuilt: false };
-  const grant = await grantApp();
-  if (!grant.ok || (grant.json || {}).state !== 'readable') return { final: first, grant, rebuilt: false };
-  const again = await resubmit();
-  if (!again.ok) return { final: first, grant, rebuilt: false, resubmit: again };
-  return { final: await wait(), grant, rebuilt: true };
+// A failed build is reported by its status_message (the cause); the JSON dump opens with spec_json and the cause was cut off (run 31950231271225).
+export function buildFailure(body) {
+  const l = (body && body.latest) || body || {};
+  const msg = String(l.status_message || (body && body.status_message) || '').replace(/\s+/g, ' ').trim();
+  return `build failed: ${msg ? msg.slice(0, 600) : JSON.stringify({ status: l.status, spec_version: l.spec_version })}`;
 }
