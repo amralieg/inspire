@@ -1,0 +1,6 @@
+# walkgenapp result (C72-GENAPP-NODECISION, REQ-445; profile my-adp)
+R01 BLOCKED-PENDING install: build v1.6.2 from origin/dev c048bab06 (contains fix 77e5c3ecc), release built locally (assets reused from an earlier build, npm via internal proxy), imported to workspace folder inspire_install/c89_walkgenapp, assets tar copied via volume (run 929833612718543 SUCCESS). Installer run 257561675565860 (App inspire-c89-genapp, catalog amrali_semunity, warehouse 2ad1b26db73a7c6f) RUNNING after 5 min.
+R02 not started (needs R01: wizard-skip proof, no SP job running, asset hash = build; then Discover on a small neutral fixture, generate one App, decision action on record card, formatted numbers, value counter moves, both viewports).
+Cleanup owed (D-33), none done yet: App inspire-c89-genapp, generated App + jobs + Genie space, workspace folder inspire_install/c89_walkgenapp, schema amrali_semunity.c89_genapp_stage (volume rel), fixture schema (to create).
+Local helpers: /home/amr.ali/c89/walkgenapp/it (inst.json, w.sh, release/).
+WAITING 257561675565860 when TERMINATED SUCCESS: read App URL, prove defaults endpoint skips the wizard, check served asset hash vs build, confirm no SP job running; on INTERNAL_ERROR retry on my-aws (same release folder, copy again)
