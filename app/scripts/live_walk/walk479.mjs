@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildFailure } from './walk479lib.mjs';
+import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant, buildFailure } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -46,14 +46,12 @@ async function main() {
 
   if (!ctx.session) {
     if (!ctx.db || !ctx.wh || !tables.length) return void row('R479-discovery', ['--database, --warehouse and --tables are required']);
-    const body = discoveryRunBody({ business: 'Access check', db: ctx.db, wh: ctx.wh, tables, out: a.out });
-    const l = await followRunLaunch(await api('POST', '/api/run', body), api);
+    ctx.session = newWalkSessionId();
+    const l = await followRunLaunch(await api('POST', '/api/run', discoveryRunBody({ business: 'Access check', db: ctx.db, wh: ctx.wh, tables, out: a.out, session: ctx.session })), api);
     if (!l.ok || !l.json.run_id) return void row('R479-discovery', [`/api/run ${l.status} ${l.text}`]);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return ['TERMINATED', 'INTERNAL_ERROR'].includes(s.json.life_cycle_state) ? s.json : null; });
     if (run.result_state !== 'SUCCESS') return void row('R479-discovery', [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`]);
-    const list = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return (r.json.sessions || []).length ? r.json.sessions : null; }, 300000);
-    ctx.session = body.params['14_session_id']; // the session this walk launched, so its launch record names the walk principal
-    if (!list.some((s) => String(s.session_id) === ctx.session)) return void row('R479-discovery', [`session ${ctx.session} is not in the session list`]);
+    const list = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return (r.json.sessions || []).some((x) => String(x.session_id) === ctx.session) ? r.json.sessions : null; }, 300000);
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
     const n = useCaseRows(ucs.json).length;
     ctx.uc = pickUseCaseId(ucs.json, a.uc);
@@ -77,7 +75,15 @@ async function main() {
   const said = permissionMessages(JSON.stringify(sub.json));
   if (said.length) f1.push(`permission message in the submit answer: ${said.join(' | ')}`);
   if ((sub.json.warnings || []).length) f1.push(`warnings: ${JSON.stringify(sub.json.warnings).slice(0, 200)}`);
-  const s = f1.length ? { st: 'skipped', ver: 0, body: {} } : await until('first build', async () => { const x = await statusOf(); if (x.st === 'failed') throw new Error(buildFailure(x.body)); return built(x.st) ? x : null; });
+  // The wait ends on the first built or failed status and names the last status it saw when it times out (run 832218206477050 only said "timed out").
+  let last = '';
+  const waitTerminal = () => until('first build', async () => { const x = await statusOf(); last = `${x.st || 'no status'} v${x.ver} ${String(x.body.status_message || '').slice(0, 120)}`; return built(x.st) || x.st === 'failed' ? x : null; })
+    .catch((e) => { throw new Error(`${e.message} (last status: ${last})`); });
+  const appGrant = async () => api('POST', `/api/inspire/implement/app-reads?${dbq()}`, { action: 'grant' });
+  const bw = f1.length ? { final: { st: 'skipped', ver: 0, body: {} }, grant: null } : await buildWithAppGrant({ wait: waitTerminal, grantApp: appGrant, resubmit: () => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) }) });
+  if (bw.grant) note(`App read grant with the person token: ${bw.grant.status} ${JSON.stringify(bw.grant.json).slice(0, 200)}; rebuilt ${bw.rebuilt}`);
+  const s = bw.final;
+  if (s.st === 'failed') throw new Error(buildFailure(s.body));
   const said2 = permissionMessages(JSON.stringify(s.body));
   if (said2.length) f1.push(`permission message in the build status: ${said2.join(' | ')}`);
   const dup = namedTwice(JSON.stringify([sub.json, s.body]));

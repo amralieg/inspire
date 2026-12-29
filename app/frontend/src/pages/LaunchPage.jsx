@@ -1301,7 +1301,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     <div className="flex items-center gap-2 mb-2">
                       <ShoppingCart size={14} className="text-text-secondary" />
                       <span className="text-xs font-bold text-text-primary">Selected Metadata</span>
-                      <span className="text-xs text-text-tertiary ms-auto">
+                      <span data-scope-summary="" className="text-xs text-text-tertiary ms-auto">
                         {scopeText}
                       </span>
                     </div>
