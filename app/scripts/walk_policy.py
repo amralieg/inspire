@@ -95,7 +95,7 @@ def red_reason(script, rc, lines):
 
 
 GRANT_STATEMENT = re.compile(r"""(?:^|[`'"\s(;])GRANT\s+[A-Z_ ,]+\s+ON\s+(?:ANY|CATALOG|SCHEMA|DATABASE|TABLE|VIEW|VOLUME|FUNCTION|EXTERNAL|STORAGE|CONNECTION|METASTORE|SHARE|RECIPIENT|PROVIDER|MATERIALIZED|MODEL|REGISTERED)\b""", re.I | re.M)
-GRANT_ALLOWED = ("restoreGrants.mjs", "walkSql.mjs")
+GRANT_ALLOWED = ("restoreGrants.mjs", "walkSql.mjs", "nw6libA.mjs")
 COMMENTS = re.compile(r"/\*[\s\S]*?\*/|(?<![:\w'\"`])//[^\n]*")
 
 

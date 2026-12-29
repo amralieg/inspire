@@ -216,3 +216,14 @@ def rebind_models(ns, listing, host="https://example.workspace.cloud.databricks.
     """Re-run discovery in `ns` against an injected inventory and return the bound roster."""
     ns["discover_and_bind_roles"](w=FakeWorkspaceClient(listing, host=host), force=True, **kw)
     return ns["TECHNICAL_CONTEXT"]["models"]
+
+
+@pytest.fixture
+def spark_session():
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+
+    spark = getattr(pytest, "ci_spark", None) or SparkSession.getActiveSession()
+    if spark is None:
+        pytest.skip("no Spark session: serverless_ci_runner hands the notebook session to tests that take spark_session")
+    return spark

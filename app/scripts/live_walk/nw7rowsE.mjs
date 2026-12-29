@@ -33,12 +33,12 @@ export async function check563({ files, c }) {
   need(ofExt(files, 'pdf').length, `no PDF among the saved documents ${files.map((f) => f.name).join(',')}; run journey_docs.mjs --session first`);
   for (const f of files) {
     if (f.ext === 'pdf') {
-      const pages = pdfPages(f.path); c.ok(pages.length > 0, `${f.name}: ${pages.length} pages`);
-      pages.forEach((p, i) => {
+      const pages = await pdfPages(f.path); c.ok(pages.length > 0, `${f.name}: ${pages.length} pages`);
+      for (const [i, p] of pages.entries()) {
         const out = p.words.filter((w) => w.x0 < 18 || w.y0 < 18 || w.x1 > p.w - 18 || w.y1 > p.h - 18); c.ok(!out.length, `${f.name} p${i + 1}: ${out.length} words closer than 18pt to the page edge or clipped (${out[0]?.t})`);
         const tiny = p.words.filter((w) => w.y1 - w.y0 < 7.5); c.ok(!tiny.length, `${f.name} p${i + 1}: ${tiny.length} words under 7.5pt (${tiny[0]?.t})`);
-        const img = pdfRaster(f.path, i + 1, 36); const ink = countPixels(img, { x0: 0, x1: img.w, y0: 0, y1: img.h }, (px) => px.some((v) => v < 235)); c.ok(ink > img.w * img.h * 0.002, `${f.name} p${i + 1}: the rendered page is blank`);
-      });
+        const img = await pdfRaster(f.path, i + 1, 36); const ink = countPixels(img, { x0: 0, x1: img.w, y0: 0, y1: img.h }, (px) => px.some((v) => v < 235)); c.ok(ink > img.w * img.h * 0.002, `${f.name} p${i + 1}: the rendered page is blank`);
+      }
     } else if (f.ext === 'pptx') {
       const S = pptxSlides(f.path); c.ok(S.slides.length > 0, `${f.name}: ${S.slides.length} slides`);
       S.slides.forEach((s, i) => {
@@ -57,7 +57,7 @@ export async function check563({ files, c }) {
 }
 
 export async function check564({ files, c }) {
-  const S = pptxSlides(firstOf(files, 'pptx').path); const pdf = pdfPages(firstOf(files, 'pdf').path); const svg = requireText(firstOf(files, 'svg').path);
+  const S = pptxSlides(firstOf(files, 'pptx').path); const pdf = await pdfPages(firstOf(files, 'pdf').path); const svg = requireText(firstOf(files, 'svg').path);
   const all = unzipText(firstOf(files, 'pptx').path, '*.xml');
   c.ok(S.slides.length > 0, 'a PowerPoint with slides');
   c.ok(S.media.length > 0 && S.slides.some((s) => s.pics > 0 || s.charts > 0), 'graphics: pictures or charts on the slides');
@@ -75,10 +75,10 @@ export async function check564({ files, c }) {
 
 export async function check593c({ files, c, page, includeSwitch }) {
   firstOf(files, 'pdf');
-  const found = ofExt(files, 'pdf').flatMap((f) => pdfPages(f.path).map((p, i) => ({ f, p, i })).filter(({ p }) => /At a glance/i.test(p.text) && !hasLabels(p.text).length));
+  const found = (await Promise.all(ofExt(files, 'pdf').map(async (f) => (await pdfPages(f.path)).map((p, i) => ({ f, p, i })).filter(({ p }) => /At a glance/i.test(p.text) && !hasLabels(p.text).length)))).flat();
   c.ok(found.length === 1, `${found.length} infographic pages (At a glance with Problem/Opportunity, Solution, Benefits, Value) in ${ofExt(files, 'pdf').length} PDFs; expected 1`);
   if (found.length === 1) {
-    const { f, p, i } = found[0]; const img = pdfRaster(f.path, i + 1, 72); const parts = infographicParts(p, img);
+    const { f, p, i } = found[0]; const img = await pdfRaster(f.path, i + 1, 72); const parts = infographicParts(p, img);
     for (const l of LABELS) { if (!parts[l]) { c.ok(false, `infographic part "${l}" heading not found in its quarter of the page`); continue; } c.ok(solidBlock(img, parts[l], isInk, 12, 3), `infographic part "${l}" draws a chart (a bar, tile or step circle) under its heading`); }
   }
   let sw = includeSwitch; if (!sw) { const o = await openPdfOptions(page); need(!o.why, o.why || ''); sw = o.sw; }
@@ -87,7 +87,7 @@ export async function check593c({ files, c, page, includeSwitch }) {
 }
 
 export async function check593f({ files, c }) {
-  const [pdfF, pptxF] = pairOf(files, 'pdf', 'pptx'); const S = pptxSlides(pptxF.path); const pages = pdfPages(pdfF.path); const pdfText = pages.map((p) => p.text).join(' ');
+  const [pdfF, pptxF] = pairOf(files, 'pdf', 'pptx'); const S = pptxSlides(pptxF.path); const pages = await pdfPages(pdfF.path); const pdfText = pages.map((p) => p.text).join(' ');
   const uc = ucSlides(S); c.ok(uc.length > 0, `${uc.length} use case slides in ${pptxF.name}`);
   for (const s of uc) { const miss = hasLabels(s.text, LABELS.slice(0, 3)); c.ok(!miss.length, `slide ${idOfSlide(s)}: missing headings ${miss.join(',')}`); }
   c.ok(!hasLabels(S.slides.map((s) => s.text).join('\n'), ['Value']).length, 'PPTX has the Value heading');
@@ -100,7 +100,7 @@ export async function check593f({ files, c }) {
 }
 
 export async function check593g({ files, c, page, useCaseIds }) {
-  const [pdfF, pptxF] = pairOf(files, 'pdf', 'pptx'); const S = pptxSlides(pptxF.path); const pages = pdfPages(pdfF.path);
+  const [pdfF, pptxF] = pairOf(files, 'pdf', 'pptx'); const S = pptxSlides(pptxF.path); const pages = await pdfPages(pdfF.path);
   let ids = useCaseIds; if (!ids) { need(await reviewPage(page), 'no --session (a finished Discover run)'); ids = (await page.locator('[data-row-key]').evaluateAll((l) => l.map((e) => e.getAttribute('data-row-key') || ''))).filter((x) => /^[A-Za-z0-9_-]+$/.test(x)); }
   need(ids.length, 'the Review page lists no use case rows ([data-row-key]) to compare the documents with');
   const uc = ucSlides(S);
@@ -113,11 +113,11 @@ export async function check593g({ files, c, page, useCaseIds }) {
 }
 
 export async function check624({ files, c }) {
-  const pdf = pdfPages(firstOf(files, 'pdf').path); const pptx = firstOf(files, 'pptx'); const xlsx = firstOf(files, 'xlsx'); const svg = requireText(firstOf(files, 'svg').path);
+  const pdf = await pdfPages(firstOf(files, 'pdf').path); const pptx = firstOf(files, 'pptx'); const xlsx = firstOf(files, 'xlsx'); const svg = requireText(firstOf(files, 'svg').path);
   c.ok(/go\/inspire/.test(pdf[0]?.text || ''), 'PDF page 1 names go/inspire');
   const pn = pdf.length > 1 ? 1 : 0; const foot = pdf[pn].words.filter((w) => w.y0 > pdf[pn].h * 0.9); const nameW = foot.find((w) => /go\/inspire/.test(w.t));
   if (!nameW) c.ok(false, `PDF page ${pn + 1} footer has no go/inspire name`);
-  else { const line = foot.filter((w) => Math.abs(w.y0 - nameW.y0) < 4); const left = line.reduce((m, w) => (w.x0 < m.x0 ? w : m)); const img = pdfRaster(firstOf(files, 'pdf').path, pn + 1, 72);
+  else { const line = foot.filter((w) => Math.abs(w.y0 - nameW.y0) < 4); const left = line.reduce((m, w) => (w.x0 < m.x0 ? w : m)); const img = await pdfRaster(firstOf(files, 'pdf').path, pn + 1, 72);
     c.ok(countPixels(img, { x0: left.x0 - 22, x1: left.x0 - 1, y0: left.y0 - 4, y1: left.y1 + 4 }, isDark) >= 6, `PDF page ${pn + 1} footer: the Nova mark is drawn left of the go/inspire name`); }
   const S = pptxSlides(pptx.path); const cover = S.slides[0]; c.ok(!!cover && cover.marker === 'slide:cover' && /go\/inspire/.test(cover.text) && cover.picNames.includes('brand:nova'), 'PPTX cover has the go/inspire name and the brand:nova picture');
   const sheets = xlsxSheets(xlsx.path); const files2 = zipList(xlsx.path);

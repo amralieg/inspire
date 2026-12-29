@@ -261,8 +261,8 @@ function makeApp(overrides = {}, { mount } = {}) {
         if (unknown) throw new Error(`[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name \`${unknown}\` cannot be resolved.`);
         if (sql.includes('GROUP BY ROLLUP')) return { rows: state.portfolioMvps || [] };
         // The real query filters by use case (use_case_id = :uc); the fixture history is for the whole session.
-        const askedHistory = ((parameters || []).find((p) => p.name === 'uc') || {}).value;
-        return { rows: (state.history || []).filter((row) => askedHistory === undefined || String(row.use_case_id) === String(askedHistory)) };
+        const askedHistory = (parameters || []).filter((p) => /^uc\d*$/.test(p.name)).map((p) => String(p.value));
+        return { rows: (state.history || []).filter((row) => !askedHistory.length || askedHistory.includes(String(row.use_case_id))) };
       }
       if (sql.includes('u.business_domain AS domain')) return { rows: state.useCaseScope || [] };
       if (sql.includes('__inspire_usecases')) {

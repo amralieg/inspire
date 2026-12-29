@@ -1,6 +1,7 @@
 import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { a, blocked, checks, settle, APP } from './batchlib.mjs';
 import { verdict, docNames, downloadDoc, zipList } from './nw7lib.mjs';
@@ -10,27 +11,42 @@ export const need = (ok, why) => { if (!ok) throw new Blocked(why); };
 const un = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&');
 export const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 export const nWords = (s) => norm(s).split(' ').filter(Boolean).length;
-export const unzipText = (p, f) => { try { return execFileSync('unzip', ['-p', p, f], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8'); } catch { return ''; } };
+export const unzipText = (p, f) => { try { return execFileSync('python3', ['-I', '-c', 'import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\nsys.stdout.write(z.read(sys.argv[2]).decode("utf8","ignore"))', p, f], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8'); } catch { return ''; } };
 export const ext = (n) => (/\.([a-z0-9]+)$/i.exec(n) || [])[1]?.toLowerCase() || '';
 export const stem = (n) => n.replace(/\.[a-z0-9]+$/i, '').replace(/_infograph(ic)?$/i, '');
 
-export function pdfPages(p) {
-  const r = spawnSync('pdftotext', ['-bbox', p, '-'], { maxBuffer: 1 << 28 });
-  need(!r.error, 'pdftotext (poppler) is not installed on the walk machine, so the PDF cannot be parsed');
-  need(r.status === 0, `pdftotext could not read ${p}`);
-  return [...r.stdout.toString('utf8').matchAll(/<page width="([\d.]+)" height="([\d.]+)">([\s\S]*?)<\/page>/g)].map((m) => {
-    const words = [...m[3].matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)].map((w) => ({ x0: +w[1], y0: +w[2], x1: +w[3], y1: +w[4], t: un(w[5]) }));
-    return { w: +m[1], h: +m[2], words, text: words.map((x) => x.t).join(' ') };
-  });
+let pdfjsLib;
+const pdfjsModule = async () => (pdfjsLib ??= await import(pathToFileURL(fileURLToPath(new URL('../../frontend/node_modules/pdfjs-dist/legacy/build/pdf.mjs', import.meta.url))).href).catch(() => null));
+export async function pdfPages(p) {
+  await pdfjsModule();
+  need(pdfjsLib, 'pdfjs-dist is not installed (npm ci in app/frontend), so the PDF cannot be parsed');
+  const task = pdfjsLib.getDocument({ data: new Uint8Array(readFileSync(p)), useSystemFonts: false, verbosity: 0 }); const doc = await task.promise;
+  const pages = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const pg = await doc.getPage(n); const { width: w, height: h } = pg.getViewport({ scale: 1 }); const words = [];
+    for (const it of (await pg.getTextContent()).items) {
+      const str = it.str || ''; if (!str.trim()) continue;
+      const cw = it.width / str.length; const y1 = h - it.transform[5]; const y0 = y1 - (it.height || Math.hypot(it.transform[2], it.transform[3]));
+      for (const m of str.matchAll(/\S+/g)) words.push({ x0: it.transform[4] + m.index * cw, y0, x1: it.transform[4] + (m.index + m[0].length) * cw, y1, t: m[0] });
+    }
+    pages.push({ w, h, words, text: words.map((x) => x.t).join(' ') });
+  }
+  await task.destroy();
+  return pages;
 }
-export function pdfRaster(p, n, dpi = 72) {
-  const dir = mkdtempSync(join(tmpdir(), 'nw7pg-'));
-  const r = spawnSync('pdftoppm', ['-f', String(n), '-l', String(n), '-r', String(dpi), '-singlefile', p, join(dir, 'pg')]);
-  need(!r.error, 'pdftoppm (poppler) is not installed on the walk machine, so the PDF pages cannot be rendered');
-  need(r.status === 0, `pdftoppm could not render page ${n} of ${p}`);
-  const b = readFileSync(join(dir, 'pg.ppm')); const head = /^P6\s+(\d+)\s+(\d+)\s+255\s/.exec(b.subarray(0, 40).toString('latin1'));
-  need(head, 'the rendered page is not a PPM');
-  return { w: +head[1], h: +head[2], px: b.subarray(head[0].length) };
+export async function pdfRaster(p, n, dpi = 72) {
+  need(await pdfjsModule(), 'pdfjs-dist is not installed (npm ci in app/frontend), so the PDF pages cannot be rendered');
+  const { createCanvas } = await import(pathToFileURL(fileURLToPath(new URL('../../frontend/node_modules/@napi-rs/canvas/index.js', import.meta.url))).href).then((m) => m.default || m).catch(() => ({}));
+  need(createCanvas, '@napi-rs/canvas is not installed (npm ci in app/frontend), so the PDF pages cannot be rendered');
+  const task = pdfjsLib.getDocument({ data: new Uint8Array(readFileSync(p)), useSystemFonts: false, verbosity: 0 });
+  const pg = await (await task.promise).getPage(n); const vp = pg.getViewport({ scale: dpi / 72 });
+  const w = Math.ceil(vp.width); const h = Math.ceil(vp.height); const cv = createCanvas(w, h); const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+  await pg.render({ canvasContext: ctx, canvas: cv, viewport: vp }).promise;
+  const rgba = ctx.getImageData(0, 0, w, h).data; const px = Buffer.alloc(w * h * 3);
+  for (let i = 0, j = 0; i < rgba.length; i += 4) { px[j++] = rgba[i]; px[j++] = rgba[i + 1]; px[j++] = rgba[i + 2]; }
+  await task.destroy();
+  return { w, h, px };
 }
 export const pixel = (img, x, y) => { const o = (y * img.w + x) * 3; return [img.px[o], img.px[o + 1], img.px[o + 2]]; };
 export const isInk = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b) > 60;

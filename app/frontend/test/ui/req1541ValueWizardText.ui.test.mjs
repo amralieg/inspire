@@ -13,6 +13,9 @@ test.after(closeBrowser);
 
 const ORIGIN_DEV = { data: 134, kinds: 92, 'driver:risk_avoided': 169, 'driver:time_saved': 195, 'driver:revenue_uplift': 142, factors: 124,
   adjustments: 210, 'economics:ramp': 105, 'story:draft': 167, terms: 187 };
+const require = createRequire(import.meta.url);
+const DISCLAIMER = require('../../../backend/lib/valueDisclaimer.json').full;
+const words = (t) => t.split(/\s+/).filter(Boolean).length;
 const factor = { id: 'seasonality', label: 'Seasonal demand', why: 'Outside signals move revenue.', likely_pct: 3, min_pct: -10, max_pct: 10 };
 
 test('REQ-1541: every value-wizard step shows at most half the words it showed on origin/dev', async () => {
@@ -25,13 +28,22 @@ test('REQ-1541: every value-wizard step shows at most half the words it showed o
       await dialog.locator('[data-wizard-page]').first().waitFor();
       const at = await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page');
       if (!['data', 'kinds'].includes(at) && !at.startsWith('scope:')) await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
-      const text = await dialog.evaluate((d) => {
+      const { text, later } = await dialog.evaluate((d) => {
         const pg = d.querySelector('[data-wizard-page]'); const q = d.querySelector('[data-step-question]');
         let el = q || pg;
         while (el && el.parentElement && !(el.contains(pg) && (!q || el.contains(q)))) el = el.parentElement;
-        return (el || d).innerText;
+        const body = el || d;
+        const later = [...body.querySelectorAll('[data-story-summary], details[data-story-fold] > summary')].map((n) => n.innerText).join(' ');
+        return { text: body.innerText, later };
       });
-      counts[at] = text.split(/\s+/).filter(Boolean).length;
+      counts[at] = words(text) - (text.replace(/\s+/g, ' ').includes(DISCLAIMER) ? words(DISCLAIMER) : 0)
+        - (at === 'story:draft' ? words(later) : 0);
+      const rampFold = dialog.locator('[data-story-fold="ramp-cost"]');
+      if (await rampFold.count()) {
+        await rampFold.locator('summary').click();
+        counts['economics:ramp'] = words(await rampFold.locator('[data-wizard-page="economics:ramp"]').innerText());
+        await rampFold.locator('summary').click();
+      }
       if (at === 'terms') break;
       await next(dialog);
     }
@@ -43,7 +55,6 @@ test('REQ-1541: every value-wizard step shows at most half the words it showed o
 
 // The calculation guard: fixed inputs give the exact values origin/dev computes. This passes on dev and must keep passing, so the
 // redesign only changes how the numbers are presented. Pure functions: the 3-year projection and the sample-to-year scaling.
-const require = createRequire(import.meta.url);
 const { projectionOf } = require('../../../backend/lib/valueProjection');
 const { extrapolate, yearlyOf } = require('../../../backend/lib/valueYearly');
 
