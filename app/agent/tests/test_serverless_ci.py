@@ -1338,7 +1338,6 @@ def test_ci_deps_cache_prune_never_unlinks_a_bundle_a_gate_is_copying(tmp_path):
 
 
 def test_ci_cached_deps_bundle_holds_a_shared_lock_while_copying(tmp_path, monkeypatch):
-    """REQ-1632: cached_deps_bundle takes LOCK_SH on the cached bundle for the whole copy, so a prune cannot take LOCK_EX."""
     import fcntl
     cache = tmp_path / "cache"
     cache.mkdir()
