@@ -57,11 +57,11 @@ def test_4b_4c_each_use_case_lists_its_own_infographic_and_no_overall_infographi
         "import * as m from './src/lib/artifactFiles.js';"
         "const f=(n)=>({name:n,path:'/r/docs_7/'+n});"
         "const files=[f('Acme_use_cases.xlsx'),f('AI3-U7 Cut cost_infograph_en.pdf'),f('AI3-U8 Grow_infograph_en.pdf')];"
-        "console.log(JSON.stringify({formats:m.OVERALL_DOC_FORMATS.map(x=>x.id),"
+        "console.log(JSON.stringify({formats:m.OVERALL_DOC_FORMATS.map(x=>x.id+x.label),"
         "overall:m.overallDocsByFormat(files,['AI3-U7','AI3-U8']).flatMap(x=>x.files.map(y=>y.name)),"
         "u7:m.useCaseDocFiles(files,'AI3-U7').map(x=>x.name),u8:m.useCaseDocFiles(files,'AI3-U8').map(x=>x.name)}));"
     )
-    assert "infographic" not in " ".join(res["formats"]).lower() and "infograph" not in " ".join(res["formats"]).lower()
+    assert "info" not in " ".join(res["formats"]).lower()
     assert not [n for n in res["overall"] if "infograph" in n]
     assert res["u7"] == ["AI3-U7 Cut cost_infograph_en.pdf"]
     assert res["u8"] == ["AI3-U8 Grow_infograph_en.pdf"]
