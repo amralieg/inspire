@@ -1,4 +1,3 @@
-"""REQ-1566: the run-end AI log report counts unsuccessful requests, never more than the requests it names."""
 from v120_artifacts_support import make_inspire
 from v130_ailogs_test import _ailog_row
 
