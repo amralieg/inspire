@@ -523,6 +523,23 @@ def gate_profiles(text):
     return profiles
 
 
+INFRA_FAILURE = re.compile(r"submit failed|not submitted|output unreadable|CLOUD_FAILURE|INTERNAL_ERROR|RESOURCE_EXHAUSTED|QUOTA|HUNG at the job timeout|TIMEDOUT|temporarily unavailable|Connection (?:reset|aborted)|Max retries exceeded", re.I)
+
+
+def shard_walks(walks, profiles):
+    profiles = gate_profiles(",".join(profiles))
+    out = {p: [] for p in profiles}
+    for i, w in enumerate(walks):
+        out[profiles[i % len(profiles)]].append(w)
+    return out
+
+
+def infra_failure(res, verdict_text=""):
+    if re.match(r"\d+ failed:", verdict_text or ""):
+        return False
+    return bool(INFRA_FAILURE.search("%s %s" % (res or "", verdict_text or "")))
+
+
 def py_shard_count(repo, sha, lister=tree_paths, shower=_git_show):
     """REQ-1610: how many py sub-shards keep every one at or under SHARD_CAP_S, balanced by the durations recorded at the commit (file count when none)."""
     try:
@@ -615,6 +632,9 @@ def _gate(sha, repo, profiles, suites, apis, no_wait, poll, out, created, node_d
         out("%s %s sha=%s shards=%d/%d runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8], len(mine) - len(bad), len(mine),
                                        " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
                                        "".join(" [%s@%s: %s | %s]" % (r["run_id"], r["profile"], r["res"], r_verdict(apis, r)) for r in bad)))
+    infra = [r for r in runs if r["res"] != "SUCCESS" and infra_failure(r["res"], r_verdict(apis, r))]
+    if infra:
+        out("INFRA-BUILDER one builder owns the serverless infra failures: %s" % " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in infra))
     if results:
         dev_green_gate.write_results(results, sha, codes, {s: [str(r["run_id"]) for r in runs if r["suite"] == s and r["run_id"]] for s in suites})
     return 1 if rc else 0
