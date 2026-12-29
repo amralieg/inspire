@@ -1,7 +1,7 @@
 export const STANDING_SCENARIOS = [
   { id: 'S1-A-installs-and-runs', always: true, installer: 'A', builder: 'A', runner: 'A', test: 'app/backend/test/reqAud06AInstallsAndRuns.test.js' },
-  { id: 'S2-A-installs-B-runs', always: true, installer: 'A', builder: 'A', runner: 'B', test: 'app/backend/test/req_aud06_three_person_cuj.test.js' },
-  { id: 'S3-B-builds-C-runs', always: true, installer: 'A', builder: 'B', runner: 'C', test: 'app/backend/test/req_aud06_three_person_cuj.test.js' },
+  { id: 'S2-A-installs-B-runs', always: true, installer: 'A', builder: 'A', runner: 'B', test: 'app/backend/test/reqAud06S2AInstallsBRuns.test.js' },
+  { id: 'S3-B-builds-C-runs', always: true, installer: 'A', builder: 'B', runner: 'C', test: 'app/backend/test/reqAud06S3BBuildsCRuns.test.js' },
 ];
 export const REQUIRED_SCENARIOS = ['S1-A-installs-and-runs', 'S2-A-installs-B-runs', 'S3-B-builds-C-runs'];
 
