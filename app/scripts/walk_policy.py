@@ -57,6 +57,11 @@ def unclean(walks):
     return out
 
 
+def closeout_gaps(walks):
+    return [f"REQ-1207 {w['key']} ended: " + ", ".join(g for g, ok in (("results.json not read", w.get("results_read")), ("App not deleted", w.get("app_deleted"))) if not ok)
+            for w in walks if w.get("ended") and not (w.get("results_read") and w.get("app_deleted"))]
+
+
 def unrouted(items):
     return [f"{i['name']}: {i['result']} with no fix dispatched or duplicate-of" for i in items
             if i["result"] in ("FAILED", "RED", "CHANGES") and not (i.get("fix") or i.get("duplicate_of"))]
