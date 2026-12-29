@@ -85,6 +85,19 @@ class HookBypassFlagged(unittest.TestCase):
                     "git am -C -n p.mbox", "git push -n origin a", "git cherry-pick -n abc"):
             self.assertEqual(found(cmd), [], cmd)
 
+    def test_fused_separators_backticks_and_shell_heredocs_are_flagged(self):
+        for cmd in ("true;(git commit -n -m x)", "a&&(git commit -n -m x)", "x|&git commit -n -m x", "(git commit -n -m x);echo", "a;;(git commit -n -m x)",
+                    "echo `git commit -n -m x`", "v=`git commit -n -m x`;", "bash <<EOF\ngit commit -n -m x\nEOF", "zsh -s <<EOF\ngit commit -n -m x\nEOF",
+                    "cat <<'EOF' | sh -s\ngit commit -n -m x\nEOF", "cd r && sudo bash <<-EOF\n\tgit commit -n -m x\n\tEOF",
+                    "bash <<A\nbash <<B\ngit commit -n -m x\nB\nA"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(len(found(cmd)), 1)
+
+    def test_heredocs_not_read_by_a_shell_and_quoted_backticks_are_clean(self):
+        for cmd in ("cat <<EOF\ngit commit -n -m x\nEOF", "bash run.sh <<EOF\ngit commit -n -m x\nEOF", "git commit -m 'use `git commit -n`'",
+                    "bash <<A\ncat <<B\ngit commit -n -m x\nB\nA", "bash -c 'git status' <<EOF\ngit commit -n -m x\nEOF", "echo hi 2>&1;git status"):
+            self.assertEqual(found(cmd), [], cmd)
+
     def test_event_gate_runs_it_from_events_file(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "events.jsonl"), "w") as f:

@@ -1169,7 +1169,9 @@ def git_sub_opts(sub, args):
     return opts, pos
 
 
-SHELL_SEPS = (";", "&&", "||", "|", "&", "\n", "(", ")")
+SHELL_SEPS = (";", "&&", "||", "|", "&", "\n", "(", ")", "`")
+SHELL_PUNCT = "();<>|&\n`"
+PUNCT_RUN = re.compile(r"&&|\|\||&>>?|[<>]+&?|[;|&()`\n]")
 SHELLS = ("sh", "bash", "zsh", "dash", "ksh")
 SHELL_WRAPPERS = {"env": ("-u --unset -C --chdir -S --split-string", 0), "timeout": ("-s --signal -k --kill-after", 1),
                   "sudo": ("-u -g -h -p -U -C -D -R -T -r -t --user --group --host --prompt --other-user --chdir --role --type --command-timeout", 0),
@@ -1178,23 +1180,22 @@ SHELL_WRAPPERS = {"env": ("-u --unset -C --chdir -S --split-string", 0), "timeou
                   "xargs": ("-I -L -n -P -s -d -E -a --max-args --max-procs --max-chars --max-lines --delimiter --arg-file --eof --replace", 0),
                   "nohup": ("", 0), "command": ("", 0), "builtin": ("", 0)}
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
-HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
 GIT_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix")
 
 
 def shell_tokens(text):
-    lex = shlex.shlex(text, posix=True, punctuation_chars="();<>|&\n")
+    lex = shlex.shlex(text, posix=True, punctuation_chars=SHELL_PUNCT)
     lex.whitespace, lex.whitespace_split = " \t\r", True
     try:
-        return list(lex)
+        return [p for t in lex for p in (PUNCT_RUN.findall(t) if t and set(t) <= set(SHELL_PUNCT) else [t])]
     except ValueError:
         return [t for line in text.splitlines() for t in (shell_tokens(line) if "\n" in text else line.split()) + ["\n"]]
 
 
-def commands(cmd, depth=0, env=None):
-    env = {} if env is None else env
+def shell_segments(text):
     segs, cur, skip = [], [], False
-    for t in shell_tokens(HEREDOC.sub(r"<< \2\3", str(cmd or ""))):
+    for t in shell_tokens(text):
         if t in SHELL_SEPS:
             segs.append(cur)
             cur, skip = [], False
@@ -1207,8 +1208,20 @@ def commands(cmd, depth=0, env=None):
         else:
             cur.append(t)
     segs.append(cur)
+    return segs
+
+
+def heredoc(m):
+    head = shell_segments(m.string[m.string.rfind("\n", 0, m.start()) + 1:m.start()])[-1]
+    tail = shell_segments(m.group(3))
+    body = [shell_script(argv[0].rsplit("/", 1)[-1], argv, m.group(4)) for r in [head] + tail[1:2] * (m.group(3).lstrip()[:1] == "|") if (argv := unwrap(r, {}))]
+    return f"<< {m.group(2)}{m.group(3)}" + (f"\n{HEREDOC.sub(heredoc, m.group(4))}" if m.group(4) in body else "")
+
+
+def commands(cmd, depth=0, env=None):
+    env = {} if env is None else env
     out = []
-    for seg in segs:
+    for seg in shell_segments(HEREDOC.sub(heredoc, str(cmd or ""))):
         senv = dict(env)
         argv = unwrap(seg, senv)
         name = argv[0].rsplit("/", 1)[-1] if argv else ""
@@ -1256,12 +1269,12 @@ def unwrap(argv, env):
     return argv
 
 
-def shell_script(name, argv):
+def shell_script(name, argv, stdin=None):
     if name == "eval":
         return " ".join(argv[1:])
     if name not in SHELLS:
         return None
-    i = 1
+    i, reads = 1, False
     while i < len(argv) and argv[i][:1] in ("-", "+") and argv[i] not in ("-", "--"):
         a = argv[i]
         i += 1
@@ -1269,7 +1282,9 @@ def shell_script(name, argv):
             i += 1
         elif not a.startswith("--") and "c" in a[1:]:
             return argv[i] if i < len(argv) else None
-    return None
+        else:
+            reads |= not a.startswith("--") and "s" in a[1:]
+    return stdin if reads or argv[i:i + 1] in ([], ["-"]) or argv[i:] == ["--"] else None
 
 
 def git_env_config(env):
