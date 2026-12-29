@@ -179,3 +179,14 @@ def test_the_feedback_table_belongs_to_its_page_like_every_other_inspire_table(t
         assert suffix in shell_sql.INSPIRE_SUFFIXES, suffix
         assert s.owned_by(f"main.pricing.loss_desk_out{suffix}") == {"n01_u05"}, suffix
     assert s.owned_by("main.pricing.loss_desk_out_feedbacks") == set()
+
+
+def test_feedback_works_for_a_non_owner_the_report_is_stored_and_listed_to_them(tmp_path):
+    s, ws = _shell(tmp_path)
+    assert PERSON != OWNER
+    status, out = _report(s, who=PERSON, text="not mine to fix")
+    assert status == 200 and out["everyone"] is False
+    assert [r["reported_by"] for r in _stored(ws)] == [PERSON]
+    assert [i["text"] for i in out["items"]] == ["not mine to fix"]
+    refused, _ = call(s, "POST", "feedback", headers={}, body={"page": "n01_u05", "section": "work", "text": "anon"})
+    assert refused != 200 and len(_stored(ws)) == 1
