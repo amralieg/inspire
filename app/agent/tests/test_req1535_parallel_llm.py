@@ -107,3 +107,54 @@ def test_full_text_429_is_retried_by_the_one_inner_retry_path(fresh_ns, monkeypa
     out = fresh_ns["DatabricksInspire"]._write_full_text(worker, use_cases(6))
     assert out["written"] == 6 and not out["kept_compact"], out
     assert len(waits) == 3 and all(n == 2 for n in tries.values()), (waits, tries)
+
+
+def _elapsed(fn):
+    import time
+    start = time.perf_counter()
+    fn()
+    return time.perf_counter() - start
+
+
+def test_deep_value_wall_time_is_at_most_half_of_the_one_at_a_time_time(agent_ns, monkeypatch):
+    runtime = agent_ns["TECHNICAL_CONTEXT"]["runtime"]
+
+    def run(limit):
+        monkeypatch.setitem(runtime, "llm_stage_concurrency", limit)
+        gauge = Gauge(hold=0.05)
+
+        def call(**kw):
+            gauge.enter()
+            try:
+                return json.dumps(DEEP)
+            finally:
+                gauge.leave()
+        ucs = use_cases(24)
+        took = _elapsed(lambda: agent_ns["DatabricksInspire"]._deep_value_shortlist(_deep_worker(agent_ns, call), ucs))
+        assert gauge.calls == 24 and all(uc.get("Deep Value") for uc in ucs)
+        return took
+    one_at_a_time, shipped = run(1), run(runtime["llm_stage_concurrency"] if runtime["llm_stage_concurrency"] > 1 else 8)
+    assert shipped <= 0.5 * one_at_a_time, f"deep value took {shipped:.2f}s against {one_at_a_time:.2f}s one at a time"
+
+
+def test_full_text_wall_time_is_at_most_half_of_the_one_at_a_time_time(agent_ns, monkeypatch):
+    runtime = agent_ns["TECHNICAL_CONTEXT"]["runtime"]
+    shipped_limit = runtime["llm_stage_concurrency"]
+    monkeypatch.setitem(runtime, "full_text_batch_size", 2)
+
+    def run(limit):
+        monkeypatch.setitem(runtime, "llm_stage_concurrency", limit)
+        gauge = Gauge(hold=0.3)
+
+        def run_worker(**kw):
+            gauge.enter()
+            try:
+                return _full_text_answer(kw)
+            finally:
+                gauge.leave()
+        ucs = use_cases(12)
+        took = _elapsed(lambda: agent_ns["DatabricksInspire"]._write_full_text(_full_text_worker(agent_ns, run_worker), ucs))
+        assert gauge.calls == 6
+        return took
+    one_at_a_time, shipped = run(1), run(shipped_limit)
+    assert shipped <= 0.5 * one_at_a_time, f"full text took {shipped:.2f}s against {one_at_a_time:.2f}s one at a time"
