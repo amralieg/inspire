@@ -85,3 +85,13 @@ export const runPhasePercent = (phases) => Math.round((100 * phases.filter((p) =
 
 /** The opened run is over: it ended well and its closing phase (readout) is done, whatever the session row still says about other plans. */
 export const runReadoutDone = (phases) => phases.find((p) => p.key === 'readout')?.state === 'done';
+
+export function createPercentFloor() {
+  let key = null;
+  let high = 0;
+  return (k, pct) => {
+    if (k !== key) { key = k; high = 0; }
+    high = Math.max(high, pct);
+    return high;
+  };
+}
