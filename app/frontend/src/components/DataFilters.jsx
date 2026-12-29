@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
-import { METRIC_VIEW_REFUSAL } from '../lib/pickProblem';
+import { METRIC_VIEW_REFUSAL, permanentPickProblem } from '../lib/pickProblem';
 import { leftOutLine } from '../lib/tableUsability';
 import {
   SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
@@ -575,8 +575,10 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
             {answer.status === 'loading' && <BusyNote data-search-loading="" className="text-text-tertiary" text="Searching the columns you picked" />}
             {answer.status === 'error' && (
               <div className="flex flex-wrap items-center gap-2">
-                {answer.error && <PlainMessage role="alert" className="text-error-fg" text={answer.error} />}
-                <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+                {answer.error && (permanentPickProblem(answer.error)
+                  ? <PlainMessage role="status" data-search-permanent="" className="text-text-secondary" text={answer.error} />
+                  : <PlainMessage role="alert" className="text-error-fg" text={answer.error} />)}
+                {!permanentPickProblem(answer.error) && <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>}
               </div>
             )}
             {answer.status === 'done' && (answer.missing || []).map((line) => (
