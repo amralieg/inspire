@@ -56,3 +56,20 @@ test('the Data Filters search shows a permanent pick problem as a neutral note w
   assert.match(ui, /permanentPickProblem\(answer\.error\)\s*\n?\s*\? <PlainMessage role="status"[^\n]*text-text-secondary/);
   assert.match(ui, /\{!permanentPickProblem\(answer\.error\) && <button[^\n]*Try again<\/button>\}/);
 });
+
+import { searchScopeOf } from '../src/lib/tableScope.js';
+
+test('the column search reads only the picked tables the panel lists, never a metric view or a dead source (REQ-180)', () => {
+  const scope = { catalogs: ['c1'], schemas: ['c1.s'], tables: ['c.default.order_revenue_metrics', 'c.sales.orders', 'c.default.t'] };
+  const got = searchScopeOf(scope, ['C.default.t']);
+  assert.deepEqual(got, { catalogs: ['c1'], schemas: ['c1.s'], tables: ['c.default.t'] });
+  assert.deepEqual(searchScopeOf(scope, []).tables, []);
+  assert.deepEqual(searchScopeOf(undefined, undefined), { tables: [] });
+});
+
+test('the Data Filters search posts the scope restricted to the listed tables (REQ-180)', () => {
+  const ui = fs.readFileSync(new URL('../src/components/DataFilters.jsx', import.meta.url), 'utf8');
+  assert.match(ui, /searchScopeOf\(scope, tables\)/);
+  assert.match(ui, /scopeNow\.current = searchScope/);
+  assert.match(ui, /JSON\.stringify\(searchScope\)/);
+});

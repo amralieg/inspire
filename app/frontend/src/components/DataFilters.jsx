@@ -5,7 +5,7 @@ import { raisePermissions } from '../lib/permissionBus';
 import { METRIC_VIEW_REFUSAL, permanentPickProblem } from '../lib/pickProblem';
 import { leftOutLine } from '../lib/tableUsability';
 import {
-  SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn,
+  SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn, searchScopeOf,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
 import { termOf, hitRowsOf, groupRows, dottedName, nameParts, prefixOf, filtersInUse, capTables, SEARCH_TABLE_LIMIT } from '../lib/columnHits';
@@ -272,16 +272,17 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   // The columns of a table are read one table at a time, only for a table with a saved filter or when the person reads a column of it
   // (REQ-370): a whole-catalog pick is not read table by table. The effects below read the current lists through refs.
   const columnsRef = useRef(columnsOf);
-  const scopeNow = useRef(scope);
+  const searchScope = searchScopeOf(scope, tables);
+  const scopeNow = useRef(searchScope);
   const savedTables = tables.filter((t) => tableScopeOf(scopes, t));
   const savedJson = JSON.stringify(savedTables);
   const savedNow = useRef(savedTables);
   useEffect(() => {
     columnsRef.current = columnsOf;
     savedNow.current = savedTables;
-    scopeNow.current = scope;
+    scopeNow.current = searchScope;
   });
-  const scopeJson = JSON.stringify(scope || {});
+  const scopeJson = JSON.stringify(searchScope);
   const namesOf = (table) => (columnsOf[table]?.columns || []).map((c) => c.column_name);
   const rowsOf = (table) => normalizeTableScope(tableScopeOf(scopes, table)).rows;
   const jobs = tables
