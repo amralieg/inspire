@@ -1,4 +1,3 @@
-// REQ-593c (Amr 29 Nov: the person can include the infographic page in the generated PDF, on by default): the PDF layout step of Strategy Docs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
