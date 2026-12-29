@@ -2847,6 +2847,8 @@ export function genieNotebookRequest({ inspireDatabase, warehouseId, sessionId, 
   };
 }
 
+export const REPORT_FAILURE_CHOICE = { id: 'report', label: 'Report this failure', detail: 'See the build report and send it to the go/inspire team as a GitHub issue.' };
+
 export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}) {
   const spec = specOf(latest);
   const cap = Number(spec.config?.profiles?.preview?.entity_cap);
@@ -2865,7 +2867,7 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
     detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
       : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.', url: notebookUrl });
   choices.push({ id: 'ask', label: 'Ask Genie to fix it my way', detail: 'Tell Genie in your own words what to change, then rebuild.', seed: { text: '' } });
-  choices.push({ id: 'report', label: 'Report this failure', detail: 'See the build report and send it to the go/inspire team as a GitHub issue.' });
+  choices.push(REPORT_FAILURE_CHOICE);
   return choices;
 }
 
