@@ -24,8 +24,8 @@ export function watchApi(page, pattern) {
 export async function wizardTo(page, a, target = 'data', { schemaOnly = false } = {}) {
   const settle = (ms) => page.waitForTimeout(ms);
   const next = async () => { const b = page.getByRole('button', { name: /^Next/ }).first(); for (let k = 0; k < 90 && (await b.isDisabled()); k++) await settle(1000); await b.click(); await settle(2500); };
-  await page.getByRole('button', { name: 'Get Started' }).first().click(); await settle(3000);
-  await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await settle(2000);
+  await page.goto(`${new URL(page.url()).origin}/#/choose`, { waitUntil: 'domcontentloaded' }); await settle(3000);
+  await page.locator('[data-start-new]').first().click(); await settle(2000);
   await page.getByLabel('Business Name', { exact: true }).fill('NEWWALK');
   if (await page.locator('[data-wiz-path=discover]').count()) await page.locator('[data-wiz-path=discover]').click();
   await next();
