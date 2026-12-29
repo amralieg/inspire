@@ -48,15 +48,15 @@ export function ValueBulkRunProvider({ children }) {
     };
     L.active += 1;
     // REQ-806: a 600 use case run reports after every use case; one render per 150 ms takes the newest rows instead of 600 renders of the whole page.
-    let latest = null; let timer = 0;
+    let latest = null; let timer = 0; let flushedAt = 0;
     const flush = () => {
-      clearTimeout(timer); timer = 0;
+      clearTimeout(timer); timer = 0; flushedAt = Date.now();
       const next = latest; latest = null;
       if (!next || L.token !== token) return;
       // REQ-619 d: the progress of a background run is a transition, so a click on the page (Show all, a tab) renders first and is never queued behind a run's render.
       startTransition(() => setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev)));
     };
-    const merge = (next) => { latest = next; timer ||= setTimeout(flush, 150); };
+    const merge = (next) => { latest = next; timer ||= setTimeout(flush, Math.max(0, 150 - (Date.now() - flushedAt))); };
     runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
       L.active -= 1;
       flush();
