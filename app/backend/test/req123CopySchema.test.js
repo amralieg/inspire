@@ -111,3 +111,12 @@ test('REQ-123 wired: an existing schema without the copy only copies, never crea
   assert.equal(ran.filter((s) => /^CREATE SCHEMA/.test(s)).length, 0);
   assert.equal(ran.filter((s) => /^CREATE TABLE IF NOT EXISTS/.test(s)).length, 1);
 });
+
+test('REQ-256: a samples.* source is copied as the person with CREATE TABLE ... AS SELECT and the source is repointed to the copy', async () => {
+  const h = harness();
+  const out = await h.run();
+  const copy = h.ran.find((r) => /^CREATE TABLE IF NOT EXISTS/.test(r.sql));
+  assert.equal(copy.sql, 'CREATE TABLE IF NOT EXISTS `main`.`out`.`bakehouse__sales` AS SELECT * FROM `samples`.`bakehouse`.`sales`');
+  assert.equal(copy.token, 'person');
+  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse__sales');
+});
