@@ -36,6 +36,9 @@ def beat_check(d):
 
 
 def spend_rate(d):
+    budget = d.get("budget", 30000)
+    if d.get("total") is not None and d["total"] > budget:
+        return [f"spend ${d['total']} is over the ${budget} budget"]
     rate = d["usd"] / d["hours"]
     if rate > d.get("share", 26):
         return [f"spend ${rate:.0f}/h is over the ${d.get('share', 26)}/h share"]

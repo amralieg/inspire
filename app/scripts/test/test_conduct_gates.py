@@ -287,6 +287,12 @@ def test_D_NO30M_the_30m_row_copy_is_excluded_from_the_row_walk_and_no_live_walk
                 and p.name != "walkx1.mjs"]
 
 
+def test_must_fail_REQ_0839_a_session_shut_down_and_never_revived_is_named_and_a_delivered_one_is_not():
+    down = [{"kind": "session_down", "id": "s3"}]
+    assert any("s3: shut down and never revived" in v for v in C.down_without_revive_delivery(down, None))
+    assert C.down_without_revive_delivery(down + [{"kind": "delivered", "id": "s3"}], None) == []
+
+
 def uncalled_gate_modules(scripts=SCRIPTS):
     entry = "".join(p.read_text(encoding="utf-8") for p in scripts.glob("conduct_*.py"))
     return [m for m in gate_modules(scripts) if not re.search(r"\b%s\.\w+\(" % m, entry)]

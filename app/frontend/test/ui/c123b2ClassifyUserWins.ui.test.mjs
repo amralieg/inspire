@@ -112,3 +112,14 @@ test('REQ-1629: the draft carries the classification in the same commit that rep
     assert.ok(firstReady.hasResult && firstReady.tree > 0, 'the first render that says ready already holds the draft: ' + JSON.stringify(firstReady));
   } finally { await ui.close(); }
 });
+
+test('REQ-1629: setDraft carries the classification before onReady(true) is called', async () => {
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', (_req, res) => res.json(READY_RESULT)) });
+  try {
+    await until(async () => (await ui.page.locator('output[aria-label="Step ready"]').innerText()) === 'yes', 'the step reports ready', 15000);
+    const order = await ui.page.evaluate(() => window.__order);
+    const firstReady = order.indexOf('ready');
+    assert.ok(firstReady > 0, 'onReady(true) was called after something: ' + order.join(','));
+    assert.ok(order.slice(0, firstReady).includes('draft'), 'the draft was written before onReady(true): ' + order.join(','));
+  } finally { await ui.close(); }
+});
