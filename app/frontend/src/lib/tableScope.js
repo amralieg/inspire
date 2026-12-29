@@ -173,8 +173,6 @@ export function pickedTableNames(scopes, { catalogs = [], schemas = [], tables =
   return names;
 }
 
-// The scope the Data Filters column search reads (REQ-180): the picked catalogs and schemas, and only those picked tables the panel lists.
-// A picked table the listing left out (a metric view, a dead source) is not read, so the search never names it.
 export function searchScopeOf(scope, tables) {
   const listed = new Set((tables || []).map(scopeKeyOf));
   return { ...(scope || {}), tables: ((scope || {}).tables || []).filter((t) => listed.has(scopeKeyOf(t))) };
