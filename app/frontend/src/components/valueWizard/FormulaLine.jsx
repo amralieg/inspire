@@ -10,8 +10,8 @@ export default function FormulaLine({ driver, answers, yearly, status }) {
   const amount = status === 'error' || !part ? 'Not set' : moneyText(yearly?.total?.unit, part.amount, undefined, true);
   const currency = answers.currency || yearly?.currency;
   const sentence = `${text} = ${amount}${amount === 'Not set' ? '' : ' a year'}`;
-  const parts = amount !== 'Not set' && diagramParts(driver, answers.drivers[driver.id]?.inputs, part, currency);
-  if (parts) return <FormulaDiagram parts={parts} amount={amount} label={sentence} />;
+  const diagram = amount !== 'Not set' && diagramParts(driver, answers.drivers[driver.id]?.inputs, part, currency);
+  if (diagram) return <FormulaDiagram {...diagram} amount={amount} label={sentence} />;
   return (
     <p data-formula-line="" title={text} className="line-clamp-1 rounded-md border border-border bg-bg-subtle px-3 py-1 text-sm tabular-nums text-text-primary">
       {longer ? <span className="text-warning-fg">{text}</span> : sentence}

@@ -269,9 +269,10 @@ DURATIONS_PATH = "app/scripts/ci_durations.json"
 def load_durations(root):
     try:
         with open(os.path.join(root, DURATIONS_PATH), encoding="utf-8") as f:
-            return {k: float(v) for k, v in json.load(f).items()}
+            recorded = {k: float(v) for k, v in json.load(f).items()}
     except (OSError, ValueError, AttributeError):
         return {}
+    return with_unrecorded(recorded, {s: collect(root, s) for s in SUITE_SHARD_CAP_S})
 
 
 def balanced_shards(files, n, durations=None):
@@ -303,8 +304,21 @@ NODE_FILE_S = {"frontend": 9.0}
 SUITE_SHARD_CAP_S = {"frontend": 600}
 
 
+def unrecorded_cost(suite, durations):
+    return SUITE_SHARD_CAP_S.get(suite, NODE_FILE_S.get(suite, FILE_DEFAULT_S)) if durations else NODE_FILE_S.get(suite, FILE_DEFAULT_S)
+
+
+def with_unrecorded(recorded, suite_paths):
+    if not recorded:
+        return {}
+    out = dict(recorded)
+    for suite, paths in suite_paths.items():
+        out.update({p: unrecorded_cost(suite, recorded) for p in paths if p not in recorded})
+    return out
+
+
 def file_costs(suite, paths, durations=None):
-    return {p: (durations or {}).get(p, NODE_FILE_S.get(suite, FILE_DEFAULT_S)) for p in paths}
+    return {p: (durations or {}).get(p, unrecorded_cost(suite, durations)) for p in paths}
 
 
 def shard_plan(suite, paths, i, n, durations=None):

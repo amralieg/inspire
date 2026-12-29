@@ -312,6 +312,18 @@ def test_an_empty_shard_is_refused_before_submit():
         _runner().preflight("py", "3/3", TREE[3:], "")
 
 
+def test_req328_a_frontend_run_with_fewer_shards_than_its_plan_is_refused_before_submit():
+    tree = TREE + ["app/frontend/package.json"] + ["app/frontend/test/ui/f%03d.test.mjs" % k for k in range(200)]
+    need = ci.suite_shard_count("frontend", ci.select_paths(tree, "frontend", ""), {})
+    assert need > 2
+    for shard in ("1/1", "2/%d" % (need - 1)):
+        api = FakeApi()
+        with pytest.raises(ValueError, match="REFUSED suite frontend needs %d shards.*--shard i/%d" % (need, need)):
+            ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "frontend", "--node-deps", "--shard", shard]), api,
+                      archiver=lambda *a: pytest.fail("must not archive"), lister=lambda r, s: tree)
+        assert api.posts == [] and api.calls == []
+
+
 def test_a_failing_shard_exit_message_names_the_suite_and_the_first_failing_line(tmp_path):
     """REQ-1471 class (b): 'SystemExit: 1' carried no detail; the error text now leads with suite, shard and the first failing line."""
     import io
