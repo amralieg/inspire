@@ -87,3 +87,21 @@ def test_run_arm_reports_use_case_recall_with_the_hit_ids():
     gold = [{"id": "G1", "required_tables": ["a"], "any_of": []}, {"id": "G2", "required_tables": ["c"], "any_of": []}]
     got, total, hits = b.recall(gold, [{"tables": ["a", "c"]}])
     assert (got, total) == (1, 2) and got / total == 0.5
+
+
+def test_main_sends_the_chosen_output_cap_to_every_generation_call_and_reports_it(monkeypatch):
+    import sys
+    import types
+    b = _bench()
+    sent = []
+    b.load_tables = lambda spark, schema, primary=True: [{"name": "a", "columns": []}]
+    b.stream_chat = lambda w, endpoint, prompt, max_tokens, on_text=None: (sent.append((endpoint, max_tokens)), ("", 1, 1))[1]
+    b.spark = None
+    sdk = types.ModuleType("databricks.sdk")
+    sdk.WorkspaceClient = lambda: None
+    if "databricks" not in sys.modules:
+        monkeypatch.setitem(sys.modules, "databricks", types.ModuleType("databricks"))
+    monkeypatch.setitem(sys.modules, "databricks.sdk", sdk)
+    out = b.main("c.s", json.dumps({"entries": [{"id": "G1", "required_tables": ["a"], "any_of": []}]}), "lab", "gen", 1, "", 32000)
+    assert out["max_tokens"] == 32000
+    assert [m for e, m in sent if e == "gen"] == [32000, 32000]

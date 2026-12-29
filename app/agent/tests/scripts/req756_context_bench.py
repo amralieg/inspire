@@ -164,7 +164,7 @@ def load_tables(spark, schema, primary=True):
     return [{"name": n, "columns": c} for n, c in by.items()]
 
 
-def main(schema, gold_json, label_ep, gen_ep, reps, decoys=""):
+def main(schema, gold_json, label_ep, gen_ep, reps, decoys="", max_tokens=8000):
     from databricks.sdk import WorkspaceClient
     w = WorkspaceClient()
     tables = load_tables(spark, schema)
@@ -174,12 +174,15 @@ def main(schema, gold_json, label_ep, gen_ep, reps, decoys=""):
     runs = {"classifier": [], "one_context": []}
     for _ in range(reps):
         for arm in runs:
-            runs[arm].append(run_arm(w, arm, tables, gold, label_ep, gen_ep))
+            runs[arm].append(run_arm(w, arm, tables, gold, label_ep, gen_ep, max_tokens))
     return {"schema": schema, "tables": len(tables), "gold_entries": len(gold), "label_endpoint": label_ep, "gen_endpoint": gen_ep,
-            "reps": reps, "decoys": decoys, "summary": {a: summarize(r) for a, r in runs.items()}, "runs": runs}
+            "reps": reps, "decoys": decoys, "max_tokens": max_tokens, "summary": {a: summarize(r) for a, r in runs.items()}, "runs": runs}
 
 
 if __name__ == "__main__" and "dbutils" in globals():
+    dbutils.widgets.text("decoys", "")
+    dbutils.widgets.text("max_tokens", "8000")
     out = main(dbutils.widgets.get("schema"), dbutils.widgets.get("gold_json"), dbutils.widgets.get("label_endpoint"),
-               dbutils.widgets.get("gen_endpoint"), int(dbutils.widgets.get("reps")), dbutils.widgets.get("decoys"))
+               dbutils.widgets.get("gen_endpoint"), int(dbutils.widgets.get("reps")), dbutils.widgets.get("decoys"),
+               int(dbutils.widgets.get("max_tokens")))
     dbutils.notebook.exit(json.dumps(out))
