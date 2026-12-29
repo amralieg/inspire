@@ -37,6 +37,15 @@ test('REQ-751: the generated use case document carries the technical section, it
   const page = cards.find((p) => p.svg.includes('data-tech'));
   assert.ok(page, 'a use case document page has the technical section');
   for (const t of ['Technical architecture and data journey', 'Point of sale emits sales events', 'Auto Loader', 'Lakeflow pipelines', 'Databricks Apps', 'main.sales.events', 'main.stock.levels', 'Planner approves the reorder']) assert.ok(page.svg.includes(t), t);
+  const flow = page.svg.slice(page.svg.indexOf('data-tech'));
+  const nodes = [...flow.matchAll(/class="nd"/g)].map((m) => m.index);
+  const arrows = [...flow.matchAll(/class="arw"/g)].map((m) => m.index);
+  assert.equal(nodes.length, 3, 'one node per journey step');
+  assert.equal(arrows.length, nodes.length - 1, 'an arrow joins each pair of nodes');
+  arrows.forEach((a, i) => assert.ok(nodes[i] < a && a < nodes[i + 1], `arrow ${i + 1} sits between node ${i + 1} and node ${i + 2}`));
+  const inNode = (i) => flow.slice(nodes[i], nodes[i + 1] ?? flow.length);
+  const expected = [['Point of sale emits sales events', 'Auto Loader', 'main.sales.events'], ['Clean and join with stock', 'Lakeflow pipelines', 'main.stock.levels'], ['Planner approves the reorder', 'Databricks Apps']];
+  expected.forEach((parts, i) => parts.forEach((t) => assert.ok(inNode(i).includes(t), `node ${i + 1} holds ${t}`)));
   assert.equal(cards.filter((p) => p.svg.includes('data-tech')).length, 1, 'only the use case that has a journey');
   assert.ok(!agentPdfPages(argsWith(false)).some((p) => p.kind === 'cards' && p.svg.includes('data-tech')), 'no journey, no technical section');
 });
