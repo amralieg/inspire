@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant } from './walk479lib.mjs';
+import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant, buildFailure } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -83,7 +83,7 @@ async function main() {
   const bw = f1.length ? { final: { st: 'skipped', ver: 0, body: {} }, grant: null } : await buildWithAppGrant({ wait: waitTerminal, grantApp: appGrant, resubmit: () => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) }) });
   if (bw.grant) note(`App read grant with the person token: ${bw.grant.status} ${JSON.stringify(bw.grant.json).slice(0, 200)}; rebuilt ${bw.rebuilt}`);
   const s = bw.final;
-  if (s.st === 'failed') throw new Error(`build failed: ${JSON.stringify(s.body).slice(0, 300)}`);
+  if (s.st === 'failed') throw new Error(buildFailure(s.body));
   const said2 = permissionMessages(JSON.stringify(s.body));
   if (said2.length) f1.push(`permission message in the build status: ${said2.join(' | ')}`);
   const dup = namedTwice(JSON.stringify([sub.json, s.body]));

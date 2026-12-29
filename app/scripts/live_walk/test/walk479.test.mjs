@@ -1,7 +1,7 @@
 // REQ-479: the walk's pure checks catch a permission message and a recipient named twice, and keep a clean Build answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant } from '../walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant, buildFailure } from '../walk479lib.mjs';
 
 test('REQ-479 must-fail: permission text and a doubled recipient are caught', () => {
   assert.deepEqual(permissionMessages('Permission Required: Inspire cannot share t. PERMISSION_DENIED'), ['Permission Required', 'Inspire cannot', 'PERMISSION_DENIED']);
@@ -75,8 +75,6 @@ test('REQ-479 must-fail: a Discover run names its own session id so the launch r
   assert.throws(() => discoveryRunBody({ business: 'x', db: 'c.s', wh: 'w1', tables: ['c.s.a'], out: './o' }), /14_session_id/);
 });
 
-// Run 832218206477050: the Build's own App could not be read by its new service principal (the build job runs as the Inspire App principal, which holds no MANAGE),
-// the build row went to failed, and the walk waited an hour without ever doing the person's Grant click the page offers (app-reads action grant).
 const appUnread = { st: 'failed', ver: 1, body: { status: 'failed', status_message: 'App not published: the App could not be given read access to 1 source table' } };
 const built1 = { st: 'ready', ver: 2, body: { status: 'ready' } };
 test('REQ-479 must-fail: a Build that failed on the App read access is granted by the person once, then built again', async () => {
@@ -103,4 +101,9 @@ test('REQ-479 must-keep: a clean build, another failure and a refused grant do n
   const twice = await buildWithAppGrant({ wait: async () => { n += 1; return appUnread; }, grantApp: async () => ({ ok: true, json: { state: 'readable' } }), resubmit: async () => ({ ok: true, json: {} }) });
   assert.equal(n, 2);
   assert.equal(twice.final, appUnread);
+});
+test('REQ-479 must-fail: a failed build names its status_message first, not the spec_json dump that hid the cause (run 31950231271225)', () => {
+  const body = { latest: { status: 'failed', spec_version: 1, spec_json: { config: { x: 'y'.repeat(900) } }, status_message: 'App not published: page.json does not fit the App' } };
+  assert.match(buildFailure(body), /^build failed: App not published: page\.json does not fit the App$/);
+  assert.match(buildFailure({ latest: { status: 'failed', spec_version: 2 } }), /"status":"failed"/);
 });

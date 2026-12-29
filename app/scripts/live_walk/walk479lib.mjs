@@ -80,3 +80,9 @@ export async function buildWithAppGrant({ wait, grantApp, resubmit }) {
   if (!again.ok) return { final: first, grant, rebuilt: false, resubmit: again };
   return { final: await wait(), grant, rebuilt: true };
 }
+
+export function buildFailure(body) {
+  const l = (body && body.latest) || body || {};
+  const msg = String(l.status_message || (body && body.status_message) || '').replace(/\s+/g, ' ').trim();
+  return `build failed: ${msg ? msg.slice(0, 600) : JSON.stringify({ status: l.status, spec_version: l.spec_version })}`;
+}
