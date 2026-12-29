@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, runSteps } from './batchlib.mjs';
 import { currentToken } from './walklib.mjs';
+import { plural } from '../../frontend/src/lib/plural.js';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -20,7 +21,7 @@ export const parsed = (v) => { if (typeof v !== 'string') return v && typeof v =
 export const experienceOf = (latest) => appExperienceOf(parsed(latest?.spec_json));
 export const appFit = (app, uc) => {
   const mine = (app?.pages || []).filter((p) => norm(p.use_case_id || '') === norm(uc));
-  if (!mine.length) return { ok: false, why: `the published App serves no page for use case ${uc} (${(app?.pages || []).length} page(s))` };
+  if (!mine.length) return { ok: false, why: `the published App serves no page for use case ${uc} (${plural((app?.pages || []).length, "page")})` };
   const aside = mine.filter((p) => p.set_aside);
   return aside.length ? { ok: false, why: `the App set page ${aside[0].id} aside, so page.json failed App-fit: ${trim(String(aside[0].set_aside), 160)}` } : { ok: true, pages: mine.map((p) => p.id) };
 };
@@ -154,13 +155,13 @@ step('REQ-1597', async () => {
   }
   c.ok(gen?.result_state === 'SUCCESS', `generate task ended ${gen?.result_state || gen?.life_cycle_state || 'unfinished'}: ${trim(gen?.error || gen?.state_message, 200)}`);
   c.ok(!/No chat model is served/i.test(JSON.stringify(gen || {})), 'run failed with "No chat model is served"');
-  return verdict(c, `sample data run ${state.sample.run} generate task SUCCESS on a Unity Gateway-enforced workspace (${ppt[0]} refused ${probe.status} "${PAY_PER_TOKEN_DISABLED}") listing ${gwIds.length} gateway model(s) (${trim(gwIds.slice(0, 3).join(','), 80)}), model check callable`);
+  return verdict(c, `sample data run ${state.sample.run} generate task SUCCESS on a Unity Gateway-enforced workspace (${ppt[0]} refused ${probe.status} "${PAY_PER_TOKEN_DISABLED}") listing ${plural(gwIds.length, "gateway model")} (${trim(gwIds.slice(0, 3).join(','), 80)}), model check callable`);
 }, { vps: ['desktop'] });
 
 step('REQ-1592', async ({ page }) => {
   const c = checks(); const run = a['demo-run']; const sid = a['demo-session'];
   if (!run || !sid) return blocked('--demo-run and --demo-session (a two-task demo run that failed or was cancelled) not given');
-  const before = await tasksOfRun(run); c.ok(!before.error && before.tasks.length >= 2, before.error || `run ${run} has ${before.tasks.length} task(s), a two-task demo run needs 2`);
+  const before = await tasksOfRun(run); c.ok(!before.error && before.tasks.length >= 2, before.error || `run ${run} has ${plural(before.tasks.length, "task")}, a two-task demo run needs 2`);
   const again = await pressAgain(page, sid, run);
   if (again.missing) return { ok: false, evidence: `no Run again button on Monitor for run ${run}: ${again.text}` };
   c.ok(again.status !== 409, `Run again answered 409: ${trim(again.json?.error, 200)}`); c.ok(again.status === 200 && !!again.json?.run_id, `Run again answered ${again.status}, run_id ${again.json?.run_id || 'none'}`);
@@ -186,7 +187,7 @@ step('REQ-1593', async ({ page }) => {
   const t0 = await body(page); const code = String(p.currency || '').toUpperCase();
   const sym = /^[A-Z]{3}$/.test(code) ? new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((x) => x.type === 'currency')?.value : '';
   c.ok(amountShown(t0, code, sym), `Review shows no amount next to ${code} or ${sym}`);
-  return verdict(c, `run ${run} SUCCESS, params currency=${code} currency_default=${p.currency_default} currency_rates ${Object.keys(rateMap).length} rate(s); Review shows an amount in ${code}`);
+  return verdict(c, `run ${run} SUCCESS, params currency=${code} currency_default=${p.currency_default} currency_rates ${plural(Object.keys(rateMap).length, "rate")}; Review shows an amount in ${code}`);
 });
 
 step('REQ-1594', async ({ page }) => {
@@ -214,14 +215,14 @@ step('REQ-1594', async ({ page }) => {
   const end = Date.now() + 8 * 60000; let st = {};
   while (Date.now() < end) { st = (await tasksOfRun(newId)).state || {}; if (['RUNNING', 'TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'].includes(st.life_cycle_state)) break; await sleep(10000); }
   c.ok(['RUNNING', 'TERMINATED'].includes(st.life_cycle_state) && !['FAILED', 'CANCELED', 'TIMEDOUT'].includes(st.result_state || ''), `new run ${newId} is ${st.life_cycle_state || 'unknown'} ${st.result_state || ''}, it must start and not fail`);
-  return verdict(c, `new run ${newId} ${st.life_cycle_state} ${st.result_state || ''}, ${newRef ? 'new ref' : 'inline'} params equal the ${Object.keys(beforeSpilled).length} spilled key(s) of ref ${ref}`);
+  return verdict(c, `new run ${newId} ${st.life_cycle_state} ${st.result_state || ''}, ${newRef ? 'new ref' : 'inline'} params equal the ${plural(Object.keys(beforeSpilled).length, "spilled key")} of ref ${ref}`);
 }, { vps: ['desktop'] });
 
 step('REQ-1596', async ({ page }) => {
   const c = checks(); const run = a['live-run'] || state.sample?.run; const sid = a['live-session'] || state.sample?.session;
   if (!run || !sid) return blocked('--live-run and --live-session (a live Discover run with several tasks) not given and REQ-1597 made none');
   const info = await appGet(APP, `/api/run/${run}`); const tasks = info.json?.tasks || [];
-  c.ok(info.status === 200, `/api/run/${run} ${info.status}`); c.ok(tasks.length >= 2, `run has ${tasks.length} task(s), not multi-task`);
+  c.ok(info.status === 200, `/api/run/${run} ${info.status}`); c.ok(tasks.length >= 2, `run has ${plural(tasks.length, "task")}, not multi-task`);
   const rs = info.json?.result_state || ''; c.ok(!['FAILED', 'CANCELED', 'TIMEDOUT'].includes(rs), `run ${run} ended ${rs}, a failed run is not a live run`);
   const out = await appGet(APP, `/api/run/${run}/output`); c.ok(out.status === 200, `/api/run/${run}/output answered ${out.status}: ${trim(out.json?.error || out.text, 160)}`);
   c.ok(!!out.json && Object.keys(out.json).length > 0, '/output answered with an empty body');
@@ -230,14 +231,14 @@ step('REQ-1596', async ({ page }) => {
   const keys = tasks.map((x) => x.task_key).filter(Boolean);
   const keyShown = keys.filter((k) => t.includes(k) || t.toLowerCase().includes(String(k).replace(/_/g, ' ').toLowerCase()));
   c.ok(keyShown.length > 0, `Monitor shows none of the run's task names (${trim(keys.join(','), 80)}), so the run output is not rendered`);
-  return verdict(c, `Monitor renders run ${run} (${tasks.length} tasks, state ${info.json?.life_cycle_state}/${rs || 'live'}, shows ${keyShown.length} task name(s)), /output 200 with content`);
+  return verdict(c, `Monitor renders run ${run} (${tasks.length} tasks, state ${info.json?.life_cycle_state}/${rs || 'live'}, shows ${plural(keyShown.length, "task name")}), /output 200 with content`);
 });
 
 step('REQ-1598', async () => {
   const c = checks(); const sid = a['tpch-session'];
   if (!sid && !a['tpch-runs']) return blocked('--tpch-session (journey.mjs --phase start on samples.tpch with 3 domains) or --tpch-runs not given');
   const runs = a['tpch-runs'] ? await Promise.all(String(a['tpch-runs']).split(',').map(async (id) => ({ run_id: id, ...(await tasksOfRun(id)) }))) : await sessionRuns(sid);
-  c.ok(runs.length >= 3, `${runs.length} domain run(s) found, 3 domains were launched`);
+  c.ok(runs.length >= 3, `${plural(runs.length, "domain run")} found, 3 domains were launched`);
   const end = Date.now() + (Number(a['wait-min']) || 40) * 60000;
   const rows = [];
   for (const r of runs) {
@@ -338,7 +339,7 @@ mvpStep('REQ-251', async (m, { page }) => {
 mvpStep('REQ-326', async (m) => {
   const c = checks(); c.ok(m.built, `build ${m.runId} ended ${m.status}, a busy error must not fail it`);
   const failed = (m.run?.tasks || []).filter((t) => t.result_state === 'FAILED').map((t) => t.task_key);
-  c.ok(!failed.length, `task(s) failed: ${failed.join(',')}`); c.ok(m.run?.result_state === 'SUCCESS', `job state ${m.run?.result_state || m.run?.life_cycle_state}`);
+  c.ok(!failed.length, `${plural(failed.length, "task")} failed: ${failed.join(',')}`); c.ok(m.run?.result_state === 'SUCCESS', `job state ${m.run?.result_state || m.run?.life_cycle_state}`);
   const hits = busyRetries(m.st.steps);
   if (!hits.length) return NOT_TRIGGERED(`no Genie round of build ${m.runId} was refused busy and run again; inject a transient 429/503 on the last Genie round and rebuild`);
   const good = hits.find((h) => h.last && h.retried && h.ended !== 'ended_error');
