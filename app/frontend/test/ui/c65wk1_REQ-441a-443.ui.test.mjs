@@ -128,6 +128,13 @@ test('REQ-443: Open on the value bar reopens the live run dialog; Run in backgro
     assert.equal(await dialog.locator('[data-value-run-row]').count(), 6, 'the dialog lists the six use cases of the run');
     assert.equal(await dialog.locator('[data-value-run-row][data-value-run-state="working"]').count(), 4, 'it shows the four being calculated now');
     assert.equal(await dialog.locator('[data-value-run-dialog-label]').innerText(), await bar.locator('[data-value-run-label]').innerText(), 'the dialog and the bar say the same n of N');
+    await dialog.getByRole('button', { name: 'Run in background' }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+    assert.equal(await page.locator('[data-value-run-progress]').count(), 1, 'the bar stays after Run in background');
+    await page.waitForTimeout(300);
+    assert.equal(inflight.now, 4, 'the four workers are still calculating after the dialog was hidden');
+    await bar.getByRole('button', { name: 'Open' }).click();
+    await dialog.waitFor({ timeout: 5000 });
     release();
     await dialog.locator('[data-value-run-row][data-value-run-state="working"]').first().waitFor({ state: 'detached', timeout: 15000 });
     assert.ok(await dialog.isVisible(), 'the dialog tracks the run live while it stays open');
