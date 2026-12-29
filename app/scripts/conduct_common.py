@@ -23,6 +23,7 @@ def sha(n=7):
 
 
 VIEWPORTS = ("1440x900", "1280x800")
+SEVERITIES = ("Critical", "High", "Medium", "Low", "Very Low")
 
 
 def lacking(text, row, status, required, why):

@@ -19,6 +19,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from conduct_common import SEVERITIES
+
 APP = pathlib.Path(__file__).resolve().parent.parent  # app/
 REPO = APP.parent  # the repo root, where CLAUDE.md sits (Amr asked for it there)
 OUT = APP / "docs" / "requirements" / "ledger.md"
@@ -406,7 +409,6 @@ def read_scope(path):
     return rc2, handoff
 
 
-SEVERITIES = ("Critical", "High", "Medium", "Low", "Very Low")
 UNLABELLED = "unlabelled"
 
 
