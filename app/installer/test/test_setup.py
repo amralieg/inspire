@@ -1545,6 +1545,42 @@ class DeployedSettingsTest(unittest.TestCase):
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
 
+    def test_req1108_compute_that_stays_starting_past_five_minutes_then_reaches_active_completes_the_wait(self):
+        """REQ-1108: walk506c failed on 'did not reach ACTIVE after 5 minutes (still STARTING)'; a compute that is ACTIVE after 8 minutes must pass."""
+        starting_polls = 8 * 60 // setup.WAIT_POLL_SECONDS
+        self.assertGreater(starting_polls, 5 * 60 // setup.WAIT_POLL_SECONDS)
+        self.assertGreaterEqual(setup.COMPUTE_WAIT_MINUTES, 10)
+        polls = []
+
+        def api(method, path, body=None):
+            return Resp(409, {}, "App already exists") if path == "/api/2.0/apps" else Resp(200, {})
+
+        def api_get(path):
+            if path != "/api/2.0/apps/inspire-ai":
+                return {"Resources": []}
+            polls.append(path)
+            state = "ACTIVE" if len(polls) > starting_polls else "STARTING"
+            return {"compute_status": {"state": state}, "description": setup.app_description("v1.4.0"), "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)}
+
+        saved, clock = setup.write_app_yaml_deploy, setup.time
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+               "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        error = None
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                try:
+                    setup.step_create_app_and_find_sp(ctx)
+                except Exception as e:
+                    error = e
+        finally:
+            setup.write_app_yaml_deploy, setup.time = saved, clock
+        self.assertNotIn("did not reach ACTIVE", str(error), out.getvalue())
+        self.assertIn("Compute: ACTIVE", out.getvalue())
+        self.assertGreater(len(polls), starting_polls)
+
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
         self.assertIsNone(error)
