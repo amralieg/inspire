@@ -168,3 +168,15 @@ test('B05 REQ-355: the banner reading "queued" for another use case does not fai
   assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Match Duplicate Customer Records' }).rag, 'FAIL'); // names the opened use case itself
   assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
 });
+
+test('REQ-246 a vibe "Remove the Performance page" must leave Performance out of the generated App nav, and the scoreboard must say so truly', async () => {
+  const { removedPageVerdict } = await import('../mvpChecks.mjs');
+  const ask = 'Remove the Performance page';
+  const done = [{ ask, done: true }];
+  assert.equal(removedPageVerdict({ ask, navLabels: ['Overview', 'Value', 'Settings'], checks: done }).rag, 'PASS');
+  assert.match(removedPageVerdict({ ask, navLabels: ['Overview', 'Performance'], checks: done }).cause, /Performance is still in the nav/);
+  assert.match(removedPageVerdict({ ask, navLabels: ['Overview', 'Performance'], checks: [{ ask, done: false }] }).cause, /still in the nav/);
+  assert.match(removedPageVerdict({ ask, navLabels: ['Overview'], checks: [{ ask, done: false }] }).cause, /listed unmet but the nav no longer has it/);
+  assert.match(removedPageVerdict({ ask, navLabels: ['Overview'], checks: [] }).cause, /listed 0 times/);
+  assert.equal(removedPageVerdict({ ask: 'Add a chart', navLabels: [], checks: [] }).rag, 'FAIL');
+});

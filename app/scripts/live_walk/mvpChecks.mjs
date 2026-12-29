@@ -115,5 +115,18 @@ export function vibeScoreboardVerdict({ checks = [], served = {} }) {
   return bad.length ? { rag: 'FAIL', cause: bad.join('; ') } : { rag: 'PASS' };
 }
 
+// REQ-246: a vibe "Remove the <page> page" must take that page out of the generated App's nav; the ask is listed done exactly when the nav no longer has it.
+export function removedPageVerdict({ ask = '', navLabels = [], checks = [] }) {
+  const page = (/remove the (.+?) page/i.exec(ask) || [])[1];
+  if (!page) return { rag: 'FAIL', cause: 'the ask names no page to remove' };
+  const left = navLabels.some((l) => String(l).trim().toLowerCase() === page.trim().toLowerCase());
+  const hit = checks.filter((c) => new RegExp(page, 'i').test(c.ask));
+  const bad = [];
+  if (left) bad.push(`${page} is still in the nav`);
+  if (hit.length !== 1) bad.push(`${page} ask listed ${hit.length} times (want 1)`);
+  else if (Boolean(hit[0].done) === left) bad.push(`${page} listed ${hit[0].done ? 'done' : 'unmet'} but the nav ${left ? 'still has' : 'no longer has'} it`);
+  return bad.length ? { rag: 'FAIL', cause: bad.join('; ') } : { rag: 'PASS' };
+}
+
 // c119b1: a walk whose rows include a FAIL exits nonzero, so the job and its watcher see red (walk 630019816050904 said rc=0 with B01-B06 all FAIL).
 export const walkExitCode = (rows = []) => (rows.length === 0 || rows.some((r) => r.rag === 'FAIL') ? 1 : 0);
