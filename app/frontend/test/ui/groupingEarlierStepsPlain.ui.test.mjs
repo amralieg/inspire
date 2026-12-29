@@ -1,4 +1,3 @@
-// REQ-266 (REQ-193 reopen): no step before Data groups of a one-model use case shows the refusal wording at any moment while the wizard is walked there.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GROUPING_INSTRUCTION as INSTRUCTION, GROUPING_PROFILE as PROFILE, HARNESS_USE_CASE, OWNER, } from './implementFixtures.js';
