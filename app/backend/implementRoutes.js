@@ -387,7 +387,11 @@ function registerImplementRoutes(app, deps) {
     const table = I.implementTableName(catalog, schema);
     // REQ-569: one use case is read by the asked id, then by its other form when the session saved that one.
     if (!useCaseId) return implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, null, existing, lean));
-    return eitherIdRows(useCaseId, (id) => implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, id, existing)));
+    // REQ-1260: both stored forms of the id are read in one statement; the asked form's rows win, the other form answers only when the asked one holds none.
+    const forms = storedForms(useCaseId);
+    const rows = await implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, forms.length > 1 ? forms : forms[0], existing));
+    const asked = rows.filter((row) => String(row.use_case_id) === forms[0]);
+    return asked.length ? asked : rows;
   }
 
   // The build record is the App's own tracking table, so it is read as the App, as the Build page's status and history read it. The
