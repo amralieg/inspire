@@ -14,6 +14,7 @@ def test_no_walk_row_title_hardcodes_the_number_of_tables():
     assert sources
     assert hardcoded(sources) == []
     assert "pickTablesTitle(TABLES)" in sources["journey.mjs"]
+    assert "pickTablesTitle(TABLES)" in sources["walkdevd.mjs"]
     assert "pick ${tables.length} " in (WALKS / "tablesGuard.mjs").read_text(encoding="utf-8")
 
 
