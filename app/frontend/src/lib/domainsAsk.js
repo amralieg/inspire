@@ -12,8 +12,7 @@ export async function askDomains(post, route, body) {
     return { domains: [...(a.domains || []), ...(b.domains || [])] };
   };
   let got;
-  got = await post(route, body).catch(() => ({ domains: [], partial: false, failed: true }));
-  if (got.failed) return { domains: [] };
+  try { got = await post(route, body); } catch { return halves(); }
   if (!got.partial) return got;
   const left = new Set(got.remaining || []);
   if (left.size >= body.tables.length) return halves();

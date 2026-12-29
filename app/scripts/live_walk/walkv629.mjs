@@ -2,6 +2,7 @@
 // Path: Home, raise the dialog with the product's own raisePermissions (as walk311) for 12 GRANTs, open Advanced, read the box style, press Copy, read the clipboard back.
 // Usage: no arguments. One screenshot per viewport: shots/REQ-629_<viewport>.png. The walk sends nothing (no Request access click).
 import { checks, main } from './rowwalk.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 
 // Same lookup as walk311's raiseInPage (the served entry chunk's raisePermissions), but one permission carrying every statement.
 async function raiseMany(statements) {
@@ -14,7 +15,7 @@ async function raiseMany(statements) {
   return 'raised';
 }
 const notes = () => (globalThis.__v629 ||= {});
-const STATEMENTS = Array.from({ length: 12 }, (_, i) => `GRANT SELECT ON TABLE \`walk_cat\`.\`walk_schema\`.\`t${i + 1}\` TO \`walk-principal\``);
+const STATEMENTS = Array.from({ length: 12 }, (_, i) => permissionStatement('selectTableQuoted', { cat: 'walk_cat', sch: 'walk_schema', table: `t${i + 1}`, sp: 'walk-principal' }));
 export const spec = {
   id: 'REQ-629', title: 'Permission dialog: Copy puts the statements on the clipboard; the statement box scrolls', needs: [],
   expectedBad: [],
