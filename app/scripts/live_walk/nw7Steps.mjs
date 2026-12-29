@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { a, APP, checks, settle, trim, blocked, verdict, words, appGet, session, reviewPage, mvpPage, mvpUrl, NO_MVP } from './batchlib.mjs';
+import { a, APP, checks, settle, trim, blocked, words, appGet, session, reviewPage, mvpPage, mvpUrl, NO_MVP } from './batchlib.mjs';
 import { UC_SELECT, VALUE_BTN } from './walkpick.mjs';
-import { TABLES, body, noSideways, needTables, needArg, fires, wizardTo, openValue, nextValueStep, buildPage, mvpWizard, docNames, downloadDoc, zipText, zipList, pdfInfo, docText } from './nw7lib.mjs';
+import { verdict, TABLES, body, noSideways, needTables, needArg, fires, wizardTo, openValue, nextValueStep, buildPage, mvpWizard, docNames, downloadDoc, zipText, zipList, pdfInfo, docText } from './nw7lib.mjs';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -12,7 +12,6 @@ const wiz = (to, fn) => async (ctx) => { const why = await wizardTo(ctx.page, to
 const val = (fn) => async (ctx) => { const o = await openValue(ctx.page); return o.why ? blocked(o.why) : fn({ ...ctx, dialog: o.dialog }); };
 const setByHand = async (page) => { for (const n of [/^Focus on part of your data/]) { const b = page.getByRole('button', { name: n }).first(); if ((await b.count()) && (await b.getAttribute('aria-expanded')) === 'false') await b.click(); } await page.getByRole('radio', { name: /^Set filters by hand/ }).click({ timeout: 15000 }).catch(() => {}); await settle(page, 1500); };
 
-// WIZARD
 step('REQ-377', wiz('filters', async ({ page }) => { const c = checks(); await setByHand(page);
   c.ok(!/Filters in use/.test(await body(page)), 'no "Filters in use" label with none set'); c.ok((await page.locator('[data-filters-in-use]').count()) === 0, 'no filters-in-use block'); return verdict(c, 'no "Filters in use" shown with no filter added'); }));
 step('REQ-384', wiz('filters', async ({ page }) => { const c = checks(); await setByHand(page);
@@ -53,7 +52,6 @@ step('REQ-791', async ({ page }) => { const c = checks(); if (TABLES.length < 36
   const w = await wizardTo(page, 'links'); if (w) return blocked(w); await page.locator('[data-wiz-links-summary]').waitFor({ timeout: 300000 }).catch(() => {}); const s = (Date.now() - t0) / 1000;
   c.ok(s < 300, `Links step took ${Math.round(s)} s`); c.ok(!bad.length, `no 502 (${bad.length})`); c.ok(await page.getByRole('button', { name: 'Next', exact: true }).isEnabled(), 'Next unlocked'); return verdict(c, `Links done in ${Math.round(s)} s, Next unlocked`); }, oneVp);
 
-// MVP and Build page
 step('REQ-386', async ({ page }) => { const c = checks(); const uc = a['failed-uc']; if (!uc) return blocked('pass --failed-uc <use case id with an old failed build>'); const sid = await session();
   await page.goto(`${APP}/#/build/${sid}/${uc}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000); await page.getByRole('button', { name: /Try again/ }).first().click({ timeout: 15000 }).catch(() => {}); await settle(page, 4000);
   await page.locator('[data-progress-open], [data-progress-show]').first().click({ timeout: 8000 }).catch(() => {}); const p = page.locator('[data-progress-panel]'); await p.waitFor({ timeout: 15000 }).catch(() => {});
@@ -104,7 +102,6 @@ step('REQ-595e', async ({ page }) => { const c = checks(); const sid = await ses
 step('REQ-AUD-10', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked('no --session/use case'); const t = (await page.locator('[data-build-log]').first().innerText().catch(() => '')) || (await body(page));
   if (!/heal|repair|retry with the error/i.test(t)) return blocked('no failed build with a self-heal entry; pass --session of a build that failed and was left alone'); c.ok(/heal|repair/i.test(t), 'the runtime asked AI with the error'); c.ok(!!(await mvpUrl(page)), 'the App recovered (Open App link)'); return verdict(c, 'self-heal logged and App recovered'); }, oneVp);
 
-// REVIEW and VALUE
 step('REQ-413', async ({ page }) => { const c = checks(); if (!(await reviewPage(page))) return blocked('no --session'); const cov = page.locator('[data-table-coverage]'); if (!(await cov.count())) return blocked('no table coverage block on Review');
   const left = await page.locator('[data-tables-left-out] li, [data-tables-left-out] [data-table-name]').evaluateAll((l) => l.map((e) => e.innerText)); c.ok(left.every((x) => /[a-z].*(because|reason|no |not |too |only)/i.test(x) || x.split('\n').length > 1), `${left.length} left-out tables each state a reason`); c.ok(!/missed/i.test(await cov.innerText()), 'no table missed'); return verdict(c, 'every table covered or reasoned'); });
 step('REQ-490', async ({ page }) => { const c = checks(); if (!(await reviewPage(page))) return blocked('no --session'); const tabs = await page.locator('[data-run-tabs] [role="tab"], [data-run-tabs] button').allInnerTexts();
@@ -139,12 +136,10 @@ step('REQ-770', val(async ({ page }) => { const c = checks(); let cites = 0, rou
 step('REQ-BIG-01', async ({ page }) => { const c = checks(); const sid = await session(); if (!sid) return blocked('pass --session of a run with 529 use cases'); const bad = []; page.on('response', async (r) => { if (r.status() >= 400 && r.url().includes(APP)) bad.push(r.status()); });
   const gone = async () => !/Inline byte limit exceeded|26214400/.test(await body(page)); await reviewPage(page); c.ok(await gone(), 'Review loads'); const o = await openValue(page); if (!o.why) { await settle(page, 5000); c.ok(await gone(), 'Value Kinds of value loads'); } await mvpWizard(page); await settle(page, 5000); c.ok(await gone(), 'MVP wizard How to build loads'); c.ok(!bad.length, `no 4xx/5xx (${bad.join(',')})`); return verdict(c, 'all three load, no inline byte limit error'); }, oneVp);
 
-// UI
 step('REQ-534', async ({ page }) => { const c = checks(); if (!(await reviewPage(page))) return blocked('no --session'); const chip = page.locator('[data-technique-chip], [data-kind-chip]').first(); if (!(await chip.count())) return blocked('no technique chip on Review'); await chip.click(); await settle(page, 1500);
   const ex = page.locator('[data-step-explainer], dialog[open]').first(); c.ok((await ex.count()) > 0, 'the animated Explainer opens'); await page.keyboard.press('Escape'); await settle(page, 800); c.ok((await page.locator('[data-step-explainer]').count()) === 0, 'Esc closes it');
   await page.emulateMedia({ reducedMotion: 'reduce' }); await chip.click(); await settle(page, 1500); const anim = await page.evaluate(() => document.getAnimations().filter((x) => x.playState === 'running').length); c.ok(anim === 0, `${anim} running animations under reduced motion`); return verdict(c, 'Explainer opens, Esc closes, motion stops'); }, oneVp);
 
-// DOCS
 const docRow = (req, ext, fn) => step(req, async ({ page }) => { const d = await docText(page, ext); return d.why ? blocked(d.why) : fn({ page, d, c: checks() }); }, oneVp);
 docRow('REQ-563', '.pdf', async ({ d, c }) => { const p = pdfInfo(readFileSync(d.path)); c.ok(p.pages > 0, `${p.pages} pages`); c.ok(p.fonts.length > 0 && p.fonts.length <= 6, `fonts ${p.fonts.join(',')}`); c.ok(!/overflow|undefined|\[object/i.test(p.text), 'no clipped or broken text markers'); return verdict(c, `${p.pages} pages, fonts ${p.fonts.join(',')}; layout needs the rendered pages in shots`); });
 docRow('REQ-564', '.pptx', async ({ d, c }) => { const files = zipList(d.path); c.ok(files.some((f) => /ppt\/slides\/slide\d+\.xml/.test(f)), 'a PowerPoint with slides'); c.ok(files.some((f) => /ppt\/(media|charts)\//.test(f)), 'graphics present'); c.ok(!/Databricks strategic AI/i.test(d.text), 'no "Databricks strategic AI"'); return verdict(c, `${files.filter((f) => /slides\/slide\d+\.xml/.test(f)).length} slides with graphics`); });
@@ -155,7 +150,6 @@ docRow('REQ-624', '.pdf', async ({ page, d, c }) => { const names = await docNam
 docRow('REQ-751', '.pdf', async ({ d, c }) => { c.ok(/architecture/i.test(d.text), 'technical section with architecture diagram'); c.ok(/data journey|source tables?/i.test(d.text) && /Databricks/i.test(d.text) && /decision/i.test(d.text), 'data journey source tables -> Databricks -> decision'); return verdict(c, 'architecture and data journey present'); });
 docRow('REQ-757-c27', '.xlsx', async ({ d, c }) => { const t = zipText(d.path); c.ok(/Use Cases: Assets and DBUs by Product/.test(t), 'table "Use Cases: Assets and DBUs by Product"'); c.ok(/\$?\s*DBUs Total/i.test(t), 'a $DBUs Total column'); c.ok(/warehouse/i.test(t), 'warehouse-tag DBUs included'); return verdict(c, 'Inspire tab bottom table present'); });
 
-// DISCOVER, INSTALL, PERM: evidence the browser cannot see is read from a file the walk wave exports (--sql-history, --work-listing, --diag-listing)
 const fileArg = (name) => { try { return readFileSync(a[name], 'utf8'); } catch { return ''; } };
 const history = () => { try { return JSON.parse(fileArg('sql-history')); } catch { return null; } };
 step('REQ-593d', async ({ page }) => { const c = checks(); const h = history(); if (!h || !a['app-sp']) return blocked('pass --sql-history <json [{user,statement}] of the warehouse query history after the launch> and --app-sp <App service principal id>');

@@ -1,7 +1,8 @@
-import { a, APP, settle, trim, blocked, session, reviewPage, useCase } from './batchlib.mjs';
+import { a, APP, settle, trim, blocked, session, reviewPage, useCase, verdict as baseVerdict } from './batchlib.mjs';
 import { tickTables, expansions, expandSchemaName, waitNextEnabled, VALUE_BTN } from './walkpick.mjs';
 import { expandSchema } from './expandSchema.mjs';
 
+export const verdict = (c, good) => { const v = baseVerdict(c, good); return v.ok ? v : { ok: false, evidence: c.failures.map((f) => `NOT MET: ${f}`).join('; ') }; };
 export const TABLES = String(a.tables || '').split(',').filter(Boolean);
 export const body = (page) => page.locator('body').innerText().then((t) => t.replace(/\s+/g, ' '));
 export const noSideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -13,7 +14,6 @@ const STEP_ORDER = ['start', 'path', 'data', 'tree', 'links', 'filters', 'domain
 const nextBtn = (page) => page.getByRole('button', { name: 'Next', exact: true });
 async function advance(page) { const b = nextBtn(page); await waitNextEnabled(page, b, await page.locator('[data-wiz-step]').first().getAttribute('data-wiz-step').catch(() => 'wizard')); await b.click(); await settle(page, 2500); }
 
-// Opens Start New Discovery and walks the real wizard to the named step (start|data|tree|links|filters|domains|review); returns '' or why it could not.
 export async function wizardTo(page, step) {
   const why = needTables(); if (why) return why;
   const [cat, sch] = TABLES[0].split('.');
@@ -39,7 +39,6 @@ export async function wizardTo(page, step) {
   return `wizard has no step ${step}`;
 }
 
-// Review page of --session with its first use case's Value dialog open; returns { dialog } or { why }.
 export async function openValue(page) {
   if (!(await reviewPage(page))) return { why: 'no --session (a finished Discover run)' };
   const btn = page.getByRole('button', { name: VALUE_BTN }).first();

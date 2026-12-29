@@ -47,7 +47,7 @@ export async function mvpPage(page, hash = '') {
   await settle(page, 2500); return url;
 }
 
-export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop'] }) {
+export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop'], reqFirst = false }) {
   const only = a.only ? new Set(String(a.only).split(',')) : null;
   const res = results(a.out, { walk: name });
   const browser = await launch();
@@ -63,7 +63,7 @@ export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop']
       const ok = !!out.ok && !noise.length;
       row.rag = ok ? 'PASS' : 'FAIL'; row.evidence = trim(`${out.evidence}${noise.length ? ` | ${noise.slice(0, 3).join('; ')}` : ''}`, 400);
       await page.screenshot({ path: `${a.out}/shots/${s.req}${vp === 'laptop' ? '_1280' : ''}.png` }).catch(() => {});
-      console.log(`${row.rag} ${row.id} ${row.evidence}`);
+      console.log(reqFirst ? `${s.req} ${row.rag} ${row.evidence} [${vp}]` : `${row.rag} ${row.id} ${row.evidence}`);
       res.rows.push(row); res.save();
       if (!verdicts.has(s.req)) verdicts.set(s.req, []);
       verdicts.get(s.req).push({ vp, ok, evidence: row.evidence });
@@ -74,7 +74,6 @@ export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop']
   const lines = [...verdicts].map(([req, v]) => `${req}\t${v.every((x) => x.ok) ? 'PASS' : 'FAIL'}\t${v.map((x) => `${x.vp}: ${x.evidence}`).join(' || ').replace(/\t/g, ' ')}`);
   writeFileSync(`${a.out}/${name}_result.tsv`, `REQ\tresult\tevidence\n${lines.join('\n')}\n`);
   const pass = [...verdicts.values()].filter((v) => v.every((x) => x.ok)).length;
-  for (const [req, v] of verdicts) console.log(`${req} ${v.every((x) => x.ok) ? 'PASS' : 'FAIL'} ${v.map((x) => `${x.vp}: ${x.evidence}`).join(' || ')}`);
   console.log(`${name.toUpperCase()} ${pass}/${verdicts.size} PASS`);
   process.exit(pass === verdicts.size ? 0 : 1);
 }
