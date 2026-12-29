@@ -28,15 +28,6 @@ export const ROW_CHUNK = 20; // REQ-806: rows that are full from the first paint
 export const LIGHT_CHUNK = 60; // REQ-806: light rows per chunk element, independent of how many become full per task
 export const ROW_STEP = 60; // at most this many rows become full per task
 const STEP_MS = 120; // REQ-806: a step whose own render and layout took under this budget doubles the next step, one over four times it halves it (half the 1 s long task), so a slow CPU takes more, shorter steps and time spent in other tasks never shrinks a step
-const QUIET_MS = 1500;
-let lastInput = 0;
-let watching = false;
-const watchInput = () => {
-  if (watching || typeof window === 'undefined') return;
-  watching = true;
-  const mark = () => { lastInput = performance.now(); };
-  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'touchstart'].forEach((e) => window.addEventListener(e, mark, { capture: true, passive: true }));
-};
 // Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Strategy Docs, and the score beside the value box.
 
 const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold whitespace-nowrap transition-smooth disabled:opacity-60';
@@ -242,21 +233,15 @@ export function UseCaseList({ ucs, keys, openKey, renderRow, rowAttrsOf, onOpen 
   const [shown, setShown] = useState({ gen, limit: ROW_CHUNK });
   const fullRows = shown.gen === gen ? shown.limit : ROW_CHUNK;
   const step = useRef({ n: 2 }).current;
-  useEffect(() => { if (openKey) lastInput = performance.now(); }, [openKey]);
   useEffect(() => {
     if (fullRows >= ucs.length) return undefined;
-    watchInput();
-    let timer;
-    const run = () => {
-      const idle = performance.now() - lastInput;
-      if (idle < QUIET_MS) { timer = setTimeout(run, QUIET_MS - idle); return; }
+    const timer = setTimeout(() => {
       const t = performance.now();
       flushSync(() => setShown((r) => ({ gen, limit: (r.gen === gen ? r.limit : ROW_CHUNK) + step.n })));
       document.body.getBoundingClientRect();
       const ms = performance.now() - t;
       step.n = ms < STEP_MS ? Math.min(ROW_STEP, step.n * 2) : ms > 4 * STEP_MS ? Math.max(1, step.n >> 1) : step.n;
-    };
-    timer = setTimeout(run, fullRows === ROW_CHUNK ? QUIET_MS : 0);
+    }, fullRows === ROW_CHUNK ? 1500 : 0);
     return () => clearTimeout(timer);
   }, [fullRows, gen, ucs.length, step]);
   const lightChunks = useRef(new Map()).current;
