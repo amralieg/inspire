@@ -2139,6 +2139,8 @@ export function resultTableParts(table) {
   return { catalog, schema, table: rest.join('.') };
 }
 
+export const resultTableShortName = (table) => resultTableParts(table).table || String(table || '');
+
 export function withResultTable(spec, { catalog, schema, table }) {
   const name = [catalog, schema, table].map((p) => String(p ?? '').trim());
   return { ...spec, config: { ...spec.config, result_table: name.some(Boolean) ? name.join('.') : '' } };
@@ -2868,6 +2870,8 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
   choices.push({ id: 'report', label: 'Report this failure', detail: 'See the build report and send it to the go/inspire team as a GitHub issue.' });
   return choices;
 }
+
+export const failureCardChoices = (latest, opts) => failureChoices(latest, opts).filter((c) => c.id !== 'report');
 
 const NEVER_PICKED_UP_RE = /^the run building (v\d+) ended \([\s\S]+\) while \1 was still queued$/;
 

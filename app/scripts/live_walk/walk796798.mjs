@@ -3,6 +3,7 @@
 // Request reaches nobody. Then: 796 Try again sits beside the row after Request; 797 the dialog tells the person the exact steps; 798 the page
 // link ends activeTab=permissions and the steps say "click Request permission". No candidate = FAIL naming it (never a click that messages an owner).
 import { checks, main } from './rowwalk.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 export const spec = {
   id: 'REQ-796-798', title: 'No-access catalog: Try again beside Request, exact steps, Permissions tab link', needs: [],
   route: () => '/#/home',
@@ -28,10 +29,10 @@ export const spec = {
     for (let i = 0; i < Math.min(n, 40); i++) {
       const name = String(names[i] || '').trim();
       if (!name) continue;
-      const got = await page.evaluate(async (c) => {
-        const r = await fetch('/api/access-request/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ statements: [`GRANT USE CATALOG ON CATALOG \`${c}\` TO \`someone\``] }) });
+      const got = await page.evaluate(async (statement) => {
+        const r = await fetch('/api/access-request/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ statements: [statement] }) });
         const t = await r.text(); return { status: r.status, head: t.slice(0, 160) };
-      }, name).catch(() => ({ status: 0, head: 'eval failed' }));
+      }, permissionStatement('useCatalog', { cat: name, sp: 'someone' })).catch(() => ({ status: 0, head: 'eval failed' }));
       const full = got.head.includes('"offered":true');
       a.obs.candidates.push(`${name}:${got.status}:offered=${full}`);
       if (!full && got.status === 200) { a.obs.pick = name; a.obs.pickIndex = i; break; }

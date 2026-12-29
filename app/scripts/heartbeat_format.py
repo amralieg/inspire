@@ -32,7 +32,7 @@ def eta_problems(text):
     return out
 
 
-def check_reply(text):
+def check_reply(text, unfinished=(), live_run=True):
     """All problems with a heartbeat reply: the ETA rules plus a 'Yet to come' row that carries a UTC time."""
     out = eta_problems(text)
     rows = [l for l in text.splitlines() if re.search(r"yet to come", l, re.I)]
@@ -40,6 +40,17 @@ def check_reply(text):
         out.append("no 'Yet to come' row")
     elif not any(re.search(CLOCK, l) for l in rows):
         out.append("'Yet to come' row has no planned UTC time")
+    elif live_run:
+        out += yet_to_come_problems(text)
+    out += [f"unfinished {i} is not listed in the 'Yet to come' row" for i in unfinished if not any(i in l for l in rows)]
+    return out
+
+
+def yet_to_come_problems(text):
+    out = []
+    for l in text.splitlines():
+        if re.search(r"yet to come", l, re.I) and not (len(re.findall(CLOCK, l)) >= 2 and re.search(r"live run\b[^|\n]*" + CLOCK, l, re.I)):
+            out.append(f"'Yet to come' row lacks a planned UTC time and a planned live run time: {l.strip()}")
     return out
 
 
@@ -64,10 +75,11 @@ def missing_sections(text):
 
 
 def main(argv):
-    if len(argv) != 1:
+    if len(argv) not in (1, 3) or (len(argv) == 3 and argv[1] != "--unfinished"):
         print(__doc__)
         return 2
-    problems = check_reply(open(argv[0], encoding="utf-8").read())
+    text = open(argv[0], encoding="utf-8").read()
+    problems = check_reply(text, [i for i in argv[2].split(",") if i] if len(argv) == 3 else ())
     print("\n".join(problems))
     return 1 if problems else 0
 

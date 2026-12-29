@@ -29,7 +29,7 @@ import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
-import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors, wizardPagesOf } from '../lib/valueWizard.js';
 import { singleFlight } from '../lib/singleFlight.js';
 import { VALUE_STEPS } from '../lib/valueSteps.js';
 const STEPS = VALUE_STEPS;
@@ -139,9 +139,9 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   useEffect(() => { if (version) loadHistory(); }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ready = Boolean(plan && answers);
-  const hasMacro = ready && (plan.economic_factors || []).length > 0;
+  const hasMacro = ready && factorsOf(plan).length > 0;
   const factorsOn = ready && showsFactors(plan, answers);
-  const pages = useMemo(() => ['data', 'kinds', ...(ready ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(factorsOn ? ['market'] : []), 'adjustments', 'story', 'terms'] : [])], [plan, answers, ready, hasMacro, factorsOn]);
+  const pages = useMemo(() => wizardPagesOf(plan, answers), [plan, answers]);
   // Edit on a formula box: the first input of the page that made it takes the focus (a slider first, as the page's own control).
   useEffect(() => {
     if (!focusTick) return;
@@ -169,6 +169,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const edit = (fn) => { setError(''); setAnswers((a) => fn(a)); };
   const setInput = (id, askId, v) => edit((a) => ({ ...a, drivers: { ...a.drivers, [id]: { ...a.drivers[id], inputs: { ...a.drivers[id].inputs, [askId]: v } } } }));
   const toggleDriver = (id) => edit((a) => ({ ...a, drivers: { ...a.drivers, [id]: { ...a.drivers[id], on: !a.drivers[id].on } } }));
+  const skipFactors = () => { edit((a) => ({ ...a, economic_factors: Object.fromEntries(factorsOf(plan).map((f) => [f.id, { ...a.economic_factors?.[f.id], on: false }])) })); go(pages[pages.indexOf(page) + 1]); };
   const setFactor = (id, patch) => edit((a) => ({ ...a, economic_factors: { ...a.economic_factors, [id]: { ...a.economic_factors?.[id], ...patch } } }));
   const setCredit = (v) => edit((a) => ({ ...a, attribution_pct: v }));
   const setEconomics = (e) => edit((a) => ({ ...a, economics: e }));
@@ -315,6 +316,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     if (anyOn) save(answers, false); else if (pageRef.current !== 'kinds') go('kinds');
   }, [calcWaiting, planState.status, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const ticked = ready ? driversOn(plan, answers) : [];
+  const driverPages = ready ? driversOn(plan, answers).map((d) => `driver:${d.id}`) : [];
   const story = ready ? storyOf({ useCase: nameOfUseCase(uc), noun: STORY_NOUN, currency: answers.currency, scope: answers.scope, drivers: ticked, projection: yearly?.projection, economics: answers.economics, tuned: yearly?.tuned_from_data === true, adjustments: yearly?.adjustments }) : null;
   const params = ready ? paramsOf(plan, answers, yearly) : null;
   const includeDocs = include ?? answers?.story?.include_in_docs !== false;
@@ -356,7 +358,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       );
     }
     if (!ready) return <BusyNote data-wizard-loading="" className="flex flex-col items-center py-8 text-center text-sm text-text-secondary" text="Reading your data to plan the value." />;
-    const kindAt = driver ? ticked.findIndex((d) => d.id === driver.id) + 1 : 0;
+    const kindAt = driverPages.indexOf(page) + 1;
     return (
       <>
         {!plan.model && <p role="note" data-fallback-notice="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{plan.model_reason ? noModelNotice(plan.model_reason) : FALLBACK_NOTICE}</p>}
@@ -366,13 +368,13 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {driver && (
           <>
             {rangeWarn}
-            <StepKind useCase={nameOfUseCase(uc)} plan={plan} driver={driver} kindAt={kindAt} kindOf={ticked.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
+            <StepKind useCase={nameOfUseCase(uc)} plan={plan} driver={driver} kindAt={kindAt} kindOf={driverPages.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'market' && (
           <>
             <StepQuestion question="Does the market change this value?" explainer="Tick the trends you believe in." example="a price index" />
-            <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} status={preview.status} error={preview.error} />
+            <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} onSkip={skipFactors} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'adjustments' && <StepQuestion question="Is there anything else we should know?" explainer="Add what our data cannot show." example="a signed contract: 50,000 a year" />}

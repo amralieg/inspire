@@ -16,7 +16,7 @@ const mount = (app) => {
 };
 const KNOWN = { ...REVIEW_STATE, knownRuns: ['42', '41'] };
 const ME = { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' };
-const PAGES = ['#/home', '#/start', '#/monitor/42', '#/review/42'];
+const PAGES = ['#/home', '#/start', '#/monitor/42', '#/review/42', '#/build/42', '#/run'];
 
 for (const hash of PAGES) {
   test(`REQ-508 ${hash}: the page carries the one theme attribute and the one route transition`, async () => {
@@ -34,6 +34,22 @@ for (const hash of PAGES) {
       await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 5000 });
       assert.equal((await read()).dark, true);
       assert.deepEqual(ui.pageErrors, []);
+    } finally { await ui.close(); }
+  });
+}
+
+const PHASE_OF = { '#/start': 'Start', '#/monitor/42': 'Monitor', '#/review/42': 'Review', '#/build/42': 'Build', '#/run': 'Run' };
+
+for (const [hash, phase] of Object.entries(PHASE_OF)) {
+  test(`REQ-508 ${hash}: the header stepper marks exactly the ${phase} phase as current`, async () => {
+    const ui = await openUi('app', KNOWN, hash, { mount });
+    try {
+      const { page } = ui;
+      await page.locator('main[data-route-view]').waitFor({ timeout: 20000 });
+      await idle(page);
+      const current = page.locator('header nav button[aria-current="page"]');
+      assert.equal(await current.count(), 1);
+      assert.match(await current.innerText(), new RegExp(`\\b${phase}\\b`));
     } finally { await ui.close(); }
   });
 }

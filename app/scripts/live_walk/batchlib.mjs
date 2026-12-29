@@ -35,6 +35,10 @@ export async function mvpUrl(page) {
   state.mvpUrl = (await page.locator('a:has-text("Open App")').first().getAttribute('href', { timeout: 30000 }).catch(() => '')) || '';
   return state.mvpUrl;
 }
+export const noAppVerdict = (pageText) => /MVP READY/i.test(pageText)
+  ? { ok: false, evidence: 'the first MVP is ready but the use case has no Open App link: it built no App (REQ-1405)' }
+  : blocked(NO_MVP_BUILT);
+export const NO_MVP_BUILT = 'no MVP build finished for the use case, so there is no App to judge';
 export const NO_MVP = 'no published MVP App for the use case (Open App link absent; MVP run still building or failed)';
 export async function mvpPage(page, hash = '') {
   const url = await mvpUrl(page); if (!url) return '';
@@ -43,7 +47,7 @@ export async function mvpPage(page, hash = '') {
   await settle(page, 2500); return url;
 }
 
-export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop'] }) {
+export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop'], reqFirst = false }) {
   const only = a.only ? new Set(String(a.only).split(',')) : null;
   const res = results(a.out, { walk: name });
   const browser = await launch();
@@ -58,8 +62,8 @@ export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop']
       const noise = [...seen.consoleErrors.map((x) => `console: ${x.slice(0, 90)}`), ...seen.pageErrors.map((x) => `page: ${x.slice(0, 90)}`), ...seen.badResponses.map((x) => `http: ${x}`)];
       const ok = !!out.ok && !noise.length;
       row.rag = ok ? 'PASS' : 'FAIL'; row.evidence = trim(`${out.evidence}${noise.length ? ` | ${noise.slice(0, 3).join('; ')}` : ''}`, 400);
-      await page.screenshot({ path: `${a.out}/shots/${s.req}${vp === 'laptop' ? '_1280' : ''}.png` }).catch(() => {});
-      console.log(`${row.rag} ${row.id} ${row.evidence}`);
+      await page.screenshot({ path: `${a.out}/shots/${s.req.replace(/[^\w.-]/g, '_')}${vp === 'laptop' ? '_1280' : ''}.png` }).catch(() => {});
+      console.log(reqFirst ? `${s.req} ${row.rag} ${row.evidence} [${vp}]` : `${row.rag} ${row.id} ${row.evidence}`);
       res.rows.push(row); res.save();
       if (!verdicts.has(s.req)) verdicts.set(s.req, []);
       verdicts.get(s.req).push({ vp, ok, evidence: row.evidence });
@@ -69,6 +73,7 @@ export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop']
   await browser.close();
   const lines = [...verdicts].map(([req, v]) => `${req}\t${v.every((x) => x.ok) ? 'PASS' : 'FAIL'}\t${v.map((x) => `${x.vp}: ${x.evidence}`).join(' || ').replace(/\t/g, ' ')}`);
   writeFileSync(`${a.out}/${name}_result.tsv`, `REQ\tresult\tevidence\n${lines.join('\n')}\n`);
+  for (const [req, v] of verdicts) console.log(`${req} ${v.every((x) => x.ok) ? 'PASS' : 'FAIL'} ${v.map((x) => `${x.vp}: ${x.evidence}`).join(' || ')}`);
   const pass = [...verdicts.values()].filter((v) => v.every((x) => x.ok)).length;
   console.log(`${name.toUpperCase()} ${pass}/${verdicts.size} PASS`);
   process.exit(pass === verdicts.size ? 0 : 1);

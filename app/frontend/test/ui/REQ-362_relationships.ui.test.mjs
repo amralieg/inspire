@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, idle, openUi } from './uiSupport.mjs';
+import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -102,6 +102,41 @@ test('REQ-362: the person changes a kept relationship to other columns; the old 
     assert.equal(await page.locator(`[data-relationship="${DECLARED}"]`).count(), 0, 'the old pair is gone');
     assert.equal(await page.locator('[data-relationship="orders.amount → customers.name"]').count(), 1, 'the changed pair is kept');
     assert.equal(await page.locator('[data-relationship]').count(), 1, 'one link, not two');
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-362: Run carries the relationship the person added and the one they changed, and not the pair that was replaced', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page, made } = ui;
+  try {
+    await open(page);
+    await source(page, 'orders').click();
+    await target(page, 'customers').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).click();
+    const dialog = page.locator('[data-link-dialog]');
+    const orders = dialog.getByRole('list', { name: 'Columns of orders' });
+    const customers = dialog.getByRole('list', { name: 'Columns of customers' });
+    await orders.waitFor({ timeout: 15000 });
+    await dialog.getByRole('button', { name: `Add suggested link ${DECLARED}` }).click();
+    await orders.getByRole('button', { name: 'order_id', exact: true }).click();
+    await customers.getByRole('button', { name: 'customer_id', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Link', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    assert.equal(await page.locator('[data-relationship]').count(), 2, 'one suggested and one new relationship are kept');
+    await page.getByRole('button', { name: `Change relationship ${DECLARED}` }).click();
+    await orders.waitFor({ timeout: 15000 });
+    await orders.getByRole('button', { name: 'amount', exact: true }).click();
+    await customers.getByRole('button', { name: 'name', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Link', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
+    await page.getByRole('button', { name: 'Run without saving' }).click();
+    await until(() => made.launches.length === 1, 'the launch was sent once');
+    const sent = JSON.parse(made.launches[0].params['18_table_relationships']).filter((j) => !j.removed)
+      .map((j) => `${j.from.table}.${j.from.column}>${j.to.table}.${j.to.column}`).sort();
+    assert.deepEqual(sent, ['main.s.orders.amount>main.s.customers.name', 'main.s.orders.order_id>main.s.customers.customer_id']);
   } finally {
     await ui.close();
   }

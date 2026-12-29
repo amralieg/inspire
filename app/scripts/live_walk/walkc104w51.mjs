@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { tickTables, expansions } from './walkpick.mjs';
-import { LIVE_SECTION, runFinishedFailure } from './walk591Verdict.mjs';
+import { LIVE_SECTION, runFinishedFailure, streamingVerdict } from './walk591Verdict.mjs';
 
 const a = args();
 const out = a.out;
@@ -159,6 +159,7 @@ async function launchRun(page, waitS) {
     }
     if (r.firstCardSeconds === null) await shot(page, 'REQ-591_nocard');
   } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  r.verdict = streamingVerdict(r);
   return r;
 }
 

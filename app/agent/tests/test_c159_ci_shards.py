@@ -146,3 +146,30 @@ def test_r73d_the_recorded_costs_put_every_file_in_one_shard_whose_timeout_cover
     assert sorted(f for mine, _ in picked for f in mine) == sorted(paths)
     assert all(est <= runner.SUITE_SHARD_CAP_S["frontend"] or len(mine) == 1 for mine, est in picked)
     assert all(runner.shard_timeout(est, "frontend") >= MEASURED_FRONTEND_SETUP_S + 2 * est for _, est in picked)
+
+
+def test_cired_a_new_test_file_without_a_recorded_cost_keeps_the_gate_green_and_runs_in_a_shard_its_timeout_covers(tmp_path):
+    import json
+    test_dir = tmp_path / "app" / "frontend" / "test" / "ui"
+    test_dir.mkdir(parents=True)
+    recorded = {"app/frontend/test/ui/f%03d.test.mjs" % i: 40.0 for i in range(30)}
+    for f in list(recorded) + ["app/frontend/test/ui/zzNew.test.mjs"]:
+        (tmp_path / f).write_text("")
+    (tmp_path / "app" / "scripts").mkdir()
+    (tmp_path / runner.DURATIONS_PATH).write_text(json.dumps(recorded))
+    paths = runner.collect(str(tmp_path), "frontend")
+    durations = runner.load_durations(str(tmp_path))
+    assert "app/frontend/test/ui/zzNew.test.mjs" in paths
+    assert set(paths) <= set(durations)
+    cap = runner.SUITE_SHARD_CAP_S["frontend"]
+    assert durations["app/frontend/test/ui/zzNew.test.mjs"] == cap
+    assert {k: durations[k] for k in recorded} == recorded
+    n = runner.suite_shard_count("frontend", paths, durations)
+    picked = [runner.shard_plan("frontend", paths, k, n, durations) for k in range(1, n + 1)]
+    assert sorted(f for mine, _ in picked for f in mine) == sorted(paths)
+    assert all(est <= cap for _, est in picked)
+    assert [mine for mine, _ in picked if "app/frontend/test/ui/zzNew.test.mjs" in mine] == [["app/frontend/test/ui/zzNew.test.mjs"]]
+    assert all(runner.shard_timeout(est, "frontend") >= MEASURED_FRONTEND_SETUP_S + 2 * est for _, est in picked)
+    submitted = [runner.shard_plan("frontend", paths, k, runner.suite_shard_count("frontend", paths, recorded), recorded) for k in range(1, n + 1)]
+    assert runner.suite_shard_count("frontend", paths, recorded) == n and submitted == picked
+    assert runner.load_durations(str(tmp_path / "none")) == {}
