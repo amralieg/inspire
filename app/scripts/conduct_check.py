@@ -568,18 +568,31 @@ def positional(args, value_opts):
     return out
 
 
+PUSH_FORCE = ("force", "force-with-lease", "force-if-includes", "mirror", "-f")
+GH_FIELDS = ("-f", "-F", "--field", "--raw-field", "--input")
+
+
 def push_intents(args):
-    pos = git_sub_opts("push", args)[1]
-    remote, specs = (pos[0] if pos else ""), pos[1:]
-    dests = [r.split(":")[-1].lstrip("+").removeprefix("refs/heads/") for r in specs] or [""]
-    return {" ".join(["git push", remote, d]).strip() for d in dests}
+    opts, pos = git_sub_opts("push", args)
+    remote, force, delete, out = (pos[0] if pos else ""), bool(set(opts) & set(PUSH_FORCE)), bool(set(opts) & {"delete", "-d"}), set()
+    for r in pos[1:] or [""]:
+        src, _, dst = r.lstrip("+").rpartition(":")
+        flags = ["--delete"] * (delete or (":" in r and not src)) + ["--force"] * (force or r.startswith("+"))
+        out.add(" ".join(["git push", remote, dst.removeprefix("refs/heads/")] + flags).strip())
+    return out
 
 
 def gh_intent(args):
     methods = [args[i + 1] if a in ("-X", "--method") and i + 1 < len(args) else a[9:] if a.startswith("--method=") else a[2:] if a[:2] == "-X" else ""
                for i, a in enumerate(args)]
     method = ([m for m in methods if m] or [""])[-1].upper()
-    return " ".join(["gh"] + positional(args, GH_VALUE_OPTS + ("-X", "--method")) + ([f"-X {method}"] if method else []))
+    repos = [args[i + 1] if a in ("-R", "--repo") and i + 1 < len(args) else a[7:] if a.startswith("--repo=") else a[2:] if a[:2] == "-R" else ""
+             for i, a in enumerate(args)]
+    repo = ([r for r in repos if r] or [""])[-1]
+    pos = positional(args, GH_VALUE_OPTS + ("-X", "--method"))
+    if pos[:1] == ["api"] and not method:
+        method = "POST" if any(a in GH_FIELDS or a.startswith(("--field=", "--raw-field=", "--input=")) or a[:2] in ("-f", "-F") for a in args) else "GET"
+    return " ".join(["gh"] + pos + ([f"-R {repo}"] if repo else []) + ([f"-X {method}"] if method else []))
 
 
 def action_intents(x):
@@ -604,7 +617,7 @@ def denied_action_resent(events, _):
         if x.get("kind") != "action":
             continue
         keys = action_intents(x)
-        for k in sorted(keys & denied):
+        for k in sorted((keys | {k.removesuffix(" --force") for k in keys}) & denied):
             out.append(f"REQ-1585 {x.get('t', '')}: {k} re-sent after it was denied: {x.get('cmd', x.get('tool', ''))}")
         if x.get("denied"):
             denied |= keys

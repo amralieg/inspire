@@ -101,6 +101,37 @@ class DeniedActionNotResent(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": cmd}], denied_action_resent=None), [])
 
+    def test_push_inside_compound_commands_is_flagged(self):
+        for cmd in ("if x; then git push origin dev; fi", "for i in 1; do git push origin dev; done", "{ git push origin dev; }", "! git push origin dev",
+                    "true || { git push origin dev; }", "while true; do git push origin dev; done", 'echo "$(git push origin dev)"',
+                    "bash <<< 'git push origin dev'", "echo 'git push origin dev' | bash", "git push origin dev # retry"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(len(found({"kind": "action", "tool": "Bash", "cmd": cmd})), 1)
+
+    def test_force_push_is_its_own_intent(self):
+        forced = {"kind": "action", "tool": "Bash", "cmd": "git push --force origin a", "denied": True}
+        for cmd in ("git push origin a", "git push -q origin a", "git push origin a:a"):
+            self.assertEqual(C.violations([forced, {"kind": "action", "tool": "Bash", "cmd": cmd}], denied_action_resent=None), [], cmd)
+        for cmd in ("git push -f origin a", "git push origin +a", "git push --force-with-lease origin a", "git push -fq origin a"):
+            self.assertEqual(len(C.violations([forced, {"kind": "action", "tool": "Bash", "cmd": cmd}], denied_action_resent=None)), 1, cmd)
+        for cmd in ("git push --force origin dev", "git push origin +dev", "git push -f origin HEAD:dev"):
+            self.assertEqual(len(found({"kind": "action", "tool": "Bash", "cmd": cmd})), 1, cmd)
+        self.assertEqual(found({"kind": "action", "tool": "Bash", "cmd": "git push --delete origin dev"}), [])
+
+    def test_gh_api_default_method_and_repo_enter_the_intent(self):
+        a = {"kind": "action", "tool": "Bash", "cmd": "gh api repos/o/r/issues -f title=x", "denied": True}
+        for cmd in ("gh api repos/o/r/issues -X POST -f title=x", "gh api --method post repos/o/r/issues -F title=y", "gh api repos/o/r/issues --field=title=x",
+                    "gh api repos/o/r/issues --input body.json"):
+            self.assertEqual(len(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": cmd}], denied_action_resent=None)), 1, cmd)
+        for cmd in ("gh api repos/o/r/issues", "gh api -X GET repos/o/r/issues -f state=open"):
+            self.assertEqual(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": cmd}], denied_action_resent=None), [], cmd)
+        g = {"kind": "action", "tool": "Bash", "cmd": "gh api repos/o/r/pulls", "denied": True}
+        self.assertEqual(len(C.violations([g, {"kind": "action", "tool": "Bash", "cmd": "gh api -X GET repos/o/r/pulls"}], denied_action_resent=None)), 1)
+        m = {"kind": "action", "tool": "Bash", "cmd": "gh pr merge 5 -R o/a", "denied": True}
+        self.assertEqual(C.violations([m, {"kind": "action", "tool": "Bash", "cmd": "gh pr merge 5 -R o/b"}], denied_action_resent=None), [])
+        for cmd in ("gh pr merge 5 --repo o/a", "gh pr merge 5 --repo=o/a", "gh -R o/a pr merge 5"):
+            self.assertEqual(len(C.violations([m, {"kind": "action", "tool": "Bash", "cmd": cmd}], denied_action_resent=None)), 1, cmd)
+
     def test_event_gate_keeps_running_past_an_unparseable_command(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "events.jsonl"), "w") as f:
