@@ -21,6 +21,9 @@ test('REQ-AUD-04: a missing grant found by the scan at load opens Permission Req
     await dialog.waitFor({ timeout: 20000 });
     assert.ok(asked.length >= 1, 'the run check was asked at load');
     assert.match(await dialog.innerText(), /USE CATALOG|app-sp-9|Permission Required/);
+    assert.equal(await ui.page.locator('[data-start-wizard]').count(), 0);
+    assert.equal(asked.length, 1);
+    assert.equal(await dialog.locator('[data-wizard-page]').count(), 0);
   } finally { await ui.close(); }
 });
 
