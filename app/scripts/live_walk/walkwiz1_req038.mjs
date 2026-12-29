@@ -19,7 +19,7 @@ for (const VP of ['desktop', 'laptop']) {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 120000 }).catch(() => {});
     await page.getByRole('button', { name: 'Expand samples', exact: true }).click({ timeout: 60000 }); await settle(page, 3000);
-    await page.getByRole('button', { name: /Expand .*bakehouse$/ }).click({ timeout: 30000 }); await settle(page, 3000);
+    await page.getByRole('button', { name: 'Expand samples.bakehouse', exact: true }).click({ timeout: 30000 }); await settle(page, 3000);
     const cb = page.getByRole('checkbox', { name: 'samples.bakehouse.sales_transactions', exact: true });
     await cb.scrollIntoViewIfNeeded().catch(() => {});
     await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); });

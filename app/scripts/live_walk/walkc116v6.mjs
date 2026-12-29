@@ -1,7 +1,6 @@
 // c116v6 read-only walk of the Inspire App itself (App B): value wizard layout (REQ-650), font sizes (REQ-653), customer-factors step before the formula is final (REQ-782),
 // and the first-start "Make it yours" questions with Settings (REQ-543). Failures are prefixed with the REQ id; shots/REQ-<n>_<viewport>.png. Reads only: never presses Accept and save.
 // Usage: [--session <run id>].
-import { plural } from '../../backend/lib/plural.js';
 import { checks, main } from './rowwalk.mjs';
 import { openValueDialog, eachPage } from './walkValueDialog.mjs';
 
@@ -64,7 +63,7 @@ export const spec = {
     for (const p of pages) {
       c.ok(p.rightGap === null || p.rightGap <= 48, `REQ-650: ${p.name}: ${p.rightGap}px empty right of the content in a ${p.bodyW}px body (dialog ${p.dlgW}px)`);
       if (p.hasCharts) c.ok(p.chartFill >= 0.9 && p.chartRightGap <= 48, `REQ-650: ${p.name}: charts fill ${p.chartFill}, right gap ${p.chartRightGap}px`);
-      c.ok(p.questions === 1 && p.qSize >= 16, `REQ-653: ${p.name}: ${plural(p.questions, 'question')} at ${p.qSize}px, want 1 at >= 16px`);
+      c.ok(p.questions === 1 && p.qSize >= 16, `REQ-653: ${p.name}: questions ${p.questions} at ${p.qSize}px, want 1 at >= 16px`);
       c.ok(!p.small.length, `REQ-653: ${p.name}: text under 14px: ${p.small.join(', ')}`);
     }
     const names = pages.map((p) => p.name); const fi = names.findIndex((n) => /customer factors|your factors|factor/i.test(n));

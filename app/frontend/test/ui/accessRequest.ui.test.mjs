@@ -198,3 +198,20 @@ test('REQ-406: when the browser blocks the tab, the form link is on the dialog w
   await dialog.getByRole('button', { name: 'Open the Permissions page' }).click();
   assert.equal(await dialog.locator('[data-request-form-link=""]').getAttribute('href'), PERMS_URL);
 });
+
+test('REQ-795: Request access calls the access-request API and opens no Databricks page', async () => {
+  const { page, dialog } = await openDialog({
+    accessCheck: { offered: true, destinations: ['owner@example.com'], reason: '', links: [FORM] },
+    accessSend: { sent: true, destinations: ['owner@example.com'], reason: '', links: [FORM] },
+  });
+  await page.evaluate(TRACK_OPEN);
+  const posted = [];
+  page.on('request', (r) => { if (r.method() === 'POST') posted.push(new URL(r.url()).pathname); });
+  const popups = [];
+  page.context().on('page', (p) => popups.push(p.url()));
+  await dialog.getByRole('button', { name: 'Request access' }).click();
+  await dialog.locator('[data-access-request-result=""]').waitFor({ timeout: 15000 });
+  assert.ok(posted.includes('/api/access-request'), `the click posts the request to the API: ${posted}`);
+  assert.deepEqual(await page.evaluate(() => window.__opened), [], 'the click opens no Databricks page');
+  assert.deepEqual(popups, [], 'no new tab appeared');
+});

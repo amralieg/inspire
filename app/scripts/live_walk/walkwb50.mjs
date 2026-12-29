@@ -4,7 +4,6 @@
 // and an empty console / 4xx-5xx slice. Usage: --tables c.s.t1,c.s.t2,... --vp desktop|laptop [--business NAME] [--no-launch]
 import { writeFileSync } from 'node:fs';
 import * as fs from 'node:fs';
-import { plural } from '../../backend/lib/plural.js';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { expandSchemaName, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
 
@@ -188,7 +187,7 @@ await row('REQ-644', 'Catalog list read once per wizard session (Back and Next n
   await page.locator('[data-tree-lists]').waitFor({ state: 'visible', timeout: 240000 });
   const total = catalogCalls.length;
   if (total !== 1) failures.push(`GET /api/catalogs was read ${total} times for the wizard session (expected 1)`);
-  if (total !== c0) failures.push(`Back and Next added ${plural(total - c0, 'catalog read')}`);
+  if (total !== c0) failures.push(`catalog reads added by Back and Next: ${total - c0}`);
   return { failures, evidence: { catalogReadsTotal: total, readsBeforeBackNext: c0, catalogsShownOnDataStep: meta.catalogsShown } };
 });
 
@@ -216,7 +215,7 @@ await row('REQ-640', 'Domains arrive per chunk with n of N, then a visible dedup
   const skipped = (await page.locator('[data-domains-skipped]').innerText().catch(() => '')).trim();
   const counts = await page.locator('[data-domain-count]').allInnerTexts();
   const sumTables = counts.reduce((n, t) => n + Number((/\d+/.exec(t) || [0])[0]), 0);
-  if (maxChunks < 2) failures.push(`only ${plural(maxChunks, 'chunk')}: n of N never shown with N>=2`);
+  if (maxChunks < 2) failures.push(`chunks shown, only ${maxChunks}: n of N never shown with N>=2`);
   if (!sawTilesWhileLoading) failures.push('no domain tile appeared while chunks were still loading');
   if (skipped) failures.push(`chunks skipped: ${skipped}`);
   if (merging && !dedupe) failures.push('a merge pass ran but no "X found, merged to Y" line shows');

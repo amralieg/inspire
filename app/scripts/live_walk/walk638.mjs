@@ -4,7 +4,6 @@
 // If the classifier leaves no schema out, the walk leaves two schemas out itself (Exclude selected) so (a) and (b) are still exercised; the row says so.
 import { writeFileSync } from 'node:fs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
-import { plural } from '../../backend/lib/plural.js';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { fqns, reasonFailures, moveFailures, emptyFailures } from './walk638Verdict.mjs';
 import { expandSchemaName, expansions, tickTables, waitNextEnabled } from './walkpick.mjs';
@@ -50,7 +49,7 @@ async function walkOne(browser, a, viewport, res, out) {
     if (schemaOut().length < 2) {
       const inNow = (await read(page, 'in')).filter((i) => i.level === 'schema' && !outNow.some((o) => o.fqn === i.fqn));
       const need = 2 - schemaOut().length;
-      if (inNow.length < need) throw new Error(`cannot leave two schemas out: only ${plural(inNow.length, 'schema')} in Included`);
+      if (inNow.length < need) throw new Error(`cannot leave two schemas out: schemas in Included, only ${inNow.length}`);
       for (const i of inNow.slice(0, need)) await list('in').locator(`[data-tree-item="${i.fqn}"]`).getByRole('checkbox').check();
       await click(`Exclude selected (${inNow.slice(0, need).map((i) => i.fqn).join(', ')})`, list('in').getByRole('button', { name: 'Exclude selected', exact: true }));
       await page.waitForTimeout(1000); outNow = await read(page, 'out'); r.walkLeftOut = inNow.slice(0, need).map((i) => i.fqn);
