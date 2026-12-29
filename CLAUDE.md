@@ -56,6 +56,8 @@ Four local suites; each also runs as the same command on Databricks serverless.
 
 Installer changes also run `app/installer/test` (pytest).
 
+Test catalog: the suite table above names the directory of every test, and `app/docs/testing/production_test_plan.md` is the production test plan.
+
 - **Slot discipline.** At most three test files per local run, through the coordinator's slot wrapper; full suites run on Databricks serverless in a `my-*` profile, never GitHub Actions.
 - **Fail-pre, pass-post.** Each guard test has a must-fail case (planted bad input caught) and a must-keep case (good input passes). Prefer a test that runs the code path over a grep for a string.
 
