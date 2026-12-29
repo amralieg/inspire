@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { STEPS, TABLES_STEP, tablesVerdict, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { recordSession } from './recordSession.mjs';
 import { ownRunFolder, fixtureSchema } from './fixture.mjs';
@@ -155,6 +155,10 @@ const res = results(out, { walk: 'lifecycle', tables: ctx.tables, database: ctx.
 // --smoke: only the read-only install check runs (health, defaults, assets); every later step is NOT-RUN. Proves the job, token and App reach; starts no run and builds nothing.
 const smokeOnly = (r) => (r.id === STEPS[0].id ? r : { ...r, rag: 'NOT-RUN', cause: '--smoke' });
 const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntries(STEPS.slice(1).map((s) => [s.id, async () => ({ asserted: s.asserts })])) }, ctx)).map(smokeOnly) : await runPlan(STEPS, handlers, ctx, { cleanup });
+const tablesRow = a.smoke ? null : { ...TABLES_STEP, ...tablesVerdict((await api('GET', `/api/inspire/implement/tables?${dbq()}`)).json) };
+const finalRow = a.smoke ? null : finalCutVerdict(rows, tablesRow ? [tablesRow] : []);
+rows.unshift(...(tablesRow ? [tablesRow] : []));
+rows.push(...(finalRow ? [finalRow] : []));
 for (const r of rows) { res.rows.push(r); note(`${r.rag} ${r.id} ${r.failures.join(' | ')} ${r.detail || ''}${r.cleanup ? ` cleanup ${r.cleanup}` : ''}`); }
 res.save();
 writeFileSync(`${out}/lifecycle.txt`, rows.map((r) => `${r.id} ${r.rag} ${r.failures.join('; ') || r.detail}`).join('\n') + '\n');
