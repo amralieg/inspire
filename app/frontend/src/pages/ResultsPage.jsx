@@ -183,6 +183,12 @@ const MAX_LIST_CALLS = 8;
 // REQ-C65-005: each type chip is an icon card (ui-flow rule B5: a 2-6 option pressed group has an icon and is at least 56 px tall).
 const TYPE_ICONS = { Risk: ShieldAlert, Problem: AlertTriangle, Opportunity: Lightbulb, Improvement: TrendingUp };
 
+function CalcHost({ hostRef, children }) {
+  const [uc, setUc] = useState(null);
+  hostRef.current = setUc;
+  return uc ? children(uc, () => setUc(null)) : null;
+}
+
 export default function ResultsPage({
   settings,
   sessionId: propSessionId,
@@ -692,10 +698,10 @@ export default function ResultsPage({
 
   // ── Extract use cases (defensive — guard against non-array shapes) ──
   const builtUseCases = useMemo(() => buildUseCaseList(results, usecases), [results, usecases]);
-  const [calcFor, setCalcFor] = useState(null);
+  const calcHost = useRef(null);
   const calcBack = useRef(null);
-  const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); setCalcFor(uc); };
-  const closeCalc = () => { setCalcFor(null); returnToCard(calcBack.current); calcBack.current = null; };
+  const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); calcHost.current(uc); };
+  const closeCalc = (close) => { close(); returnToCard(calcBack.current); calcBack.current = null; };
   const [bulkPicked, setBulkPicked] = useState(() => new Set());
   const bulkRun = useValueBulkRun();
   const docsRun = useDocsRun();
@@ -2474,11 +2480,11 @@ export default function ResultsPage({
 
       {fileProblem && !docsPanelOpen && <FileProblem text={fileProblem} onDismiss={() => setFileProblem('')} className="fixed bottom-4 inset-x-4 z-toast mx-auto max-w-xl shadow-elevated" />}
 
-        {calcFor && (
+        <CalcHost hostRef={calcHost}>{(calcFor, close) => (
           <CalculateValueDialog key={trackingIdOf(calcFor)} uc={calcFor} table={tableOfUseCase(calcFor)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDb} warehouseId={warehouseId}
             sessionId={selectedSessionId} saved={calculated.savedOf(trackingIdOf(calcFor))?.answers || null} version={calculated.savedOf(trackingIdOf(calcFor))?.version || null}
-            values={valuesForDialog} mayEdit={mayEdit} onClose={closeCalc} />
-        )}
+            values={valuesForDialog} mayEdit={mayEdit} onClose={() => closeCalc(close)} />
+        )}</CalcHost>
       {docsUcs?.length > 0 && (
         <GenerateDocsDialog
           useCases={docsUcs}
