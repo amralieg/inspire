@@ -35,6 +35,56 @@ class HookBypassFlagged(unittest.TestCase):
                     "git push -n origin dev", "git log --no-verify-x", "echo --no-verify", "git status"):
             self.assertEqual(found(cmd), [], cmd)
 
+    def test_flagged_behind_wrappers_with_options(self):
+        for cmd in ("env -i git commit -n -m x", "env -u HOME git commit -n -m x", "/usr/bin/env -i GIT_TRACE=1 git commit -n -m x",
+                    "sudo -u x git commit -n -m x", "timeout -s KILL 60 git commit -n -m x", "timeout 60 git commit -n -m x",
+                    "nice -n 5 git commit -n -m x", "nohup git commit -n -m x", "command git commit -n -m x", "exec git commit -n -m x",
+                    "xargs -I{} git commit -n -m x", "xargs -n 1 git commit -n -m x", "sudo -u x env -i timeout -k 5 60 nice -n 2 git commit -n -m x",
+                    "env -S 'GIT_TRACE=1 git commit -n -m x'"):
+            self.assertEqual(len(found(cmd)), 1, cmd)
+
+    def test_flagged_through_shell_re_entry(self):
+        for cmd in ("bash -lc 'git commit -n -m x'", "sh -ec 'git commit -n -m x'", "zsh -c 'git commit -n -m x'", "bash -xec 'git commit -n -m x'",
+                    "bash -o pipefail -c 'git commit -n -m x'", "/bin/bash --norc -c 'git commit -n -m x'", "eval 'git commit -n -m x'",
+                    "eval git commit -n -m x", "sudo -u x bash -lc \"cd /r && git push --no-verify origin a\""):
+            self.assertEqual(len(found(cmd)), 1, cmd)
+
+    def test_env_supplied_git_config_is_flagged(self):
+        for cmd in ("GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x git commit -m y",
+                    "env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hookspath GIT_CONFIG_VALUE_0=/x git push origin a",
+                    "GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=a GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/x git commit -m y",
+                    "GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/x'\" git commit -m y", "GIT_CONFIG_PARAMETERS=\"'core.hookspath=/x'\" git -C /r commit -m y",
+                    "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x && git commit -m y",
+                    "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x; bash -c 'git commit -m y'",
+                    "sudo -u x GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x git commit -m y"):
+            self.assertEqual(len(found(cmd)), 1, cmd)
+
+    def test_env_supplied_git_config_without_hooks_path_is_clean(self):
+        for cmd in ("GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=a git commit -m y",
+                    "GIT_CONFIG_COUNT=0 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x git commit -m y",
+                    "GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x git commit -m y", "GIT_CONFIG_PARAMETERS=\"'user.name'='a'\" git commit -m y",
+                    "GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/x\" git commit -m y",
+                    "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x; env -i git commit -m y",
+                    "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x; unset GIT_CONFIG_COUNT; git commit -m y",
+                    "env -u GIT_CONFIG_PARAMETERS git commit -m y", "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x echo git"):
+            self.assertEqual(found(cmd), [], cmd)
+
+    def test_unique_long_option_prefixes_are_flagged(self):
+        for cmd in ("git commit --no-verif -m x", "git commit --no-veri -m x", "git -C /r commit --no-verif -m x", "git push --no-verif origin a",
+                    "git push --no-veri origin a", "git rebase --no-verif main", "git am --no-verif p.mbox", "git am -n p.mbox", "git am -3n p.mbox",
+                    "git commit --no-verify --verify --no-verify -m x", "git commit --verify -n -m x", "git commit -u -n -m x", "git commit -U 3 -n -m x",
+                    "git commit --mess=x -n", "git commit --fixup=HEAD -n", "git commit --untracked -n -m x", "git merge --no-verify b",
+                    "git merge -m x --no-verify b"):
+            self.assertEqual(len(found(cmd)), 1, cmd)
+
+    def test_ambiguous_or_re_enabled_or_value_options_are_clean(self):
+        for cmd in ("git commit --no-ver -m x", "git commit --no-v -m x", "git push --no-ver origin a", "git merge --no-verif b",
+                    "git commit --no-verify --verify -m x", "git commit -n --verify -m x", "git commit -n --veri -m x", "git commit --fixup -n",
+                    "git commit --squash -n", "git commit --trailer -n -m x", "git commit --pathspec-from-file -n -m x", "git commit --mess -n",
+                    "git commit --templ -n -m x", "git commit -U -n -m x", "git commit -m x -- -n", "git rebase -n main", "git merge -n b",
+                    "git am -C -n p.mbox", "git push -n origin a", "git cherry-pick -n abc"):
+            self.assertEqual(found(cmd), [], cmd)
+
     def test_event_gate_runs_it_from_events_file(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "events.jsonl"), "w") as f:

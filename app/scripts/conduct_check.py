@@ -1115,34 +1115,69 @@ def ttfuc_rerun(d):
     return out
 
 
-COMMIT_SHORT_ARG = set("mFcCtu")
-COMMIT_LONG_ARG = ("--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message")
+GIT_SUB_OPTS = {
+    "commit": ("FmcCtU", "uS", "n", "file= author= date= message= reedit-message= reuse-message= fixup= squash= trailer= template= cleanup= unified= "
+               "inter-hunk-context= pathspec-from-file= quiet verbose reset-author signoff edit status gpg-sign all include interactive patch only "
+               "no-verify dry-run short branch ahead-behind porcelain long null amend no-post-rewrite untracked-files pathspec-file-nul allow-empty "
+               "allow-empty-message"),
+    "push": ("o", "", "", "repo= recurse-submodules= receive-pack= exec= push-option= verbose quiet all branches mirror delete tags dry-run porcelain "
+             "force force-with-lease force-if-includes thin set-upstream progress prune no-verify follow-tags signed atomic ipv4 ipv6"),
+    "merge": ("sXmF", "S", "", "cleanup= strategy= strategy-option= message= file= into-name= stat summary compact-summary log squash commit edit ff "
+              "ff-only rerere-autoupdate verify-signatures verbose quiet abort quit continue allow-unrelated-histories progress gpg-sign autostash "
+              "overwrite-ignore signoff no-verify"),
+    "am": ("Cp", "S", "n", "quoted-cr= whitespace= directory= exclude= include= patch-format= resolvemsg= empty= interactive no-verify binary 3way quiet "
+           "signoff utf8 keep keep-non-patch message-id keep-cr scissors ignore-space-change ignore-whitespace reject continue resolved skip abort "
+           "quit show-current-patch retry allow-empty committer-date-is-author-date ignore-date rerere-autoupdate gpg-sign rebasing"),
+    "rebase": ("CxsX", "Sr", "", "onto= trailer= whitespace= empty= exec= strategy= strategy-option= keep-base no-verify quiet verbose no-stat signoff "
+               "committer-date-is-author-date reset-author-date ignore-date ignore-whitespace force-rebase no-ff continue skip abort quit edit-todo "
+               "show-current-patch apply merge interactive preserve-merges rerere-autoupdate keep-empty autosquash update-refs gpg-sign autostash "
+               "allow-empty-message rebase-merges fork-point root reschedule-failed-exec reapply-cherry-picks"),
+}
 
 
-def commit_flag_n(args):
-    i = 0
+def git_long_names(longs):
+    names = {}
+    for n in longs.split():
+        base = n.rstrip("=")
+        names.setdefault(base[3:] if base.startswith("no-") else "no-" + base, False)
+        names[base] = n.endswith("=")
+    return names
+
+
+def git_sub_opts(sub, args):
+    shorts, optarg, noverify, longs = GIT_SUB_OPTS.get(sub, ("", "", "", ""))
+    names, opts, pos, i = git_long_names(longs), [], [], 0
     while i < len(args):
         a = args[i]
-        if a == "--":
-            return False
-        if a.startswith("--"):
-            if a == "--no-verify":
-                return True
-            i += 1 + (a in COMMIT_LONG_ARG)
-            continue
-        if a.startswith("-") and len(a) > 1:
-            for k, ch in enumerate(a[1:], 1):
-                if ch == "n":
-                    return True
-                if ch in COMMIT_SHORT_ARG:
-                    i += k == len(a) - 1
-                    break
         i += 1
-    return False
+        if a == "--":
+            return opts, pos + args[i:]
+        if a.startswith("--"):
+            key, eq, _ = a[2:].partition("=")
+            hits = [key] if key in names else [n for n in names if n.startswith(key)]
+            if len(hits) == 1:
+                opts.append(hits[0])
+                i += names[hits[0]] and not eq
+        elif a.startswith("-") and len(a) > 1:
+            for k, ch in enumerate(a[1:], 2):
+                if ch in shorts or ch in optarg:
+                    i += ch in shorts and k == len(a)
+                    break
+                opts.append("no-verify" if ch in noverify else "-" + ch)
+        else:
+            pos.append(a)
+    return opts, pos
 
 
 SHELL_SEPS = (";", "&&", "||", "|", "&", "\n", "(", ")")
-SHELL_WRAPPERS = ("env", "sudo", "command", "exec", "nohup", "time", "xargs")
+SHELLS = ("sh", "bash", "zsh", "dash", "ksh")
+SHELL_WRAPPERS = {"env": ("-u --unset -C --chdir -S --split-string", 0), "timeout": ("-s --signal -k --kill-after", 1),
+                  "sudo": ("-u -g -h -p -U -C -D -R -T -r -t --user --group --host --prompt --other-user --chdir --role --type --command-timeout", 0),
+                  "doas": ("-u -C", 0), "nice": ("-n --adjustment", 0), "ionice": ("-c -n -p --class --classdata --pid", 0),
+                  "stdbuf": ("-i -o -e --input --output --error", 0), "time": ("-f -o --format --output", 0), "exec": ("-a", 0),
+                  "xargs": ("-I -L -n -P -s -d -E -a --max-args --max-procs --max-chars --max-lines --delimiter --arg-file --eof --replace", 0),
+                  "nohup": ("", 0), "command": ("", 0), "builtin": ("", 0)}
+ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
 GIT_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix")
 
@@ -1156,7 +1191,8 @@ def shell_tokens(text):
         return [t for line in text.splitlines() for t in (shell_tokens(line) if "\n" in text else line.split()) + ["\n"]]
 
 
-def commands(cmd, depth=0):
+def commands(cmd, depth=0, env=None):
+    env = {} if env is None else env
     segs, cur, skip = [], [], False
     for t in shell_tokens(HEREDOC.sub(r"<< \2\3", str(cmd or ""))):
         if t in SHELL_SEPS:
@@ -1173,17 +1209,77 @@ def commands(cmd, depth=0):
     segs.append(cur)
     out = []
     for seg in segs:
-        i = 0
-        while i < len(seg) and (seg[i] in SHELL_WRAPPERS or re.match(r"^[A-Za-z_]\w*=", seg[i])):
-            i += 1
-        if i < len(seg) and seg[i] == "timeout":
-            i += 2
-        argv = seg[i:]
-        if argv and argv[0].rsplit("/", 1)[-1] in ("sh", "bash", "zsh") and "-c" in argv[1:-1] and depth < 3:
-            out += commands(argv[argv.index("-c") + 1], depth + 1)
+        senv = dict(env)
+        argv = unwrap(seg, senv)
+        name = argv[0].rsplit("/", 1)[-1] if argv else ""
+        if name == "export":
+            env.update(t.split("=", 1) for t in argv[1:] if ASSIGNMENT.match(t))
+        elif name == "unset":
+            for t in argv[1:]:
+                env.pop(t, None)
+        script = shell_script(name, argv)
+        if script is not None and depth < 3:
+            out += commands(script, depth + 1, senv)
         elif argv:
-            out.append([argv[0].rsplit("/", 1)[-1]] + argv[1:])
+            out.append([name] + (git_env_config(senv) if name == "git" else []) + argv[1:])
     return out
+
+
+def unwrap(argv, env):
+    while argv:
+        name = argv[0].rsplit("/", 1)[-1]
+        if ASSIGNMENT.match(argv[0]):
+            env.update([argv[0].split("=", 1)])
+            argv = argv[1:]
+            continue
+        if name not in SHELL_WRAPPERS:
+            return argv
+        spec, skip = SHELL_WRAPPERS[name]
+        vals, i = spec.split(), 1
+        while i < len(argv) and argv[i].startswith("-"):
+            a = argv[i]
+            i += 1
+            if a == "--":
+                break
+            if name == "env" and (a in ("-", "--ignore-environment") or re.fullmatch(r"-[0v]*i[0iv]*", a)):
+                env.clear()
+            key, attached = (a.partition("=")[0], a.partition("=")[2]) if a.startswith("--") else (a[:2], a[2:])
+            if key not in vals:
+                continue
+            val = attached or (argv[i] if not attached and "=" not in a and i < len(argv) else "")
+            i += not attached and "=" not in a
+            if name == "env" and key in ("-u", "--unset"):
+                env.pop(val, None)
+            elif name == "env" and key in ("-S", "--split-string"):
+                argv = argv[:i] + shell_tokens(val) + argv[i:]
+        argv = argv[i + skip:]
+    return argv
+
+
+def shell_script(name, argv):
+    if name == "eval":
+        return " ".join(argv[1:])
+    if name not in SHELLS:
+        return None
+    i = 1
+    while i < len(argv) and argv[i][:1] in ("-", "+") and argv[i] not in ("-", "--"):
+        a = argv[i]
+        i += 1
+        if a in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file"):
+            i += 1
+        elif not a.startswith("--") and "c" in a[1:]:
+            return argv[i] if i < len(argv) else None
+    return None
+
+
+def git_env_config(env):
+    try:
+        pairs = shlex.split(env.get("GIT_CONFIG_PARAMETERS", ""))
+    except ValueError:
+        pairs = []
+    count = env.get("GIT_CONFIG_COUNT", "")
+    pairs += [f"{env.get(f'GIT_CONFIG_KEY_{k}', '')}={env.get(f'GIT_CONFIG_VALUE_{k}', '')}" for k in range(min(int(count), 64) if count.isdigit() else 0)]
+    return [t for pair in pairs for t in ("-c", pair)]
 
 
 def git_argv(argv):
@@ -1211,10 +1307,7 @@ def git_hook_bypass(cmd):
     for opts, sub, args in git_calls(cmd):
         if any(k in ("-c", "--config-env") and v.lower().startswith("core.hookspath") for k, v in opts):
             return True
-        flags = args[:args.index("--")] if "--" in args else args
-        if "--no-verify" in flags and sub in ("commit", "push", "merge", "am", "cherry-pick", "rebase"):
-            return True
-        if sub == "commit" and commit_flag_n(args):
+        if [o for o in git_sub_opts(sub, args)[0] if o in ("no-verify", "verify")][-1:] == ["no-verify"]:
             return True
         if sub == "config" and any(a.lower().startswith("core.hookspath") for a in args):
             return True
