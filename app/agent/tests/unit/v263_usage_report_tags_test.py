@@ -230,3 +230,15 @@ def test_the_use_case_table_executes_and_charges_each_use_case_its_share_of_a_sh
     a, b = out["ucA"], out["ucB"]
     assert (a["job_usd_dbus"], a["app_usd_dbus"], a["warehouse_usd_dbus"], a["total_usd_dbus"]) == (5.0, 2.0, 15.0, 22.0)
     assert (b["job_usd_dbus"], b["warehouse_usd_dbus"], b["total_usd_dbus"]) == (10.0, 5.0, 15.0)
+
+
+def test_the_use_case_table_counts_genie_spaces_as_assets_and_charges_them_through_the_warehouse_not_a_dbu_column():
+    s6 = _statement_six()
+    assert re.search(r"\bAS genie_spaces\b", s6), "Genie spaces are counted per use case"
+    assert "'genie', try_element_at(tags, 'dbx_inspire_ai_genie_space_id')" in s6, "counted from the tag the job writer sets"
+    final = s6[s6.rindex("SELECT coalesce(e.workspace_id"):]
+    assert not re.search(r"genie\w*_usd_dbus", final), "a Genie space has no DBUs of its own: its queries are charged to the shared warehouse by share"
+    assert re.search(r"\bAS total_usd_dbus\b", final) and "ORDER BY total_usd_dbus DESC" in final, "the $DBUs Total column orders the table"
+    parts = final[final.index("round(coalesce(e.job_usd_dbus"):final.index("AS total_usd_dbus")]
+    for column in ("job_usd_dbus", "app_usd_dbus", "lakebase_usd_dbus", "warehouse_usd_dbus"):
+        assert column in parts, f"{column} is in the total"
