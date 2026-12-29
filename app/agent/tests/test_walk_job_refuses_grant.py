@@ -116,6 +116,16 @@ class WalkJobRefusesGrant(unittest.TestCase):
                 with self.assertRaises(ValueError, msg=name):
                     refuse_walk_script(f)
 
+    def test_nw6libA_grant_text_sits_only_inside_the_route_fulfil_body(self):
+        sys.path.insert(0, SCRIPTS)
+        from walk_policy import grant_statements
+        lines = [l for l in open(os.path.join(LIVE, "nw6libA.mjs"), encoding="utf-8").read().splitlines() if grant_statements(l)]
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertIn("page.route(", line)
+            self.assertIn("fulfill(", line)
+            self.assertGreater(line.index("GRANT"), line.index("fulfill("))
+
     def test_every_shipped_walk_script_passes_the_static_gate(self):
         sys.path.insert(0, SCRIPTS)
         from walk_policy import refuse_walk_script
