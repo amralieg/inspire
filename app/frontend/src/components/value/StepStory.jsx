@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CircleDollarSign, Clock, ShieldCheck, TrendingUp } from 'lucide-react';
 import { SOURCE_TAGS, adjustmentText, polishOk } from '../../lib/valueStory.js';
 import { figureText, moneyText, unitOf } from '../../lib/valueWizard.js';
 import StepEconomics, { paybackText } from './StepEconomics.jsx';
@@ -54,17 +55,18 @@ function ValueSummary({ projection, params, currency }) {
   const net = !projection || projection.gross_only ? null : projection.net_3y;
   const trust = trustOf(params);
   const tiles = [
-    ['payback', 'Pays back in', !projection || projection.gross_only ? 'Add a cost' : paybackText(projection.payback_months)],
-    ['profit', 'Profit over 3 years', net == null ? 'Add a cost' : moneyText(currency, net)],
-    ['trust', 'How much we trust it', trust.label],
+    ['payback', 'Pays back in', Clock, !projection || projection.gross_only ? 'Add a cost' : paybackText(projection.payback_months)],
+    ['profit', 'Profit over 3 years', TrendingUp, net == null ? 'Add a cost' : moneyText(currency, net)],
+    ['trust', 'How much we trust it', ShieldCheck, trust.label],
   ];
   return (
     <section data-story-summary="" aria-label="Value summary" className="space-y-1">
-      <p data-story-big="" className="text-3xl font-extrabold tabular-nums text-text-primary">{full == null ? 'Not calculated yet' : `${moneyText(currency, full)} a year`}</p>
+      <div className="flex items-center gap-2"><CircleDollarSign size={24} className="shrink-0 text-text-secondary" aria-hidden="true" />
+        <p data-story-big="" className="text-3xl font-extrabold tabular-nums text-text-primary">{full == null ? 'Not calculated yet' : `${moneyText(currency, full)} a year`}</p></div>
       <div className="grid grid-cols-3 gap-1">
-        {tiles.map(([id, k, v]) => (
+        {tiles.map(([id, k, Icon, v]) => (
           <div key={id} data-story-tile={id} className="rounded-lg border border-border px-3 py-1">
-            <p className="text-sm text-text-secondary">{k}</p>
+            <p className="text-sm text-text-secondary"><Icon size={14} className="me-1 inline align-[-2px] text-text-secondary" aria-hidden="true" />{k}</p>
             <p className="text-lg font-extrabold text-text-primary">{v}</p>
             {id === 'trust' && <p className="text-sm text-text-secondary">{trust.note}</p>}
           </div>

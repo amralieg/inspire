@@ -78,7 +78,7 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
   }, [sessionId, inspireDatabase, warehouseId]);
 
   if (!match || match.state === 'none') return null;
-  const reports = match.reports || [];
+  const reports = [...(match.reports || [])].sort((a, b) => a.input_no - b.input_no);
   const view = acceptView(match, accepted);
   const acceptedOf = (inputNo) => (Array.isArray(match.accepted) ? match.accepted : []).find((a) => a.input_no === inputNo) || null;
 

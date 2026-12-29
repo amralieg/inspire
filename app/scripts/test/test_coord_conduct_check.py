@@ -95,6 +95,16 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("1 of 2 builder slots" in v for v in violations(dict(ok, builders=one))))
         self.assertEqual(violations(dict(ok, builders=one * 2)), [])
 
+    def test_req1235_stalled_builder_is_flagged_until_closed_and_14_slots_are_refilled(self):
+        ok = {"cap": 14, "backlog": 3, "ready": [1] * 14, "refill_cron_min": 5}
+        live = [{"name": f"r{i}", "state": "running", "run_id": "r"} for i in range(14)]
+        self.assertEqual(violations(dict(ok, builders=live)), [])
+        found = violations(dict(ok, builders=live + [{"name": "s", "state": "stalled"}]))
+        self.assertEqual(sum("REQ-1235" in v and "builder s" in v for v in found), 1)
+        self.assertEqual(violations(dict(ok, builders=live[:13] + [{"name": "s", "state": "closed"}])).__len__(), 1)
+        self.assertTrue(any("13 of 14 builder slots" in v for v in violations(dict(ok, builders=live[:13]))))
+        self.assertTrue(any("REQ-1235" in v and "13 of 14 ready briefs" in v for v in violations(dict(ok, ready=[1] * 13, builders=live))))
+
     def test_req1238_ready_briefs_match_the_cap(self):
         ok = {"cap": 3, "backlog": 0, "ready": [1, 2, 3], "refill_cron_min": 5, "builders": []}
         self.assertEqual(violations(ok), [])

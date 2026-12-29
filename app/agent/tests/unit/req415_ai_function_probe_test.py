@@ -198,3 +198,25 @@ def test_the_vector_search_probe_targets_a_constant_index_name_that_cannot_exist
 def test_an_index_that_does_not_exist_is_available_only_when_the_message_says_so(fresh):
     """Must-fail: a not-found routine stays unavailable even when the word 'not found' appears in it."""
     assert fresh["classify_ai_function_result"]("[ROUTINE_NOT_FOUND] The routine `vector_search` cannot be found.") == "unavailable"
+
+
+def _checklist_line(ns, status):
+    from v120_funnel_integrity_test import make_inspire
+    obj = make_inspire(ns, parsed_generation_instructions={})
+    obj.logger = logging.getLogger("req415")
+    obj.detected_kinds = [{"kind": "next_best_action_ai", "label": "Next best action", "columns": {"label": ["c.s.t.outcome"]}}]
+    saved = dict(ns["TECHNICAL_CONTEXT"].get("ai_function_status") or {})
+    ns["TECHNICAL_CONTEXT"]["ai_function_status"] = status
+    try:
+        return obj._kinds_checklist_lines(None)
+    finally:
+        ns["TECHNICAL_CONTEXT"]["ai_function_status"] = saved
+
+
+def test_the_generation_checklist_tells_the_model_to_use_ai_query_only_when_the_probe_failed(ns):
+    unavailable = _checklist_line(ns, {"ai_decide": "unavailable"})
+    unknown = _checklist_line(ns, {})
+    available = _checklist_line(ns, {"ai_decide": "available"})
+    assert "This workspace cannot use ai_decide right now: write ai_query in their place" in unavailable
+    assert "write ai_query in their place" in unknown
+    assert "write ai_query in their place" not in available and "next_best_action_ai" in available
