@@ -300,3 +300,18 @@ def test_must_fail_REQ_1621_a_gate_module_the_entry_never_calls_is_reported(tmp_
         (tmp_path / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
     (tmp_path / "planted_gate.py").write_text("def violations(text):\n    return []\n", encoding="utf-8")
     assert uncalled_gate_modules(tmp_path) == ["planted_gate"]
+
+
+def test_must_fail_REQ_1462_open_features_are_worked_first_and_a_green_row_is_merged_at_once():
+    bad = {"feature_rows_unstaffed": 3, "builders": [{"state": "running", "kind": "issue"}, {"state": "running", "kind": "feature"}],
+           "green_unmerged": [{"row": "REQ-1", "green_min": 45}, {"row": "REQ-2", "green_min": 5}]}
+    got = C.capacity_floors(bad)
+    assert "REQ-1462 3 open feature rows have no builder while 1 builders work issues" in got
+    assert "REQ-1462 REQ-1 green for 45 min and not merged, 30 allowed" in got
+    assert not any("REQ-2 " in l for l in got)
+
+
+def test_must_keep_REQ_1462_features_staffed_and_green_rows_merged_pass():
+    ok = {"feature_rows_unstaffed": 0, "builders": [{"state": "running", "kind": "issue"}], "green_unmerged": [{"row": "REQ-1", "green_min": 10}]}
+    assert not any(l.startswith("REQ-1462") for l in C.capacity_floors(ok))
+    assert C.capacity_floors({"feature_rows_unstaffed": 2, "builders": [{"state": "running", "kind": "feature"}]}) == []
