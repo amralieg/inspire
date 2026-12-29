@@ -1,8 +1,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 
-from conduct_common import sha
-from ledger_publish import SEVERITIES
+from conduct_common import SEVERITIES, sha
 
 LIVE_FLOOR = 14
 IDLE_LIMIT_MIN = 15
