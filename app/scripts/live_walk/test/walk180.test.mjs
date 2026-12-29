@@ -1,4 +1,3 @@
-// REQ-180: the Data Filters walk fails on a Try again button, an information_schema name, or a hit outside the scoped table.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { dryRunSuite } from './dryRun.mjs'; import { spec } from '../walk180.mjs';
 const page = (inner) => `<div data-section="data-filter"><input type="search" aria-label="Search column names">${inner}</div>`;

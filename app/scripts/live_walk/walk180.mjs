@@ -1,4 +1,3 @@
-// REQ-180: Data Filters of use case n02_u01 reads the one scoped table. The column search names no table outside it, never names information_schema, and a gone catalog shows a neutral note with no Try again. Args: --catalog C --schema S --table T --q TEXT.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-180', title: 'Data Filters: the column search reads only the scoped table', needs: ['catalog', 'schema', 'table', 'q'],
