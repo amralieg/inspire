@@ -33,7 +33,7 @@ for (const viewport of ['desktop', 'laptop']) {
       }
       r.kinds = [...new Set(found.map((f) => f.metric))];
       if (!found.length) r.note = 'no [data-metric] element on this screen';
-      else if (r.bad.length) r.error = `${r.bad.length} metric element(s) not in their colour: ${r.bad[0]}`;
+      else if (r.bad.length) r.error = `metric elements not in their colour, count ${r.bad.length}: ${r.bad[0]}`;
     } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 400); }
     r.shot = `shots/${id}_${viewport}.png`; await page.screenshot({ path: `${a.out}/${r.shot}` }).catch(() => {});
     Object.assign(r, since(log, m));
