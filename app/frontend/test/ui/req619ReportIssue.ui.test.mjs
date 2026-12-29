@@ -81,3 +81,46 @@ test('REQ-619: with 600 use cases the Review list loads every use case and the p
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+const manyUseCases = () => manyResults().domains.flatMap((d) => d.use_cases).map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
+
+test('REQ-619: with 600 use cases in the run the Build page loads and Report issue opens a dialog with the report text', async () => {
+  const ui = await openUi('implement', { ...STATE, steps: STATE.steps.slice(0, 5), useCases: manyUseCases(), results: manyResults() }, '', { init: async (page, origin) => { await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin }); } });
+  const { page } = ui;
+  try {
+    const button = page.locator('[data-progress-card] [data-diagnostics-report]');
+    await button.waitFor({ timeout: 30000 });
+    const answered = page.waitForResponse((r) => r.url().includes('/api/inspire/implement/diagnostics'));
+    const start = Date.now();
+    await button.click();
+    const dialog = page.locator('[data-diagnostics-dialog]');
+    await dialog.waitFor();
+    const text = dialog.locator('[data-diagnostics-text]');
+    await text.waitFor({ timeout: 15000 });
+    const route = await (await answered).json();
+    assert.ok(Date.now() - start < 10000, 'the report opens in under 10 s');
+    assert.ok(route.text.length < 100000, `the report text is readable in size (${route.text.length})`);
+    assert.equal((await text.textContent()).trim(), route.text.trim(), 'the dialog shows the report text');
+    assert.ok((await text.textContent()).includes('UNRESOLVED_COLUMN'), 'the errors are in the report');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+const PAGES = [['Start', '#/start'], ['Monitor', '#/monitor/42'], ['Review', '#/review/42', /Show all 600/], ['Build', '#/build/42', /\(600\)/], ['Run', '#/run']];
+for (const [name, hash, reach] of PAGES) {
+  test(`REQ-619: with 600 use cases in the run the ${name} page loads, fits the width and has no errors`, async () => {
+    const ui = await openUi('app', { ...REVIEW_STATE, knownRuns: ['42'], useCases: manyUseCases(), results: manyResults() }, hash, { mount: mountReview });
+    const { page } = ui;
+    try {
+      const start = Date.now();
+      await page.waitForFunction(() => (document.querySelector('main')?.getBoundingClientRect().height || 0) > 200, null, { timeout: 30000 });
+      assert.ok(Date.now() - start < 20000, `the ${name} page opens in under 20 s`);
+      await page.waitForTimeout(1500);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll');
+      const body = await page.locator('main').innerText();
+      assert.ok(body.trim().length > 100, `the ${name} page shows content`);
+      if (reach) assert.match(body, reach, `the ${name} page reaches all 600 use cases`);
+      assert.deepEqual(ui.pageErrors, []);
+    } finally { await ui.close(); }
+  });
+}
