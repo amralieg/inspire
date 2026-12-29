@@ -1,6 +1,3 @@
-// NEWWALK-6 serverless walk: one walk spec per row id (fix/NEWWALK-6), same runner and helpers as the batch walks (batchlib.mjs).
-// Run: submit_walk.py --profile my-aws --app <Inspire App URL> walknewwalk6.mjs newwalk6 -- --session <id> [--uc <id>] [--mvp-app <MVP URL>] [--only REQ-1581,...]
-// Each row prints "<row id> PASS|FAIL <evidence> [viewport]"; a missing prerequisite is FAIL "BLOCKED: ...". Result TSV: newwalk6_result.tsv.
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, mvpUrl, NO_MVP, mvpPage, runSteps } from './batchlib.mjs';
 import { openBuild } from './walkrows.mjs';
 
