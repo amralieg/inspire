@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, runSteps } from './batchlib.mjs';
 import { currentToken } from './walklib.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 import { plural } from '../../frontend/src/lib/plural.js';
 
 export const STEPS = [];
@@ -44,6 +45,7 @@ export async function dbx(path, init = {}) {
   const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { json = null; }
   return { status: r.status, json, text };
 }
+export const walkSelect = (warehouse, statement) => walkSqlExecutor({ warehouse, host: HOST, token: currentToken() }).sql(statement);
 export async function appPost(path, payload) {
   const r = await fetch(`${APP}${path}`, { method: 'POST', headers: { Authorization: `Bearer ${currentToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload), redirect: 'manual' });
   const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { json = null; }
@@ -63,8 +65,8 @@ export async function spilledOf(inspireDb, ref, warehouse) {
   if (!HOST || !warehouse || !inspireDb || !ref) return null;
   const [cat, sch] = String(inspireDb).split('.');
   if (!cat || !sch) return null;
-  const r = await dbx('/api/2.0/sql/statements', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: warehouse, wait_timeout: '30s', statement: `SELECT params FROM \`${cat}\`.\`${sch}\`.\`__inspire_launch_params\` WHERE ref = :ref`, parameters: [{ name: 'ref', value: String(ref), type: 'STRING' }] }) });
-  const cell = r.json?.result?.data_array?.[0]?.[0];
+  const r = await walkSelect(warehouse, `SELECT params FROM \`${cat}\`.\`${sch}\`.\`__inspire_launch_params\` WHERE ref = '${String(ref).replace(/'/g, "''")}'`);
+  const cell = r.rows[0]?.[0];
   try { return cell ? JSON.parse(cell) : null; } catch { return null; }
 }
 export const effective = (params, spilled) => ({ ...params, ...(spilled || {}) });
@@ -380,9 +382,9 @@ step('REQ-374', async ({ page }) => {
   const d = (await appGet(APP, '/api/defaults')).json || {}; const wh = a.warehouse || d.warehouseId;
   const pc = a['product-col'] || 'product'; const uc0 = a['price-col'] || 'unitPrice';
   if (!wh || !SAFE_ID.test(pc) || !SAFE_ID.test(uc0)) return blocked('no warehouse, or an unsafe --product-col/--price-col');
-  const sql = await dbx('/api/2.0/sql/statements', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: wh, wait_timeout: '30s', statement: `SELECT COUNT(*) AS n, (SELECT COUNT(*) FROM (SELECT \`${pc}\` FROM ${tbl} GROUP BY \`${pc}\` HAVING COUNT(DISTINCT \`${uc0}\`) > 1)) AS multi FROM ${tbl}` }) });
-  const row = sql.json?.result?.data_array?.[0] || [];
-  c.ok(Number(row[0]) > 0 && Number(row[1]) === 0, `table ${tbl} is not a one-unitPrice-per-product table (rows ${row[0]}, products with several prices ${row[1]}; sql ${sql.status})`);
+  const sql = await walkSelect(wh, `SELECT COUNT(*) AS n, (SELECT COUNT(*) FROM (SELECT \`${pc}\` FROM ${tbl} GROUP BY \`${pc}\` HAVING COUNT(DISTINCT \`${uc0}\`) > 1)) AS multi FROM ${tbl}`);
+  const row = sql.rows[0] || [];
+  c.ok(Number(row[0]) > 0 && Number(row[1]) === 0, `table ${tbl} is not a one-unitPrice-per-product table (rows ${row[0]}, products with several prices ${row[1]}; sql ${sql.state})`);
   const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(sid)}`;
   const list = (await appGet(APP, `/api/inspire/usecases?${q}`)).json; const ucs = Array.isArray(list) ? list : list?.usecases || list?.use_cases || [];
   const names = ucs.map((u) => String(u.Name || u.name || '')).filter(Boolean);

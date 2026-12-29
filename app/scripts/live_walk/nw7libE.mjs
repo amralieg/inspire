@@ -10,7 +10,7 @@ export const need = (ok, why) => { if (!ok) throw new Blocked(why); };
 const un = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&');
 export const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 export const nWords = (s) => norm(s).split(' ').filter(Boolean).length;
-export const unzipText = (p, f) => { try { return execFileSync('unzip', ['-p', p, f], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8'); } catch { return ''; } };
+export const unzipText = (p, f) => { try { return execFileSync('python3', ['-I', '-c', 'import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\nsys.stdout.write(z.read(sys.argv[2]).decode("utf8","ignore"))', p, f], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8'); } catch { return ''; } };
 export const ext = (n) => (/\.([a-z0-9]+)$/i.exec(n) || [])[1]?.toLowerCase() || '';
 export const stem = (n) => n.replace(/\.[a-z0-9]+$/i, '').replace(/_infograph(ic)?$/i, '');
 
