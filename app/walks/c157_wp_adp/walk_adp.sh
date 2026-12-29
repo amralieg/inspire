@@ -14,6 +14,7 @@ cmds() { case "$1" in
   REQ-1197) echo "journey.mjs c1197a -- --phase start --tables $TABLES"; echo "mvp.mjs c1197b -- --session $SESSION --vp desktop"; echo "mvp.mjs c1197c -- --session $SESSION --vp laptop";;
   REQ-1601) echo "journey_docs.mjs c1601 -- --session $SESSION --read-only";;
   REQ-E2E-01) echo "journey.mjs e2e1 -- --phase start --tables $TABLES"; echo "journey.mjs e2e2 -- --phase review --session $SESSION --wait"; echo "journey_docs.mjs e2e3 -- --session $SESSION"; echo "mvp.mjs e2e4 -- --session $SESSION --vp desktop --outputs dashboard,alert";;
+  REQ-0859) echo "journey.mjs c859a -- --phase start --tables $TABLES"; echo "journey.mjs c859b -- --phase start --tables $TABLES"; echo "walkdocsexport404.mjs c859c -- --session $SESSION";;
   REQ-0870) echo "journey.mjs c870a -- --phase start --ttfuc --tables $TABLES"; echo "walkdocsexport404.mjs c870b -- --session $SESSION";;
   REQ-1158) echo "journey.mjs c1158 -- --phase start --ttfuc --vp laptop --tables $TABLES";;
   REQ-1203) echo "lifecycle.mjs c1203 -- --tables $TABLES --database $DATABASE --warehouse $WAREHOUSE";;
