@@ -27,3 +27,10 @@ def test_req_1401_a_coordinator_hosted_off_an_arclet_is_flagged():
 def test_req_1401_a_missing_host_is_not_an_arclet():
     bad = C.state_gates({"coordinators": [{"name": "C91"}]}, NOW)["capacity_floors"]
     assert any(l.startswith("REQ-1465 coordinator C91 runs on None") for l in bad)
+
+
+def test_req_1401_a_governor_refill_to_14_is_gated_without_a_builders_target():
+    short = K.violations({"governor_refill_to": 14, "builders_live": 9, "backlog": 5})
+    assert any("REQ-1401" in v and "up to 14 but 9 are live" in v for v in short)
+    assert not any("REQ-1401" in v for v in K.violations({"governor_refill_to": 14, "builders_live": 14, "backlog": 5}))
+    assert not any("REQ-1401" in v for v in K.violations({"governor_refill_to": 14, "builders_live": 9, "backlog": 0}))
