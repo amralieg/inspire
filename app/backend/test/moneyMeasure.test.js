@@ -73,3 +73,24 @@ test('REQ-102 the MVP money total is measured by the chosen method: fixed amount
   assert.equal(new Set([fixed, equation, column]).size, 3, 'each choice gives its own total');
   assert.equal(yearly({ method: 'vibe', text: 'what each order is worth' }), null, 'a sentence is not measured until it has become one of the three');
 });
+
+test('REQ-102 a vibe sentence resolves through the model reply to a method and the MVP money total is then measured by it', () => {
+  const { describeMessages, parseDescription } = require('../lib/moneyDescribe');
+  const columns = ['quantity', 'unit_price', 'discount', 'order_total', 'currency'];
+  const resolve = (text, content) => {
+    assert.match(describeMessages({ text, columns, currencyColumn: 'currency' })[1].content, new RegExp(`Description: ${text}`));
+    return parseDescription({ choices: [{ message: { content } }] }, columns);
+  };
+  const viaEquation = resolve('units times price less the discount', '{"explanation":"x","value":{"method":"equation","expression":"quantity * unit_price - discount","currency_column":"currency"}}');
+  const viaFixed = resolve('every order is worth 75 dollars', '{"value":{"method":"fixed","amount":75,"currency":"USD"}}');
+  assert.deepEqual(viaEquation.problems, []);
+  assert.equal(viaEquation.value.method, 'equation');
+  assert.equal(viaFixed.value.method, 'fixed');
+  const yearly = (value) => sqlOf(GP.moneyYearlySampleSql, TABLE, value, 'ordered_at');
+  const eqSql = yearly(viaEquation.value);
+  const fixedSql = yearly(viaFixed.value);
+  assert.match(eqSql, /CAST\(\(\(`quantity` \* `unit_price`\) - `discount`\) AS DOUBLE\) AS amt, `currency` AS currency/);
+  assert.match(fixedSql, /CAST\(75 AS DOUBLE\) AS amt, 'USD' AS currency/);
+  assert.notEqual(eqSql, fixedSql, 'each sentence gives its own total');
+  assert.equal(resolve('whatever', '{"value":{"method":"equation","expression":"quantity * shipping_fee","currency":"USD"}}').value, null);
+});
