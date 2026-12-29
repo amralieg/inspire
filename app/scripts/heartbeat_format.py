@@ -3,7 +3,7 @@
 
 Rules (owner's words): every ETA is a UTC clock time ("ETA DONE 18:40Z"), with the previous time and the reason when it moved; never "120m";
 never a bare "ETA unknown" (an unknown ETA names the missing input and the UTC time it will be known). The reply has a "Yet to come" row listing each unfinished feature or bug with a planned UTC time and the planned live run time.
-Usage: python3 scripts/heartbeat_format.py REPLY.md [--unfinished ID,ID]   (exit 1 and one problem per line when the reply breaks a rule)
+Usage: python3 scripts/heartbeat_format.py REPLY.md   (exit 1 and one problem per line when the reply breaks a rule)
 """
 import re
 import sys
@@ -33,7 +33,7 @@ def eta_problems(text):
 
 
 def check_reply(text, unfinished=(), live_run=True):
-    """All problems with a heartbeat reply: the ETA rules, a 'Yet to come' row that carries a UTC time and a live run time, and every unfinished id named in it."""
+    """All problems with a heartbeat reply: the ETA rules plus a 'Yet to come' row that carries a UTC time."""
     out = eta_problems(text)
     rows = [l for l in text.splitlines() if re.search(r"yet to come", l, re.I)]
     if not rows:
@@ -47,7 +47,6 @@ def check_reply(text, unfinished=(), live_run=True):
 
 
 def yet_to_come_problems(text):
-    """Every 'Yet to come' row carries a planned UTC time and a planned live run time."""
     out = []
     for l in text.splitlines():
         if re.search(r"yet to come", l, re.I) and not (len(re.findall(CLOCK, l)) >= 2 and re.search(r"live run\b[^|\n]*" + CLOCK, l, re.I)):

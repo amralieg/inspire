@@ -43,3 +43,14 @@ def test_must_fail_REQ_702_the_conduct_entry_flags_a_beat_whose_row_has_no_live_
     got = C.text_gates("", "Yet to come | REQ-1 19:10Z\n", None, C.date.today())["heartbeat_yet_to_come"]
     assert got and "live run time" in got[0]
     assert C.text_gates("", "Yet to come | REQ-1 19:10Z; live run 19:40Z\n", None, C.date.today())["heartbeat_yet_to_come"] == []
+
+
+def test_must_fail_REQ_702_the_conduct_gates_flag_an_unfinished_id_missing_from_the_row(tmp_path):
+    import json
+    import conduct_check as C
+    (tmp_path / "beat.txt").write_text("Yet to come | REQ-1 19:10Z; live run 19:40Z\n")
+    (tmp_path / "conduct.json").write_text(json.dumps({"unfinished": ["REQ-1", "REQ-2"]}))
+    got = C.gates(tmp_path)["heartbeat_yet_to_come"]
+    assert got == ["unfinished REQ-2 is not listed in the 'Yet to come' row"]
+    (tmp_path / "conduct.json").write_text(json.dumps({"unfinished": ["REQ-1"]}))
+    assert C.gates(tmp_path)["heartbeat_yet_to_come"] == []
