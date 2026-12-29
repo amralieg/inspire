@@ -333,14 +333,14 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       const counted = Number.isFinite(Number(scope?.rows_after)) && scope?.choice !== 'all';
       return (
         <div data-wizard-page="data" className="flex flex-1 flex-col space-y-5">
-          <StepQuestion question="Which records should we count?" explainer="Pick the rows that still look like today." example="all records, or the last 12 months." />
+          <StepQuestion question="Which records should we count?" explainer="Pick the rows to count." example="all records." />
           {['scope:facts', 'scope:choice'].map((p) => (
             <StepScope key={p} page={p} facts={facts} scope={scope} useCase={{ noun }} post={post}
               onScope={(s) => { setError(''); setScope(s); }} onFacts={(f) => { setFactsState({ status: 'ready', facts: f, error: '' }); setScope(null); }} />
           ))}
           {plan?.likely_value && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likelyLineOf(plan.likely_value, answers?.attribution_pct)}</p>}
           <TuneFromDataOption onChange={(on) => edit((a) => ({ ...a, tune_from_data: on }))} />
-          <p data-run-currency="" className="text-sm font-semibold text-text-primary">Currency of the amounts: {currencyLabel(currency)}</p>
+          <p data-run-currency="" className="text-sm font-semibold text-text-primary">Currency: {currencyLabel(currency)}</p>
           {scope?.choice === 'filter' && <StepFilter facts={facts} scope={scope} post={post} onScope={(s) => setScope(s)} />}
           {counted && <p data-scope-count="" className="rounded-md border border-border bg-bg-subtle px-3 py-2 text-sm font-semibold text-text-primary">{`After the filter: ${Number(scope.rows_after).toLocaleString('en-US')} of ${Number(scope.rows_before ?? facts.rows).toLocaleString('en-US')} ${noun}s`}</p>}
           {errorBox}
