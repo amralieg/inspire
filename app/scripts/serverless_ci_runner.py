@@ -604,7 +604,33 @@ def install_deps(snapshot, work, root, runner=None):
     return runner([sys.executable, "-m", "pip", "install", "-q", "--no-index", "--find-links", out] + PIP_DEPS, root)
 
 
-def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
+def needs_spark(root, files):
+    return [f for f in files if "spark_session" in open(os.path.join(root, f), encoding="utf-8", errors="replace").read()]
+
+
+def run_in_notebook(files, root, junit, spark):
+    import contextlib
+    import importlib
+    import io
+
+    importlib.invalidate_caches()
+    import pytest
+
+    pytest.ci_spark = spark
+    buf, cwd = io.StringIO(), os.getcwd()
+    sys.path.insert(0, root)
+    os.chdir(root)
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            code = int(pytest.main(["-p", "no:cacheprovider", "--color=no", "-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit] + files))
+    finally:
+        os.chdir(cwd)
+        sys.path.remove(root)
+    return code, buf.getvalue()
+
+
+def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only="", spark=None):
+    nb_code, nb_out, nb_junit = 0, "", ""
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
     local = os.path.join(work, "snap.tgz")
@@ -656,8 +682,14 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
+        in_nb = needs_spark(root, mine) if spark is not None and not collect_only else []
+        nb_junit = os.path.join(work, "junit_spark.xml")
+        if in_nb:
+            nb_code, nb_out = run_in_notebook(in_nb, root, nb_junit, spark)
+            mine = [f for f in mine if f not in in_nb]
         env = pre_314_env(test_host_env(dict(node_env or os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
-        for attempt in (1, 2):
+        code, out = 0, ""
+        for attempt in (1, 2) if mine else ():
             mode = ["--collect-only", "-q"] if collect_only else ["-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit]
             code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider", "--color=no"] + mode + mine, root, env, progress)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
@@ -687,6 +719,9 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only=""):
             alone = [a for a in cmd if not a.startswith("--test-concurrency=")] + ["--test-concurrency=1"]
             tcode, tout = run(alone + rel(timed), cwd, env, progress, shares, root, mine)
             code, out = code or tcode, out + "\n" + tout
+    if use in PY_SUITES and not collect_only:
+        code, out = code or nb_code, nb_out + out
+        junit = junit if os.path.exists(junit) else nb_junit
     text = summarize(code, out, junit if use in PY_SUITES and not collect_only else None)
     if collect_only:
         ids = sorted(line for line in out.splitlines() if "::" in line)
@@ -708,6 +743,6 @@ if __name__ == "__main__" and "dbutils" in globals():
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
     dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", ""); dbutils.widgets.text("collect", "")  # noqa: F821,E702
     try:
-        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"), _get("collect"))[-4000:])  # noqa: F821
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"), _get("collect"), globals().get("spark"))[-4000:])  # noqa: F821
     except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
         raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821
