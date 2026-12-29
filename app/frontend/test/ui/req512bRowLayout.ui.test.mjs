@@ -12,7 +12,7 @@ test('REQ-512b: pencil beside the name, score box, value box and both actions to
   try {
     const row = r.row('N01-U01');
     const name = await box(row.locator('[data-row-name]'), 'name');
-    const pencil = await box(row.locator('[aria-label*="Rename" i], [aria-label*="Edit" i]'), 'pencil');
+    const pencil = await box(row.getByRole('button', { name: /^Rename / }), 'pencil');
     assert.ok(pencil.x >= name.x + name.width - 1 && Math.abs(pencil.y - name.y) < name.height, 'the pencil follows the name on its line');
     const score = await box(row.locator('[data-score-box]'), 'score box');
     const value = await box(row.locator('[data-value-box], [data-value-yearly]'), 'value box');
