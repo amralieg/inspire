@@ -221,6 +221,14 @@ def test_must_fail_req1617_no_live_walk_asserts_the_superseded_column_only_data_
     assert stale == []
 
 
+def test_must_fail_req1617_no_test_or_walk_doc_mentions_req383_without_its_superseding_decision():
+    app = pathlib.Path(C.REPO_ROOT) / "app"
+    text = (".md", ".mjs", ".js", ".py", ".jsx", ".tsv", ".txt", ".csv", ".json")
+    files = [f for root in ("walks", "frontend/test", "backend/test", "agent/tests", "agent/agent/app_shell/web/test", "scripts/live_walk") for f in (app / root).rglob("*") if f.is_file() and f.suffix in text and "node_modules" not in f.parts]
+    stale = [f"{f.relative_to(app)}:{n}" for f in files for n, line in enumerate(f.read_text(encoding="utf-8", errors="ignore").splitlines(), 1) if "REQ-383" in line and "D-G53-12" not in line and "replaces REQ-383" not in line]
+    assert stale == []
+
+
 def test_must_fail_REQ_1306_REQ_1332_premerge_runs_both_blocked_checks(tmp_path):
     lines = (SCRIPTS / "premerge-check.sh").read_text().splitlines()
     for var, script, bad in (("REPORT_TSV", "blocked_tsv_check.py", "REQ-1\tBLOCKED-RUN\tabc1234\t\tno build\n"),
@@ -279,6 +287,14 @@ def test_must_fail_REQ_0840_a_session_revived_through_emit_shows_no_delivery_lin
     assert any("revived but no delivery shown" in v for v in C.down_without_revive_delivery(raw, None))
 
 
+def test_D_NO30M_the_30m_row_copy_is_excluded_from_the_row_walk_and_no_live_walk_builds_one():
+    walks = SCRIPTS / "live_walk"
+    entry = next(l for l in (walks / "walkx1.mjs").read_text().splitlines() if "'REQ-048'" in l and "async" in l)
+    assert "D-NO30M" in entry and "blocked: true" in entry
+    assert not [p.name for p in walks.glob("*.mjs") if re.search(r"30_?000_?000|\b30M\b", p.read_text())
+                and p.name != "walkx1.mjs"]
+
+
 def test_must_fail_REQ_0839_a_session_shut_down_and_never_revived_is_named_and_a_delivered_one_is_not():
     down = [{"kind": "session_down", "id": "s3"}]
     assert any("s3: shut down and never revived" in v for v in C.down_without_revive_delivery(down, None))
@@ -300,3 +316,18 @@ def test_must_fail_REQ_1621_a_gate_module_the_entry_never_calls_is_reported(tmp_
         (tmp_path / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
     (tmp_path / "planted_gate.py").write_text("def violations(text):\n    return []\n", encoding="utf-8")
     assert uncalled_gate_modules(tmp_path) == ["planted_gate"]
+
+
+def test_must_fail_REQ_1462_open_features_are_worked_first_and_a_green_row_is_merged_at_once():
+    bad = {"feature_rows_unstaffed": 3, "builders": [{"state": "running", "kind": "issue"}, {"state": "running", "kind": "feature"}],
+           "green_unmerged": [{"row": "REQ-1", "green_min": 45}, {"row": "REQ-2", "green_min": 5}]}
+    got = C.capacity_floors(bad)
+    assert "REQ-1462 3 open feature rows have no builder while 1 builders work issues" in got
+    assert "REQ-1462 REQ-1 green for 45 min and not merged, 30 allowed" in got
+    assert not any("REQ-2 " in l for l in got)
+
+
+def test_must_keep_REQ_1462_features_staffed_and_green_rows_merged_pass():
+    ok = {"feature_rows_unstaffed": 0, "builders": [{"state": "running", "kind": "issue"}], "green_unmerged": [{"row": "REQ-1", "green_min": 10}]}
+    assert not any(l.startswith("REQ-1462") for l in C.capacity_floors(ok))
+    assert C.capacity_floors({"feature_rows_unstaffed": 2, "builders": [{"state": "running", "kind": "feature"}]}) == []
