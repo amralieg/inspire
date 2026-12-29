@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STUDIO_STATE } from './implementFixtures.js';
-import { closeBrowser, openUi } from './uiSupport.mjs';
+import { RESULTS, STUDIO_STATE } from './implementFixtures.js';
+import { closeBrowser, openUi, setDark } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -40,6 +40,46 @@ test('REQ-145 the selected use case header: title wraps to two lines with a tool
         }
       }
     }
+  } finally {
+    await ui.close();
+  }
+});
+
+const LONG_NAME = 'Protect Tokyo flagship store revenue from seasonal churn by finding the shoppers who are about to leave early';
+const LONG_RESULTS = { ...RESULTS, domains: RESULTS.domains.map((d, i) => (i ? d : { ...d, use_cases: d.use_cases.map((u, j) => (j ? u : { ...u, Name: LONG_NAME })) })) };
+
+test('REQ-145 a long use case name is shown whole, "· v1" is one unbroken piece on the domain line, and the buttons never overlap at 1440 and 1280, light and dark', async () => {
+  const ui = await openUi('implement', { ...STUDIO_STATE, results: LONG_RESULTS });
+  const { page } = ui;
+  try {
+    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+    for (const dark of [false, true]) {
+      await setDark(page, dark);
+      for (const [width, height] of [[1440, 900], [1280, 800]]) {
+        const where = `${dark ? 'dark' : 'light'} ${width}px`;
+        await page.setViewportSize({ width, height });
+        const header = page.locator('[data-pinned-name]');
+        const title = header.locator('h2');
+        await title.waitFor();
+        assert.equal((await title.textContent()).trim(), LONG_NAME, `the long name is the title at ${where}`);
+        assert.equal(await title.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis'), true, `the title is not cut at ${where}`);
+        const version = header.locator('span', { hasText: /^· v\d+$/ });
+        assert.equal(await version.count(), 1, `the version is shown at ${where}`);
+        const [v, meta] = await Promise.all([version.boundingBox(), header.locator('[data-use-case-meta]').boundingBox()]);
+        assert.ok(v.height < 24, `"· v1" is one line, not split across lines at ${where} (${v.height})`);
+        assert.ok(v.y >= meta.y - 1 && v.y + v.height <= meta.y + meta.height + 1, `"· v1" sits inside the domain line at ${where}`);
+        const buttons = await header.locator('button:visible').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { label: el.textContent.trim(), x: r.x, y: r.y, w: r.width, h: r.height }; }));
+        assert.ok(buttons.length >= 2, `the header has its buttons at ${where}`);
+        for (let i = 0; i < buttons.length; i += 1) {
+          for (let j = i + 1; j < buttons.length; j += 1) {
+            const a = buttons[i];
+            const b = buttons[j];
+            assert.ok(!(a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1), `"${a.label}" and "${b.label}" do not overlap at ${where}`);
+          }
+        }
+      }
+    }
+    assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
   }
