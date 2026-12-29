@@ -110,6 +110,16 @@ def test_a_run_never_adds_the_action_columns_every_table_this_version_builds_has
         assert not any("kept action_" in p or "kept dismiss_reason" in p for p in printed), "the action columns are not unwritten columns"
 
 
+def test_a_run_adds_nothing_to_a_table_that_already_has_every_column_it_writes(agent_ns):
+    full = CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")]
+    tables, _sql, printed = _merge(agent_ns, target=full)
+    assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements)
+    assert not any(p.startswith(("Actions: added", "Business output: added")) for p in printed)
+    lacking = [c for c in full if c[0] != "action_status"]
+    tables, _sql, _printed = _merge(agent_ns, target=lacking)
+    assert any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements), "the same check fails when a column is lacking"
+
+
 def _added_columns(statements):
     return [m.group(1) for m in (re.match(rf"ALTER TABLE {re.escape(QUOTED)} ADD COLUMN `?(\w+)`? ", s) for s in statements) if m]
 

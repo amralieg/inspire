@@ -121,6 +121,15 @@ test('a list where every row is low confidence says so once, with why and what w
   assert.match(src('Records.jsx'), /data-quiet-list/);
 });
 
+test('REQ-258: only the forecast contract carries forecast copy, and the page hands Records its own contract sentence', async () => {
+  const { contractOf } = await import('../src/kinds.js');
+  const kinds = JSON.parse(readFileSync(new URL('../../kinds.json', import.meta.url), 'utf8'));
+  const withCopy = Object.entries(kinds.contracts).filter(([, c]) => /forecast|simple guess/i.test(c.raise_confidence || '')).map(([id]) => id);
+  assert.deepEqual(withCopy, ['forecast'], 'must-exclude: no other contract (a duplicate-merge App included) prints forecast copy');
+  for (const id of Object.keys(kinds.contracts).filter((id) => id !== 'forecast')) assert.doesNotMatch(contractOf(id).raise_confidence || '', /forecast|simple guess/i, id);
+  assert.match(src('Page.jsx'), /raise=\{contractOf\(page\.layout\?\.contract\)\?\.raise_confidence\}/, 'the sentence comes from the page contract, never a fixed forecast line');
+});
+
 test('a list nobody owns offers one click to take its open records, and never when someone already owns one', async () => {
   const { claimTarget, claimText } = await import('../src/records.js');
   const row = (key, owner = '', status = 'New') => ({ record_key: key, _inspire_version: `17${key}`, _inspire_owner: owner, _inspire_status: status });
