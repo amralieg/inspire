@@ -90,6 +90,9 @@ const runCreated = (got) => got.calls.some((c) => c.path === '/api/2.1/jobs/run-
 const probeRanAsPerson = (got) => got.calls.some((c) => c.token === PERSON && /LIMIT 0/.test(String(c.body && c.body.statement)))
   && !got.calls.some((c) => c.token === SP_TOKEN && /LIMIT 0/.test(String(c.body && c.body.statement)));
 
+const READS_OF_DATA = (call) => /^\/api\/2\.1\/unity-catalog\/(schemas|tables|policies)/.test(call.path.split('?')[0])
+  || /information_schema|LIMIT 0/.test(String((call.body && call.body.statement) || ''));
+
 test('REQ-0887 T-593L7b-03 wording: a table the App could read but the person cannot is No access with Request Access for the person, and no App read is made (fail before: App probe)', async () => {
   const live = { appReads: true, grants: [], policy: '', readMetadata: false };
   const base = workspaceFor(OWNS, live);
