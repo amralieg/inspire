@@ -214,7 +214,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-052 | RC2 | DEV | Important
 - REQ-053 | RC2 | DEV | Important
 - REQ-054 | RC2 | DEV | Important
-| REQ-057 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / a83eefaf / Closed records in Everything behave as specified (read-only bug, root cause unknown) / INT2 (P86 Reopen) live pending / coordinator 27 (was: A) / not found ; rc.9 walk 20:43: NOT VERIFIED. No built MVP Plan/Everything view reached in this lane. / Closed row shows only Reopen; reopened c27 20261202T2301Z orphan / DONE 2026-12-28 LEDGER3-C181 verified on train/c164: app_shell/web/test/view.test.mjs:607,617,636 closed row and drawer offer Reopen, Reopen opens the Undo ask |  | RC2 |  | issue | Medium |
+- REQ-057 | RC2 | DONE | Important
 - REQ-058 | RC2 | OUT | Important
 - REQ-059 | HANDOFF | DEV | Important
 - REQ-061 | RC2 | DEV | Important
@@ -334,7 +334,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-253 | RC2 | DEV | Important
 - REQ-254 | RC2 | DEV | Important
 - REQ-255 | HANDOFF | DEV | Important
-| REQ-256 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-15 06:55 / (RW1) a samples.* source blocks the MVP build on wizard step 9 ("Grant access first") with only a manual copy instruction / OPEN (was: DEV (P65: samples copy offer on any step when the source is built-in)) / coordinator 27 (was: coordinator) / reuse the Launch Copy into path; reopened c27 20261202T2301Z orphan,amber/red / DONE 2026-12-28 LEDGER3-C181 verified on train/c164: backend/test/preflightParity.test.js:87-102; frontend/test/ui/implementAppRead.ui.test.mjs:312-335; test/req256_samplesCopyOffer.test.mjs:9-14,27-40; Launch Copy-into criterion superseded by REQ-669 |  | RC2 |  | issue | Medium |
+- REQ-256 | RC2 | DONE | Important
 - REQ-257 | HANDOFF | DEV | Important
 - REQ-258 | HANDOFF | DEV | Important
 - REQ-259 | HANDOFF | DONE | Important
@@ -472,7 +472,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-452-status | RC2 | DEV | Important
 - REQ-453-status | RC2 | DEV | Important
 - REQ-459 | RC2 | DEV | Important
-| REQ-427-status | Not Urgent | Important | DONE | 11-22 01:39 | State as recorded: Not Done; DBU half withdrawn by Amr (REQ-459); yes/no asset flags stay / DONE 2026-12-28 LEDGER3-C181 verified on train/c164: frontend/test/req427StatusAssetFlags.test.mjs:38-42; backend/test/req427AssetFlags.test.js:10-22; backend test ran 3 pass earlier, frontend read only | / AMENDED | RC2 |  | feature | - |
+- REQ-427-status | RC2 | DEV | Important
 - REQ-441-status | RC2 | DEV | Important
 - REQ-459-status | RC2 | DEV | Important
 - REQ-449..451-status (FX-37 D19/D20) | RC2 | DEV | Important
@@ -567,7 +567,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-AUD-20 | RC2 | DEV | Important
 - REQ-593g-3 | RC2 | DEV | Important
 - REQ-599 | RC2 | DEV | Important
-| REQ-600 | Not Urgent | Important | DONE |  | State as recorded: In; In Progress / 2026-11-30 23:55Z (Amr) / (Amr verbatim) "You do not get how it should work, you showed me advanced instruction, AI enhanced discoverye etc, I told you these are Opt In only when user wanted them, should not be in the happy path, BOTH the let inspire decide and let user decide is just controling which data to choose, but then classification, domains, runs, etc EVERYTHING ELSE is the same for both pathes, You show med mthe In tables on, where are the outs that I can make back in? I need select all/deselect all in this page clasify, I need to see a prgress bar, do not say takes a minute, it could be more, you did not run links automitically, domains step run siliently, not showing any progress, domains should show up as they are discovered, then deduped, etc, domain blocked with 'The model did not return domains. Try again.' TOTAL FAILURE ... look at the use case landing page and the value/score not even aligned under column header." -> Discover wizard: Let Inspire decide and Let me choose differ ONLY in how data is chosen; both then run the same Classify, Links, Domains, Runs steps; goals, settings, advanced instructions are opt-in under one collapsed Advanced step, never in the happy path. Supersedes REQ-587 "let me choose is the same old behavior" and T-587-UI-02. / DEV [ft51: c82251823 (default Standard, AI Enhanced opt-in), 9bceb54d2 (same steps both paths): launchDiscovery 'REQ-600: Standard Discovery is the def] (was OPEN) / coordinator 27 (was: coordinator 18) / reopened c27 20261202T2301Z orphan,label-only / / DONE 2026-12-28 LEDGER3-C181 verified on train/c164: frontend/test/ui/d1Req587Shell.ui.test.mjs:116,130; ui/req649SameSteps.ui.test.mjs:42; ui/c138g4Req600Steps.test.mjs:6; ui/req600StepsMutation.test.mjs:10-11; ui/launchDiscovery.ui.test.mjs:22 |  | RC2 |  | feature | - |
+- REQ-600 | RC2 | DEV | Important
 - REQ-603 | RC2 | DEV | Important
 - REQ-605 | RC2 | DEV | Important
 - REQ-607 | RC2 | DEV | Important

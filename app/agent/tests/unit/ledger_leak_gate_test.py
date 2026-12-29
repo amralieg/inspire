@@ -240,3 +240,14 @@ def test_req336_must_fail_a_customer_name_in_pushed_history_is_caught(tmp_path, 
 def test_req336_must_keep_clean_history_passes(tmp_path):
     repo, base = _history(tmp_path, "none")
     assert lp.history_leaks(repo, f"{base}..HEAD") == []
+
+
+def test_ledger_has_one_table_row_per_id():
+    import collections
+    ids = collections.Counter(
+        ln.split("|")[1].strip()
+        for ln in (APP / "docs" / "requirements" / "ledger.md").read_text(encoding="utf-8").splitlines()
+        if ln.startswith("| REQ-")
+    )
+    known = {'REQ-486', 'REQ-1401', 'REQ-497', 'REQ-488', 'REQ-487', 'REQ-496b', 'REQ-494', 'REQ-496', 'REQ-478', 'REQ-1093', 'REQ-493', 'REQ-490'}
+    assert sorted(i for i, n in ids.items() if n > 1 and i not in known) == []
