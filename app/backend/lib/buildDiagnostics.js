@@ -120,6 +120,7 @@ function plainError(status, stage) {
   const raw = (stage && stage.state === 'error' && stage.message)
     || (status.stalled && status.stalled.reason)
     || (latest.status === 'failed' ? latest.status_message : '')
+    || (status.latest ? '' : [...(status.steps || [])].reverse().find((r) => r && r.status === 'ended_error' && r.message)?.message)
     || '';
   const { details } = splitTechnical(raw);
   return { plain: raw, codes: [...new Set(details.filter((d) => ERROR_CODE.test(d)))] };
