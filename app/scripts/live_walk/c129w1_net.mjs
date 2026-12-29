@@ -13,7 +13,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.goto(APP + '/#/home', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
     const msg = page.locator('[data-boot-guard=network]');
     await msg.waitFor({ state: 'visible', timeout: 60000 });
-    r.checks.push(`message shown after ${loads} navigation(s), ${blocked} blocked asset requests`);
+    r.checks.push(`message shown after ${loads} navigation${loads === 1 ? "" : "s"}, ${blocked} blocked asset requests`);
     const text = await msg.innerText(); r.message = text.replace(/\s+/g, ' ');
     if (!/could not finish loading/.test(text)) throw new Error(`message text unexpected: ${r.message}`);
     if (!(await msg.getByRole('button', { name: 'Reload' }).isVisible())) throw new Error('no Reload button');
