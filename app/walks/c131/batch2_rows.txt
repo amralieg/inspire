@@ -3,7 +3,7 @@ REQ-366 frontend app/frontend/test/ui/req510NoFunctionLost.ui.test.mjs
 REQ-376 frontend app/frontend/test/ui/c47pin_REQ-376.ui.test.mjs
 REQ-378 frontend app/frontend/test/ui/rc3_04_network_plain.ui.test.mjs
 REQ-382 frontend app/frontend/test/ui/relationshipsSection.ui.test.mjs
-REQ-383 frontend app/frontend/test/ui/dataFilterColumnsOnly.ui.test.mjs
+REQ-383 frontend app/frontend/test/ui/dataFilterColumnsOnly.ui.test.mjs [REQ-383 is superseded by D-G53-12 and REQ-122 (D-C163-3); do not read this line as the current Data filter shape]
 REQ-399 shell app/agent/agent/app_shell/web/test/data.test.mjs
 REQ-481 frontend app/frontend/test/ui/valueDisclaimer.ui.test.mjs
 REQ-481 frontend app/frontend/test/ui/valueDisclaimerFooter.ui.test.mjs
