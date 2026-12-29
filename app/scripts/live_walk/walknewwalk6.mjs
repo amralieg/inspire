@@ -1,5 +1,10 @@
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, mvpUrl, NO_MVP, mvpPage, runSteps } from './batchlib.mjs';
 import { openBuild } from './walkrows.mjs';
+import { openFeatures } from './rowwalk.mjs';
+import { texts, appears, until, ignoreEvents, askGenie, plainWordsProblems, QUALITY_COUNT, WORKING_STATUS, INTERNAL_PAGE_ID, RELEASE_TAG, OFF_TOPIC_LEAD, clean } from './nw6libB.mjs';
+import { UC_SELECT, rowOfUc } from './walkpick.mjs';
+import { checkLoadGroups, checkWholeSchemaPick, checkWorkScreen, secondUserPage, checkGrantPath, NO_USER2, checkLabelBox, runLog, checkLabelRun, NO_LABEL_RUN, firedOf, openAccessWait, checkAccessWait, checkRecordLink } from './nw6libC.mjs';
+import { mvpNoticeVerdict, pageJson, profileCarried, openDataManagement, relationshipLabels, fullNameProblem, openStartWizardData, tickAndRead, refusedTable, NO_REFUSED, pageGrants, grantsOf, grantPlanProblem, askLayout } from './nw6libA.mjs';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, vps: ['desktop'], ...o });
@@ -24,38 +29,45 @@ const getApi = async (path) => { const r = await appGet(APP, path); return r; };
 const stepLabels = (d) => d.locator('[data-step-go]').allInnerTexts();
 
 step('REQ-1581', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked(NOUC);
-  const open = page.getByRole('button', { name: /Open MVP/ }).or(page.getByRole('link', { name: /Open MVP/ })).first();
+  const open = page.getByRole('button', { name: /Open MVP/ }).first();
   if (!(await open.count())) return blocked('no Open MVP control on a built use case (no MVP built)');
-  await open.click(); const d = page.getByRole('dialog').first(); await d.waitFor({ timeout: 15000 }).catch(() => {});
-  const t = await d.innerText().catch(() => ''); c.ok(/not for production use/i.test(t) && /MVP/.test(t), `dialog text lacks the MVP not-for-production notice: ${trim(t, 120)}`);
-  const go = d.getByRole('button', { name: /^Open( app| MVP)?$/i }).first(); const box = d.getByRole('checkbox').first();
-  c.ok((await box.count()) === 1, 'no tick box in the dialog'); c.ok(await go.isDisabled().catch(() => false), 'open button is active before the box is ticked');
+  await open.click(); const d = page.locator('[data-mvp-agreement]').first(); await d.waitFor({ timeout: 15000 }).catch(() => {});
+  const t = await d.innerText().catch(() => ''); const txt = await d.locator('[data-mvp-text]').innerText().catch(() => '');
+  c.ok(/not for production use/i.test(txt) && /MVP/.test(t), `dialog text lacks the MVP not-for-production notice: ${trim(t, 120)}`);
+  const go = d.locator('[data-mvp-open]'); const box = d.locator('[data-mvp-ack]');
+  c.ok((await box.count()) === 1 && (await go.count()) === 1, 'no tick box or open button in the dialog'); c.ok(await go.isDisabled().catch(() => false), 'open button is active before the box is ticked');
   await box.check().catch(() => {}); c.ok(await go.isEnabled().catch(() => false), 'open button stays disabled after the box is ticked');
-  return verdict(c, 'MVP notice dialog; open button enabled only after the tick'); });
+  await box.uncheck().catch(() => {}); c.ok(await go.isDisabled().catch(() => false), 'open button stays active after the box is unticked');
+  await d.getByRole('button', { name: /^Cancel$/ }).click().catch(() => {});
+  if (!(await mvpPage(page))) return blocked(NO_MVP);
+  const r = await mvpNoticeVerdict(page, t, () => mvpPage(page)); c.ok(r.ok, r.evidence);
+  return verdict(c, `MVP notice dialog gated by the tick; ${r.evidence}`); });
 
 step('REQ-1595', async ({ page }) => { const c = checks(); await page.goto(`${APP}/#/runs`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
-  const again = page.getByRole('button', { name: /Run again/ }).first(); if (!(await again.count())) return blocked('no Run again button on the Runs page');
-  const created = []; page.on('request', (r) => { if (r.method() === 'POST' && /\/api\/inspire\/(runs|launch|discover|rerun)/.test(r.url())) created.push(r.postData() || ''); });
-  await again.click(); await settle(page, 5000);
-  const m = page.url().match(/#\/(?:monitor|review|launch)\/([\w-]+)/); c.ok(!!m || created.length > 0, `Run again opened no new session (url ${page.url().split('#')[1]})`);
-  const t = await body(page); c.ok(/business profile/i.test(t) || created.some((x) => /profile/i.test(x)), 'the new session carries no business profile link');
-  return verdict(c, `new session ${m ? m[1] : ''} carries the business profile`); });
+  const d = (await pageJson(page, '/api/defaults')).json || {}; const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}`;
+  const list = async () => (await pageJson(page, `/api/inspire/sessions?${q}`)).json?.sessions || [];
+  const before = await list(); const runs = (await pageJson(page, `/api/inspire/runplans?${q}`)).json?.runs || [];
+  const run = runs.find((r) => r.status === 'failed' && before.some((s) => String(s.session_id) === String(r.session_id) && s.profile_id));
+  if (!run) return blocked('no failed run whose session has a business profile link');
+  const again = page.locator(`[data-run-row="${run.plan_id}"]`).getByRole('button', { name: /Run again/ }).first(); if (!(await again.count())) return blocked(`no Run again button on the Runs page row of plan ${run.plan_id}`);
+  await again.click(); await settle(page, 6000);
+  const got = profileCarried(before, await list(), run.session_id); if (got.blocked) return blocked(got.blocked);
+  c.ok(!got.problem, got.problem); return verdict(c, `new session ${(got.sessions || []).join(',')} carries profile ${got.profile}`); });
 
 step('REQ-1609', async ({ page }) => { const c = checks(); const sid = await session(); if (!sid) return blocked(NOSID);
-  await launchPage(page); await page.getByRole('button', { name: /Advanced Settings/ }).click({ timeout: 15000 }).catch(() => {});
-  await page.getByRole('button', { name: /Focus on part of your data/ }).click({ timeout: 15000 }).catch(() => {});
-  await page.getByRole('radio', { name: /Set filters by hand/ }).click({ timeout: 15000 }).catch(() => {});
-  const s = page.locator('[data-section="relationships"]'); if (!(await s.count())) return blocked('Data Management Relationships not reachable (no tables picked)');
-  const txt = await s.innerText(); const dots = [...txt.matchAll(/\b[\w-]+\.[\w-]+\.[\w-]+\b/g)].map((m) => m[0]);
-  const cats = new Set(dots.map((x) => x.split('.')[0])); if (cats.size < 2) return blocked(`no cross-catalog relation to read (catalogs seen: ${[...cats].join(',') || 'none'})`);
-  c.ok(dots.length > 0, 'no full catalog.schema.table labels'); return verdict(c, `labels ${dots.slice(0, 3).join(', ')} span ${cats.size} catalogs`); });
+  if (!(await openDataManagement(page)) || !(await page.locator('[data-section="relationships"]').count())) return blocked('Data Management Relationships not reachable');
+  const rows = await relationshipLabels(page); if (!rows.length) return blocked('Relationships lists no picked tables');
+  const got = fullNameProblem(rows); if (got.blocked) return blocked(got.blocked);
+  c.ok(!got.problem, got.problem); return verdict(c, `${got.n} table labels are full catalog.schema.table across ${got.cats} catalogs`); });
 
-step('REQ-1611', async ({ page }) => { const c = checks(); await launchPage(page); const box = page.getByLabel('Use case label').first();
-  if (!(await box.count())) { await page.getByRole('button', { name: /Advanced Settings/ }).click({ timeout: 15000 }).catch(() => {}); await page.getByRole('button', { name: /Focus on part of your data/ }).click({ timeout: 15000 }).catch(() => {}); }
-  if (!(await box.count())) return blocked('no Use case label box reachable on the Launch page');
-  await box.fill('Sales*West'); await settle(page, 800); c.ok((await box.inputValue()) === 'Sales*West', `label box shows "${await box.inputValue()}" not "Sales*West"`);
-  const shown = await page.locator('[data-use-case-label-text]').first().inputValue().catch(() => ''); c.ok(!shown || shown === 'Sales*West', `label text rendered "${shown}"`);
-  return verdict(c, 'label with a middle star kept as typed'); });
+step('REQ-1611', async ({ page }) => { const c = checks(); await launchPage(page); await page.locator('[data-launch-advanced-toggle]').click({ timeout: 15000 }).catch(() => {});
+  await page.locator('[data-testid="launch-use-case-label"] button[aria-expanded]').first().click({ timeout: 15000 }).catch(() => {});
+  const box = page.locator('[data-use-case-label-text]').first(); if (!(await box.count())) return blocked('no Use case label box reachable on the Launch page');
+  await box.fill('Sales*West'); await box.blur(); await settle(page, 800);
+  const typed = await box.inputValue(); c.ok(typed === 'Sales*West', `label box shows "${typed}" not "Sales*West"`);
+  const summary = page.locator('[data-label-summary]').first(); c.ok((await summary.count()) === 1, 'no rendered label summary on the use case label row');
+  const shown = (await summary.innerText().catch(() => '')).trim(); c.ok(shown === 'Sales*West', `label rendered "${shown}" not "Sales*West"`);
+  return verdict(c, 'label with a middle star rendered as typed'); });
 
 step('REQ-1627', async ({ page }) => { const c = checks(); const d = await wizard(page); if (!d) return blocked('the Build MVP wizard did not open');
   let pending = 0, aborted = 0, after = 0; let gone = false;
@@ -67,12 +79,13 @@ step('REQ-1627', async ({ page }) => { const c = checks(); const d = await wizar
   c.ok(aborted >= 1, `the all=1 read was not cancelled when leaving (cancelled ${aborted})`); c.ok(after === 0, `${after} further all=1 reads after leaving`);
   return verdict(c, `${aborted} read(s) aborted, none after leaving`); });
 
-step('REQ-1628', async ({ page }) => { const c = checks(); const d = await wizard(page); if (!d) return blocked('the Build MVP wizard did not open');
-  await page.route(/\/api\/inspire\/implement\/(preflight|output-check|readiness)/, (r) => r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'forbidden', message: 'You do not have access.' }) }));
-  const run = d.getByRole('button', { name: /Check|Run check/ }).first(); if (!(await run.count())) return blocked('no run-check button in the wizard');
-  await run.click(); await settle(page, 4000);
-  const alerts = await page.locator('[role="alert"]').allInnerTexts(); const nonEmpty = alerts.filter((t) => t.trim());
-  c.ok(nonEmpty.length === 1, `${nonEmpty.length} errors shown for one failed check: ${trim(nonEmpty.join(' | '), 160)}`); return verdict(c, 'exactly one error for the 403 check'); });
+step('REQ-1628', async ({ page }) => { const c = checks(); const t = refusedTable(a); if (!t) return blocked(NO_REFUSED);
+  try { await openStartWizardData(page, t); } catch (e) { return blocked(`the Start wizard Data step did not open: ${trim(e.message, 120)}`); }
+  const seen = await tickAndRead(page, t);
+  const dialogs = await page.locator('[data-permission-dialog]').count(); const lines = await page.locator('[data-wiz-check]').allInnerTexts(); const alerts = (await page.locator('[role="alert"]:not([data-permission-dialog] *)').allInnerTexts()).filter((x) => x.trim());
+  c.ok(seen.length === 1, `the run check was refused ${seen.length} times, not once`); c.ok(dialogs === 1, `${dialogs} Permission Required dialogs raised for one refused check`);
+  c.ok(!lines.length && !alerts.length, `a second error is shown beside the dialog: ${trim([...lines, ...alerts].join(' | '), 160)}`);
+  return verdict(c, 'one refusal, one Permission Required dialog, no second error'); }, { expectedBad: ['403 POST /api/run/check'] });
 
 step('REQ-165', async ({ page }) => { const c = checks(); const sid = await session(); if (!sid) return blocked(NOSID);
   await page.goto(`${APP}/#/monitor/${sid}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000); const mon = await body(page);
@@ -91,53 +104,74 @@ step('REQ-166', async ({ page }) => { const c = checks(); const sid = await sess
   return verdict(c, '6 steps from the start'); });
 
 step('REQ-168', async ({ page }) => { const c = checks(); if (!(await mvpPage(page))) return blocked(NO_MVP);
-  const h = page.locator('h1').first(); const box = await h.boundingBox().catch(() => null); c.ok(!!box && box.height < 140, `page title is ${box ? Math.round(box.height) : '?'}px tall at 1440 (wraps per letter)`);
-  const ask = page.getByRole('button', { name: /^Ask/ }).first(); if (await ask.count()) { await ask.click(); await settle(page, 1500); }
-  const left = page.locator('main, [data-left-column], aside').first().boundingBox(); const lw = (await left)?.width ?? 0; c.ok(lw >= 320, `left column is ${Math.round(lw)}px wide with the Ask panel open`);
-  const h2 = await page.locator('h1').first().boundingBox().catch(() => null); c.ok(!h2 || h2.height < 140, 'page title wraps with Ask open'); return verdict(c, `title ${Math.round(box?.height || 0)}px tall, left column ${Math.round(lw)}px`); });
+  const ask = page.locator('[data-ask]').first().or(page.locator('[data-mode="genie"]').first()).first(); if (!(await ask.count())) return blocked('no Ask control in the built App');
+  await ask.click(); await settle(page, 1500); const m = await askLayout(page); if (!m) return blocked('the built App page has no title (h1) to measure');
+  c.ok(m.width >= 260, `page title is ${m.width}px wide with Ask open at 1440`); c.ok(m.lines <= 2, `page title wraps to ${m.lines} lines with Ask open`);
+  c.ok(m.left >= 320, `left column is ${m.left}px wide beside the Ask panel`); return verdict(c, `title ${m.width}px wide on ${m.lines} line(s), left column ${m.left}px${m.side ? ' beside the Ask panel' : ' (Ask opens full width)'}`); });
 
 step('REQ-173', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked(NOUC);
-  const lists = []; const grab = async (label) => { const t = await body(page); const m = t.match(/READ METADATA[^]{0,200}/i); lists.push({ label, has: !!m, text: trim(m?.[0] || '', 120) }); };
-  await grab('card'); const check = page.getByRole('button', { name: /^Check/ }).first(); if (await check.count()) { await check.click(); await settle(page, 4000); await grab('check'); }
-  const grant = page.getByRole('button', { name: /^Grant/ }).first(); if (await grant.count()) { await grant.click(); await settle(page, 2500); await grab('grant'); await page.keyboard.press('Escape'); }
-  await grab('build'); const have = lists.filter((l) => l.has); if (have.length < 2) return blocked(`fewer than two surfaces show a grant list (${lists.map((l) => `${l.label}:${l.has}`).join(' ')})`);
-  c.ok(new Set(have.map((l) => l.text.replace(/\b(user|group|service principal)\b.*/i, ''))).size === 1, `grant lists differ: ${have.map((l) => `${l.label}=${l.text.slice(0, 50)}`).join(' | ')}`);
-  return verdict(c, `${have.length} surfaces show the same grant list`); });
+  const surfaces = []; const grab = async (name, scope) => surfaces.push({ name, keys: grantsOf(await pageGrants(page, scope)) });
+  const press = async (sel) => { const b = page.locator(sel).first(); if (!(await b.count())) return false; await b.click(); await settle(page, 3000); return true; };
+  const asset = page.locator('[data-asset-facts="app"]'); if (!(await asset.count())) return blocked('App Details (the app tile facts) not shown on the Build page');
+  if (!(await press('[data-app-reads-primary="copy"]'))) return blocked('no See the grant primary action on the App read access card (nothing left to grant, or Grant access would run real GRANTs)');
+  await grab('grant', '[data-permission-dialog] [data-permission-statements]'); await page.keyboard.press('Escape'); await grab('app-details', '[data-asset-facts="app"]'); await grab('card', '[data-app-read]');
+  if (!(await press('[data-app-reads-choice="check"]'))) return blocked('no Check again action on the App read access card'); await grab('check', '[data-app-read], [data-permission-dialog] [data-permission-statements]');
+  const d = await wizard(page); if (!d) return blocked('the Build wizard did not open'); await grab('build', '[role=dialog] ul[aria-label^="Grant"]');
+  const got = grantPlanProblem(surfaces); if (got.blocked) return blocked(got.blocked);
+  c.ok(!got.problem, got.problem); return verdict(c, `${surfaces.length} surfaces show one grant list (${trim(got.plan, 80)}); principals ${got.who}`); });
 
-step('REQ-180', async ({ page }) => { const c = checks(); const bad = []; page.on('response', (r) => { if (/information_schema/.test(r.url()) && r.status() >= 400) bad.push(r.status()); });
-  await launchPage(page); await page.getByRole('button', { name: /Advanced Settings/ }).click({ timeout: 15000 }).catch(() => {}); await page.getByRole('button', { name: /Focus on part of your data/ }).click({ timeout: 15000 }).catch(() => {});
-  await page.getByRole('radio', { name: /Set filters by hand/ }).click({ timeout: 15000 }).catch(() => {});
-  if (!(await page.locator('[data-data-management]').count())) return blocked('Data Filters not reachable (no tables picked)');
-  const retry = page.getByRole('button', { name: /Try again/ }).first(); if (await retry.count()) { await retry.click(); await settle(page, 4000); }
-  const t = await body(page); c.ok(!/does not exist/i.test(t) && !/information_schema\.columns/.test(t), `red information_schema error shown: ${trim((t.match(/Table[^.]{0,80}does not exist/i) || [''])[0], 100)}`);
-  c.ok((await page.locator('[data-column-hit], [data-table-tree] li, [data-section="data-filter"] [role="combobox"]').count()) > 0 || /column/i.test(t), 'the filter column list did not load'); return verdict(c, 'no information_schema error; filter columns loaded'); });
+step('REQ-180', async ({ page }) => { const c = checks(); const bad = []; page.on('response', (r) => { if (/\/api\/data-management\/columns/.test(r.url()) && r.status() >= 400) bad.push(r.status()); });
+  if (!(await openDataManagement(page)) || !(await page.locator('[data-column-search]').count())) return blocked('Data Filters column search not reachable (no tables picked)');
+  const box = page.locator('[data-column-search]'); await box.getByLabel('Search column names').fill('*a'); await settle(page, 3000);
+  const retry = box.getByRole('button', { name: /^Try again$/ }).first(); if (await retry.count()) { await retry.click(); await settle(page, 4000); }
+  const t = await box.innerText(); c.ok(!/does not exist/i.test(t) && !/information_schema/i.test(t), `red information_schema error shown: ${trim((t.match(/[^.]{0,60}(does not exist|information_schema)[^.]{0,60}/i) || [''])[0], 120)}`);
+  c.ok((await box.locator('[role="alert"]').count()) === 0, 'an error alert is shown in the column search'); c.ok((await box.locator('[data-search-loading]').count()) === 0, 'the column search is still loading'); c.ok(!bad.length, `the column search answered ${bad.join(',')}`);
+  const hits = await box.locator('[data-column-hit]').count(); const none = await box.locator('[data-search-none]').count(); c.ok(hits > 0 || none > 0, 'the column search shows neither columns nor a no-match line');
+  return verdict(c, hits ? `${hits} filter columns listed` : 'columns searched, no match line shown'); });
 
-step('REQ-182', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked(NOUC);
-  const est = page.getByRole('button', { name: /estimate/i }).first(); if (await est.count()) { await est.click(); await settle(page, 5000); }
-  const t = await body(page); c.ok(!/currency not known/i.test(t), '"currency not known" is shown');
-  const q = [...t.matchAll(/(\d+)\s+(?:use cases?\s+)?(?:meet|pass|passed|cannot)[^.]{0,60}/gi)].map((m) => m[0].replace(/\d+/g, 'N').toLowerCase()); c.ok(new Set(q.filter((x) => /meet|pass/.test(x))).size <= 1, `more than one wording of the quality count: ${[...new Set(q)].join(' | ')}`);
-  c.ok(/estimate/i.test(t) && /(because|since|needs|once|until|why)/i.test(t), 'estimate line does not explain why'); return verdict(c, 'no "currency not known"; one quality wording; estimate explained'); });
+step('REQ-182', async ({ page }) => { const c = checks(); if (!(await reviewPage(page))) return blocked(NOSID);
+  const counts = await texts(page, '[data-testid="quality-bar-counts"]'); if (!counts.length) return blocked('no quality-bar count line on the Review page of this session');
+  const odd = counts.filter((x) => !QUALITY_COUNT.test(x)); c.ok(!odd.length, `quality count not in the one wording "N of M use cases meet your quality bar": ${odd.join(' | ')}`);
+  const forms = new Set(counts.map((x) => x.replace(/\d+/g, 'N'))); c.ok(forms.size <= 1, `more than one wording of the quality count: ${[...forms].join(' | ')}`);
+  if (!(await buildPage(page))) return blocked(NOUC);
+  const lines = await texts(page, '[data-value-estimate]'); if (!lines.length) return blocked('no estimate line on the Build card');
+  c.ok(!lines.some((x) => /currency not known/i.test(x)), '"currency not known" is shown');
+  const cannot = await texts(page, '[data-value-estimate="cannot"]');
+  c.ok(cannot.every((x) => /^Cannot estimate yet: .*\bvalues each record by\b/.test(x)), `the cannot line gives no reason: ${trim(cannot.join(' | '), 140)}`);
+  if (c.failures.length) return verdict(c, '');
+  if (!cannot.length) return blocked('no "Cannot estimate yet" line on this use case, so its reason was not read');
+  return verdict(c, `one quality wording (${counts.length}); the cannot line explains why; no "currency not known"`); });
 
 step('REQ-188', async ({ page }) => { const c = checks(); const sid = await session(); if (!sid) return blocked(NOSID);
-  await page.goto(`${APP}/#/monitor/${sid}`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000); const t = await body(page);
-  c.ok(!/Cannot read this run/i.test(t), '"Cannot read this run" shown for the user\'s own run'); c.ok(/(progress|step|running|queued|starting|Discover)/i.test(t), 'the run shows no progress'); return verdict(c, 'Monitor shows progress, no read error'); });
+  await page.goto(`${APP}/#/monitor/${sid}`, { waitUntil: 'domcontentloaded' }); const card = '[data-testid="monitor-status"]';
+  if (!(await appears(page, card, 30000))) { c.ok(false, 'no run status card on the Monitor page'); return verdict(c, ''); }
+  const read = async () => clean(await page.locator(card).first().innerText()); const settled = await until(page, async () => !/^(Loading|Initializing)/.test(await read()), 30000); const t = await read();
+  c.ok(!/^Cannot read this run/.test(t), `"Cannot read this run" shown for the user's own run: ${trim(t, 100)}`); c.ok(settled && WORKING_STATUS.test(t), `the run shows no progress, the card reads: ${trim(t, 100)}`);
+  if (/^Running/.test(t)) c.ok(/\d+% complete|getting ready/.test(t), `Running without a progress figure: ${trim(t, 100)}`); return verdict(c, `Monitor card: ${trim(t, 100)}`); });
 
 step('REQ-194', async ({ page }) => { const c = checks(); const d = await wizard(page); if (!d) return blocked('the Build MVP wizard did not open');
-  if (!(await goStep(d, 'Build'))) await goStep(d, 'Review'); const t = await d.innerText(); c.ok(/Hold back a share of/.test(t), 'label "Hold back a share of" absent or cut off');
-  const lab = d.getByText(/Hold back a share of/).first(); const ok = await lab.evaluate((e) => e.scrollWidth <= e.clientWidth + 1).catch(() => false); c.ok(ok, 'label "Hold back a share of" is cut off');
-  c.ok(!/\b[a-z]+_[a-z0-9_]+\b/.test((await d.locator('[data-result-table]').first().innerText().catch(() => '')) || ''), 'result table shown as a raw name');
-  const build = d.getByRole('button', { name: /^(Re)?build( MVP)?$|^Start build$/i }).first(); if (!(await build.count())) return blocked('no Build button on the Summary step');
-  const t0 = Date.now(); await build.click(); const sp = await page.getByText(/Show progress/).first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false); c.ok(sp, `Show progress did not appear within 8 s (${Math.round((Date.now() - t0) / 1000)} s)`);
+  if (!(await d.locator('[data-step-go="summary"]').count())) return blocked('no Review & build step in the wizard');
+  await d.locator('[data-step-go="summary"]').first().click(); await settle(page, 1500);
+  const result = await texts(d, '[data-picked-row="result"] [data-picked-value]'); c.ok(result.length === 1, 'no Result table row on the Summary step');
+  if (result.length) c.ok(!result[0].includes('.') && !/^_inspire_/.test(result[0]), `result table not shown as a readable name: ${trim(result[0], 80)}`);
+  const lab = d.locator('[data-picked-row="holdout"] dt').first(); c.ok((await lab.count()) === 1 && /^Hold back a share of/.test(clean(await lab.innerText())), 'label "Hold back a share of" absent from the Summary');
+  if (await lab.count()) c.ok(await lab.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'label "Hold back a share of" is cut off');
+  const build = d.locator('[data-build-now]').first(); if (!(await build.count())) return blocked('no Build button on the Summary step');
+  if (!(await build.isEnabled())) return blocked('the Build button is disabled on the Summary step');
+  const t0 = Date.now(); await build.click(); const sp = await appears(page, '[data-progress-show]', 8000); c.ok(sp, `Show progress did not appear within 8 s (${Math.round((Date.now() - t0) / 1000)} s)`);
   return verdict(c, `Show progress after ${Math.round((Date.now() - t0) / 1000)} s; label intact`); });
 
 step('REQ-195', mvp('#/status', async ({ page }) => { const c = checks(); const t = await body(page);
   c.ok(!/Indexed pandas Series|instead of NumPy|\bpandas\b|\bNumPy\b|\bDataFrame\b/i.test(t), `code-level note in App status: ${trim((t.match(/[^.]{0,40}(pandas|NumPy|DataFrame)[^.]{0,40}/i) || [''])[0], 100)}`); return verdict(c, 'App status has no code-level notes'); }));
 
-step('REQ-196', async ({ page }) => { const c = checks(); let hit = 0;
-  await page.route(/\.m?js(\?.*)?$/, (r) => { if (r.request().resourceType() === 'script') { hit++; return r.abort('internetdisconnected'); } return r.continue(); });
-  await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await settle(page, 4000); await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await settle(page, 4000);
-  const t = (await body(page)).trim(); c.ok(hit > 0, 'no module script request was aborted'); c.ok(t.length > 20, 'blank page: no visible message after the module script failed'); return verdict(c, `${hit} script requests aborted; message: ${trim(t, 100)}`); },
-  { expectedBad: [/ERR_|Failed to load|net::|dynamically imported|Loading chunk|Failed to fetch/i] });
+step('REQ-196', async ({ page }) => { const c = checks(); let hit = 0; const guard = '[data-boot-guard="network"]';
+  ignoreEvents(page, /net::ERR_CONNECTION_ABORTED|dynamically imported module/i);
+  await page.route(/\.m?js(\?.*)?$/, (r) => { if (r.request().resourceType() === 'script') { hit++; return r.abort('connectionaborted'); } return r.continue(); });
+  await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await settle(page, 4000); await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+  const shown = await appears(page, guard, 45000); c.ok(hit > 0, 'no module script request was aborted'); c.ok(shown, 'blank page: no visible message after the module script failed');
+  if (shown) { const t = (await texts(page, guard)).join(' '); c.ok(/network connection changed/i.test(t) && /Reload to try again/i.test(t), `message does not say what happened and what to do: ${trim(t, 120)}`);
+    c.ok((await page.locator(`${guard} button`).filter({ hasText: 'Reload' }).count()) === 1, 'no Reload button in the message'); }
+  return verdict(c, `${hit} script requests aborted; the page shows the network message with Reload`); });
 
 step('REQ-203', async ({ page }) => { const c = checks(); const sid = await session(); const uc = await useCase(page); if (!sid || !uc) return blocked(NOUC);
   const r = await getApi(`/api/inspire/implement/live?session_id=${sid}&use_case=${uc}`); if (r.status !== 200 || !r.json) return blocked(`no App record readable (live ${r.status})`);
@@ -159,26 +193,46 @@ step('REQ-209', wiz(async ({ page, d }) => { const c = checks(); await goStep(d,
 step('REQ-211', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked(NOUC); const t = await body(page);
   if (!/Open App|MVP READY/i.test(t)) return blocked('no built MVP App on the use case'); c.ok(!/THE APP NEEDS READ ACCESS/i.test(t), '"THE APP NEEDS READ ACCESS" shown though the App renders data'); return verdict(c, 'no read-access status on the Build card'); });
 
-step('REQ-212', mvp('', async ({ page }) => { const c = checks(); const ask = page.getByRole('button', { name: /Ask Genie|Genie|^Ask/ }).first(); if (!(await ask.count())) return blocked('no Ask Genie control');
-  await ask.click(); await settle(page, 2000); const inp = page.getByRole('textbox').last(); await inp.fill('What is the weather on Mars?'); await inp.press('Enter'); await settle(page, 20000);
-  const t = await body(page); c.ok(/counted/i.test(t) || /based on \d+/i.test(t), 'no clear counted note on the answer'); c.ok(!/^(I cannot|Sorry)\.?$/i.test(trim((t.match(/(I can(?:no|')t[^.]*\.)/i) || [''])[0], 60)) && /(instead|try|ask|can help|about this)/i.test(t), 'the refusal is terse, offers no way forward'); return verdict(c, 'counted note clear; refusal helpful'); }));
+step('REQ-212', mvp('', async ({ page }) => { const c = checks();
+  if (!(await page.getByLabel('Your question').count())) { const open = page.getByRole('button', { name: 'Ask Genie', exact: true }).or(page.getByRole('link', { name: 'Genie', exact: true })).first(); if (await open.count()) { await open.click(); await settle(page, 2000); } }
+  if (!(await page.getByLabel('Your question').count())) return blocked('no Ask Genie question box in the App');
+  const counted = await askGenie(page, 'How many records were added in the last 30 days?'); if (!counted) return blocked('Genie gave no answer to the counting question within 60 s');
+  const note = (counted.match(/Genie counted [^.]*\./) || [''])[0]; c.ok(!/every row of every run/i.test(counted), `confusing counted note: ${trim(counted, 120)}`);
+  const refusal = await askGenie(page, 'What is the weather on Mars?'); if (!refusal) return blocked('Genie gave no answer to the off-scope question within 60 s');
+  c.ok(refusal.startsWith(OFF_TOPIC_LEAD), `the off-scope answer is not the polite refusal: ${trim(refusal, 120)}`);
+  c.ok(refusal.length > OFF_TOPIC_LEAD.length + 20 && /Try asking, for example:|Ask about this use case/.test(refusal), `the refusal is terse, offers no way forward: ${trim(refusal, 120)}`);
+  if (c.failures.length) return verdict(c, ''); if (!note) return blocked(`the counting answer carried no "Genie counted ..." note: ${trim(counted, 100)}`);
+  return verdict(c, `${trim(note, 80)}; refusal offers ways forward`); }));
 
 step('REQ-218', mvp('', async ({ page }) => { const c = checks(); const t = await body(page); const m = t.match(/Could not fix[^.]{0,200}/i);
   if (!m) return blocked('no "Could not fix" text on the App home (no failed part)'); c.ok(!/(\b[a-z]+_[a-z0-9_]+\b|Traceback|Exception|KeyError|NoneType|column\b.*\bnot found)/.test(m[0]), `jargon in: ${trim(m[0], 120)}`); return verdict(c, trim(m[0], 100)); }));
 
-step('REQ-227', mvp('', async ({ page }) => { const c = checks(); const inp = page.getByPlaceholder(/vibe|change|describe|ask/i).first(); if (!(await inp.count())) return blocked('no vibe box in the App');
-  await inp.fill('remove the KPI'); await inp.press('Enter'); await settle(page, 20000); const t = await body(page);
-  c.ok(!/__\w+/.test(t), 'a "__" name is shown'); c.ok(!/companion/i.test(t), '"companion" is shown'); c.ok(!/asks for a chart/i.test(t), '"asks for a chart" is shown'); return verdict(c, 'status is plain text'); }));
+step('REQ-227', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked(NOUC);
+  try { await openFeatures(page); } catch { return blocked('no "Add or change features" button on the Build page'); }
+  const dlg = '[data-vibe-features-dialog]'; const box = page.locator(`${dlg} [data-vibe-box="mvp"] textarea`).first(); if (!(await box.count())) return blocked('no vibe box in the features dialog');
+  await box.fill('remove the KPI'); await page.locator(`${dlg} button`).filter({ hasText: 'Add vibe' }).first().click(); await settle(page, 1500);
+  const waiting = await texts(page, `${dlg} [data-waiting="ask"]`); c.ok(waiting.some((x) => /remove the KPI/i.test(x)), 'the ask "remove the KPI" is not listed under Changes waiting');
+  const lines = [...waiting, ...(await texts(page, `${dlg} [data-vibe-limit]`)), ...(await texts(page, '[data-vibe-route], [data-scope-note], [data-stage-note], [data-vibe-checklist], [data-held-ask]'))];
+  for (const p of plainWordsProblems(lines.join(' | '))) c.ok(false, `${p}: ${trim(lines.join(' | '), 120)}`); return verdict(c, `the ask is listed; ${lines.length} status lines are plain text`); });
 
-step('REQ-234', mvp('', async ({ page }) => { const c = checks(); const t = await body(page); c.ok(/\bv\d+\.\d+\.\d+\b/.test(t), 'no release tag (vN.N.N) in the footer'); c.ok(/installer/i.test(t) && /\b(v?\d+\.\d+\.\d+)\b/.test((t.match(/installer[^.]{0,40}/i) || [''])[0]), 'no installer tag in the footer');
-  return verdict(c, `footer: ${trim((t.match(/v\d+\.\d+\.\d+[^]{0,60}/) || [''])[0], 80)}`); }));
+step('REQ-234', async ({ page }) => { const c = checks(); const r = await getApi('/api/defaults'); if (r.status !== 200 || !r.json) return blocked(`/api/defaults not readable (${r.status})`);
+  const stamped = String(r.json.releaseLabel || r.json.agentVersion || '').trim(); c.ok(RELEASE_TAG.test(stamped), `the installer-stamped tag "${stamped}" is not a release tag (vN.N.N)`);
+  await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000); const tag = '[data-release-tag]:visible';
+  if (!(await appears(page, tag, 20000))) { c.ok(false, 'no release tag visible in the installed App header or About footer'); return verdict(c, ''); }
+  const shown = await texts(page, tag); c.ok(shown.every((x) => x === stamped), `visible tag ${shown.join(', ')} differs from the installer tag ${stamped}`); return verdict(c, `installed App shows ${shown[0]} = installer tag ${stamped}`); });
 
 step('REQ-236', async ({ page }) => { const c = checks(); const url = a['waiting-app'] || a['mvp-app']; if (!url) return blocked('no App waiting for access (--waiting-app)');
   const bad = []; let rec = 0; page.on('response', (r) => { const u = new URL(r.url()); if (u.pathname === '/api/records') { rec = r.status(); } if (r.status() >= 400 && u.pathname.startsWith('/api/')) bad.push(`${u.pathname} ${r.status()}`); });
   await page.goto(url.replace(/#.*$/, ''), { waitUntil: 'domcontentloaded' }); await settle(page, 6000); c.ok(rec === 200, `/api/records answered ${rec || 'nothing'}`); c.ok(!bad.length, `4xx/5xx: ${bad.join(', ')}`);
   c.ok(/waiting|access/i.test(await body(page)), 'no waiting state shown'); return verdict(c, '/api/records 200 with the waiting state'); });
 
-step('REQ-237', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked(NOUC); const t = await body(page); c.ok(!/page\s+n\d+_u\d+/i.test(t), `internal id shown: ${(t.match(/page\s+n\d+_u\d+/i) || [''])[0]}`); c.ok(/(Status|Building|queued|MVP)/i.test(t), 'no build status text'); return verdict(c, 'part labels use titles, no internal page id'); });
+step('REQ-237', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked(NOUC);
+  const show = page.locator('[data-progress-show][aria-expanded="false"]').first(); if (await show.count()) { await show.click(); await settle(page, 1500); }
+  const status = await texts(page, '[data-build-headline], [data-build-summary-reason], [data-progress-step], [data-build-reason], [data-stage-note], [data-asset-failure], [data-asset-note]');
+  if (!status.length) return blocked('no build status text on the Build page (no MVP build started for the use case)');
+  const labels = await texts(page, '[data-stage], [data-asset-tile]'); c.ok(labels.length > 0, 'no per-part labels on the Build page');
+  const bad = [...status, ...labels].filter((x) => INTERNAL_PAGE_ID.test(x)); c.ok(!bad.length, `internal id shown: ${trim(bad[0] || '', 120)}`);
+  return verdict(c, `${status.length} status lines and ${labels.length} part labels use titles, no internal id`); });
 
 step('REQ-239', async ({ page }) => { const c = checks(); const opens = []; for (let i = 0; i < 2; i++) { if (!(await buildPage(page))) return blocked(NOUC);
     const dlg = page.getByRole('dialog').filter({ hasText: /Lakebase/ }).first(); opens.push(await dlg.count() ? await dlg.innerText() : ''); await page.keyboard.press('Escape'); }
@@ -188,29 +242,29 @@ step('REQ-243', async ({ page }) => { const c = checks(); if (!(await reviewPage
   const lab = a['filter-label']; if (!lab) return blocked('no data-filter label for the run (--filter-label)'); const names = await page.locator('[data-row-key] h3, [data-row-title]').allInnerTexts();
   c.ok(names.length > 0 && names.some((n) => n.toLowerCase().includes(String(lab).toLowerCase())), `label "${lab}" absent from use-case names: ${trim(names.slice(0, 3).join(' | '), 140)}`); return verdict(c, `label "${lab}" in use-case names`); });
 
-step('REQ-258', mvp('', async ({ page }) => { const c = checks(); const t = await body(page); c.ok(!/\bN\d{2}-U\d{2}\b/.test(t), `use-case id shown: ${(t.match(/\bN\d{2}-U\d{2}\b/) || [''])[0]}`);
-  c.ok(!/(shrinkage|cohort|propensity|stochastic|heteroscedastic|bootstrap|Monte Carlo)/i.test(t), 'jargon phrase shown'); return verdict(c, 'no jargon, no use-case ids'); }));
+step('REQ-258', mvp('', async ({ page }) => { const c = checks(); const t = await body(page);
+  if (!/duplicate|merge/i.test(t)) return blocked('the opened App is not a duplicate-merge App (no duplicate or merge wording on its home)');
+  c.ok(!/forecast|simple guess/i.test(t), `forecast copy shown in a duplicate-merge App: ${trim((t.match(/[^.]{0,40}(forecast|simple guess)[^.]{0,40}/i) || [''])[0], 100)}`);
+  c.ok(!INTERNAL_PAGE_ID.test(t), `use-case id shown on the home: ${(t.match(INTERNAL_PAGE_ID) || [''])[0]}`);
+  const genie = '[aria-label="Ask Genie"] .g-h'; if (!(await page.locator(genie).count())) { const open = page.getByRole('button', { name: 'Ask Genie', exact: true }).or(page.getByRole('link', { name: 'Genie', exact: true })).first(); if (await open.count()) { await open.click(); await settle(page, 2000); } }
+  const title = await texts(page, genie); c.ok(title.length > 0, 'no Ask Genie title'); c.ok(!title.some((x) => INTERNAL_PAGE_ID.test(x)), `use-case id in the Ask Genie title: ${trim(title.join(' '), 100)}`);
+  const runs = page.getByRole('link', { name: /^Runs$/ }).or(page.getByRole('button', { name: /^Runs$/ })).first(); if (!(await runs.count())) return blocked('no Runs link in the App');
+  await runs.click(); await settle(page, 3000); const head = await texts(page, 'section[aria-label="Runs"] h2'); c.ok(head.includes('Runs'), `no "Runs" heading: ${head.join(' | ')}`);
+  const rt = (await texts(page, 'section[aria-label="Runs"]')).join(' '); c.ok(!INTERNAL_PAGE_ID.test(rt) && !/forecast|simple guess/i.test(rt), `id or forecast copy on the Runs page: ${trim(rt.match(INTERNAL_PAGE_ID)?.[0] || 'forecast', 60)}`);
+  return verdict(c, 'no forecast copy, no use-case ids on home, Ask Genie title and Runs'); }));
 
 step('REQ-266', wiz(async ({ d }) => { const c = checks(); if (!(await goStep(d, 'Data groups'))) return blocked('no Data groups step'); const t = await d.innerText();
   c.ok(!/choosing columns is refused/i.test(t), '"choosing columns is refused" shown'); c.ok(/whole data/i.test(t) && /one group/i.test(t), 'no plain statement that whole data is one group'); return verdict(c, 'Whole data stated as one group'); }));
 
-step('REQ-272', wiz(async ({ d }) => { const c = checks(); if (!(await goStep(d, 'Data groups'))) return blocked('no Data groups step'); const b = d.getByRole('button', { name: /Load groups/ }).first();
-  c.ok((await b.count()) === 1, 'no Load groups control'); if (await b.count()) { if (await b.isDisabled()) c.ok(/(access|cannot|permission|grant)/i.test((await b.getAttribute('title')) || (await d.innerText())), 'Load groups disabled without a reason'); else { await b.click(); await settle(d.page(), 6000); c.ok(/group/i.test(await d.innerText()), 'Load groups loaded nothing'); } }
-  return verdict(c, 'Load groups visible, enabled or disabled with reason'); }));
+step('REQ-272', wiz(async ({ d }) => { if (!(await goStep(d, 'Data groups'))) return blocked('no Data groups step'); return checkLoadGroups(d, d.page()); }));
 
 step('REQ-278', wiz(async ({ d }) => { const c = checks(); const tab = d.getByRole('tab', { name: /App Style/ }).or(d.getByRole('button', { name: /App Style/ })).first(); if (!(await tab.count())) { await goStep(d, 'Look'); }
   const tab2 = d.getByRole('tab', { name: /App Style/ }).or(d.getByRole('button', { name: /App Style/ })).first(); c.ok((await tab2.count()) > 0, 'App Style tab not reachable'); if (await tab2.count()) await tab2.click(); await settle(d.page(), 1500);
   const groups = await d.locator('[data-style-choice], [role="radiogroup"]').all(); for (const g of groups) { const n = await g.getByText(/^Recommended$/).count(); c.ok(n === 1, `a choice shows ${n} Recommended badges`); } c.ok(groups.length > 0, 'no style choices found'); return verdict(c, `${groups.length} choices, one Recommended badge each`); }));
 
-step('REQ-283', async ({ page }) => { const c = checks(); await launchPage(page); const sw = page.getByRole('switch', { name: /whole schema|Whole schema/i }).or(page.getByRole('checkbox', { name: /whole schema/i })).first();
-  if (!(await sw.count())) return blocked('no whole-schema toggle on the Launch picker'); await sw.click(); await settle(page, 1500); const on = await body(page); await sw.click(); await settle(page, 1500); const off = await body(page);
-  c.ok(!/0 tables selected|selected: 0/i.test(on) || /\d+ tables?/.test(on), 'no table count with whole schema picked'); c.ok(!/(\d+ of \d+|[1-9]\d* tables? selected)/i.test(off) || /\b0 tables?\b/i.test(off), 'something stays picked after toggle off');
-  c.ok(!/whole catalog/i.test(on + off), '"whole catalog" text shown'); return verdict(c, 'counts right, none after toggle off, no whole-catalog text'); });
+step('REQ-283', async ({ page }) => { await launchPage(page); return checkWholeSchemaPick(page); });
 
-step('REQ-289', async ({ page }) => { const c = checks(); const url = a['mvp-app']; if (!(await mvpPage(page, '#/work'))) return blocked(NO_MVP); const t = await body(page);
-  c.ok(/Clear my queue/.test(t), 'no "Clear my queue" label'); c.ok(/Mark all as done/.test(t), 'no "Mark all as done" label'); const closed = page.getByText(/^Closed|Done$/).first(); if (!(await page.getByRole('button', { name: /Reopen/ }).count())) return blocked('no closed row on the Work screen');
-  c.ok((await page.getByRole('button', { name: /Reopen/ }).count()) > 0, 'closed rows show no Reopen'); const row = page.locator('[data-row-key], tr, li').first(); await row.click().catch(() => {}); await settle(page, 1500);
-  c.ok(/Owner/i.test(await body(page)), 'no per-row owner in the drawer'); c.ok(/App published|published/i.test(await body(page)), 'no "App published" line'); return verdict(c, 'Reopen, owner, published line, labels present'); });
+step('REQ-289', async ({ page }) => (await mvpPage(page, '#/work')) ? checkWorkScreen(page) : blocked(NO_MVP));
 
 step('REQ-291', mvp('', async ({ page }) => { const c = checks(); const title = await page.locator('h1').first().innerText().catch(() => ''); c.ok(!!title, 'no page title'); c.ok(!/(\(renamed\)|\brenamed\b|\bwas\b|\(old\)|_v\d+|\bcopy\b)/i.test(title), `stale rename suffix in title "${title}"`); return verdict(c, `title "${title}"`); }));
 
@@ -221,21 +275,27 @@ step('REQ-296', async ({ page }) => { const c = checks(); const url = a['group-a
 step('REQ-297', async ({ page }) => { const c = checks(); const url = a['empty-app'] || a['mvp-app']; if (!url) return blocked('no App with a 0-result use case (--empty-app)'); await page.goto(url.replace(/#.*$/, '') + '/#/work', { waitUntil: 'domcontentloaded' }); await settle(page, 6000); const t = await body(page);
   if (!/checked \d+ records/i.test(t) && !/Not recorded/i.test(t)) return blocked('the Work screen shows no run summary'); c.ok(/This run checked [\d,]+ records and found nothing to act on/.test(t), 'no "This run checked N records and found nothing to act on"'); c.ok(!/Not recorded/.test(t), '"Not recorded" shown'); return verdict(c, 'zero-result wording present'); });
 
-step('REQ-310', async ({ page }) => { const c = checks(); const url = a['second-user-app'] || a['mvp-app']; if (!url) return blocked('no second-user App (--second-user-app)'); await page.goto(url.replace(/#.*$/, ''), { waitUntil: 'domcontentloaded' }); await settle(page, 8000); const t = await body(page);
-  const rows = await page.locator('[data-row-key], tbody tr, [data-record]').count(); c.ok(rows > 0 || /(grant|access|permission|request)/i.test(t), 'empty state with no explanation'); return verdict(c, rows ? `${rows} rows load` : 'grant path shown'); });
+step('REQ-310', async ({ page }) => { const url = a['mvp-app']; const token = a['user2-token'];
+  if (!url) return blocked(NO_MVP); if (!token || token === true) return blocked(`needs ${NO_USER2}`);
+  const { context, page2 } = await secondUserPage(page, url, token); try { return await checkGrantPath(page2, url.replace(/#.*$/, '')); } finally { await context.close(); } });
 
-step('REQ-315', async ({ page }) => { const c = checks(); const d = await wizard(page); if (!d) return blocked('the Build MVP wizard did not open');
-  await page.route(/\/api\/inspire\/implement\/(preflight|readiness|columns)/, (r) => r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'PERMISSION_DENIED', owner: 'f3a1c2d4-0000-4000-8000-000000000000', message: 'You need SELECT on the table.' }) }));
-  const run = d.getByRole('button', { name: /Check|Run check/ }).first(); if (await run.count()) await run.click(); await settle(page, 4000); const dlg = page.getByRole('dialog').filter({ hasText: /Permission Required/ }).first();
-  if (!(await dlg.count())) return blocked('no Permission Required dialog opened'); const t = await dlg.innerText(); c.ok(/Request access/i.test(t), 'no Request access offered'); c.ok(/@/.test(t) || (await dlg.getByRole('link', { name: /Request access/ }).getAttribute('href').catch(() => '') || '').includes('@'), 'no schema or catalog owner email used'); return verdict(c, 'Request access offered with an owner email'); });
+step('REQ-315', async ({ page }) => { const c = checks(); const t = refusedTable(a); if (!t) return blocked(NO_REFUSED);
+  const checkAnswers = []; page.on('response', async (r) => { if (new URL(r.url()).pathname === '/api/access-request/check') checkAnswers.push(await r.json().catch(() => null)); });
+  try { await openStartWizardData(page, t); } catch (e) { return blocked(`the Start wizard Data step did not open: ${trim(e.message, 120)}`); }
+  await tickAndRead(page, t); const dlg = page.locator('[data-permission-dialog]').first();
+  if (!(await dlg.count())) return blocked('no Permission Required dialog opened'); await settle(page, 3000);
+  const ans = checkAnswers.find((x) => x && Array.isArray(x.destinations)); if (!ans) return blocked('the dialog asked no access-request check');
+  c.ok(ans.offered === true, `Request access not offered: ${trim(ans.reason, 120)}`); c.ok((await dlg.locator('[data-request-access]').count()) === 1, 'no Request access button in the dialog');
+  const bad = (ans.destinations || []).filter((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)); c.ok((ans.destinations || []).length > 0 && !bad.length, `destinations are not owner emails: ${trim((ans.destinations || []).join(', ') || 'none', 120)}`);
+  return verdict(c, `Request access offered to ${(ans.destinations || []).join(', ')}`); }, { expectedBad: ['403 POST /api/run/check'] });
 
-step('REQ-316', async ({ page }) => { const c = checks(); await launchPage(page); const box = page.getByLabel('Use case label').first(); if (!(await box.count())) { await page.getByRole('button', { name: /Advanced Settings/ }).click({ timeout: 15000 }).catch(() => {}); await page.getByRole('button', { name: /Focus on part of your data/ }).click({ timeout: 15000 }).catch(() => {}); }
-  if (!(await box.count())) return blocked('no Use case label box reachable'); const off = await box.isDisabled(); if (off) return verdict(c, 'label box is disabled with no row filter');
-  await box.fill('Region'); const posts = []; page.on('request', (r) => { if (r.method() === 'POST') posts.push(r.postData() || ''); }); await settle(page, 1000);
-  const t = await body(page); c.ok(/label/i.test(t), 'label box enabled but nothing says it is used without a row filter'); return verdict(c, 'label box enabled; the label is sent (see Data Filter Label step in the run)'); });
+step('REQ-316', async ({ page }) => { await launchPage(page); const ui = await checkLabelBox(page); if (!ui.ok || /disabled/.test(ui.evidence)) return ui;
+  const sid = a['label-session']; if (!sid || sid === true) return blocked(`the label box keeps the label; to prove it is sent needs ${NO_LABEL_RUN} with no row filter`);
+  const r = await runLog(sid); if (!r.text) return blocked(r.why); const c = checks(); c.ok(!!firedOf(r.text), `run ${sid} has no [DATA-FILTER-LABEL FIRED] line: the label was not sent or the Data Filter Label step did not run`);
+  return verdict(c, `${ui.evidence}; run ${sid} ran the Data Filter Label step`); });
 
-step('REQ-318', async ({ page }) => { const c = checks(); const sid = await session(); if (!sid) return blocked(NOSID); const r = await getApi(`/api/inspire/runs/${sid}/log`); const log = r.status === 200 ? r.text : '';
-  if (!log) return blocked(`run log not readable (${r.status})`); if (!/Data Filter Label/.test(log)) return blocked('run has no Data Filter Label step'); c.ok(/FIRED/.test(log), 'no FIRED line in the run log'); c.ok(/NAME-LENGTH/.test(log), 'no NAME-LENGTH line in the run log'); return verdict(c, 'FIRED and NAME-LENGTH in the run log'); });
+step('REQ-318', async () => { const sid = a['label-session']; if (!sid || sid === true) return blocked(`needs ${NO_LABEL_RUN} whose names missed the label (--label-session)`);
+  const r = await runLog(sid); return r.text ? checkLabelRun(r.text) : blocked(r.why); });
 
 step('REQ-322', wiz(async ({ page, d }) => { const c = checks(); await goStep(d, 'What'); const app = d.locator('[data-output="app"]').first(); const genie = d.locator('[data-output="genie"], [data-output="agent"]').first(); if (!(await genie.count())) return blocked('no Genie Agent card'); const ticked = await genie.locator('input[type=checkbox]').isChecked().catch(() => false);
   if (ticked) c.ok(/\S{3,}/.test((await genie.innerText()).replace(/Genie Agent/i, '')) && (await genie.innerText()).split('\n').length <= 4, 'Genie Agent is ticked without a one-line reason'); return verdict(c, ticked ? 'Genie Agent ticked with a reason' : 'Genie Agent not pre-ticked'); }));
@@ -245,10 +305,7 @@ step('REQ-323', async ({ page }) => { const c = checks(); if (!(await buildPage(
   const ok = await page.getByText(/queued|Building/i).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false); c.ok(ok, 'no queued/Building state within 10 s'); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 4000); const t = await body(page);
   c.ok(!/No MVP started yet/i.test(t) && !/0 BUILDING/.test(t), '"No MVP started yet / 0 BUILDING" shown after reload'); c.ok(/queued|Building/i.test(t), 'no queued/Building state after reload'); return verdict(c, 'queued/Building within 10 s and after reload'); });
 
-step('REQ-324', async ({ page }) => { const c = checks(); const sid = await session(); if (!sid) return blocked(NOSID); await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); const early = await body(page);
-  let seen = ''; for (let i = 0; i < 20 && !seen; i++) { const t = await body(page); const m = t.match(/Checking[^.]{0,120}(\d+\s*s\b|\d+ seconds)[^.]{0,40}/i); if (m) seen = m[0]; else await page.waitForTimeout(1000); }
-  const t = await body(page); const done = await page.getByRole('button', { name: /^(Re)?build/i }).first().isVisible().catch(() => false);
-  if (!seen && !done) c.ok(false, `wait line is silent "Checking access" with no seconds: ${trim((t.match(/Checking access[^.]{0,60}/i) || [''])[0], 80)}`); c.ok(/access/i.test(seen + early + t) , 'the wait line names no access check'); c.ok(done, 'no Build button after the checks'); return verdict(c, `wait line "${trim(seen, 80)}"; Build button shown`); });
+step('REQ-324', async ({ page }) => { const sid = await session(); if (!sid) return blocked(NOSID); return checkAccessWait(await openAccessWait(page, sid, { UC_SELECT, rowOfUc }), page); });
 
 step('REQ-325', wiz(async ({ page, d }) => { const c = checks(); await goStep(d, 'What'); const card = d.locator('[data-output="app"]').first(); await card.waitFor({ timeout: 15000 }).catch(() => {}); const cb = card.locator('input[type=checkbox]').first();
   const box = await card.boundingBox(); if (!box) return blocked('no Agentic App card'); const before = await cb.isChecked().catch(() => null); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(500); const one = await cb.isChecked().catch(() => null);
@@ -261,8 +318,7 @@ step('REQ-341', mvp('#/agent', async ({ page }) => { const c = checks(); const c
 step('REQ-342', mvp('#/agent', async ({ page }) => { const c = checks(); const inp = page.getByPlaceholder('Ask about this use case, or tell me what to do').first(); if (!(await inp.count())) return blocked('no Agent input with the placeholder');
   await inp.click(); await page.keyboard.type('hello', { delay: 40 }); c.ok((await inp.inputValue()) === 'hello', `typed text shows "${await inp.inputValue()}"`); await inp.press('Enter'); await settle(page, 15000); c.ok((await body(page)).length > 200 && (await page.locator('[data-agent-answer], [data-agent-message], [role="log"]').count()) > 0, 'the agent did not answer'); return verdict(c, 'typed text appears; the agent answers'); }));
 
-step('REQ-343', mvp('#/agent', async ({ page }) => { const c = checks(); const link = page.locator('[data-record-link], [data-todo-card] a, [data-agent-card] a, [data-todo-card] button').first(); if (!(await link.count())) return blocked('no record link on an Agent card');
-  await link.click(); await settle(page, 3000); const panel = page.locator('[data-record-panel], [role="dialog"], aside').first(); c.ok((await panel.count()) > 0, 'no record panel opened'); const t = await panel.innerText().catch(() => ''); c.ok(t.trim().length > 20, 'the record panel has no title or details'); return verdict(c, 'record panel with title and details'); }));
+step('REQ-343', mvp('#/agent', ({ page }) => checkRecordLink(page)));
 
 step('REQ-344', wiz(async ({ page, d }) => { const c = checks(); const lab = await stepLabels(d); const second = d.locator('[data-step-go]').nth(1); if (await second.count()) await second.click(); await settle(page, 1500);
   const part = await d.locator('[data-step-part]').innerText().catch(() => ''); c.ok(/Step 2 of 6/.test(part), `not on step 2 of 6: ${part}`); const early = d.getByRole('button', { name: /Build with these choices/ }).first(); c.ok((await early.count()) === 1, 'no early "Build with these choices" button');
