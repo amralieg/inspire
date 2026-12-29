@@ -1,4 +1,3 @@
-// REQ-770: the case-plan route consults the model with the record count and the kind of data it read.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { makeApp, listen } = require('./support/implementApp');
@@ -22,10 +21,8 @@ const MODEL_PLAN = {
 const ENDPOINTS = [{ endpoints: [{ name: 'chat-1', state: { ready: 'READY' }, task: 'llm/v1/chat' }] }];
 const modelWorks = { 'GET /api/2.0/serving-endpoints': ENDPOINTS, 'POST /serving-endpoints/chat-1/invocations': [{ choices: [{ message: { content: JSON.stringify(MODEL_PLAN) } }] }] };
 const modelDenied = { 'GET /api/2.0/serving-endpoints': ENDPOINTS, 'POST /serving-endpoints/chat-1/invocations': [{ message: 'denied' }, 403] };
-// 365 days of data: 1000 and 3000 records, and an average amount of 10 and 20.
 const GROUPED = { rows: [{ g: 'north', records: '1000', days: '365', m_avg_amount: '10' }, { g: 'south', records: '3000', days: '365', m_avg_amount: '20' }] };
 
-// The population count (REQ-448): the records and days of the whole table, which the grouped rows add up to.
 const POPULATION = { rows: [{ records: '4000', days: '365' }] };
 const appWith = (responses, statements = {}) => makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: COLUMNS, responses, statements: { 'AS records': (sql) => (sql.includes(' AS g') ? GROUPED : POPULATION), ...statements } });
 async function call(made, method, route, body) {

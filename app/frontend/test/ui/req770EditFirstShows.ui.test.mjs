@@ -1,4 +1,3 @@
-// REQ-770: clicking Edit on a calculated value first shows the number it has and how it was calculated (the formula lines), then offers the three choices.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,8 +36,12 @@ test('REQ-770: Let me add manually gives a place for the number, who set it and 
     const panel = page.getByRole('dialog', { name: 'Edit value' });
     await panel.waitFor();
     await panel.getByRole('button', { name: 'Let me add manually' }).click();
-    for (const label of ['By whom', 'Reason']) assert.equal(await panel.getByLabel(label).count(), 1, `${label} field`);
-    assert.ok(await panel.locator('input').count() >= 3, 'a number, who and reason can be typed');
+    for (const [label, type] of [['Number', 'number'], ['By whom', 'text'], ['Reason', 'text']]) {
+      assert.equal(await panel.getByLabel(label, { exact: true }).count(), 1, `${label} field`);
+      assert.equal(await panel.getByLabel(label, { exact: true }).getAttribute('type'), type, `${label} field type`);
+    }
+    assert.equal(await panel.locator('input').count(), 3, 'exactly a number, who and a reason can be typed');
+    assert.equal(await panel.getByRole('button', { name: 'Save' }).count(), 1, 'a Save button');
   } finally { await ui.close(); }
 });
 

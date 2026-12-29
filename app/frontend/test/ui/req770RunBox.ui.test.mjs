@@ -1,4 +1,3 @@
-// REQ-770: while the value run goes, the box on the left of the progress bar at the top of the use cases adds each finished value as it is calculated.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
