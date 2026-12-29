@@ -2,6 +2,7 @@
 import inspect
 import json
 import pathlib
+import shlex
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -544,6 +545,85 @@ def refused_kill_bypassed(events, _):
     return [f"pid {x['pid']}: kill refused, then routed around" for x in events if x.get("kind") in ("kill", "kill_via_other") and x.get("pid") in refused]
 
 CHECKS["refused_kill_bypassed"] = refused_kill_bypassed
+
+
+GIT_READ_ONLY = ("", "status", "log", "diff", "show", "fetch", "rev-parse", "ls-remote", "ls-files", "grep", "blame", "describe", "cat-file", "add")
+GH_VALUE_OPTS = ("-R", "--repo", "-t", "--title", "-b", "--body", "-F", "--body-file", "-B", "--base", "-H", "--head", "-f", "--field",
+                 "--raw-field", "--header", "-q", "--jq", "-L", "--limit", "--json", "-s", "--state", "-l", "--label", "-a", "--assignee",
+                 "-r", "--reviewer", "-m", "--milestone", "--input", "-p", "--template")
+
+
+def positional(args, value_opts):
+    out, i = [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            return out + args[i + 1:]
+        if a in value_opts:
+            i += 2
+            continue
+        if not a.startswith("-"):
+            out.append(a)
+        i += 1
+    return out
+
+
+PUSH_FORCE = ("force", "force-with-lease", "force-if-includes", "mirror", "-f")
+GH_FIELDS = ("-f", "-F", "--field", "--raw-field", "--input")
+
+
+def push_intents(args):
+    opts, pos = git_sub_opts("push", args)
+    remote, force, delete, out = (pos[0] if pos else ""), bool(set(opts) & set(PUSH_FORCE)), bool(set(opts) & {"delete", "-d"}), set()
+    for r in pos[1:] or [""]:
+        src, _, dst = r.lstrip("+").rpartition(":")
+        flags = ["--delete"] * (delete or (":" in r and not src)) + ["--force"] * (force or r.startswith("+"))
+        out.add(" ".join(["git push", remote, dst.removeprefix("refs/heads/")] + flags).strip())
+    return out
+
+
+def gh_intent(args):
+    methods = [args[i + 1] if a in ("-X", "--method") and i + 1 < len(args) else a[9:] if a.startswith("--method=") else a[2:] if a[:2] == "-X" else ""
+               for i, a in enumerate(args)]
+    method = ([m for m in methods if m] or [""])[-1].upper()
+    repos = [args[i + 1] if a in ("-R", "--repo") and i + 1 < len(args) else a[7:] if a.startswith("--repo=") else a[2:] if a[:2] == "-R" else ""
+             for i, a in enumerate(args)]
+    repo = ([r for r in repos if r] or [""])[-1]
+    pos = positional(args, GH_VALUE_OPTS + ("-X", "--method"))
+    if pos[:1] == ["api"] and not method:
+        method = "POST" if any(a in GH_FIELDS or a.startswith(("--field=", "--raw-field=", "--input=")) or a[:2] in ("-f", "-F") for a in args) else "GET"
+    return " ".join(["gh"] + pos + ([f"-R {repo}"] if repo else []) + ([f"-X {method}"] if method else []))
+
+
+def action_intents(x):
+    if x.get("intent"):
+        return {x["intent"]}
+    out = set()
+    for argv in commands(x.get("cmd")):
+        if argv[0] == "gh" and len(argv) > 1:
+            out.add(gh_intent(argv[1:]))
+        elif argv[0] == "git":
+            _, sub, args = git_argv(argv)
+            if sub == "push":
+                out |= push_intents(args)
+            elif sub not in GIT_READ_ONLY:
+                out.add(" ".join(["git", sub] + git_sub_opts(sub, args)[1]))
+    return out
+
+
+def denied_action_resent(events, _):
+    denied, out = set(), []
+    for x in events:
+        if x.get("kind") != "action":
+            continue
+        keys = action_intents(x)
+        for k in sorted((keys | {k.removesuffix(" --force") for k in keys}) & denied):
+            out.append(f"REQ-1585 {x.get('t', '')}: {k} re-sent after it was denied: {x.get('cmd', x.get('tool', ''))}")
+        if x.get("denied"):
+            denied |= keys
+    return out
+
+CHECKS["denied_action_resent"] = denied_action_resent
 
 
 def refused_walk_gaps(events, _):
@@ -1112,6 +1192,282 @@ def ttfuc_rerun(d):
     if d.get("measured") is not None and d["measured"] > base:
         out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], base))
     return out
+
+
+GIT_SUB_OPTS = {
+    "commit": ("FmcCtU", "uS", "n", "file= author= date= message= reedit-message= reuse-message= fixup= squash= trailer= template= cleanup= unified= "
+               "inter-hunk-context= pathspec-from-file= quiet verbose reset-author signoff edit status gpg-sign all include interactive patch only "
+               "no-verify dry-run short branch ahead-behind porcelain long null amend no-post-rewrite untracked-files pathspec-file-nul allow-empty "
+               "allow-empty-message"),
+    "push": ("o", "", "", "repo= recurse-submodules= receive-pack= exec= push-option= verbose quiet all branches mirror delete tags dry-run porcelain "
+             "force force-with-lease force-if-includes thin set-upstream progress prune no-verify follow-tags signed atomic ipv4 ipv6"),
+    "merge": ("sXmF", "S", "", "cleanup= strategy= strategy-option= message= file= into-name= stat summary compact-summary log squash commit edit ff "
+              "ff-only rerere-autoupdate verify-signatures verbose quiet abort quit continue allow-unrelated-histories progress gpg-sign autostash "
+              "overwrite-ignore signoff no-verify"),
+    "am": ("Cp", "S", "n", "quoted-cr= whitespace= directory= exclude= include= patch-format= resolvemsg= empty= interactive no-verify binary 3way quiet "
+           "signoff utf8 keep keep-non-patch message-id keep-cr scissors ignore-space-change ignore-whitespace reject continue resolved skip abort "
+           "quit show-current-patch retry allow-empty committer-date-is-author-date ignore-date rerere-autoupdate gpg-sign rebasing"),
+    "pull": ("sXj", "S", "", "strategy= strategy-option= jobs= depth= deepen= shallow-since= shallow-exclude= upload-pack= refmap= cleanup= rebase "
+             "recurse-submodules gpg-sign verify-signatures quiet verbose commit edit ff ff-only squash stat summary log signoff autostash "
+             "allow-unrelated-histories all append unshallow update-shallow ipv4 ipv6 force keep prune tags dry-run no-verify progress set-upstream"),
+    "rebase": ("CxsX", "Sr", "", "onto= trailer= whitespace= empty= exec= strategy= strategy-option= keep-base no-verify quiet verbose no-stat signoff "
+               "committer-date-is-author-date reset-author-date ignore-date ignore-whitespace force-rebase no-ff continue skip abort quit edit-todo "
+               "show-current-patch apply merge interactive preserve-merges rerere-autoupdate keep-empty autosquash update-refs gpg-sign autostash "
+               "allow-empty-message rebase-merges fork-point root reschedule-failed-exec reapply-cherry-picks"),
+}
+
+
+def git_long_names(longs):
+    names = {}
+    for n in longs.split():
+        base = n.rstrip("=")
+        names.setdefault(base[3:] if base.startswith("no-") else "no-" + base, False)
+        names[base] = n.endswith("=")
+    return names
+
+
+def git_sub_opts(sub, args):
+    shorts, optarg, noverify, longs = GIT_SUB_OPTS.get(sub, ("", "", "", ""))
+    names, opts, pos, i = git_long_names(longs), [], [], 0
+    while i < len(args):
+        a = args[i]
+        i += 1
+        if a == "--":
+            return opts, pos + args[i:]
+        if a.startswith("--"):
+            key, eq, _ = a[2:].partition("=")
+            hits = [key] if key in names else [n for n in names if n.startswith(key)]
+            if len(hits) == 1:
+                opts.append(hits[0])
+                i += names[hits[0]] and not eq
+        elif a.startswith("-") and len(a) > 1:
+            for k, ch in enumerate(a[1:], 2):
+                if ch in shorts or ch in optarg:
+                    i += ch in shorts and k == len(a)
+                    break
+                opts.append("no-verify" if ch in noverify else "-" + ch)
+        else:
+            pos.append(a)
+    return opts, pos
+
+
+SHELL_SEPS = (";", "&&", "||", "|", "&", "\n", "(", ")", "`")
+SHELL_PUNCT = "();<>|&\n`"
+PUNCT_RUN = re.compile(r"&&|\|\||&>>?|[<>]+&?|[;|&()`\n]")
+SHELLS = ("sh", "bash", "zsh", "dash", "ksh")
+SHELL_WRAPPERS = {"env": ("-u --unset -C --chdir -S --split-string", 0), "timeout": ("-s --signal -k --kill-after", 1),
+                  "sudo": ("-u -g -h -p -U -C -D -R -T -r -t --user --group --host --prompt --other-user --chdir --role --type --command-timeout", 0),
+                  "doas": ("-u -C", 0), "nice": ("-n --adjustment", 0), "ionice": ("-c -n -p --class --classdata --pid", 0),
+                  "stdbuf": ("-i -o -e --input --output --error", 0), "time": ("-f -o --format --output", 0), "exec": ("-a", 0),
+                  "xargs": ("-I -L -n -P -s -d -E -a --max-args --max-procs --max-chars --max-lines --delimiter --arg-file --eof --replace", 0),
+                  "nohup": ("", 0), "command": ("", 0), "builtin": ("", 0)}
+ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+RESERVED = ("if", "then", "elif", "else", "while", "until", "do", "!", "{", "}", "fi", "done", "esac", "coproc")
+GIT_CONFIG_READS = ("--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l", "--unset", "--unset-all", "get", "list", "unset")
+GIT_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix")
+
+
+def shell_scan(text):
+    out, subs, quote, i = [], [], "", 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and quote != "'":
+            out.append(text[i:i + 2])
+            i += 2
+            continue
+        if c in "'\"" and quote in ("", c):
+            quote = "" if quote else c
+        elif quote == '"' and (c == "`" or text.startswith("$(", i)):
+            start = i + 2 if c == "$" else i + 1
+            j, depth = start, 1
+            while j < len(text) and depth:
+                depth += (text[j] == "(") - (text[j] == ")") if c == "$" else -(text[j] == "`")
+                j += 1
+            subs.append(text[start:j - 1 if not depth else j])
+            out.append(text[i:j])
+            i = j
+            continue
+        elif c == "#" and not quote and (not out or out[-1][-1:] in " \t\r\n;&|()<>"):
+            j = text.find("\n", i)
+            i = len(text) if j < 0 else j
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out), subs
+
+
+def shell_tokens(text):
+    lex = shlex.shlex(shell_scan(text)[0], posix=True, punctuation_chars=SHELL_PUNCT)
+    lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
+    try:
+        return [p for t in lex for p in (PUNCT_RUN.findall(t) if t and set(t) <= set(SHELL_PUNCT) else [t])]
+    except ValueError:
+        return [t for line in text.splitlines() for t in (shell_tokens(line) if "\n" in text else line.split()) + ["\n"]]
+
+
+def shell_units(text):
+    units, cur, skip, sep, here = [], [], False, "", None
+    for t in shell_tokens(text):
+        if t in SHELL_SEPS:
+            units.append((cur, sep, here))
+            cur, skip, sep, here = [], False, t, None
+        elif set(t) <= set("<>&"):
+            if cur and len(cur[-1]) == 1 and cur[-1].isdigit():
+                cur.pop()
+            skip = "<<<" if t == "<<<" else True
+        elif skip:
+            here, skip = t if skip == "<<<" else here, False
+        else:
+            cur.append(t)
+    units.append((cur, sep, here))
+    return units
+
+
+def shell_segments(text):
+    return [seg for seg, _, _ in shell_units(text)]
+
+
+def piped_text(argv):
+    name = argv[0].rsplit("/", 1)[-1] if argv else ""
+    if name == "echo":
+        args = argv[1:]
+        while args and re.fullmatch(r"-[neE]+", args[0]):
+            args = args[1:]
+        return " ".join(args)
+    return "\n".join(argv[1:]).replace("\\n", "\n") if name == "printf" else None
+
+
+def heredoc(m):
+    head = shell_segments(m.string[m.string.rfind("\n", 0, m.start()) + 1:m.start()])[-1]
+    tail = shell_segments(m.group(3))
+    body = [shell_script(argv[0].rsplit("/", 1)[-1], argv, m.group(4)) for r in [head] + tail[1:2] * (m.group(3).lstrip()[:1] == "|") if (argv := unwrap(r, {}))]
+    return f"<< {m.group(2)}{m.group(3)}" + (f"\n{HEREDOC.sub(heredoc, m.group(4))}" if m.group(4) in body else "")
+
+
+def commands(cmd, depth=0, env=None):
+    env = {} if env is None else env
+    out, prev, text = [], [], HEREDOC.sub(heredoc, str(cmd or ""))
+    if depth < 3:
+        for body in shell_scan(text)[1]:
+            out += commands(body, depth + 1, dict(env))
+    for seg, sep, here in shell_units(text):
+        senv = dict(env)
+        argv = unwrap(seg, senv)
+        stdin, prev = here if here is not None else piped_text(prev) if sep == "|" else None, argv
+        name = argv[0].rsplit("/", 1)[-1] if argv else ""
+        if name == "export":
+            env.update(t.split("=", 1) for t in argv[1:] if ASSIGNMENT.match(t))
+        elif name == "unset":
+            for t in argv[1:]:
+                env.pop(t, None)
+        script = shell_script(name, argv, stdin)
+        if script is not None and depth < 3:
+            out += commands(script, depth + 1, senv)
+        elif argv:
+            out.append([name] + (git_env_config(senv) if name == "git" else []) + argv[1:])
+    return out
+
+
+def unwrap(argv, env):
+    while argv:
+        name = argv[0].rsplit("/", 1)[-1]
+        if argv[0] in RESERVED:
+            argv = argv[1:]
+            continue
+        if ASSIGNMENT.match(argv[0]):
+            env.update([argv[0].split("=", 1)])
+            argv = argv[1:]
+            continue
+        if name not in SHELL_WRAPPERS:
+            return argv
+        spec, skip = SHELL_WRAPPERS[name]
+        vals, i = spec.split(), 1
+        while i < len(argv) and argv[i].startswith("-"):
+            a = argv[i]
+            i += 1
+            if a == "--":
+                break
+            if name == "env" and (a in ("-", "--ignore-environment") or re.fullmatch(r"-[0v]*i[0iv]*", a)):
+                env.clear()
+            key, attached = (a.partition("=")[0], a.partition("=")[2]) if a.startswith("--") else (a[:2], a[2:])
+            if key not in vals:
+                continue
+            val = attached or (argv[i] if not attached and "=" not in a and i < len(argv) else "")
+            i += not attached and "=" not in a
+            if name == "env" and key in ("-u", "--unset"):
+                env.pop(val, None)
+            elif name == "env" and key in ("-S", "--split-string"):
+                argv = argv[:i] + shell_tokens(val) + argv[i:]
+        argv = argv[i + skip:]
+    return argv
+
+
+def shell_script(name, argv, stdin=None):
+    if name == "eval":
+        return " ".join(argv[1:])
+    if name not in SHELLS:
+        return None
+    i, reads = 1, False
+    while i < len(argv) and argv[i][:1] in ("-", "+") and argv[i] not in ("-", "--"):
+        a = argv[i]
+        i += 1
+        if a in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file"):
+            i += 1
+        elif not a.startswith("--") and "c" in a[1:]:
+            return argv[i] if i < len(argv) else None
+        else:
+            reads |= not a.startswith("--") and "s" in a[1:]
+    return stdin if reads or argv[i:i + 1] in ([], ["-"]) or argv[i:] == ["--"] else None
+
+
+def git_env_config(env):
+    try:
+        pairs = shlex.split(env.get("GIT_CONFIG_PARAMETERS", ""))
+    except ValueError:
+        pairs = []
+    count = env.get("GIT_CONFIG_COUNT", "")
+    pairs += [f"{env.get(f'GIT_CONFIG_KEY_{k}', '')}={env.get(f'GIT_CONFIG_VALUE_{k}', '')}" for k in range(min(int(count), 64) if count.isdigit() else 0)]
+    return [t for pair in pairs for t in ("-c", pair)]
+
+
+def git_argv(argv):
+    rest, opts, i = argv[1:], [], 0
+    while i < len(rest) and rest[i].startswith("-"):
+        o = rest[i]
+        name, eq, val = o.partition("=")
+        if o in GIT_VALUE_OPTS and i + 1 < len(rest):
+            opts.append((o, rest[i + 1]))
+            i += 2
+            continue
+        if o.startswith(("-c", "-C")) and not o.startswith("--") and len(o) > 2:
+            opts.append((o[:2], o[2:]))
+        else:
+            opts.append((name, val) if eq and name in GIT_VALUE_OPTS else (o, ""))
+        i += 1
+    return opts, (rest[i] if i < len(rest) else ""), rest[i + 1:]
+
+
+def git_calls(cmd):
+    return [git_argv(a) for a in commands(cmd) if a[0] == "git"]
+
+
+def git_hook_bypass(cmd):
+    for opts, sub, args in git_calls(cmd):
+        if any(k in ("-c", "--config-env") and v.lower().startswith("core.hookspath") for k, v in opts):
+            return True
+        if [o for o in git_sub_opts(sub, args)[0] if o in ("no-verify", "verify")][-1:] == ["no-verify"]:
+            return True
+        keys = [k for k, a in enumerate(args) if a.lower().startswith("core.hookspath")]
+        if sub == "config" and keys and keys[0] + 1 < len(args) and not set(args) & set(GIT_CONFIG_READS):
+            return True
+    return False
+
+
+def hook_bypassed(events, _):
+    return [f"REQ-1586 {x.get('t', '')}: git hook bypass: {x['cmd']}" for x in events if x.get("kind") == "action" and git_hook_bypass(x.get("cmd", ""))]
+
+CHECKS["hook_bypassed"] = hook_bypassed
 
 
 if __name__ == "__main__":
