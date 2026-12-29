@@ -687,7 +687,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 
 Hand-off totals: 646 rows (66 HANDOFF, 580 RC2 not DONE).
 
-Ledger totals: features 216/488 done, issues 392/1061 done, open issues by severity: Critical 14, High 154, Medium 190, Low 117, Very Low 170, unlabelled 182.
+Ledger totals: features 216/489 done, issues 392/1061 done, open issues by severity: Critical 14, High 154, Medium 190, Low 117, Very Low 170, unlabelled 182.
 
 ## Ledger
 
@@ -2426,3 +2426,4 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-1631 | Not Urgent | Useful | DEV | app | fxc: MatchUseCasesStep.jsx:60-64 duplicates the short-then-full sessions read in ChoosePage.jsx:295 (DRY). Acceptance: one shared implementation. / c182 queue APPROVE (D-C182-7) train@c164: ALREADY-MET app/frontend/test/sessionsRead.test.mjs:8-46 (5/5; ChoosePage and Match step both use readSessionsShortThenFull, no own all=1 read) / c182 verified on train/c164@6e57acb166: app/frontend/test/sessionsRead.test.mjs:37, Opus review C182 0318 | coordinator | RC customer scope |  | issue | Low |
 | REQ-1632 | Not Urgent | Useful | DEV | app | cicache: serverless_ci.py:313 prune_deps_cache can unlink a bundle a concurrent gate is copying. Acceptance: a bundle in use is never pruned, with a test. / c181 verified on train/c164@3618075baf: test_serverless_ci.py:1335,1337 / D-C182-8: reverted DONE->DEV, no live walk in an rc (c182-aud1) | coordinator | RC customer scope |  | issue | Low |
 | REQ-1633 | Not Urgent | Useful | DEV | app | cicache: deps bundles in the user cache directory have no size cap. Acceptance: total bundle size is capped, with a test. / c182 queue APPROVE (D-C182-7) train@c164: ALREADY-MET app/agent/tests/test_serverless_ci.py:1340 (7 passed -k "prune or deps_cache"; total-size cap and positive default cap) / c182 verified on train/c164@6e57acb166: app/agent/tests/test_serverless_ci.py:1340, Opus review C182 0318 | coordinator | RC customer scope |  | issue | Low |
+| REQ-1634 | 2026-12-28 | (Amr verbatim, C178) "too many numbers, only keep inspire score, feasibility and $value" | DEV | C178 | Pinned in decided tests app/frontend/test/c27xPdf.test.mjs:34 (A4, no chart on a use case page) and app/frontend/test/c34Req593f.test.mjs:61 (g3, no 3-year projection on a use case page); D-C183-3 aligns req593g2ProjectionOnUcPage | live walk: the PDF and PPTX use case pages show only Inspire Score, Feasibility and Value a year; no chart and no 3-year projection, screenshot per format | RC customer scope |  | feature | - |
