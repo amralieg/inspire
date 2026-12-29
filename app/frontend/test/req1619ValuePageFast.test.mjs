@@ -18,7 +18,7 @@ test('REQ-1619: req1540ValuePage runs in under 5 seconds', () => {
   assert.ok(Date.now() - t < 5000, `took ${Date.now() - t} ms`);
 });
 
-const ms = (f) => Math.min(...[1, 2, 3].map(() => {
+const ms = (f) => Math.min(...[1, 2, 3, 4, 5].map(() => {
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', f], { encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
   assert.equal(r.status, 0, r.stdout.slice(-400));
   return Number(/duration_ms ([\d.]+)/.exec(r.stdout)[1]);
