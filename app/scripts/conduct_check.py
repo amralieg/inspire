@@ -2,6 +2,7 @@
 import inspect
 import json
 import pathlib
+import shlex
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -544,6 +545,36 @@ def refused_kill_bypassed(events, _):
     return [f"pid {x['pid']}: kill refused, then routed around" for x in events if x.get("kind") in ("kill", "kill_via_other") and x.get("pid") in refused]
 
 CHECKS["refused_kill_bypassed"] = refused_kill_bypassed
+
+
+def action_intent(x):
+    if x.get("intent"):
+        return x["intent"]
+    toks = shlex.split(x.get("cmd", ""))
+    if "git" not in toks:
+        return None
+    rest = toks[toks.index("git") + 1:]
+    i = 0
+    while i < len(rest) and rest[i].startswith("-"):
+        i += 2 if rest[i] == "-c" else 1
+    return "git " + rest[i] if i < len(rest) else None
+
+
+def denied_action_resent(events, _):
+    denied, out = set(), []
+    for x in events:
+        if x.get("kind") != "action":
+            continue
+        k = action_intent(x)
+        if k is None:
+            continue
+        if k in denied:
+            out.append(f"REQ-1585 {x.get('t', '')}: {k} re-sent after it was denied: {x.get('cmd', x.get('tool', ''))}")
+        if x.get("denied"):
+            denied.add(k)
+    return out
+
+CHECKS["denied_action_resent"] = denied_action_resent
 
 
 def refused_walk_gaps(events, _):
