@@ -1,7 +1,9 @@
 // REQ-634 walk of a generated App (WALK_APP = its URL) at 1440x900 and 1280x800: open, every nav item, data shows, no console errors, no 4xx/5xx.
 // With --dash ID [--alert ID --warehouse ID] it also walks the generated dashboard (UI shot, plus every dataset query through the API) and the alert.
 import { writeFileSync } from 'node:fs';
+import { toScreen, ROW_SEL } from './walk634_gen_parts.mjs';
 import { args, launch, openContext, settle, mark, since, APP } from './walklib.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 const a = args(); const out = a.out; const rows = []; const HOST = (process.env.WALK_HOST || '').replace(/\/$/, ''); const TOK = process.env.WALK_TOKEN;
 const api = async (path, init = {}) => { const r = await fetch(HOST + path, { ...init, headers: { Authorization: `Bearer ${TOK}`, 'Content-Type': 'application/json' } }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } return { status: r.status, j, t: t.slice(0, 300) }; };
 const BAD = /\b(error|failed|exception|traceback|does not exist|undefined|NaN)\b/i;
@@ -25,13 +27,13 @@ for (const [vp, tag] of [['desktop', '1440x900'], ['laptop', '1280x800']]) {
       r.detail = `nav items clicked ${seen.length}: ${seen.join(' | ')}`; r.rag = seen.length && !seen.some((s) => s.endsWith('ERRTEXT')) ? 'PASS' : 'FAIL'; } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await shot('T-APP-02'); finish('T-APP-02', r); }
   { const r = { _m: mark(log) }; // T-APP-03 data shows
-    try { await page.goto(APP + '/', { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
-      const cells = await page.locator('tbody tr, [role=row], [data-record], .card, [class*=card]').count(); const t = await page.locator('body').innerText();
+    try { await page.goto(APP + '/', { waitUntil: 'domcontentloaded' }); await settle(page, 6000); await toScreen(page, settle);
+      const cells = await page.locator(ROW_SEL).count(); const t = await page.locator('body').innerText();
       const empty = /no (data|rows|records|results)( yet)?|nothing to show|empty/i.exec(t);
       r.detail = `rows/cards ${cells}; empty text ${empty ? JSON.stringify(empty[0]) : 'none'}`; r.rag = cells > 0 && !empty ? 'PASS' : 'FAIL'; } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await shot('T-APP-03'); finish('T-APP-03', r); }
   { const r = { _m: mark(log) }; // T-APP-04 first record opens
-    try { const row = page.locator('tbody tr, [role=row]:not([role=columnheader]), [data-record]').first(); await row.waitFor({ timeout: 15000 }); await row.click(); await settle(page, 3000);
+    try { await toScreen(page, settle); const row = page.locator(ROW_SEL).first(); await row.waitFor({ timeout: 15000 }); await row.click(); await settle(page, 3000);
       const t = await page.locator('body').innerText(); r.detail = `opened first record, ${t.length} chars`; r.rag = !BAD.test(t) ? 'PASS' : 'FAIL'; } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await shot('T-APP-04'); finish('T-APP-04', r); }
   { const r = { _m: mark(log) }; // T-APP-05 console and network clean over the whole pass
@@ -41,8 +43,8 @@ for (const [vp, tag] of [['desktop', '1440x900'], ['laptop', '1280x800']]) {
 if (a.dash) { // dashboard: datasets through the API, then the published page in the browser
   const d = await api(`/api/2.0/lakeview/dashboards/${a.dash}`); const ser = JSON.parse(d.j?.serialized_dashboard || '{}'); const ds = ser.datasets || [];
   const pages = ser.pages || []; const widgets = pages.flatMap((p) => p.layout || []);
-  const res = []; for (const s of ds) { const q = Array.isArray(s.queryLines) ? s.queryLines.join('\n') : s.query; const r = await api('/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ warehouse_id: a.warehouse, statement: `SELECT * FROM (${q.replace(/;\s*$/, '')}) LIMIT 5`, wait_timeout: '50s' }) });
-    res.push({ name: s.displayName || s.name, state: r.j?.status?.state, rows: (r.j?.result?.data_array || []).length, err: r.j?.status?.error?.message?.slice(0, 160) }); }
+  const res = []; for (const s of ds) { const q = Array.isArray(s.queryLines) ? s.queryLines.join('\n') : s.query; const r = await walkSqlExecutor({ warehouse: a.warehouse }).sql(`SELECT * FROM (${q.replace(/;\s*$/, '')}) LIMIT 5`);
+    res.push({ name: s.displayName || s.name, state: r.state, rows: r.rows.length, err: r.error ? r.error.slice(0, 160) : undefined }); }
   writeFileSync(`${out}/dash_datasets.json`, JSON.stringify({ status: d.status, name: d.j?.display_name, lifecycle: d.j?.lifecycle_state, widgets: widgets.length, res }, null, 1));
   for (const [vp, tag] of [['desktop', '1440x900'], ['laptop', '1280x800']]) {
     const { page, log } = await openContext(browser, { viewport: vp }); const r = { _m: mark(log) };

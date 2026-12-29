@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant } from './walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildFailure } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -77,7 +77,7 @@ async function main() {
   const said = permissionMessages(JSON.stringify(sub.json));
   if (said.length) f1.push(`permission message in the submit answer: ${said.join(' | ')}`);
   if ((sub.json.warnings || []).length) f1.push(`warnings: ${JSON.stringify(sub.json.warnings).slice(0, 200)}`);
-  const s = f1.length ? { st: 'skipped', ver: 0, body: {} } : await until('first build', async () => { const x = await statusOf(); if (x.st === 'failed') throw new Error(`build failed: ${JSON.stringify(x.body).slice(0, 300)}`); return built(x.st) ? x : null; });
+  const s = f1.length ? { st: 'skipped', ver: 0, body: {} } : await until('first build', async () => { const x = await statusOf(); if (x.st === 'failed') throw new Error(buildFailure(x.body)); return built(x.st) ? x : null; });
   const said2 = permissionMessages(JSON.stringify(s.body));
   if (said2.length) f1.push(`permission message in the build status: ${said2.join(' | ')}`);
   const dup = namedTwice(JSON.stringify([sub.json, s.body]));

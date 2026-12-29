@@ -8,7 +8,7 @@ import { domainColors, qualityTone, readiness } from './panelTiles.js';
 import { paletteOf } from './palette.js';
 import { NOT_YET } from './ucPage.js';
 import { LB } from '../docLabels.js';
-import { METRIC_HEX, SAVED_INK } from '../../metricStyle.js';
+import { METRIC_HEX, SAVED_INK, metricInk } from '../../metricStyle.js';
 
 const PAD = 40;
 const MAX_ROWS = 12; const MAX_SLICES = 6;
@@ -61,7 +61,7 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
   const domains = new Map();
   for (const u of ucs) domains.set(u.domain, (domains.get(u.domain) || 0) + 1);
   const kpis = [[String(m.total.n), 'Use cases', 'layers'], [String(domains.size), 'Domains', 'compass']];
-  if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top go/inspire score', 'star']);
+  if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top go/inspire score', 'star', metricInk('score', tileBg)]);
   kpis.push([m.total.nWithValue ? m.total.text : NOT_YET, 'Total value', 'wallet', contrast(tileBg, METRIC_HEX.value) >= 4.5 ? METRIC_HEX.value : null]);
   if (m.saved) kpis.push([m.saved.text, 'Discovery cost saved', 'wallet', bestInk(tileBg, SAVED_INK, METRIC_HEX.saved)]);
   const gap = 12; const kw = (CW - (kpis.length - 1) * gap) / kpis.length; const kh = 88;

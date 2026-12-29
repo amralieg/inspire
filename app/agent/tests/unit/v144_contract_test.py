@@ -103,11 +103,21 @@ def test_a_run_without_a_priority_tier_still_carries_the_actions_and_writes_no_t
 
 
 def test_a_run_never_adds_the_action_columns_every_table_this_version_builds_has(agent_ns):
-    for target in ():
+    for target in (CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")],):
         tables, _sql, printed = _merge(agent_ns, target=target)
         assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMNS") for s in tables.spark.statements), target
         assert not any(p.startswith("Actions: added") for p in printed)
         assert not any("kept action_" in p or "kept dismiss_reason" in p for p in printed), "the action columns are not unwritten columns"
+
+
+def test_a_run_adds_nothing_to_a_table_that_already_has_every_column_it_writes(agent_ns):
+    full = CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")]
+    tables, _sql, printed = _merge(agent_ns, target=full)
+    assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements)
+    assert not any(p.startswith(("Actions: added", "Business output: added")) for p in printed)
+    lacking = [c for c in full if c[0] != "action_status"]
+    tables, _sql, _printed = _merge(agent_ns, target=lacking)
+    assert any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements), "the same check fails when a column is lacking"
 
 
 def _added_columns(statements):
@@ -117,7 +127,7 @@ def _added_columns(statements):
 def test_the_never_adds_check_sees_an_added_column_and_a_run_adds_only_what_its_rows_lack(agent_ns):
     planted = [f"ALTER TABLE {QUOTED} ADD COLUMN `action_status` STRING", f"ALTER TABLE {QUOTED} ADD COLUMN action_due DATE", "SELECT 1"]
     assert _added_columns(planted) == ["action_status", "action_due"], "the pattern the never-adds test relies on matches what a run really writes"
-    for target in ():
+    for target in (CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")],):
         tables, _sql, _printed = _merge(agent_ns, target=target)
         assert _added_columns(tables.spark.statements) == [], target
     lacking = [c for c in CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")] if c[0] != "explanation"]

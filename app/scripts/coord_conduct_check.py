@@ -76,9 +76,9 @@ def violations(state, fleet=False, now=None):
             out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
         else:
             for b in live:
-                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded", "offline"):
+                if str(b.get("state")).lower() in ("idle", "stalled", "done", "blocked", "failed", "superseded", "offline"):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
-            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded", "offline")]
+            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "stalled", "done", "blocked", "failed", "superseded", "offline")]
             if state["backlog"] > 0 and len(active) < cap:
                 out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1154 {len(active)} of {cap} builder slots live with work waiting; refill")
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
@@ -378,8 +378,14 @@ def hourly(state, fleet=False):
             if not tk.get(need):
                 out.append(f"REQ-1449 takeover has no {need}")
     ch = state.get("children")
-    if isinstance(ch, dict) and ch.get("cap") is not None and ch.get("visible", 0) < ch["cap"]:
-        out.append(f"REQ-1451 {ch.get('visible', 0)} visible children, below the cap of {ch['cap']}")
+    if isinstance(ch, dict):
+        names = ch.get("names")
+        shown = len(names) if isinstance(names, list) else ch.get("visible", 0)
+        if ch.get("cap") is not None and shown != ch["cap"]:
+            out.append(f"REQ-1451 {shown} visible children, {'below' if shown < ch['cap'] else 'above'} the cap of {ch['cap']}")
+        for b in state.get("builders", []):
+            if b.get("state") != "closed" and b.get("name") not in (names or []):
+                out.append(f"REQ-1451 live builder {b.get('name')} is not a visible child")
     cr = state.get("cap_reply")
     if isinstance(cr, dict):
         for need in ("titles", "merge_planned", "rc_eta"):
