@@ -15,7 +15,7 @@ const loaded = new Map();
 function load(file, name) {
   const key = `${file}#${name}`;
   if (!loaded.has(key)) loaded.set(key, build({ stdin: { contents: `export { default as ${name} } from '${file}';`, resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx' },
-    bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic', packages: 'external', loader: { '.css': 'empty' } }).then((r) => {
+    bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic', packages: 'external', tsconfigRaw: '{}', loader: { '.css': 'empty' } }).then((r) => {
     const m = { exports: {} };
     new Function('require', 'module', 'exports', r.outputFiles[0].text)(req, m, m.exports);
     const { createElement } = req('react'); const { renderToStaticMarkup } = req('react-dom/server');
