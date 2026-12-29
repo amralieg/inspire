@@ -6,7 +6,7 @@ import { ICON_COMPONENTS } from '../../lib/iconComponents.js';
 import { VERB_ICON, VERB_OF, chartSetOf, dataShareOf, ragOf, rampShares, totalFormulaOf } from '../../lib/valueModel.js';
 
 const DOT = { green: 'bg-ok', amber: 'bg-warning', red: 'bg-error' };
-const TITLE = { loss_curve: 'Losses over 3 years, with and without', ramp_curve: 'Revenue ramp over 3 years', cost_waterfall: 'Cost steps down to the total', parts_bars: 'What makes the yearly total' };
+const TITLE = { loss_curve: 'Losses, with and without', ramp_curve: 'Revenue ramp', cost_waterfall: 'Cost steps', parts_bars: 'Yearly parts' };
 const KindIcon = ({ verb }) => { const I = ICON_COMPONENTS[VERB_ICON[verb]]; return I ? <I aria-hidden="true" data-kind-icon={VERB_ICON[verb]} className="inline h-4 w-4 shrink-0 text-text-secondary" /> : null; };
 const move = 'transition-[d,width,margin-inline-start] duration-300 ease-out motion-reduce:transition-none motion-reduce:duration-0'; // REQ-594g: 300 ms, off under prefers-reduced-motion
 
@@ -72,13 +72,13 @@ export default function ValueCharts({ useCase, plan, answers, yearly, range, wid
   const rag = ragOf('amount', total, range);
   return (
     <div data-value-charts="" className="min-w-0 space-y-1">
-      <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-sm font-normal text-text-secondary"> per year</span></p>
+      <p data-value-total="" data-rag={rag} hidden={Boolean(wide)} className={`flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-sm font-normal text-text-secondary"> per year</span></p>
       {showConfidence && answers?.confidence && <p data-chart-confidence="" className="-ms-4 text-sm text-text-primary"><ConfidenceMeter level={answers.confidence} /></p>}
       {showShare && <DataShare plan={plan} answers={answers} yearly={yearly} />}
       <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: wide === true ? chartSetOf({ plan, yearly }).map((k) => (k === 'projection_bars' ? 'minmax(0, 1.6fr)' : 'minmax(0, 1fr)')).join(' ') : `repeat(${wide}, minmax(0, 1fr))` } : undefined}>
       {chartSetOf({ plan, yearly }).map((kind) => (
         <section key={kind} data-chart-kind={kind} className={`min-w-0 ${kind === 'projection_bars' ? '' : 'rounded-lg border border-border px-3 py-1'}`} style={wide === 2 && kind === 'projection_bars' ? { gridColumn: '1 / -1' } : undefined}>
-          {kind !== 'projection_bars' && <h4 data-chart-heading="" className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><KindIcon verb={VERB_OF[kind] || top.verb} /><span className="min-w-0 truncate" title={`${useCase ? `${useCase}: ` : ''}${TITLE[kind]}, mostly ${top.label}`}>{useCase ? `${useCase}: ` : ''}{TITLE[kind]}<span className="font-normal text-text-secondary">, mostly {top.label}</span></span></h4>}
+          {kind !== 'projection_bars' && <h4 data-chart-heading="" className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><KindIcon verb={VERB_OF[kind] || top.verb} /><span className="min-w-0 truncate" title={`${useCase ? `${useCase}: ` : ''}${TITLE[kind]}, mostly ${top.label}`}>{useCase ? `${useCase}: ` : ''}{TITLE[kind]}<span className="font-normal text-text-secondary"> ({top.label})</span></span></h4>}
           {body[kind]}
         </section>
       ))}

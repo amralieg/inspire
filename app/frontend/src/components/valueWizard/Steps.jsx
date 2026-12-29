@@ -44,18 +44,16 @@ export function StepKinds({ plan, answers, onToggle }) {
   const likely = likelyLineOf(plan.likely_value, answers.attribution_pct);
   return (
     <div data-wizard-page="kinds" className="space-y-2">
-      <StepQuestion question="How does this make or save money?" explainer="Tick each way it makes or saves money." example="it cuts costs." />
+      <StepQuestion question="How does this make or save money?" explainer="Tick every way it pays off." example="it cuts costs." />
       {likely && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likely}</p>}
       <div className="grid grid-cols-2 gap-2">
         {plan.drivers.map((d) => {
           const on = Boolean(answers.drivers[d.id]?.on);
           return (
-            <label key={d.id} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-start ${on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border hover:bg-bg-subtle'}`}>
+            <label key={d.id} title={d.verb} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-start ${on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border hover:bg-bg-subtle'}`}>
               <input type="checkbox" aria-label={`Include ${d.label}`} data-driver-id={d.id} checked={on} onChange={() => onToggle(d.id)} className="mt-1" />
               <span aria-hidden="true" className="text-xl leading-none">{(() => { const I = DRIVER_ICONS[d.id] || Sparkles; return <I size={20} />; })()}</span>
-              <span className="min-w-0 flex-1"><b className="block text-sm text-text-primary">{d.label}</b><span className="block text-sm text-text-secondary">{rangesAsMoney(d.why, answers.currency)}</span>
-                <span className="mt-0.5 block text-sm font-semibold uppercase tracking-wide text-text-secondary">{d.verb}</span></span>
-              <span className="shrink-0 text-sm font-semibold text-text-secondary">Include</span>
+              <span className="min-w-0 flex-1"><b className="block text-sm text-text-primary">{d.label}</b><span className="block text-sm text-text-secondary">{rangesAsMoney(d.why, answers.currency)}</span></span>
             </label>
           );
         })}
@@ -90,7 +88,7 @@ export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearl
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
       <div className="min-w-0 space-y-1.5">
-        <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} wide={2} />
+        <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} wide={2} showShare={false} />
       </div>
       </div>
       <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-3 lg:flex lg:flex-col lg:justify-between">

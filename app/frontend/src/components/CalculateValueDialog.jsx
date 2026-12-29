@@ -379,7 +379,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {page === 'adjustments' && <StepAdjustments plan={plan} answers={answers} yearly={yearly} onAdjustments={setAdjustments} status={preview.status} error={preview.error} />}
         {page === 'story' && (
           <>
-            <StepQuestion question="Does this story sound right?" explainer="Change any number until it reads right." example="records x worth each" />
+            <StepQuestion question="Does this story sound right?" explainer="Edit any number that is wrong." example="records x worth each" />
             <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} projection={yearly?.projection} />
             <Fold id="charts" title="3-year charts">
               <ValueCharts useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
@@ -387,7 +387,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
             <StepStory page="folds" story={story} params={params} currency={answers.currency} plan={plan} answers={answers} yearly={yearly} onPlan={setPlan} get={get} post={post}
               inspireDatabase={inspireDatabase} warehouseId={warehouseId} macroPage={macroPage} onMacroPage={onMacroPage} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
             <details data-story-numbers="" className={fold}>
-              <summary className={foldTitle}>{`Every number behind the story (${params.length})`}</summary>
+              <summary className={foldTitle}>{`All numbers (${params.length})`}</summary>
               <div className="mt-2"><StepStory page="params" story={story} polish={null} params={params} currency={answers.currency} onValue={setParam} onOwner={setOwner} /></div>
             </details>
           </>
