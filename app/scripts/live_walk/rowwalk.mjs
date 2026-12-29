@@ -112,6 +112,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     row.rag = rag(row.failures, seen);
     if (row.rag !== 'PASS') red++;
     console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${seen.consoleErrors.length} page=${seen.pageErrors.length} bad=${seen.badResponses.join(',')}`);
+    console.log(`${spec.id} ${row.rag} ${viewport}: ${row.failures.join(' | ') || spec.title}`);
     res.rows.push(row);
     await context.close();
   }
