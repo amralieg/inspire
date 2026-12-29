@@ -32,3 +32,35 @@ def test_a_failed_app_build_names_the_page_by_its_use_case(agent_ns):
     assert "ai009uc004" not in text and "cat._s" not in text, text
     assert "a page" in agent_ns["implement_status_error"](raw) and "ai009uc004" not in agent_ns["implement_status_error"](raw), "without a use case name the id still never shows"
     assert "a page" in agent_ns["implement_status_error"](raw, "  "), "a blank name is no name"
+
+
+def test_a_failed_app_build_status_names_the_use_case_page_end_to_end(agent_ns):
+    from v140_implement_test import VALID, _NB_SPEC, _inspire, _left_by
+    from v120_artifacts_support import FakeSpark
+    inst = _inspire(agent_ns, FakeSpark())
+    previous = dict(VALID, outputs={**VALID["outputs"], "app": True, "app_name": "churn-desk"})
+    inst._implement_previous = lambda t: {"spec_version": 2, "spec_json": previous}
+    inst._implement_carried = lambda t: ({"notebook_path": "/W/nb", "job_id": 77, "last_preview_run_id": 5, "result_rows": 40,
+                                          "dashboard_id": "d1", "genie_space_id": "g1", "app_name": "churn-desk"}, _left_by(2))
+    inst.updates = []
+    inst._implement_update = lambda key, **f: inst.updates.append(f)
+    inst._implement_use_case_row = lambda sid, uc: {"No": "N01-U01", "Name": "Predict churn", "genie_instruction": "Build"}
+    inst._row_to_uc = lambda row: dict(row)
+    inst._genie_notebook_spec = lambda uc: dict(_NB_SPEC)
+    inst._genie_widget_names = lambda instruction, spec: ["result_table"]
+    inst._genie_involved_tables = lambda uc: ["main.s.orders"]
+    inst._implement_runner = lambda uc: "runner"
+    inst._implement_fill_and_preview = inst._implement_schedule = inst._implement_dashboard = inst._implement_genie_space = inst._implement_alert = lambda *a: None
+
+    def broken_app(context, runner):
+        raise RuntimeError("the App files do not hold together: page ai009uc004: table cards in segment_cards reads cat._s.t__segments")
+
+    inst._implement_app = broken_app
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: []
+    inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3,
+                                "spec_json": dict(previous, retry_outputs=["app"])}, (5150, "N01-U01", 3))
+    final = inst.updates[-1]
+    error = final["asset_status"]["app"]["error"]
+    assert final["asset_status"]["app"]["state"] == "failed"
+    assert 'the "Predict churn" page' in error and "ai009uc004" not in error, error
+    assert 'the "Predict churn" page' in final["status_message"], final["status_message"]
