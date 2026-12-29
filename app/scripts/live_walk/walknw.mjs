@@ -52,10 +52,11 @@ export async function openMvpWizard(page, a) {
 }
 
 export async function walkMvpPages(page, d) {
-  const seen = { pages: [], permission: 0, verdict: [], text: '' };
+  const seen = { pages: [], permission: 0, verdict: [], text: '', stmts: [] };
   await eachPage(page, d, async (dd) => {
     seen.pages.push(await dd.locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => '?'));
     seen.permission += await page.locator(PERMISSION_DIALOG).count();
+    seen.stmts.push(...(await page.locator('[data-permission-statements]').evaluateAll((l) => l.map((e) => e.textContent)).catch(() => [])).map(clean));
     seen.verdict.push(...await dd.locator('[data-access-verdict]').evaluateAll((l) => l.map((e) => e.getAttribute('data-access-verdict'))).catch(() => []));
     seen.text += ' ' + clean(await page.locator('body').innerText().catch(() => ''));
   });
@@ -71,7 +72,7 @@ export async function unreadableFacts(page, table) {
   return {
     listed: true, text, state: await row.getAttribute('data-grid-state'),
     ticks: await row.getByRole('checkbox').count(),
-    ask: (await row.getByRole('button', { name: /Request access/i }).count()) + (await row.locator('[data-request-access],[data-grid-ask]').count()) + (await page.locator('[data-request-access]').count()),
+    ask: (await row.getByRole('button', { name: /Request access/i }).count()) + (await row.locator('[data-request-access],[data-grid-ask]').count()),
   };
 }
 
@@ -86,17 +87,30 @@ export function unreadableProblems(f, table, { needAsk = false, needState = fals
   return out;
 }
 
-export function grantLogProblems(text, catalogs) {
+export function grantLogProblems(text, catalogs, own = '') {
   const out = [];
   const said = String(text).match(/read access \([^)]*\) on: ([^\n]+)/);
-  for (const c of catalogs) {
-    if (!said || !said[1].includes(c)) out.push(`install log does not list catalog ${c} in the read-access line`);
-    const n = (String(text).match(new RegExp(`GRANT [^\\n]*ON CATALOG \`?${c}\`?`, 'gi')) || []).length;
-    if (n > 3) out.push(`catalog ${c} granted ${n} times (once expected)`);
+  for (const c of catalogs) if (!said || !said[1].includes(c)) out.push(`install log does not list catalog ${c} in the read-access line`);
+  const lines = String(text).match(/Catalog grants: [\d,]+ of [\d,]+ ran/g) || [];
+  if (lines.length !== 1) out.push(`install log has ${lines.length} "Catalog grants: N of M ran" lines (exactly one expected)`);
+  else {
+    const [ran, total] = lines[0].match(/[\d,]+/g).map((x) => Number(x.replace(/,/g, '')));
+    const want = catalogs.length + (own && catalogs.includes(own) ? 1 : 0);
+    if (ran !== total) out.push(`only ${ran} of ${total} catalog grants ran`);
+    if (total !== want) out.push(`${total} catalog grants were issued, expected ${want} (${catalogs.length} catalogs, once each${want > catalogs.length ? ', plus the write grant on the App catalog' : ''})`);
   }
-  const m = String(text).match(/Catalog grants: ([\d,]+) of ([\d,]+) ran/);
-  if (!m) out.push('install log has no "Catalog grants: N of M ran" line'); else if (m[1] !== m[2]) out.push(`only ${m[1]} of ${m[2]} catalog grants ran`);
   if (/Refused on \d+ catalog/.test(text)) out.push('install log reports a refused catalog grant');
+  return out;
+}
+
+const grantKey = (s) => clean(s).replace(/;$/, '').toUpperCase();
+export function grantListProblems(stmts, missing, dialogs) {
+  const want = new Set(missing.map(grantKey).filter(Boolean)); const out = [];
+  const shown = stmts.flatMap((s) => s.split(/;\s*|\n/)).map(grantKey).filter(Boolean);
+  if (want.size && !dialogs) out.push('no Permission Required dialog was shown although grants are missing');
+  if (!want.size && dialogs) out.push('a Permission Required dialog was shown although no grant is missing');
+  if (want.size && !shown.length) out.push('Permission Required dialog lists no statements');
+  for (const g of shown) if (!want.has(g)) out.push(`dialog lists a grant that is not missing: ${g.slice(0, 100)}`);
   return out;
 }
 
