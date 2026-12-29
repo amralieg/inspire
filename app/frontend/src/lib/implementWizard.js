@@ -2139,6 +2139,8 @@ export function resultTableParts(table) {
   return { catalog, schema, table: rest.join('.') };
 }
 
+export const resultTableShortName = (table) => resultTableParts(table).table || String(table || '');
+
 export function withResultTable(spec, { catalog, schema, table }) {
   const name = [catalog, schema, table].map((p) => String(p ?? '').trim());
   return { ...spec, config: { ...spec.config, result_table: name.some(Boolean) ? name.join('.') : '' } };

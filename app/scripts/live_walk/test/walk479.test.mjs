@@ -1,7 +1,7 @@
 // REQ-479: the walk's pure checks catch a permission message and a recipient named twice, and keep a clean Build answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildFailure } from '../walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant, buildFailure } from '../walk479lib.mjs';
 
 test('REQ-479 must-fail: permission text and a doubled recipient are caught', () => {
   assert.deepEqual(permissionMessages('Permission Required: Inspire cannot share t. PERMISSION_DENIED'), ['Permission Required', 'Inspire cannot', 'PERMISSION_DENIED']);
@@ -12,7 +12,7 @@ test('REQ-479 must-keep: a clean Build answer passes', () => {
   assert.deepEqual(namedTwice('Share with a@x.com and b@x.com. Owner a@x.com built it.'), []);
 });
 test('REQ-479 must-fail: a Discover run names its tables in the 01_uc_metadata widget (empty UC Metadata failed run 1114493798216628)', () => {
-  const b = discoveryRunBody({ business: 'Access check', db: 'c.s', wh: 'w1', tables: ['c.s.a', 'c.s.b'], out: './o' });
+  const b = discoveryRunBody({ business: 'Access check', db: 'c.s', wh: 'w1', tables: ['c.s.a', 'c.s.b'], out: './o', session: '1766000000000123456' });
   assert.equal(b.params['01_uc_metadata'], 'c.s.a,c.s.b');
   assert.equal(b.params['02_inspire_database'], 'c.s');
   assert.equal(b.params['15_operation'], 'Discover Use Cases');
@@ -67,11 +67,41 @@ test('REQ-479 must-keep: nobody-can-grant, a failed grant and a clean 200 are re
   assert.equal(n, 1);
   assert.equal(got.final, denied);
 });
-test('REQ-479 must-fail: a Discover run carries its own session id like the Start page, so the launch record names the launcher (run 971536164019955: grant-access 403 "no record of who launched session")', () => {
-  const b = discoveryRunBody({ business: 'Access check', db: 'c.s', wh: 'w1', tables: ['c.s.a'], out: './o' });
-  assert.match(b.params['14_session_id'], /^\d{14,19}$/);
+test('REQ-479 must-fail: a Discover run names its own session id so the launch record can name its launcher (run 971536164019955: 403 no record of who launched)', () => {
+  const id = newWalkSessionId(1766000000000, 0.5);
+  assert.equal(id, '1766000000000500000');
+  const b = discoveryRunBody({ business: 'x', db: 'c.s', wh: 'w1', tables: ['c.s.a'], out: './o', session: id });
+  assert.equal(b.params['14_session_id'], id);
+  assert.throws(() => discoveryRunBody({ business: 'x', db: 'c.s', wh: 'w1', tables: ['c.s.a'], out: './o' }), /14_session_id/);
 });
 
+const appUnread = { st: 'failed', ver: 1, body: { status: 'failed', status_message: 'App not published: the App could not be given read access to 1 source table' } };
+const built1 = { st: 'ready', ver: 2, body: { status: 'ready' } };
+test('REQ-479 must-fail: a Build that failed on the App read access is granted by the person once, then built again', async () => {
+  const calls = [];
+  const waits = [appUnread, built1];
+  const got = await buildWithAppGrant({
+    wait: async () => { calls.push('wait'); return waits.shift(); },
+    grantApp: async () => { calls.push('grant'); return { ok: true, json: { state: 'readable' } }; },
+    resubmit: async () => { calls.push('submit'); return { ok: true, status: 200, json: {} }; },
+  });
+  assert.deepEqual(calls, ['wait', 'grant', 'submit', 'wait']);
+  assert.equal(got.final, built1);
+  assert.equal(got.rebuilt, true);
+});
+test('REQ-479 must-keep: a clean build, another failure and a refused grant do not loop or build twice', async () => {
+  const never = async () => { throw new Error('unexpected'); };
+  assert.equal((await buildWithAppGrant({ wait: async () => built1, grantApp: never, resubmit: never })).final, built1);
+  const other = { st: 'failed', ver: 1, body: { status: 'failed', status_message: 'notebook error' } };
+  assert.equal((await buildWithAppGrant({ wait: async () => other, grantApp: never, resubmit: never })).final, other);
+  const refused = await buildWithAppGrant({ wait: async () => appUnread, grantApp: async () => ({ ok: true, json: { state: 'unreadable', failed: ['x'] } }), resubmit: never });
+  assert.equal(refused.final, appUnread);
+  assert.equal(refused.rebuilt, false);
+  let n = 0;
+  const twice = await buildWithAppGrant({ wait: async () => { n += 1; return appUnread; }, grantApp: async () => ({ ok: true, json: { state: 'readable' } }), resubmit: async () => ({ ok: true, json: {} }) });
+  assert.equal(n, 2);
+  assert.equal(twice.final, appUnread);
+});
 test('REQ-479 must-fail: a failed build names its status_message first, not the spec_json dump that hid the cause (run 31950231271225)', () => {
   const body = { latest: { status: 'failed', spec_version: 1, spec_json: { config: { x: 'y'.repeat(900) } }, status_message: 'App not published: page.json does not fit the App' } };
   assert.match(buildFailure(body), /^build failed: App not published: page\.json does not fit the App$/);
