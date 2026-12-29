@@ -201,6 +201,7 @@ export async function idle(page, { held = () => false, timeout = 15000 } = {}) {
     const before = sent();
     if (asking) await until(() => [...asking].every(held), 'every ask the page sent is answered', timeout).catch(async (e) => { await dumpFor(page, 'idle: asks not answered'); throw e; });
     await painted(page);
+    if (!asking || ![...asking].some(held)) await page.waitForFunction(() => !document.querySelector('[data-value-run-progress][aria-busy="true"]'), null, { timeout, polling: 50 }).catch(() => null);
     await domQuiet(page);
     if (sent() === before) return;
   }
