@@ -1,5 +1,3 @@
-// REQ-752-c27 (Amr 26 Nov: "the vibe and unistall must be belwo the name, no value box", answer "Score box"): in the built use case header the
-// Vibe and Uninstall buttons each sit below the name, the score box sits in the name row, there is no value box, and no More menu floats in the name row.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REVIEW_STATE } from './reviewFixtures.js';
