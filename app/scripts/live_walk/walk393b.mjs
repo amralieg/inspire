@@ -5,12 +5,13 @@
 import { writeFileSync } from 'node:fs';
 import { SCREENS, checks } from './rowwalk.mjs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 
 const a = args();
 const [CAT, SCH, TBL] = String(a.table || 'samples.nyctaxi.trips').split('.');
 const SP = '11111111-2222-3333-4444-555555555555';
-const MANY = Array.from({ length: 60 }, (_, i) => `GRANT SELECT ON TABLE \`${CAT}\`.\`${SCH}\`.\`t${i}\` TO \`${SP}\``);
-const GRANTS = [`GRANT USE CATALOG ON CATALOG \`${CAT}\` TO \`${SP}\``, `GRANT USE SCHEMA ON SCHEMA \`${CAT}\`.\`${SCH}\` TO \`${SP}\``, ...MANY];
+const MANY = Array.from({ length: 60 }, (_, i) => permissionStatement('selectTableQuoted', { cat: CAT, sch: SCH, table: `t${i}`, sp: SP }));
+const GRANTS = [permissionStatement('useCatalog', { cat: CAT, sp: SP }), permissionStatement('useSchema', { cat: CAT, sch: SCH, sp: SP }), ...MANY];
 const EXPECT = GRANTS.map((s) => `${s};`).join('\n');
 const res = results(a.out, { walk: 'REQ-393-gap' });
 const browser = await launch();
