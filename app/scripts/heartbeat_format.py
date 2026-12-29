@@ -3,7 +3,7 @@
 
 Rules (owner's words): every ETA is a UTC clock time ("ETA DONE 18:40Z"), with the previous time and the reason when it moved; never "120m";
 never a bare "ETA unknown" (an unknown ETA names the missing input and the UTC time it will be known). The reply has a "Yet to come" row listing each unfinished feature or bug with a planned UTC time and the planned live run time.
-Usage: python3 scripts/heartbeat_format.py REPLY.md   (exit 1 and one problem per line when the reply breaks a rule)
+Usage: python3 scripts/heartbeat_format.py REPLY.md [--unfinished ID,ID]   (exit 1 and one problem per line when the reply breaks a rule)
 """
 import re
 import sys
@@ -32,14 +32,17 @@ def eta_problems(text):
     return out
 
 
-def check_reply(text):
-    """All problems with a heartbeat reply: the ETA rules plus a 'Yet to come' row that carries a UTC time."""
+def check_reply(text, unfinished=(), live_run=True):
+    """All problems with a heartbeat reply: the ETA rules, a 'Yet to come' row that carries a UTC time and a live run time, and every unfinished id named in it."""
     out = eta_problems(text)
     rows = [l for l in text.splitlines() if re.search(r"yet to come", l, re.I)]
     if not rows:
         out.append("no 'Yet to come' row")
     elif not any(re.search(CLOCK, l) for l in rows):
         out.append("'Yet to come' row has no planned UTC time")
+    elif live_run:
+        out += yet_to_come_problems(text)
+    out += [f"unfinished {i} is not listed in the 'Yet to come' row" for i in unfinished if not any(i in l for l in rows)]
     return out
 
 
@@ -73,11 +76,11 @@ def missing_sections(text):
 
 
 def main(argv):
-    if len(argv) != 1:
+    if len(argv) not in (1, 3) or (len(argv) == 3 and argv[1] != "--unfinished"):
         print(__doc__)
         return 2
     text = open(argv[0], encoding="utf-8").read()
-    problems = check_reply(text) + yet_to_come_problems(text)
+    problems = check_reply(text, [i for i in argv[2].split(",") if i] if len(argv) == 3 else ())
     print("\n".join(problems))
     return 1 if problems else 0
 

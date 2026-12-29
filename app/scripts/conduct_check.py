@@ -840,7 +840,8 @@ def beat_lacks_dates(beat, milestones):
 def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), milestones=(), tsv=""):
     return {
         "beat_milestones": beat_lacks_dates(beat, milestones),
-        "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
+        "heartbeat_format": heartbeat_format.check_reply(beat, live_run=False) if beat.strip() else [],
+        "heartbeat_yet_to_come": [p for p in heartbeat_format.check_reply(beat) if "Yet to come" in p] if beat.strip() else [],
         "beat_sections": heartbeat_format.missing_sections(beat) if beat.strip() else [],
         "comment_verdicts": comment_verdicts.unwalked(list(verdicts), beat),
         "ledger_conduct_check": [f"{c.__name__}: {r}" for c in ledger_conduct_check.CHECKS for r in c(ledger)],
