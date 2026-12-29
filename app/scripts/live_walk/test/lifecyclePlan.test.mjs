@@ -199,3 +199,13 @@ test('REQ-189 must fix: buildFailureDetail names the failure messages, never the
   assert.doesNotMatch(d, /ai_endpoint/);
   assert.equal(buildFailureDetail({ status: 'failed' }), 'no failure message in the status body (status failed)');
 });
+
+test('REQ-231 must fail: a cancelled build is caught by the walk; a running or ready build is not', async () => {
+  const { buildCancelled } = await import('../lifecyclePlan.mjs');
+  assert.equal(buildCancelled({ status: 'failed', latest: { state: { result_state: 'CANCELED', state_message: 'Run cancelled by user' } } }), true);
+  assert.equal(buildCancelled({ status: 'cancelled' }), true);
+  assert.equal(buildCancelled({ status: 'filling', state_message: 'Run canceled' }), true);
+  assert.equal(buildCancelled({ status: 'ready' }), false);
+  assert.equal(buildCancelled({ status: 'building', latest: { state: { result_state: 'SUCCESS' } } }), false);
+  assert.equal(buildCancelled(null), false);
+});
