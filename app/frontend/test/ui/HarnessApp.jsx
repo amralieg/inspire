@@ -46,10 +46,11 @@ const SETTINGS = { ...HARNESS_SETTINGS, ...AUTH };
 function MonitorHarness({ run }) {
   const bare = run === 'bare';
   const [runId, setRunId] = useState(run === 'none' || bare ? null : '777');
+  const [launchNotes, setLaunchNotes] = useState({ runId: run === 'launched' ? '777' : null, notes: [] });
   return (
     <ThemeProvider><ValueBulkRunProvider>
-      <MonitorPage key={runId ?? ''} settings={SETTINGS} update={() => {}} sessionId={bare ? null : HARNESS_SESSION_ID} runId={runId} onComplete={() => {}}
-        onResultsSession={() => {}} onOpenImplement={() => {}} onOpenRuns={() => { window.__runsOpened = true; }} onGenerateData={() => { window.__generateOpened = true; }} onRunAgain={(_sid, rid) => setRunId(String(rid))} />
+      <MonitorPage key={runId ?? ''} settings={SETTINGS} update={() => {}} sessionId={bare ? null : HARNESS_SESSION_ID} runId={runId} launchedHere={launchNotes.runId === runId} onComplete={() => {}}
+        onResultsSession={() => {}} onOpenImplement={() => {}} onOpenRuns={() => { window.__runsOpened = true; }} onGenerateData={() => { window.__generateOpened = true; }} onRunAgain={(_sid, rid) => { setLaunchNotes({ runId: null, notes: [] }); setRunId(String(rid)); }} />
     </ValueBulkRunProvider></ThemeProvider>
   );
 }
@@ -314,7 +315,7 @@ function WizStepHarness({ step }) {
   if (step === 'planAdvance') return <ThemeProvider><PlanAdvanceProbe /></ThemeProvider>;
   const Step = WIZ_STEPS[step];
   if (!Step) return <p>Unknown wizard step {step}</p>;
-  const setDraft = (patch) => setDraftState((prev) => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }));
+  const setDraft = (patch) => { (window.__order ||= []).push(patch && patch.treeResult ? 'draft' : 'other'); setDraftState((prev) => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) })); };
   const runStart = async () => {
     try {
       const got = await start();
@@ -323,7 +324,7 @@ function WizStepHarness({ step }) {
   };
   return (
     <ThemeProvider>
-      <Step draft={draft} setDraft={setDraft} settings={SETTINGS} apiFetch={apiFetch} onReady={(on) => setReady(on ? 'yes' : 'no')} locked={locked} onLocked={setLocked}
+      <Step draft={draft} setDraft={setDraft} settings={SETTINGS} apiFetch={apiFetch} onReady={(on) => { (window.__order ||= []).push(on ? 'ready' : 'notready'); setReady(on ? 'yes' : 'no'); }} locked={locked} onLocked={setLocked}
         registerStart={(fn) => setStart(() => fn)} launchParams={() => ({ ...WIZ_HARNESS_PARAMS })} onEditStep={(id) => setEdits((list) => [...list, id])} {...(window.__WIZ_PROPS__ || {})} />
       {start && <button type="button" onClick={runStart}>Harness start</button>}
       <output aria-label="Wizard draft" className="sr-only">{JSON.stringify(draft)}</output>

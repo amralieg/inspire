@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Loader2, Rows3, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
@@ -30,7 +29,7 @@ import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
-import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors, wizardPagesOf } from '../lib/valueWizard.js';
 import { singleFlight } from '../lib/singleFlight.js';
 import { VALUE_STEPS } from '../lib/valueSteps.js';
 const STEPS = VALUE_STEPS;
@@ -82,7 +81,6 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const [include, setInclude] = useState(null);
   const [calcWaiting, setCalcWaiting] = useState(false);
   const [error, setError] = useState('');
-  const [rail, setRail] = useState(null); // REQ-1542 option A: the side column that holds the step list
   const [history, setHistory] = useState([]);
   const askedFacts = useRef({ key: '', promise: null });
   const asked = useRef({ key: '', promise: null });
@@ -141,9 +139,9 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   useEffect(() => { if (version) loadHistory(); }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ready = Boolean(plan && answers);
-  const hasMacro = ready && (plan.economic_factors || []).length > 0;
+  const hasMacro = ready && factorsOf(plan).length > 0;
   const factorsOn = ready && showsFactors(plan, answers);
-  const pages = useMemo(() => ['data', 'kinds', ...(ready ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(factorsOn ? ['market'] : []), 'adjustments', 'story', 'terms'] : [])], [plan, answers, ready, hasMacro, factorsOn]);
+  const pages = useMemo(() => wizardPagesOf(plan, answers), [plan, answers]);
   // Edit on a formula box: the first input of the page that made it takes the focus (a slider first, as the page's own control).
   useEffect(() => {
     if (!focusTick) return;
@@ -171,6 +169,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const edit = (fn) => { setError(''); setAnswers((a) => fn(a)); };
   const setInput = (id, askId, v) => edit((a) => ({ ...a, drivers: { ...a.drivers, [id]: { ...a.drivers[id], inputs: { ...a.drivers[id].inputs, [askId]: v } } } }));
   const toggleDriver = (id) => edit((a) => ({ ...a, drivers: { ...a.drivers, [id]: { ...a.drivers[id], on: !a.drivers[id].on } } }));
+  const skipFactors = () => { edit((a) => ({ ...a, economic_factors: Object.fromEntries(factorsOf(plan).map((f) => [f.id, { ...a.economic_factors?.[f.id], on: false }])) })); go(pages[pages.indexOf(page) + 1]); };
   const setFactor = (id, patch) => edit((a) => ({ ...a, economic_factors: { ...a.economic_factors, [id]: { ...a.economic_factors?.[id], ...patch } } }));
   const setCredit = (v) => edit((a) => ({ ...a, attribution_pct: v }));
   const setEconomics = (e) => edit((a) => ({ ...a, economics: e }));
@@ -374,7 +373,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {page === 'market' && (
           <>
             <StepQuestion question="Does the market change this value?" explainer="Tick the trends you believe in." example="a price index" />
-            <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} status={preview.status} error={preview.error} />
+            <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} onSkip={skipFactors} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'adjustments' && <StepQuestion question="Is there anything else we should know?" explainer="Add what our data cannot show." example="a signed contract: 50,000 a year" />}
@@ -411,12 +410,12 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const liveTotal = money && ready && anyOn && yearly?.total && Number.isFinite(Number(yearly.total.amount)) ? moneyText(yearly.total.unit, yearly.total.amount) : '';
   return (
     <DrawerShell fixed label={dialogTitleFor(nameOfUseCase(uc))} title={<h2 id="calculate-value-title" className="text-base font-bold text-text-primary">{dialogTitleFor(nameOfUseCase(uc))}</h2>} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} closeButtonLabel={done ? 'Dismiss' : 'Close'}
-      bodyProps={{ 'data-wizard-body': '', className: 'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1' }} railRef={setRail}
+      bodyProps={{ 'data-wizard-body': '', className: 'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1' }}
       below={(
         <>
         <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
-        {rail && createPortal(<WizardStepper vertical index={step} items={stepsOn.map((name, k) => ({ key: name,
-          content: <span className="flex items-center gap-1.5 px-1 py-1"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span><StepIcon index={STEPS.indexOf(name)} />{name}</span> }))} />, rail)}
+        <WizardStepper className="mt-2 justify-between" index={step} items={stepsOn.map((name, k) => ({ key: name,
+          content: <span className="flex items-center gap-1.5 px-2 py-1 text-sm"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span><StepIcon index={STEPS.indexOf(name)} />{name}</span> }))} />
         </>
       )}
       footer={(

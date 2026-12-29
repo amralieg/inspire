@@ -131,7 +131,7 @@ export async function drawInfographic(useCase, { options = {}, theme = null, pos
     if (next !== pick.scenario) pick = { scenario: next };
     used[next] = (used[next] || 0) + 1;
   }
-  const hero = value && Number.isFinite(Number(value.amount)) ? moneyText(value.currency || 'USD', value.amount, language) : '';
+  const hero = value && Number(value.amount) >= 1 ? moneyText(value.currency || 'USD', value.amount, language) : '';
   if (hero) pick = { ...pick, hero: { value: hero, label: pick.hero?.label || 'a year' } };
   return infographicFor(useCase, { orientation, scenario: pick.scenario, content: pick, theme: theme || resolveTheme(options.style, options.palette, options.customColor, options.theme), logo: options.logo || '', labels, language, ...link });
 }

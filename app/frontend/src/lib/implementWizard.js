@@ -572,6 +572,11 @@ export function keptAppEntry(row) {
   return found || null;
 }
 
+function appEntryVersion(row) {
+  const version = Number(row?.asset_status?.app?.spec_version ?? row?.spec_version);
+  return Number.isInteger(version) && version > 0 ? version : null;
+}
+
 function liveRowOf(history) {
   const rows = [...(history || [])].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0));
   return rows.find((r) => r?.spec_version === builtVersion(rows)) || null;
@@ -584,23 +589,24 @@ export function liveAppVersion(history) {
   if (kept) return Number(kept.version);
   const entry = live?.asset_status?.app;
   if (!entry || typeof entry !== 'object' || !IMPLEMENT_DONE_STATUSES.includes(String(entry.state))) return null;
-  const version = Number(entry.spec_version ?? live.spec_version);
-  return Number.isInteger(version) && version > 0 ? version : null;
+  return appEntryVersion(live);
 }
 
 // The side App of a keep-previous build: the newest build's App, not live until it is published as live (REQ-241).
 export function sideAppVersion(history) {
   const live = liveRowOf(history);
   if (!keptAppEntry(live)) return null;
-  const version = Number(live.asset_status?.app?.spec_version ?? live.spec_version);
-  return Number.isInteger(version) && version > 0 ? version : null;
+  return appEntryVersion(live);
+}
+
+export function shownSideAppVersion(history) {
+  return sideAppVersion(history) ?? (liveAppVersion(history) == null ? newestAppVersion(history) : null);
 }
 
 export function newestAppVersion(history) {
   const rows = [...(history || [])].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0));
   const row = rows.find((r) => r?.asset_status?.app && typeof r.asset_status.app === 'object');
-  const version = Number(row?.asset_status.app.spec_version ?? row?.spec_version);
-  return Number.isInteger(version) && version > 0 ? version : null;
+  return appEntryVersion(row);
 }
 
 export function isAppUpdate(history, row) {
@@ -619,7 +625,7 @@ export function liveVersionForVibes(history) {
 // REQ-241: the Build page's version lines. 'Live' is the version that serves the live App name; 'Side App' is the newest build's App until it is published as live.
 export function appVersionLines(history) {
   const live = liveAppVersion(history);
-  const side = sideAppVersion(history) ?? (live == null ? newestAppVersion(history) : null);
+  const side = shownSideAppVersion(history);
   return {
     live: live != null ? `Live: v${live}` : '',
     side: side != null ? `Side App: v${side} (not live yet)` : '',
@@ -2863,6 +2869,8 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
   return choices;
 }
 
+export const failureCardChoices = (latest, opts) => failureChoices(latest, opts).filter((c) => c.id !== 'report');
+
 const NEVER_PICKED_UP_RE = /^the run building (v\d+) ended \([\s\S]+\) while \1 was still queued$/;
 
 export function stoppedWords(stalled) {
@@ -3501,11 +3509,4 @@ export const PRINCIPAL_KINDS = [{ id: 'group', label: 'Groups' }, { id: 'user', 
 export function principalSearchUrl(query, text, kind) {
   const type = PRINCIPAL_KINDS.some((k) => k.id === kind) ? kind : 'group';
   return `/api/inspire/implement/principals?${query}&q=${encodeURIComponent(text)}&type=${type}`;
-}
-
-export const GENIE_NOTEBOOK_POINTER = 'Want the Genie Code notebook instead? Open Launch and choose Operation: Generate.';
-
-export function genieNotebookPointer(features) {
-  const verdict = features && features.genie_code;
-  return verdict && verdict.available === true ? GENIE_NOTEBOOK_POINTER : null;
 }

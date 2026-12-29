@@ -20,7 +20,7 @@ import { counted } from '../lib/plural';
 import { aiSeesAggregates, discoveryTypeOf } from '../lib/discoveryType';
 import {
   mergeSteps, monitorFailureChoices, runEnded, monitorSendText, pollFailure, quietLine, runElapsedMs, runEndedBadly, runFailureText, runStopped, runHeading, runTitle, viewerLine,
-  sessionFailed, sessionFinished, sessionQuietSince, sessionSucceeded, stepCategory, isUnrecordedRefusal, unrecordedWaitOver,
+  sessionFailed, sessionFinished, sessionQuietSince, sessionSucceeded, stepCategory, isUnrecordedRefusal, recordWaitMsFor, unrecordedWaitOver,
 } from '../lib/monitorState';
 import ChoiceList from '../components/ChoiceList';
 import { copyText } from '../lib/clipboard';
@@ -31,7 +31,7 @@ import { useCalculatedValues } from '../lib/calculatedValue';
 import StopRunControl from '../components/StopRunControl';
 import RunLogPanel from '../components/RunLogPanel';
 import RunStepper from '../components/RunStepper';
-import { runPhasesOf, runPhasePercent, runReadoutDone, stageLabel } from '../lib/runPhases';
+import { runPhasesOf, runPhasePercent, runReadoutDone, stageLabel, createPercentFloor } from '../lib/runPhases';
 import MonitorHero from '../components/monitor/MonitorHero';
 import ArrivingNow from '../components/monitor/ArrivingNow';
 import ActivityFeed from '../components/monitor/ActivityFeed';
@@ -65,7 +65,7 @@ const PHASE_TERMINATED = 'TERMINATED';
 const MONITOR_NO_PROGRESS = 'go/inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.';
 const MONITOR_NO_RUN_OPEN = 'No run is open here. Start a run or open one from Start to see it here.';
 
-export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], onComplete, onGenerateData, onOpenRuns, onRunAgain = null }) {
+export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], launchedHere = false, onComplete, onGenerateData, onOpenRuns, onRunAgain = null }) {
   const { databricksHost, token, warehouseId, inspireDatabase, showcase = '' } = settings;
 
   // Run-level state
@@ -186,7 +186,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
             // Not a refusal of access: the run is not in the launch record yet. Starting until the record or the session shows.
             if (unrecordedSinceRef.current == null) unrecordedSinceRef.current = Date.now();
             setRecordWaiting(true);
-            if (unrecordedWaitOver(unrecordedSinceRef.current, Date.now())) {
+            if (unrecordedWaitOver(unrecordedSinceRef.current, Date.now(), recordWaitMsFor(launchedHere))) {
               setRunUnrecorded(true);
               setRunReadError(e.message);
               stopWhenNoSession = true;
@@ -276,7 +276,10 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const noRunOpen = !sessionId && !runId;
   const isStaleSession = !sessionOnly && session?.completed_on && runPhase !== PHASE_TERMINATED;
   const phases = useMemo(() => runPhasesOf(isStaleSession ? [] : steps), [steps, isStaleSession]);
-  const percent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases))); // C38-01: the session percent lags while other plans of the session run
+  const percentFloor = useRef(null);
+  if (!percentFloor.current) percentFloor.current = createPercentFloor();
+  const rawPercent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases)));
+  const percent = isStaleSession ? 0 : percentFloor.current(String(runId || sessionId || ''), rawPercent); // C38-01: the session percent lags while other plans of the session run
   // REQ-165: the count is the server's run figures, the one Review shows; the page shows no count while they load, and the stored quality bar stands in only if they fail.
   const figures = useValueRead(apiFetch, session && inspireDatabase && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}` : '', figuresKeyOf(session));
   const liveBar = liveCountsOf(figures);

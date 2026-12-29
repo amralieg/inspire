@@ -190,7 +190,7 @@ def test_a_merged_app_adds_this_page_keeps_the_other_pages_and_the_hosts_access_
     assert ours["use_case_id"] == "N01-U01" and ours["title"] == "Predict churn", "REQ-063: the page title is the use case name"
     assert seen["checked"] == [(_without_requirements(files), "wh1")], "one App check runs over every page before the deploy"
     assert files["requirements.txt"] == "fastapi\nuvicorn\n"
-    assert {"main.inspire.sales_out", "main.s.stores", "main.inspire.churn_out", "main.s.orders"} <= set(reads)
+    assert {"main.inspire.sales_out", "main.s.stores", "main.inspire.churn_out"} <= set(reads) and "main.s.orders" not in set(reads)
     assert space_id == "gA"
     note = "App: this page uses the style, layout, palette and mode of the App sales-desk"
     assert fields["_notes"] == [note] and fields["_asset"] == {"merged_into": "sales-desk", "page": "n01_u01_s5150"}

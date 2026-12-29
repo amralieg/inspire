@@ -13,3 +13,11 @@ def test_each_queued_item_expands_to_one_walk_per_requested_run():
 def test_run_numbers_count_up_and_a_missing_runs_value_means_one():
     out = walk_plan.expand_queue([{"id": "a", "runs": 2}, {"id": "b"}])
     assert [(w["id"], w["run"]) for w in out] == [("a", 1), ("a", 2), ("b", 1)]
+
+
+def test_the_req0870_walk_runs_the_provisional_cards_step_with_a_script_that_exists():
+    root = pathlib.Path(__file__).resolve().parents[2]
+    plan = (root / "walks" / "c157_wp_adp" / "walk_adp.sh").read_text()
+    line = next(l for l in plan.splitlines() if l.strip().startswith("REQ-0870)"))
+    assert "walk0870cards.mjs" in line
+    assert (root / "scripts" / "live_walk" / "walk0870cards.mjs").is_file()

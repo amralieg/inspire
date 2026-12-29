@@ -46,6 +46,10 @@ class FakeApi:
         return {"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}
 
 
+def _fake_deps(repo, sha, suite, dest, machine):
+    open(dest, "wb").close()
+
+
 def _args(*extra):
     return ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "py", *extra])
 
@@ -103,7 +107,7 @@ def test_shards_partition_the_files_exactly_once():
 
 def test_submit_uploads_once_then_posts_one_serverless_run():
     api, uploads = FakeApi(), []
-    run_id = ci.submit(_args("--shard", "3/4"), api, archiver=lambda repo, sha, dest: uploads.append(sha) or open(dest, "wb").close())
+    run_id = ci.submit(_args("--shard", "3/4"), api, archiver=lambda repo, sha, dest: uploads.append(sha) or open(dest, "wb").close(), deps_builder=_fake_deps)
     assert run_id == 4242 and uploads == [SHA] and [c for c in api.calls if c[0] == "upload"]
     path, body = api.posts[0]
     assert path == "/api/2.2/jobs/runs/submit" and body["tasks"][0]["notebook_task"]["base_parameters"]["shard"] == "3/4"
@@ -112,7 +116,7 @@ def test_submit_uploads_once_then_posts_one_serverless_run():
 
 def test_submit_skips_the_upload_when_the_sha_folder_exists():
     api = FakeApi(have_snapshot=True)
-    ci.submit(_args(), api, archiver=lambda *a: pytest.fail("must not archive again"))
+    ci.submit(_args(), api, archiver=lambda *a: pytest.fail("must not archive again"), deps_builder=_fake_deps)
     assert not [c for c in api.calls if c[0] == "upload"]
 
 
@@ -244,7 +248,7 @@ def test_classic_payload_is_one_capped_ephemeral_cluster_and_default_stays_serve
 
 def test_submit_posts_the_classic_cluster_when_asked():
     api = FakeApi()
-    ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close())
+    ci.submit(_args("--classic-node-type", "n2-standard-4"), api, archiver=lambda r, s, d: open(d, "w").close(), deps_builder=_fake_deps)
     assert "new_cluster" in api.posts[0][1]["tasks"][0]
 
 
@@ -562,7 +566,7 @@ def test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_
     for suite, tree in (("py", TREE), ("backend", TREE)):  # backend without declared packages, and py: runnable
         api = FakeApi()
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
-                  archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree)
+                  archiver=lambda r, s, d: open(d, "w").close(), lister=lambda repo, sha: tree, deps_builder=_fake_deps)
         assert api.posts, suite
 
 
@@ -882,7 +886,7 @@ def _node_imports(path):
     specs = re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text)
     rel = [x for x in specs if x.startswith(".")]
     static = re.findall(r"""(?:\bfrom\s*|^\s*import\s*|\brequire\s*\(\s*)['"]([^'"\s]+)['"]""", text, re.M)
-    bare = [x for x in static if not x.startswith((".", "/", "node:", "$")) and x.split("/")[0] not in NODE_BUILTINS]
+    bare = [x for x in static if "${" not in x and not x.startswith((".", "/", "node:", "$")) and x.split("/")[0] not in NODE_BUILTINS and re.match(r"[@a-z0-9]", x)]
     return rel, bare
 
 
@@ -893,6 +897,12 @@ def _package_dir(repo, path):
             return os.path.relpath(d, repo)
         d = os.path.dirname(d)
     return None
+
+
+def test_req1587_template_literal_import_specifier_is_not_a_bare_package(tmp_path):
+    f = tmp_path / "a.mjs"
+    f.write_text("const H = `import { x } from '${lib('w.mjs')}';`;\nimport pw from 'playwright';\nimport fs from 'node:fs';\n")
+    assert _node_imports(str(f))[1] == ["playwright"]
 
 
 def test_req1587_every_package_a_node_suite_imports_is_in_its_deps_bundle():
@@ -1201,6 +1211,26 @@ def test_req328_node_suite_progress_is_written_while_the_suite_still_runs_and_na
     assert box["res"][0] == 0 and "ok 1 - first" in box["res"][1]
 
 
+def test_ci_red_28_py_suite_streams_pytest_progress_to_the_workspace_log(tmp_path, monkeypatch):
+    import tarfile
+    r = _runner()
+    (tmp_path / "src" / "app" / "agent" / "tests").mkdir(parents=True)
+    (tmp_path / "src" / "app" / "agent" / "tests" / "test_ok.py").write_text("def test_ok():\n    pass\n")
+    snap = tmp_path / "snap.tgz"
+    with tarfile.open(snap, "w:gz") as tf:
+        tf.add(tmp_path / "src" / "app", arcname="app")
+    log = str(tmp_path / "progress" / "p.log")
+    path = r.progress_path
+    monkeypatch.setattr(r, "progress_path", lambda *a: log)
+    seen, real = [], r.run
+    monkeypatch.setattr(r, "run", lambda cmd, cwd, env=None, progress=None: (seen.append((cmd, progress)), real(cmd, cwd, env, progress))[1])
+    r.main(SHA, "py", "1/1", "", str(snap))
+    assert [p for c, p in seen if "no:cacheprovider" in c] == [log]
+    assert all("--color=no" in c for c, p in seen if "no:cacheprovider" in c)
+    assert "test_ok.py::test_ok PASSED" in open(log).read()
+    assert path("/Workspace/u/ci/snap/x.tgz", SHA, "py", 1, 4) == "/Workspace/u/progress/%s_py_1-4.log" % SHA[:10]
+
+
 def _lock_repo(tmp_path, lock=b'{"lock": 1}'):
     import subprocess
     repo = str(tmp_path / "repo")
@@ -1307,6 +1337,34 @@ def test_ci_deps_cache_prune_never_unlinks_a_bundle_a_gate_is_copying(tmp_path):
     assert sorted(os.listdir(cache)) == [names[2], names[3]]
 
 
+def test_ci_cached_deps_bundle_holds_a_shared_lock_while_copying(tmp_path, monkeypatch):
+    import fcntl
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    cached = cache / ("deps-%s.tgz" % ci.deps_key("r", "s", "backend", "x86_64"))
+    cached.write_bytes(b"bundle")
+    probes = []
+    real_copy = ci.shutil.copyfileobj
+
+    def copy(src, out):
+        fd = os.open(str(cached), os.O_RDONLY)
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                probes.append("exclusive")
+            except OSError:
+                probes.append("blocked")
+        finally:
+            os.close(fd)
+        real_copy(src, out)
+
+    monkeypatch.setattr(ci.shutil, "copyfileobj", copy)
+    dest = tmp_path / "out.tgz"
+    ci.cached_deps_bundle("r", "s", "backend", str(dest), "x86_64", cache_dir=str(cache))
+    assert probes == ["blocked"]
+    assert dest.read_bytes() == b"bundle"
+
+
 def test_ci_deps_cache_total_size_is_capped_and_keeps_the_newest(tmp_path):
     cache = tmp_path / "cache"
     cache.mkdir()
@@ -1321,6 +1379,22 @@ def test_ci_deps_cache_total_size_is_capped_and_keeps_the_newest(tmp_path):
     (cache / names[3]).write_bytes(b"x" * 900)
     ci.prune_deps_cache(str(cache), keep=6, max_bytes=250)
     assert os.listdir(cache) == [names[3]], "the newest bundle is kept even when it alone is over the cap"
+
+
+def test_ci_deps_cache_default_cap_is_positive_and_prunes_without_an_explicit_limit(tmp_path):
+    assert 0 < ci.DEPS_CACHE_MAX_BYTES == ci.prune_deps_cache.__defaults__[1]
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    names = ["deps-%024x.tgz" % i for i in range(3)]
+    for i, n in enumerate(names):
+        (cache / n).write_bytes(b"x")
+        os.utime(cache / n, (1000 + i, 1000 + i))
+    ci.prune_deps_cache.__defaults__ = (ci.prune_deps_cache.__defaults__[0], 2)
+    try:
+        ci.prune_deps_cache(str(cache), keep=6)
+    finally:
+        ci.prune_deps_cache.__defaults__ = (ci.prune_deps_cache.__defaults__[0], ci.DEPS_CACHE_MAX_BYTES)
+    assert sorted(os.listdir(cache)) == names[1:]
 
 
 class KilledSubmitApi(LiveApi):
@@ -1393,3 +1467,68 @@ def test_two_submits_sharing_a_deps_key_never_leave_a_part_that_mismatches_the_m
 
 def test_deps_format_retires_the_folders_whose_parts_were_overwritten_by_a_concurrent_upload():
     assert ci.DEPS_FORMAT >= 9
+
+
+def test_cisp01_scripts_py_tests_are_selected_by_the_scripts_suite():
+    import serverless_ci_runner as r
+    paths = ["app/scripts/test/test_conduct_check.py", "app/scripts/test/appzip.test.mjs", "app/scripts/test/conduct_fixture/x.py", "app/agent/tests/test_a.py"]
+    assert "scripts" in r.SUITES and "scripts" in r.PY_SUITES
+    assert r.select_paths(paths, "scripts") == ["app/scripts/test/test_conduct_check.py"]
+    assert r.select_paths(paths, "appzip") == ["app/scripts/test/appzip.test.mjs"]
+    assert r.select_paths(paths, "py") == ["app/agent/tests/test_a.py"]
+
+
+def test_c172_q07_walk_proxy_grant_node_skips_when_the_node_on_path_cannot_execute(tmp_path, monkeypatch):
+    import unittest
+    import test_walk_proxy_grant as w
+    node = tmp_path / "node"
+    node.write_bytes(b"\x7fELF not an executable image")
+    node.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    case = w.WalkProxyGrant("test_child_env_holds_no_token")
+    with pytest.raises(unittest.SkipTest):
+        case.node("console.log(1)")
+
+
+def test_c172_q07_a_template_interpolation_is_not_a_bare_package(tmp_path):
+    f = tmp_path / "t.mjs"
+    f.write_text("const H = `import { a } from '${lib('x.mjs')}';\\n`;\nimport { b } from 'real-pkg';\n")
+    rel, bare = _node_imports(str(f))
+    assert bare == ["real-pkg"]
+
+
+def test_c172_q23_a_template_interpolated_specifier_is_not_a_package_import(tmp_path):
+    f = tmp_path / "t.test.mjs"
+    f.write_text("const H = `import { a } from '${lib('x.mjs')}';`;\nimport { b } from 'express';\n")
+    assert _node_imports(str(f))[1] == ["express"]
+
+
+def test_c172_q23_the_py_suite_ships_node_so_the_node_spawning_tests_do_not_hit_the_image_stub(tmp_path):
+    import serverless_ci_runner as r
+    tree = TREE + ["app/agent/tests/test_a.py"]
+    seen = []
+    api = WorkspaceApi(str(tmp_path / "ws"))
+    ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "py"]), api, archiver=lambda r_, s, d: open(d, "w").close(),
+              lister=lambda r_, s: tree, deps_builder=lambda repo, sha, suite, dest, m: seen.append(m) or open(dest, "wb").close())
+    assert api.posts[0][1]["tasks"][0]["notebook_task"]["base_parameters"]["deps"]
+    assert sorted(seen) == sorted(ci.NODE_TARGET) and "py" in r.NODE_ONLY_SUITES and "py" not in r.DEPS_DIRS
+    assert ci.deps_key(".", SHA, "py", "x86_64") != ci.deps_key(".", SHA, "backend", "x86_64")
+
+
+def test_per_merge_gate_runs_the_scripts_suite_once():
+    assert "scripts" in ci.GATE_SUITES
+    assert ("scripts", "1/1") in ci.gate_jobs(ci.GATE_SUITES)
+
+
+@pytest.mark.parametrize("where", ["top", "task"])
+@pytest.mark.parametrize("key", ["existing_cluster_id", "job_cluster_key", "job_clusters"])
+def test_classic_payload_is_ephemeral_only_no_shared_or_existing_cluster(where, key):
+    p = ci.build_payload(SHA, "py", "1/4", "", "/nb", "/snap", classic={"node_type_id": "nt", "spark_version": "sv"})
+    (p if where == "top" else p["tasks"][0])[key] = "c-1"
+    with pytest.raises(ValueError, match="at most"):
+        ci.check_payload(p, True)
+
+
+def test_the_walk_and_the_ci_script_share_one_classic_cap():
+    import submit_walk
+    assert ci.CLASSIC_MAX_WORKERS == submit_walk.CLASSIC_MAX_WORKERS

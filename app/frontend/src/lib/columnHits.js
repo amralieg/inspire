@@ -13,6 +13,14 @@ export const termOf = (q) => q.trim().replace(/^\*|\*$/g, '').trim().toLowerCase
 
 const isColumnRow = (row) => typeof row?.column === 'string' && row.column !== '';
 
+export const SEARCH_TABLE_LIMIT = 40;
+export function capTables(rows, max = SEARCH_TABLE_LIMIT) {
+  const tables = [...new Set(rows.map((r) => r.table))];
+  if (tables.length <= max) return { rows, tablesTotal: tables.length, capped: false };
+  const keep = new Set(tables.slice(0, max));
+  return { rows: rows.filter((r) => keep.has(r.table)), tablesTotal: tables.length, capped: true };
+}
+
 export function hitRowsOf(allRows, q) {
   const rows = allRows.filter(isColumnRow);
   const term = termOf(q);

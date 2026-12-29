@@ -278,7 +278,6 @@ const QUALITY_COLORS = { 'Ultra High': 'teal_dark', 'Very High': 'teal', High: '
 export const qualityColor = (label) => DOC_COLORS[QUALITY_COLORS[label || ''] || 'grey'];
 const HIGH_TIERS = ['Ultra High', 'Very High', 'High'];
 const MODE_KEYS = { Good: 'value_mode_good', High: 'value_mode_high', 'Ultra High': 'value_mode_ultra_high' };
-const SUBTITLE_MAX = 240;
 const TOP_LIMIT = { elite: 12, default: 10, value: 10, shortlist: 20 };
 export const DOC_VALUE_LEFT = ['what_you_get', 'strategy', 'kpis', 'expected_key_results'];
 export const DOC_INDEX_COLUMNS = [['rank', 'doc_rank', 0.08], ['id', null, 0.09], ['title', 'usecase', 0.41], ['domain', 'domain', 0.17], ['quality', 'quality', 0.13], ['inspire_score', 'inspire_score', 0.12]];
@@ -322,7 +321,7 @@ const subdomainsOf = (members) => {
 };
 // The value of one use case as the card shows it: the yearly amount, its basis and, for an estimate, the note.
 export function valueView(v, T, language) {
-  if (!v) return { amount: null, text: T('value_none'), basis: '', note: '', story: '', factors: [], projection: [] };
+  if (!v || !(Number(v.amount) >= 1)) return { amount: null, text: T('value_none'), basis: '', note: '', story: '', factors: [], projection: [] };
   const top = (v.factors || []).filter((f) => f && f.name && Number(f.share) > 0).sort((a, b) => b.share - a.share)[0];
   const basis = [T(v.status === 'calculated' ? 'value_calculated' : 'value_estimated'), display(v.verb).toLowerCase(),
     top ? T('value_mostly', { driver: display(top.name), share: Math.round(top.share * 100) }) : ''].filter(Boolean).join(' \u00B7 ');
@@ -381,10 +380,10 @@ function useCaseView(uc, d, ctx) {
   }
   const statement = d.statement;
   const first = statement ? statement.split(/(?<=[.!?])\s/)[0].replace(/\.$/, '') : '';
-  // The subtitle repeats the statement's first sentence; a very long one is left out (the Statement block prints it in full).
-  const outcome = first.length <= SUBTITLE_MAX ? first : '';
+  // The subtitle is the statement's first sentence, whole: the one-line problem under the title.
+  const outcome = first;
   const scope = display(uc.scope_label);
-  const subtitle = [outcome ? `${outcome}.` : '', d.technique ? `${T('analytics_technique')}: ${d.technique}.` : '',
+  const subtitle = [outcome ? `${outcome}.` : '',
     scope && !d.name.toLowerCase().includes(scope.toLowerCase()) ? T('doc_subtitle_scope', { scope }) : ''].filter(Boolean).join(' ');
   const star = String(uc.best_of_best ?? '').trim().toUpperCase() === 'Y'
     ? [`\u2605 ${T('doc_best_of_best')} #${uc.best_of_best_rank ?? ''}`, finite(uc.best_of_best_score) === null ? '' : `${T('doc_elite_score')} ${scoreText(uc.best_of_best_score, 10, T)}`].filter(Boolean).join(' \u00B7 ') : '';

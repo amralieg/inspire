@@ -1,7 +1,7 @@
 // c131 batch 3 serverless walk: one behavioural step per frontend/shell row of map_b18.tsv (+ REQ-415, 416, 542), each at 1440x900 and 1280x800.
 // Run: submit_walk.py --profile my-aws --app <Inspire App URL> walkbatch3.mjs <name> -- --session <id> [--only REQ-361,...] [--mvp-app <MVP URL>]
 // Honest verdicts: a missing prerequisite is FAIL "BLOCKED: ..."; a row with no UI surface says so. Shared runner and helpers: batchlib.mjs.
-import { a, APP, checks, settle, trim, blocked, verdict, words, appGet, session, reviewPage, useCase, mvpUrl, NO_MVP, mvpPage, runSteps } from './batchlib.mjs';
+import { a, APP, checks, settle, trim, blocked, verdict, words, appGet, session, reviewPage, useCase, mvpUrl, noAppVerdict, NO_MVP, mvpPage, runSteps } from './batchlib.mjs';
 
 const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -48,9 +48,9 @@ step('REQ-379', dm(async ({ page }) => { const c = checks(); await searchFor(pag
 step('REQ-382', dm(async ({ page }) => { const c = checks(); const s = page.locator('[data-section="relationships"]');
   c.ok((await s.count()) === 1, 'the Relationships section is on the page'); c.ok((await s.getByRole('heading', { name: 'Relationships' }).count()) === 1, 'it has its heading');
   c.ok((await s.locator('button, [role="combobox"], select').count()) > 0, 'it offers controls to pick the tables to relate'); return verdict(c, 'Relationships section with its controls'); }));
-step('REQ-383', dm(async ({ page }) => { const c = checks(); const s = page.locator('[data-section="data-filter"]');
-  c.ok((await s.count()) === 1, 'the Data filter section is present'); c.ok((await s.locator('table').count()) === 0, 'the Data filter section shows no table (columns only)'); await searchFor(page, 'id');
-  c.ok((await s.locator('table').count()) === 0, 'still no table after a search'); return verdict(c, 'Data filter lists columns, no table element'); }));
+step('REQ-122', dm(async ({ page }) => { const c = checks(); const s = page.locator('[data-section="data-filter"]');
+  c.ok((await s.count()) === 1, 'the Data filter section is present'); c.ok((await s.locator('table').count()) === 0, 'the Data filter section shows no table (columns and a read-only tree)'); c.ok((await s.locator('[data-table-tree]').count()) === 1, 'the read-only picked-table tree is present'); await searchFor(page, 'id');
+  c.ok((await s.locator('table').count()) === 0, 'still no table after a search'); return verdict(c, 'Data filter lists columns and the read-only tree, no table element'); }));
 step('REQ-385', dm(async ({ page }) => { const c = checks(); await searchFor(page, 'id');
   const box = page.getByRole('checkbox', { name: 'Collapse names' }); c.ok(await box.isChecked().catch(() => false), 'Collapse names is ticked by default');
   const d = await page.locator('[data-column-hit] [data-dotted-name]').allInnerTexts(); c.ok(d.length > 0 && d.every((t) => t.startsWith('<..>')), `rows collapsed: ${d.slice(0, 2).join(' | ')}`);
@@ -148,5 +148,10 @@ step('REQ-416', async ({ page }) => { const c = checks(); if (!(await mvpPage(pa
 step('REQ-542', async ({ page }) => { const c = checks(); if (!(await mvpPage(page, '#/focus'))) return blocked(NO_MVP);
   const t = await body(page); c.ok(/One by One|one-by-one/i.test(t) || (await page.locator('[data-focus], dialog').count()) > 0, 'the One-by-One wizard opens on the public page');
   const cmp = await page.getByRole('button', { name: /Compare/ }).count() + await page.getByRole('switch', { name: /Compare/ }).count(); c.ok(cmp > 0, 'a compare toggle is present'); return verdict(c, 'One-by-One wizard with compare toggle on the public page'); });
+step('REQ-1405', async ({ page }) => { const c = checks(); const url = await mvpUrl(page); if (!url) return noAppVerdict(await body(page));
+  c.ok(/^https:\/\//.test(url), 'the first MVP build published an App (Open App link on the use case)');
+  if (!(await mvpPage(page))) return blocked(NO_MVP);
+  const t = await body(page); c.ok(t.length > 0 && !/not found|404/i.test(t.slice(0, 200)), 'the App page loads');
+  c.ok((await page.getByRole('button', { name: /Genie|Ask/ }).count()) > 0 || /Genie/.test(t), 'the App carries its Genie Agent entry'); return verdict(c, 'the first MVP built an App with its Genie Agent'); });
 
 await runSteps(STEPS, { name: 'batch3' });

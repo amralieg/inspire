@@ -63,3 +63,12 @@ def test_deep_value_prompt_asks_for_plain_sentences_written_to_20_words(agent_ns
         return json.dumps(DEEP)
     agent_ns["inspire_deep_value"](dict(ODD), call)
     assert seen and "at most 20 words" in seen[0] and "plain" in seen[0] and "NPV" in seen[0]
+
+
+def test_deep_value_prompt_is_a_shipped_template_every_registry_can_name(agent_ns):
+    templates = agent_ns["PROMPT_TEMPLATES"]
+    assert "deep_value" in templates and "deep_value" not in agent_ns["INLINE_PROMPT_NAMES"]
+    assert "deep_value" in agent_ns["PROMPT_STORY_TITLES"] and "deep_value" in agent_ns["PROMPT_STORY_STARTED_MESSAGES"]
+    seen = {}
+    agent_ns["inspire_deep_value"](dict(ODD), lambda **kw: seen.update(kw) or DEEP)
+    assert seen["prompt_name"] == "deep_value" and seen["prompt"].startswith(templates["deep_value"])

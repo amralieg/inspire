@@ -18,6 +18,7 @@ import { BOOT_TIMEOUT_TEXT, bootRead, makeApiFetch } from './lib/apiClient';
 import { sessionSucceeded } from './lib/monitorState';
 import { runBusiness } from './lib/reviewFigures';
 import { PlainMessage } from './components/TechnicalDetails';
+import BareBuildPage from './pages/BareBuildPage';
 import { showcaseSettings, showcasesFrom, staysInShowcase } from './lib/showcase';
 import PermissionHost from './components/PermissionHost';
 import BuildStarting from './components/BuildStarting';
@@ -34,7 +35,6 @@ const LATER_PAGES = {
   results: () => import('./pages/ResultsPage'),
   implement: () => import('./pages/ImplementPage'),
   run: () => import('./pages/RunPage'),
-  build: () => import('./pages/BareBuildPage'), // FX-94: #/build shows its own spinner within 1 s, not the chunk-load fallback
   runs: () => import('./pages/RunsPage'),
 };
 const LaunchPage = lazy(LATER_PAGES.launch);
@@ -42,7 +42,6 @@ const GenerateDataPage = lazy(LATER_PAGES.generate);
 const MonitorPage = lazy(LATER_PAGES.monitor);
 const ResultsPage = lazy(LATER_PAGES.results);
 const ImplementPage = lazy(LATER_PAGES.implement);
-const BareBuildPage = lazy(LATER_PAGES.build);
 const RunPage = lazy(LATER_PAGES.run);
 const RunsPage = lazy(LATER_PAGES.runs);
 
@@ -667,6 +666,7 @@ export default function App() {
               runId={inDemo ? null : runId}
               launchNotes={!inDemo && runId != null && launchNotes.runId === runId ? launchNotes.notes : []}
               launchDetails={!inDemo && runId != null && launchNotes.runId === runId ? launchNotes.details || [] : []}
+              launchedHere={!inDemo && runId != null && launchNotes.runId === runId}
               onComplete={() => nav('results')}
               onResultsSession={inDemo ? noop : onResultsSession}
               onOpenImplement={openImplement}

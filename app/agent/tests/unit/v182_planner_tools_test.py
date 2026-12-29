@@ -96,3 +96,33 @@ def test_a_kind_picks_the_page_chart_of_that_kind_and_says_when_there_is_none():
     assert turn.blocks[1]["chart_id"] == "trend"
     out = ag.tool_show_chart(turn, job(page), {"kind": "segment"})
     assert out["shown"] is False and "no segment chart" in out["problems"][0]
+
+
+def test_a_full_page_offers_exactly_the_four_planner_block_tools():
+    assert sorted(agent().show_tools(PAGE)) == ["choose", "draft_email", "show_chart", "show_table"]
+
+
+def test_the_agent_and_the_work_page_share_one_action_registry():
+    import re
+    import shell_actions
+
+    agent_side = set(shell_agent.ACTIONS) | set(shell_agent.ACTIONS_APP)
+    not_offered = set(shell_actions.REGISTRY) - agent_side
+    assert not_offered == {"update", "approve", "reject"}, "every UI action but the panel update and the person's approval is offered to the agent"
+    assert set(shell_agent.ACTIONS) == set(shell_actions.RECORD_ACTIONS)
+    assert set(shell_agent.ACTIONS_APP) == set(shell_actions.APP_ACTIONS)
+    work = open(os.path.join(os.path.dirname(__file__), "..", "..", "agent", "app_shell", "web", "src", "Records.jsx"), encoding="utf-8").read()
+    named = set(re.findall(r"action: '([a-z_]+)'", work))
+    assert named and named <= set(shell_actions.REGISTRY), "the Work page's record writes name only registry actions"
+    assert {"done", "snooze"} <= named
+
+
+def test_an_agentic_page_offers_every_agent_record_action_and_a_classic_one_only_the_four():
+    import shell_actions
+
+    for agentic, expected in ((True, list(shell_agent.ACTIONS)), (False, list(shell_agent.OFFER_ACTIONS))):
+        ag, turn = agent(), shell_agent.Turn("w", "p")
+        ag.tool_offer_actions(turn, dict(job(), selected="r1", agentic=agentic), {"record_keys": ["r1"]})
+        assert turn.offers["actions"] == expected
+    assert set(shell_agent.ACTIONS) == {a.id for a in shell_actions.REGISTRY.values() if a.scope == shell_actions.RECORD and a.agent}
+    assert len(shell_agent.ACTIONS) > len(shell_agent.OFFER_ACTIONS)

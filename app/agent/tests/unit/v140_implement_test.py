@@ -5477,7 +5477,7 @@ def test_the_app_is_built_from_genie_page_json_checked_at_its_defaults_then_depl
     settings, page = json.loads(files["inspire_app.json"]), json.loads(files["pages/n01_u01.json"])
     assert (name, page["id"], page["use_case_id"], settings["pages"]) == ("churn-desk", "n01_u01", "N01-U01", ["n01_u01"])
     assert settings["genie"]["space_id"] == "g1" and space_id == "g1" and settings["title"] == "Predict churn"
-    assert reads == ["main.s.orders", "main.inspire.churn_out"]
+    assert reads == ["main.inspire.churn_out"] and not any("main.s.orders" in r for r in reads)
     assert seen["checked"] == [(_without_requirements(files), "wh1")], "the App's own query path runs once, on the files that deploy"
     assert files["requirements.txt"] == "fastapi\nuvicorn\n", "an App on Delta tables deploys a requirements.txt that names fastapi and uvicorn, which the shell's app.yaml needs to run"
     assert {"app.py", "shell_core.py", "static/index.html"} <= set(files)
@@ -5496,7 +5496,7 @@ def test_an_app_without_a_ready_genie_agent_deploys_with_ask_genie_off_and_a_war
     _name, files, reads, space_id = seen["deployed"][0]
     settings = json.loads(files["inspire_app.json"])
     assert settings["genie"] is None and settings["genie_note"] == note and space_id == ""
-    assert reads == ["main.s.orders", "main.inspire.churn_out"]
+    assert reads == ["main.inspire.churn_out"] and not any("main.s.orders" in r for r in reads)
 
 
 def _app_deploy_raising(ns, tmp_path, error, **stubs):

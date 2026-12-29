@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
-import { sameLink, linksToSave, MAX_LINK_ROWS } from '../lib/tableRelationships';
+import { sameLink, linksToSave, linkRows, MAX_LINK_ROWS } from '../lib/tableRelationships';
 import BusyNote from './BusyNote';
 
 const ANSWER_MS = 20000;
@@ -205,17 +205,15 @@ export default function RelationshipsSection({ tables, relationships, onRelation
   const closeDialog = () => setDialog(null);
   const pickSide = (side, column) => setDialog((prev) => ({ ...prev, [side === 'source' ? 'pickSource' : 'pickTarget']: column }));
   // Every link is written at once: a link already listed is not added twice, in either direction (REQ-394).
-  const commitLinks = (added) => {
-    const next = linksToSave(relationships, added);
+  const commitLinks = (added, replacing = null) => {
+    const base = replacing ? relationships.filter((l) => l !== replacing) : relationships;
+    const next = linksToSave(base, added);
     if (next) onRelationships(next);
+    else if (replacing) onRelationships(base);
   };
   const nameOf = nameOfIn(tables);
   const linkPicked = () => {
-    const made = { from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget }, source: PERSON };
-    if (dialog.replacing) {
-      const others = relationships.filter((l) => l !== dialog.replacing);
-      onRelationships(others.some((l) => sameLink(l, made)) ? others : [...others, made]);
-    } else commitLinks([made]);
+    commitLinks([{ from: { table: dialog.source, column: dialog.pickSource }, to: { table: dialog.target, column: dialog.pickTarget }, source: PERSON }], dialog.replacing);
     setDialog((prev) => ({ ...prev, pickSource: '', pickTarget: '', replacing: null }));
   };
   const linkReason = !source || !target ? 'Pick one source table and one target table to link them.' : '';
@@ -252,7 +250,7 @@ export default function RelationshipsSection({ tables, relationships, onRelation
         {relationships.length === 0 && <p data-links-empty className="text-text-secondary">No links yet. Pick a source and a target table, then Link.</p>}
         {relationships.length > 0 && (
           <ul aria-label="Links" className="grid gap-2">
-            {relationships.slice(0, MAX_LINK_ROWS).map((link) => (
+            {linkRows(relationships).map((link) => (
               <li key={linkText(link, nameOf)} data-relationship={linkText(link, nameOf)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
                 <span className="min-w-0 truncate font-mono text-text-primary" title={linkText(link, nameOf)}>{linkText(link, nameOf)}</span>
                 <span data-link-source className="ms-auto text-text-secondary">{sourceText(link.source)}</span>

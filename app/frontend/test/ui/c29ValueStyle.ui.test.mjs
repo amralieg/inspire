@@ -212,3 +212,32 @@ test('REQ-609 the Review header shows the consultant cost breakdown and lets the
     assert.match(await card.innerText(), /at \$?777 an hour/, 'the edited rate shows on the card');
   } finally { await ui.close(); }
 });
+
+const hueOf = (s) => {
+  const [r, g, b] = rgb(s);
+  if (r > g + 8 && r > b + 8) return 'red';
+  if (g > r + 3 && g > b + 3) return 'green';
+  if (b > r + 8 && b > g + 3) return 'blue';
+  return `neither (${s})`;
+};
+const fillOf = (page, selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+
+test('REQ-631: in the App the value box paints red, the discovery cost saved box green and the score box blue', async () => {
+  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount });
+  try {
+    const { page } = ui;
+    await page.locator('[data-run-header-value]').waitFor({ timeout: 20000 });
+    await page.locator('[data-consultant-saved][data-metric="saved"]').first().waitFor({ timeout: 20000 });
+    assert.equal(hueOf(await fillOf(page, '[data-consultant-saved][data-metric="saved"]')), 'green', 'discovery cost saved box is green');
+    await toView(page, 'Overview');
+    await page.locator('[data-value-total][data-metric="value"]').first().waitFor({ timeout: 20000 });
+    assert.equal(hueOf(await fillOf(page, '[data-value-total][data-metric="value"]')), 'red', 'value total box is red');
+  } finally { await ui.close(); }
+  const ui2 = await openUi('choose', CHOOSE, '', { mount });
+  try {
+    await ui2.page.locator('[data-run="83"] [data-run-value-box][data-metric="value"]').waitFor({ timeout: 20000 });
+    assert.equal(hueOf(await fillOf(ui2.page, '[data-run="83"] [data-run-value-box][data-metric="value"]')), 'red', 'run value box is red');
+    await ui2.page.locator('[data-score-box][data-metric="score"]').first().waitFor({ timeout: 20000 });
+    assert.equal(hueOf(await fillOf(ui2.page, '[data-score-box][data-metric="score"]')), 'blue', 'score box is blue');
+  } finally { await ui2.close(); }
+});

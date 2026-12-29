@@ -51,15 +51,17 @@ function countReads() {
       return real.call(this, input, init);
     }
     if (!at.pathname.includes('/api/')) return real.call(this, input, init);
+    window.__inspirePending = (window.__inspirePending || 0) + 1;
     window.__inspireRead('start');
+    const over = () => { window.__inspirePending -= 1; window.__inspireRead('end'); };
     let sent;
     try {
       sent = Promise.resolve(real.call(this, input, init));
     } catch (e) {
-      window.__inspireRead('end');
+      over();
       throw e;
     }
-    sent.then(() => window.__inspireRead('end'), () => window.__inspireRead('end'));
+    sent.then(over, over);
     return sent;
   };
 }
@@ -127,6 +129,12 @@ export function apiWatch(page) {
     }
     return null;
   };
+  const onItsWay = async () => {
+    for (const frame of page.frames()) {
+      if (await frame.evaluate(() => window.__inspirePending || 0).catch(() => 0)) return true;
+    }
+    return false;
+  };
   const painted = () => page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); })).catch(() => undefined);
   return async ({ quiet = READ_QUIET_MS, max = 90000 } = {}) => {
     const { state, ready, prune } = await watching;
@@ -147,7 +155,7 @@ export function apiWatch(page) {
         await quietFor(Math.min(still, end - Date.now()));
         continue;
       }
-      if (state.calls === 0 && state.inflight === 0) return true;
+      if (state.calls === 0 && state.inflight === 0 && !(await onItsWay())) return true;
     }
     return false;
   };
@@ -274,6 +282,7 @@ function serveDist(route, distDir, pathname) {
 
 export async function routeInspireDemo(page, { origin, distDir = '', summary, real, authHeaders = {}, exchanges, blocked, passed = () => {} }) {
   for (const k of REAL_KEYS) if (!real[k]) throw new Error(`the Inspire App has no ${k}, so the demo cannot be recorded`);
+  await (await watchReads(page)).ready;
   await page.route((u) => u.origin === origin, async (route) => {
     const request = route.request();
     const url = new URL(request.url());

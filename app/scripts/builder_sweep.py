@@ -8,12 +8,14 @@ def status(builder, now):
     state = str(builder.get("state") or "").upper()
     if state in ("DONE", "BLOCKED", "WAITING"):
         return state
+    if builder.get("host_up") is False:
+        return "OFFLINE"
     if now - float(builder.get("started") or 0) < YOUNG_LAUNCH_S:
         return "LIVE"
     return "STALLED" if now - float(builder.get("last_push") or 0) > STALL_AFTER_S else "LIVE"
 
 
-ACTIONS = {"DONE": "close", "WAITING": "close", "BLOCKED": "escalate", "STALLED": "resume"}
+ACTIONS = {"DONE": "close", "WAITING": "close", "BLOCKED": "escalate", "STALLED": "resume", "OFFLINE": "replace"}
 NEVER = ("pause", "stop")
 assert not set(ACTIONS.values()) & set(NEVER)
 
@@ -50,6 +52,17 @@ def summary(builders, now, limit=1024):
     return "\n".join(out)
 
 
+DISK_FREE_FLOOR_PCT = 20
+
+
+def disk_lines(disk, floor=DISK_FREE_FLOOR_PCT):
+    out = []
+    if disk and float(disk.get("free_pct", 100)) < floor:
+        out.append(f"disk {disk['free_pct']}% free, under {floor}%: clean up finished work")
+    out += [f"{d}: finished and clean, creator removes it" for d in (disk or {}).get("finished", [])]
+    return out
+
+
 HANDOFF_COMPACTIONS = 5
 
 
@@ -64,6 +77,10 @@ def relay(builder, now, to):
     return f"relay to {to}: {builder.get('id')} {state}" + (f" (fix {builder['fix'][:9]})" if builder.get("fix") else "")
 
 
+def relay_all(builders, now, to):
+    return [m for m in (relay(b, now, to) for b in builders) if m]
+
+
 def waiting_line(builder):
     return f"{builder.get('id')} WAITING: {builder.get('run') or 'unknown run'}, rows not walked: {', '.join(builder.get('rows') or []) or 'none'}"
 
@@ -72,8 +89,15 @@ def due_line(req, due, now):
     return f"{req} due {due}: " + ("OVERDUE" if str(now) > str(due) else "on time")
 
 
-def below_floor(builders, now, floor=6):
-    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED")))
+FEATURE_FLOOR = 4
+
+
+def below_floor(builders, now, floor=6, kind=None):
+    return max(0, floor - sum(1 for b in builders if status(b, now) in ("LIVE", "STALLED") and (kind is None or b.get("kind") == kind)))
+
+
+def below_feature_floor(builders, now, floor=FEATURE_FLOOR):
+    return below_floor(builders, now, floor, "feature")
 
 
 def handover_next(h):
@@ -119,6 +143,13 @@ def close_if_resolved(review):
     return bool(review.get("resolved_on")) and not review.get("product_change")
 
 
+CLEANUP_RULE = "delete what you created before you report DONE"
+
+
+def briefs_without_cleanup_rule(builders):
+    return [b.get("id") for b in builders if b.get("brief") and CLEANUP_RULE not in b["brief"]]
+
+
 def report(data, now):
     out = []
     if not isinstance(data, dict):
@@ -132,7 +163,7 @@ def report(data, now):
         out.append(running_line(data["builders"], now))
         out.extend(waiting_line(b) for b in data["builders"] if status(b, now) == "WAITING")
         if data.get("relay_to"):
-            out.extend(m for m in (relay(b, now, data["relay_to"]) for b in data["builders"]) if m)
+            out.extend(relay_all(data["builders"], now, data["relay_to"]))
     for w in data.get("awaited", []):
         rest = continuation(w["steps"], w.get("done", []))
         if rest:
@@ -141,6 +172,8 @@ def report(data, now):
         out.extend(f"{c['id']}: after rerun: {a}" for a in cleanup_after_rerun(c["app"], c["folder"], c.get("rerun_state")))
     if "beat" in data:
         out.append(beat_line(data["beat"]))
+    out.extend(f"brief missing rule: {i}" for i in briefs_without_cleanup_rule(data.get("builders", [])))
+    out.extend(f"close session {p['close']}: merge CI {p['ci']}, fast-forward at {p['fast_forward_at']}" for p in (close_plan(c["session"], c.get("ci")) for c in data.get("closes", [])))
     out.extend(f"close: {r['issue']} resolved on {r['resolved_on']}, no product change" for r in data.get("reviews", []) if close_if_resolved(r))
     for post in data.get("posts", []):
         out.append(post_line(post, data.get("now") or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(now))))
@@ -153,3 +186,7 @@ def continuation(steps, done):
 
 def cleanup_after_rerun(app, folder, rerun_state):
     return [f"delete app {app}", f"delete folder {folder}"] if str(rerun_state).upper() == "DONE" else []
+
+
+def close_plan(session, ci):
+    return {"close": session, "ci": ci or "unknown", "fast_forward_at": ":03"}

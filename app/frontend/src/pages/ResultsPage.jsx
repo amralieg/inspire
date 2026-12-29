@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo, Fragment, startTransition } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
 import { sortMarker } from '../lib/sortMarker';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
@@ -53,7 +53,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import UseCaseRow, { LightRows, ROW_GRID, ROW_CHUNK, LIGHT_CHUNK, ROW_STEP, rowPropsSame } from '../components/results/UseCaseRow';
+import UseCaseRow, { UseCaseList, ROW_GRID, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { consultantCounts } from '../lib/consultantSaved';
@@ -117,6 +117,7 @@ import ImplementWizard from './ImplementWizard';
 import CalculateValueDialog from '../components/CalculateValueDialog';
 import { rememberCard, returnToCard } from '../lib/cardReturn';
 import { boxModel } from '../components/ValueBox';
+import { moneyText } from '../lib/valueWizard';
 import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
@@ -1410,45 +1411,8 @@ export default function ResultsPage({
     requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
-  // REQ-806 (W63): the first ROW_CHUNK rows are full, the rest are `light` rows (number and title). Once the list has been quiet for 1.5 s the others become full ROW_STEP at a time, one task each, so a 600 row list never holds the page for one long task and the opening click is answered first.
-  // REQ-619: a new filter, search or sort starts the full rows over at one chunk; rowLimit alone stays at 600 and mounted every matching row in one 1.1 s+ task.
-  // REQ-806: each new list (A, B, then A again is three lists) gets a new generation, and a limit counts only for the generation it was stepped in, so a new list reads ROW_CHUNK in the same pass instead of a setState during render that ran the whole page body again inside the Show all click task.
-  const listSig = filteredUseCases.map((uc) => cardKeys.get(uc)).join('|');
-  const listGen = useRef({ sig: listSig, gen: 0 }).current;
-  if (listGen.sig !== listSig) { listGen.sig = listSig; listGen.gen += 1; }
-  const gen = listGen.gen;
-  const [rowsShown, setRowsShown] = useState({ gen, limit: ROW_CHUNK });
-  const rowLimit = rowsShown.gen === gen ? rowsShown.limit : ROW_CHUNK;
-  useEffect(() => {
-    if (rowLimit >= filteredUseCases.length) return undefined;
-    // REQ-619 d: each step is a transition, so a click, a scroll or a filter is answered between steps instead of after them.
-    const timer = setTimeout(() => startTransition(() => setRowsShown((r) => ({ gen, limit: (r.gen === gen ? r.limit : ROW_CHUNK) + ROW_STEP }))), rowLimit === ROW_CHUNK ? 1500 : 0);
-    return () => clearTimeout(timer);
-  }, [rowLimit, gen, filteredUseCases.length]);
-  const fullRows = rowLimit;
-  // REQ-806: rows past the full ones come in memoized chunks of LIGHT_CHUNK light rows, so a render of a 600 row list rebuilds no element of them.
-  const lightChunks = useRef(new Map()).current;
   const openLight = useCallback((key) => setExpandedUseCase((k) => (k === key ? null : key)), []);
-  const listRows = (ucs) => {
-    const out = []; let run = [];
-    const flush = () => {
-      if (!run.length) return;
-      const id = run[0].rowAttrs['data-row-key'];
-      const hit = lightChunks.get(id);
-      const same = hit && hit.length === run.length && hit.every((r, i) => r.uc === run[i].uc && r.index === run[i].index);
-      if (!same) lightChunks.set(id, run);
-      out.push(<LightRows key={`light:${id}`} rows={same ? hit : run} onOpen={openLight} />);
-      run = [];
-    };
-    ucs.forEach((uc, idx) => {
-      const key = cardKeys.get(uc);
-      if (idx >= fullRows && key !== expandedUseCase) { if ((idx - ROW_CHUNK) % LIGHT_CHUNK === 0) flush(); run.push({ uc, index: idx, rowAttrs: { ...rowAttrsOf(uc), 'data-row-key': key } }); return; }
-      flush();
-      out.push(rowElement(key, stableRowProps(uc, idx, key)));
-    });
-    flush();
-    return out;
-  };
+  const renderRow = (uc, idx, key) => rowElement(key, stableRowProps(uc, idx, key));
 
   return (
     <div
@@ -2403,7 +2367,7 @@ export default function ResultsPage({
                       ))}
                     </div>
                     <div className={`space-y-1.5 ${filteredUseCases.length > 100 ? '[&_[data-use-case-row]]:[content-visibility:auto] [&_[data-use-case-row]]:[contain-intrinsic-size:auto_84px]' : ''}`}>{/* REQ-619 d: only a long list skips the paint of rows off screen, so a short list keeps all its text readable */}
-                    {listRows(filteredUseCases)}
+                    <UseCaseList ucs={filteredUseCases} keys={cardKeys} openKey={expandedUseCase} renderRow={renderRow} rowAttrsOf={rowAttrsOf} onOpen={openLight} />
                     </div>
                   </div>
                 ) : builtUseCases.length > 0 && archiveCounts[archiveView] === 0 ? (
@@ -2439,6 +2403,14 @@ export default function ResultsPage({
                 onPanel={setOverviewPanel}
                 outcomeBar={<RunOutcomeBar isProgressive={isProgressive} runOutcome={runOutcome} qualityBarCounts={qualityBarCounts} noneMeetsBar={noneMeetsBar} />}
                 allUseCases={builtUseCases}
+                valueOf={valueAmountOf}
+                valueText={(amount) => moneyText('', amount)}
+                onExcel={async (rows) => { // REQ-610: the Overview table's rows, in the order shown, as the one-click workbook
+                  const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
+                  const url = URL.createObjectURL(await buildUseCasesXlsx(rows, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
+                  Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
+                  URL.revokeObjectURL(url);
+                }}
                 pendingArtifacts={pendingArtifacts}
                 docsMadeIds={docsMadeIds}
                 artifactsRootFiles={artifactsRootFiles}

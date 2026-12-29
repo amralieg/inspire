@@ -103,11 +103,21 @@ def test_a_run_without_a_priority_tier_still_carries_the_actions_and_writes_no_t
 
 
 def test_a_run_never_adds_the_action_columns_every_table_this_version_builds_has(agent_ns):
-    for target in (CORE + HISTORY, CORE + HISTORY + [("action_status", "string")], CORE + HISTORY + ACTIONS[:6]):
+    for target in (CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")],):
         tables, _sql, printed = _merge(agent_ns, target=target)
         assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMNS") for s in tables.spark.statements), target
         assert not any(p.startswith("Actions: added") for p in printed)
         assert not any("kept action_" in p or "kept dismiss_reason" in p for p in printed), "the action columns are not unwritten columns"
+
+
+def test_a_run_adds_nothing_to_a_table_that_already_has_every_column_it_writes(agent_ns):
+    full = CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")]
+    tables, _sql, printed = _merge(agent_ns, target=full)
+    assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements)
+    assert not any(p.startswith(("Actions: added", "Business output: added")) for p in printed)
+    lacking = [c for c in full if c[0] != "action_status"]
+    tables, _sql, _printed = _merge(agent_ns, target=lacking)
+    assert any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements), "the same check fails when a column is lacking"
 
 
 def _added_columns(statements):
@@ -117,13 +127,30 @@ def _added_columns(statements):
 def test_the_never_adds_check_sees_an_added_column_and_a_run_adds_only_what_its_rows_lack(agent_ns):
     planted = [f"ALTER TABLE {QUOTED} ADD COLUMN `action_status` STRING", f"ALTER TABLE {QUOTED} ADD COLUMN action_due DATE", "SELECT 1"]
     assert _added_columns(planted) == ["action_status", "action_due"], "the pattern the never-adds test relies on matches what a run really writes"
-    for target in (CORE + HISTORY, CORE + HISTORY + [("action_status", "string")], CORE + HISTORY + ACTIONS[:6]):
+    for target in (CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")],):
         tables, _sql, _printed = _merge(agent_ns, target=target)
         assert _added_columns(tables.spark.statements) == [], target
-    lacking = [c for c in CORE + HISTORY + ACTIONS if c[0] != "explanation"]
+    lacking = [c for c in CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")] if c[0] != "explanation"]
     tables, _sql, printed = _merge(agent_ns, target=lacking)
     assert _added_columns(tables.spark.statements) == ["explanation"], "a column the run writes and the table lacks is the one thing a run adds"
     assert any("added explanation" in p for p in printed)
+
+
+def test_a_table_from_before_the_action_columns_gains_exactly_them_and_keeps_every_other_column(agent_ns):
+    before = CORE + HISTORY
+    tables, sql, printed = _merge(agent_ns, target=before)
+    added = [s for s in tables.spark.statements if s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN")]
+    got = [re.search(r"ADD COLUMN `(\w+)` (\w+)$", s).groups() for s in added]
+    got = [(n, k.lower()) for n, k in got]
+    wanted = ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")]
+    assert sorted(got) == sorted(wanted), "the table gains the action columns and the two kept columns, nothing else"
+    assert not any(f"`{n}`" in s for s in added for n, _k in before), "no column the table already had is added again"
+    assert any(p.startswith("Actions: added ") for p in printed)
+    assert sql.startswith("MERGE INTO") and tables.index("MERGE INTO") > max(tables.spark.statements.index(s) for s in added), \
+        "the merge runs after the columns exist, so it binds"
+    assert not any(s.startswith((f"CREATE OR REPLACE TABLE {QUOTED}", f"DROP TABLE {QUOTED}", f"ALTER TABLE {QUOTED} DROP",
+                                 f"ALTER TABLE {QUOTED} RENAME", f"ALTER TABLE {QUOTED} ALTER COLUMN"))
+                   for s in tables.spark.statements), "the columns the table already had are left as they were"
 
 
 def test_a_first_run_creates_the_action_columns_with_their_types(agent_ns):
@@ -333,20 +360,17 @@ def test_the_merge_carries_actions_on_a_sql_engine(agent_ns):
     assert "kept 2 dismissed records in Monitor (2 out of Act now)" in "\n".join(printed)
 
 
-def test_a_table_from_before_the_action_columns_does_not_get_them_added_on_a_sql_engine(agent_ns):
-    # D-G17-6 (4d, REQ-229): the same rule as the test at line 105, on a real SQL engine: a run never adds the action columns to an existing table.
+def test_a_table_from_before_the_action_columns_gets_them_added_on_a_sql_engine(agent_ns):
+    # D-C149-3 option A: on a real SQL engine a run adds the action columns an older table lacks.
     spark = _engine()
     _stage(spark, 1, [("a", "Act now"), ("b", "Review")])
     _run(agent_ns, spark)
     for name, _kind in ACTIONS:
         spark.rows(f"ALTER TABLE {RESULT_TABLE} DROP COLUMN {name}")
     _stage(spark, 2, [("a", "Act now"), ("b", "Act now")])
-    try:
-        printed = _run(agent_ns, spark)
-    except Exception:  # the merge may refuse a table without the columns; what matters here is that it never adds them
-        printed = []
-    assert not any(p.startswith("Actions: added") for p in printed)
-    assert not {name for name, _kind in ACTIONS} & {r["column_name"] for r in spark.rows(f"DESCRIBE {RESULT_TABLE}")}, "no action column was added"
+    printed = _run(agent_ns, spark)
+    assert any(p.startswith("Actions: added") for p in printed)
+    assert {name for name, _kind in ACTIONS} <= {r["column_name"] for r in spark.rows(f"DESCRIBE {RESULT_TABLE}")}, "every action column was added"
 
 
 def test_the_job_parameters_say_who_asked_for_a_run_with_schedule_as_the_default(agent_ns):
@@ -1231,7 +1255,7 @@ def test_a_holdout_only_edit_rewrites_the_run_controls_with_the_new_share_and_re
 def test_a_table_that_already_has_every_action_and_kept_column_gains_nothing_on_a_run(agent_ns):
     full = CORE + HISTORY + ACTIONS + [("edited_by_person", "boolean"), ("not_listed_since", "timestamp")]
     assert full, "a never-adds check over no table checks nothing"
-    for target in (full, CORE + HISTORY + ACTIONS):
+    for target in (full,):
         tables, _sql, printed = _merge(agent_ns, target=target)
         assert any(s.startswith("MERGE INTO") for s in tables.spark.statements), "the run reached the merge it is checked on"
         assert not any(s.startswith(f"ALTER TABLE {QUOTED} ADD COLUMN") for s in tables.spark.statements), target
