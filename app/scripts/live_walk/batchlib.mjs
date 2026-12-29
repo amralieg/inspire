@@ -73,6 +73,7 @@ export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop']
   await browser.close();
   const lines = [...verdicts].map(([req, v]) => `${req}\t${v.every((x) => x.ok) ? 'PASS' : 'FAIL'}\t${v.map((x) => `${x.vp}: ${x.evidence}`).join(' || ').replace(/\t/g, ' ')}`);
   writeFileSync(`${a.out}/${name}_result.tsv`, `REQ\tresult\tevidence\n${lines.join('\n')}\n`);
+  for (const [req, v] of verdicts) console.log(`${req} ${v.every((x) => x.ok) ? 'PASS' : 'FAIL'} ${v.map((x) => `${x.vp}: ${x.evidence}`).join(' || ')}`);
   const pass = [...verdicts.values()].filter((v) => v.every((x) => x.ok)).length;
   console.log(`${name.toUpperCase()} ${pass}/${verdicts.size} PASS`);
   process.exit(pass === verdicts.size ? 0 : 1);
