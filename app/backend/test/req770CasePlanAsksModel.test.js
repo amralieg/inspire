@@ -48,3 +48,20 @@ test('REQ-770: case-plan asks the model with the records read and the column kin
   assert.match(user, /region STRING/);
   assert.match(user, /avg_amount DOUBLE/);
 });
+
+test('REQ-770: the value the model-planned case gives follows the records and amounts read from the table, never a fixed figure', async () => {
+  const answers = { shape: 2, currency: 'USD', attribution_pct: 100, grouping: 'region', excluded_groups: [], calculated: true, drivers: { risk_avoided: { on: true, inputs: { reduction_pct: 50 } } } };
+  const priced = async (rows) => {
+    const made = appWith(modelWorks, { 'AS records': (sql) => (sql.includes(' AS g') ? { rows } : POPULATION) });
+    const planned = await call(made, 'POST', '/api/inspire/value/case-plan', BODY);
+    assert.equal(planned.status, 200, JSON.stringify(planned.data));
+    const got = await call(appWith(modelWorks), 'POST', '/api/inspire/value/preview', { plan: planned.data.plan, answers });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    return got.data.yearly.total.amount;
+  };
+  const rows = (north, south) => [{ g: 'north', records: String(north), days: '365', m_avg_amount: '10' }, { g: 'south', records: String(south), days: '365', m_avg_amount: '20' }];
+  const base = await priced(rows(1000, 3000));
+  assert.equal(base, (1000 * 10 + 3000 * 20) * 0.5, 'records x the cost read from the data x the share prevented');
+  assert.equal(await priced(rows(2000, 6000)), base * 2, 'twice the records read, twice the value');
+  assert.equal(await priced(rows(0, 0)), 0, 'no records read, no value');
+});
