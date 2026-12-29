@@ -18,7 +18,7 @@ export const spec = {
     c.ok(await page.locator('[data-app-reads-choice="check"]').count() === 1, 'no quiet Check again action');
     c.ok(await page.locator('[data-app-reads-primary="grant"]').count() + await page.locator('[data-app-reads-choice="grant"]').count() <= 1, 'Grant access is offered twice');
     const body = await page.locator('body').innerText();
-    const answered = a.primary === 'grant' ? /granted|could not|failed|The App can read/i.test(body) : /grant SQL is copied|Permission Required|could not be copied/i.test(body);
+    const answered = a.primary === 'grant' ? /granted|The App can read/i.test(body) && !/could not|failed/i.test(await page.locator('[data-app-reads-result]').allInnerTexts().then((t) => t.join(' '))) : /grant SQL is copied|Permission Required|could not be copied/i.test(body);
     c.ok(answered, `no ${a.primary} outcome is shown after the click`);
     return c.failures;
   },

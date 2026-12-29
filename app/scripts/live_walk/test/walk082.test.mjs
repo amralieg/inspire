@@ -6,4 +6,5 @@ dryRunSuite(test, assert, spec, card('copy', '<button data-app-reads-choice="cop
   ['the primary is the wrong one', card('grant'), { primary: 'copy' }],
   ['no Check again', '<button data-app-reads-primary="copy">x</button><p>The grant SQL is copied.</p>'],
   ['no outcome after the click', '<button data-app-reads-primary="copy">x</button><button data-app-reads-choice="check">Check again</button>'],
+  ['a grant that failed is shown instead of an outcome', '<button data-app-reads-primary="grant">x</button><button data-app-reads-choice="check">Check again</button><p data-app-reads-result="grant">Some grants could not be applied: failed</p>', { primary: 'grant' }],
 ], { session: 's', primary: 'copy' });
