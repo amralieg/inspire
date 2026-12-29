@@ -188,3 +188,13 @@ def test_AT2_no_elevated_grant_on_a_customer_object():
     assert not findings, (
         "AT2: elevated GRANT templates on objects that are not the Inspire catalog or schema "
         f"({len(findings)}):\n" + "\n".join(findings))
+
+
+def test_REQ_459_no_billing_grant_at_install():
+    """REQ-459 (Amr: "Drop DBUs per use case"): the installer grants nothing on system.billing and reads no billing table."""
+    hits = []
+    for path in sorted((APP / "installer").glob("*.py")) + [APP.parent / "inspire_installer.py"]:
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"system\.billing|\bbilling\b", line, re.I):
+                hits.append(f"{path.name}:{n}")
+    assert not hits, "REQ-459: billing named in the installer: " + ", ".join(hits)
