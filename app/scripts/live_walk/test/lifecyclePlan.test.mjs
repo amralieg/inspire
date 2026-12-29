@@ -209,3 +209,20 @@ test('REQ-231 must fail: a cancelled build is caught by the walk; a running or r
   assert.equal(buildCancelled({ status: 'building', latest: { state: { result_state: 'SUCCESS' } } }), false);
   assert.equal(buildCancelled(null), false);
 });
+
+import { TABLES_STEP, tablesVerdict, finalCutVerdict } from '../lifecyclePlan.mjs';
+test('REQ-AUD-09: an install that lists no table fails the tables step and one that lists tables passes', () => {
+  assert.equal(TABLES_STEP.id, 'L00-tables');
+  assert.equal(tablesVerdict({ tables: [] }).rag, 'FAIL');
+  assert.equal(tablesVerdict({}).rag, 'FAIL');
+  assert.equal(tablesVerdict({ tables: [{ name: 'a' }] }).rag, 'PASS');
+  assert.equal(tablesVerdict([{ name: 'a' }]).rag, 'PASS');
+});
+test('REQ-AUD-09: the final cut passes only when tables and every plan step passed', () => {
+  const pass = REQUIRED.map((id) => ({ id, rag: 'PASS' }));
+  const tables = [{ id: 'L00-tables', rag: 'PASS' }];
+  assert.equal(finalCutVerdict(pass, tables).rag, 'PASS');
+  assert.deepEqual(finalCutVerdict(pass.slice(1), tables).failures, [`${REQUIRED[0]} did not run`]);
+  assert.match(finalCutVerdict(pass.map((r, i) => (i === 3 ? { ...r, rag: 'BLOCKED' } : r)), tables).failures.join(), /is BLOCKED/);
+  assert.match(finalCutVerdict(pass, [{ id: 'L00-tables', rag: 'FAIL' }]).failures.join(), /L00-tables is FAIL/);
+});

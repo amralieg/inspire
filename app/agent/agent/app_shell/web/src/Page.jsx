@@ -17,7 +17,7 @@ import { genieOn } from './genieAsk.js';
 import PageLink, { usePageAddress } from './PageLink.jsx';
 import { FreshDetail, runCounts, useFreshness, useRuns, useTrends } from './Freshness.jsx';
 import { backendText, bannerText, dataThroughText, lastRunText, latestRunText, stampText } from './freshness.js';
-import SettingsPanel, { SettingGroup, useSettings } from './Settings.jsx';
+import SettingsPanel, { MeasurementTargets, SettingGroup, useSettings } from './Settings.jsx';
 import { paletteItems } from './Palette.jsx';
 import { FoldScope, useMyView } from './MyView.jsx';
 import { isLaidOut, isQueue, pageSections } from './Layouts.jsx';
@@ -413,6 +413,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
             {promised?.estimate && <p data-measure-estimate>{promised.estimate}</p>}
             {promised?.value && <p>{promised.value}</p>}
             {promised?.benefits.length > 0 && <ul>{promised.benefits.map((b) => <li key={b}>{b}</li>)}</ul>}
+            <MeasurementTargets />
             <Suspense fallback={null}><MoneyRule pageId={page.id} /></Suspense>
             {app.screens?.impact !== false && <dl className="measure-formulas">{MEASURES.map((m) => <div key={m.label}><dt>{m.label}</dt><dd>{m.formula}</dd></div>)}</dl>}
           </SettingGroup>
