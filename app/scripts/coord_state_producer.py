@@ -10,13 +10,15 @@ def dev_merges_since(repo, ref, hours=1):
     return int(out.strip() or 0)
 
 
-def produce(state, *, dev_merges, serverless_runs, heartbeat_live, builders_visible, titles, merge_planned, rc_eta, slot_cap=None, visible_children=None, child_cap=None):
+def produce(state, *, dev_merges, serverless_runs, heartbeat_live, builders_visible, titles, merge_planned, rc_eta, slot_cap=None, visible_children=None, child_cap=None, visible_names=None):
     out = dict(state)
     out["hour"] = {"elapsed": True, "dev_merges": dev_merges, "serverless_runs": serverless_runs}
     out["takeover"] = {"heartbeat_live": bool(heartbeat_live), "builders_visible": bool(builders_visible)}
     out["cap_reply"] = {"titles": list(titles), "merge_planned": merge_planned, "rc_eta": rc_eta, **({"slot_cap": slot_cap} if slot_cap is not None else {})}
     if child_cap is not None:
-        out["children"] = {"visible": visible_children or 0, "cap": child_cap}
+        out["children"] = {"visible": len(visible_names) if visible_names is not None else (visible_children or 0), "cap": child_cap}
+        if visible_names is not None:
+            out["children"]["names"] = list(visible_names)
     return out
 
 
@@ -34,10 +36,12 @@ def main(argv):
     a.add_argument("--slot-cap", type=int)
     a.add_argument("--visible-children", type=int)
     a.add_argument("--child-cap", type=int)
+    a.add_argument("--children-file")
     x = a.parse_args(argv)
     state = json.load(open(x.state)) if os.path.exists(x.state) else {}
     state = produce(state, dev_merges=dev_merges_since(x.repo, x.ref), serverless_runs=x.serverless_runs, heartbeat_live=x.heartbeat_live, builders_visible=x.builders_visible,
-                    titles=[t for t in x.titles.split(",") if t], merge_planned=x.merge_planned, rc_eta=x.rc_eta, slot_cap=x.slot_cap, visible_children=x.visible_children, child_cap=x.child_cap)
+                    titles=[t for t in x.titles.split(",") if t], merge_planned=x.merge_planned, rc_eta=x.rc_eta, slot_cap=x.slot_cap, visible_children=x.visible_children, child_cap=x.child_cap,
+                    visible_names=json.load(open(x.children_file)) if x.children_file else None)
     tmp = x.state + ".tmp"
     json.dump(state, open(tmp, "w"), indent=1)
     os.replace(tmp, x.state)
