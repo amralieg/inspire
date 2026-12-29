@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { dryRunSuite } from './dryRun.mjs'; import { SPECS, IDS } from '../walkNW5.mjs';
+const ROWS = 'REQ-082 REQ-083 REQ-085 REQ-0852 REQ-0859 REQ-086 REQ-0860 REQ-0861 REQ-0872 REQ-090 REQ-0922 REQ-093 REQ-094 REQ-098 REQ-100 REQ-105 REQ-1093 REQ-1102 REQ-1110 REQ-1116 REQ-1119 REQ-113 REQ-116 REQ-1166 REQ-1167 REQ-1172 REQ-1174 REQ-1178 REQ-1188 REQ-123 REQ-1242 REQ-129 REQ-1291 REQ-132 REQ-1368 REQ-1369 REQ-1387 REQ-139 REQ-140 REQ-1407 REQ-1412 REQ-1415 REQ-1418 REQ-1419 REQ-1421 REQ-1427 REQ-144 REQ-1443 REQ-152 REQ-1538 REQ-1547 REQ-1549 REQ-155 REQ-1556 REQ-1563'.split(' ');
+test('every NEWWALK-5 row has exactly one spec', () => { assert.deepEqual([...IDS].sort(), [...ROWS].sort()); });
+test('every spec declares route, needs, steps and expect', () => { for (const s of SPECS) { assert.equal(typeof s.route({ session: '1', uc: 'u' }), 'string', s.id); assert.ok(Array.isArray(s.needs), s.id); assert.equal(typeof s.steps, 'function', s.id); assert.equal(typeof s.expect, 'function', s.id); } });
+const by = (id) => SPECS.find((s) => s.id === id);
+const idx = (n) => `<main><div>${n}</div></main>`;
+dryRunSuite(test, assert, by('REQ-086'), idx('3 of 6 waiting'), [['count shown twice', idx('6 of 6 waiting 6 of 6 waiting')], ['count absent', idx('nothing')]], {});
+dryRunSuite(test, assert, by('REQ-139'), idx('Start your first run'), [['old message shown', idx('Session table not found. Run Inspire once')], ['no friendly text', idx('x')]], {});
+dryRunSuite(test, assert, by('REQ-105'), '<main><div style="width:1100px">Start here</div></main>', [['Build next shown', '<main><div style="width:1100px">Build next</div></main>'], ['narrow content', '<main><div style="width:300px">Start</div></main>']], {});
+dryRunSuite(test, assert, by('REQ-082'), '<div data-permission-box><button class="btn-primary">Diagnose</button><button>Copy SQL</button></div>', [['two primaries', '<div data-permission-box><button class="primary">Diagnose</button><button class="primary">Copy SQL</button></div>'], ['no card', '<p>x</p>']], {});
