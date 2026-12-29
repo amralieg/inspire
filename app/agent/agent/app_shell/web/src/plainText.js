@@ -139,8 +139,9 @@ export function splitTechnical(text, { securable = '' } = {}) {
   const sentences = plain.split(/(?<=\.)\s+(?=[A-Z])/);
   const ask = sentences.findIndex((s) => s.startsWith(asked.slice(0, 30)));
   if (sentences.length > 1 && ask >= 0 && details.some((d) => /^INSUFFICIENT_PERMISSIONS$/.test(d))) {
-    details.unshift(...sentences.filter((_, i) => i !== ask).map((s) => s.replace(/\.$/, '')));
-    plain = sentences[ask];
+    const lead = sentences[0].match(/^.*?\bcould not load:\s+/)?.[0] ?? '';
+    details.unshift(...sentences.filter((_, i) => i !== ask).map((s) => s.replace(/\.$/, '')).map((s, i) => (i === 0 ? s.slice(lead.length) : s)));
+    plain = `${ask > 0 ? lead : ''}${sentences[ask]}`;
   }
   return { plain, details };
 }
