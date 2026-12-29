@@ -3,6 +3,7 @@
 // Usage: --app-sp <App service principal client id> --schema <catalog.schema the App cannot read>. The dialog is opened with the product's own raisePermissions (found in the served entry chunk) for one real GRANT;
 // the live /api/access-request/check answers. The walk never presses the send button: it files a request to the data owner, which is a message to another person.
 import { checks, main } from './rowwalk.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 
 // Runs in the page: imports the served entry chunk (the same module instance the App uses) and calls the export that is raisePermissions.
 export async function raiseInPage(sql) {
@@ -20,7 +21,7 @@ export const spec = {
   route: () => '/#/home',
   async steps(page, a) {
     const [cat, sch] = String(a.schema).split('.');
-    const sql = `GRANT USE SCHEMA ON SCHEMA \`${cat}\`.\`${sch}\` TO \`${a['app-sp']}\``;
+    const sql = permissionStatement('useSchema', { cat, sch, sp: a['app-sp'] });
     a.raised = await page.evaluate(raiseInPage, sql);
     await page.waitForTimeout(6000);
   },
@@ -36,7 +37,7 @@ export const spec = {
     c.ok(offered || copy, 'neither Request access nor a Copy of the GRANT block is offered');
     c.ok(text.includes('GRANT USE SCHEMA') || offered, 'the GRANT text is not reachable (open Advanced) and no Request access is offered');
     c.ok(!/cannot ask for access|on your behalf/i.test(text), 'the dialog still carries the blame sentence');
-    const api = await page.evaluate(async (sql) => { const r = await fetch('/api/access-request/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ statements: [sql] }) }); return { status: r.status, body: await r.text() }; }, `GRANT USE SCHEMA ON SCHEMA ${a.schema} TO \`${a['app-sp']}\``);
+    const api = await page.evaluate(async (sql) => { const r = await fetch('/api/access-request/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ statements: [sql] }) }); return { status: r.status, body: await r.text() }; }, permissionStatement('useSchemaKey', { schema: a.schema, sp: a['app-sp'] }));
     c.ok(api.status === 200, `access-request/check answered ${api.status}`);
     c.ok(!/cannot ask for access|on your behalf/i.test(api.body), 'the API reason carries the blame sentence');
     console.log('REQ-645 check ' + api.body.slice(0, 200).replace(/\s+/g, ' '));

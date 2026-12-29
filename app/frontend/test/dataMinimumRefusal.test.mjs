@@ -83,3 +83,13 @@ test('REQ-255: the wizard passes the profiled time column to readinessScope for 
   assert.equal(calls.length, 2);
   for (const c of calls) assert.match(c, /forecastDateFallback/, c);
 });
+
+test('REQ-256: the build copies a samples.* source before the source check, so a built-in sample is never a "Grant access first" refusal', () => {
+  const routes = readFileSync(new URL('../../backend/implementRoutes.js', import.meta.url), 'utf8');
+  const access = readFileSync(new URL('../../backend/lib/sourceAccess.js', import.meta.url), 'utf8');
+  const copy = routes.indexOf('await copySamples(req, warehouseId, chosen, I.useCaseTables(useCase))');
+  const check = routes.indexOf('await sourceCheckOf(req, warehouseId, useCase, copied, history)');
+  assert.ok(copy > 0 && check > copy, 'the submit route copies samples, then checks the copied spec');
+  assert.match(access, /CREATE TABLE IF NOT EXISTS \$\{I\.quoteTable\(copy\)\} AS SELECT \* FROM \$\{I\.quoteTable\(chosen\)\}/, 'the copy is a CREATE TABLE ... AS SELECT from the samples source');
+  assert.match(access, /tables\[original\] = copy;/, 'the source is repointed to the copy');
+});
