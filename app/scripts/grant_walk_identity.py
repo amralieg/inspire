@@ -5,7 +5,7 @@ import sys
 READ = ("USE CATALOG", "BROWSE", "USE SCHEMA", "SELECT", "READ VOLUME")
 APP_READ = ("USE CATALOG", "USE SCHEMA", "SELECT", "READ METADATA")
 SCHEMA_READ = tuple(p for p in APP_READ if p != "USE CATALOG")
-USAGE = "usage: grant_walk_identity.py [--app] PRINCIPAL CATALOG... | --schema PRINCIPAL CATALOG.SCHEMA... | --warehouse ID PRINCIPAL | --have PRIV[,PRIV...]"
+USAGE = "usage: grant_walk_identity.py [--revoke PRINCIPAL CATALOG...] [--app] PRINCIPAL CATALOG... | --schema PRINCIPAL CATALOG.SCHEMA... | --warehouse ID PRINCIPAL | --have PRIV[,PRIV...]"
 
 
 def refuse_noacc(names):
@@ -38,7 +38,18 @@ def warehouse_plan(principal, warehouse_id):
             + json.dumps({"access_control_list": [{"service_principal_name": principal, "permission_level": "CAN_MANAGE"}]}, separators=(",", ":"))]
 
 
+def revoke_plan(principal, catalogs):
+    return [f"REVOKE USE CATALOG ON CATALOG `{c}` FROM `{principal}`" for c in catalogs]
+
+
+def show_grants_plan(catalogs):
+    return [f"SHOW GRANTS ON CATALOG `{c}`" for c in catalogs]
+
+
 def main(argv):
+    if len(argv) >= 3 and argv[0] == "--revoke":
+        print("\n".join(revoke_plan(argv[1], argv[2:]) + show_grants_plan(argv[2:])))
+        return 0
     refuse_noacc(a for a in argv if not a.startswith("--"))
     if argv[:1] == ["--have"] and len(argv) > 1:
         from walk_policy import fixture_fault

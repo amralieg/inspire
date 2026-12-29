@@ -43,6 +43,13 @@ class NoAccessFixture(unittest.TestCase):
 
 
 class WalkBriefNoGrantRule(unittest.TestCase):
+    def test_req_1599_revoke_emits_revoke_and_show_grants_for_noacc(self):
+        r = run("--revoke", "sp-abc", "inspire_walk_uae2_noacc")
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stdout.splitlines(), [
+            "REVOKE USE CATALOG ON CATALOG `inspire_walk_uae2_noacc` FROM `sp-abc`",
+            "SHOW GRANTS ON CATALOG `inspire_walk_uae2_noacc`"])
+
     def test_req_1599_walk_readme_carries_the_no_grant_rule(self):
         text = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "live_walk", "README.md")).read()
         self.assertIn("No-GRANT rule (REQ-1599", text)
