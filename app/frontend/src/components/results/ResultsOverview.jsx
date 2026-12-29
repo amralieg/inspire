@@ -1,5 +1,6 @@
+import UcIcon from '../UcIcon.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Download, Table2, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
+import { BookOpen, Download, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
 import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseDocFiles } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import OverviewTable from './OverviewTable';
@@ -154,7 +155,7 @@ function InfographicDownload({ allUseCases, onInfographic }) {
   );
 }
 
-const PANELS = [{ id: 'story', label: 'Story', icon: BookOpen }, { id: 'table', label: 'Use cases', icon: Table2 }, { id: 'documents', label: 'Documents', icon: Folder }];
+const PANELS = [{ id: 'story', label: 'Story', icon: BookOpen }, { id: 'table', label: 'Use cases', icon: (props) => <UcIcon kind="table" {...props} /> }, { id: 'documents', label: 'Documents', icon: Folder }];
 
 /** The Overview of Results (C28, REQ-568): a left panel with Story (the business and value content, `children`) and Documents. The run's outcome strip sits above both. */
 export default function ResultsOverview({ panel, onPanel, outcomeBar, children, ...documents }) {
