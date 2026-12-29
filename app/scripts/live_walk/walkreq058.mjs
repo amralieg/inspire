@@ -1,5 +1,3 @@
-// REQ-058 (rowwalk spec): the Overdue tab lists records due-first (earliest due date first).
-// Usage: --page <the generated App's first page id>. Reads only.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-058', title: 'Work page Overdue tab: due-first order', needs: ['page'],

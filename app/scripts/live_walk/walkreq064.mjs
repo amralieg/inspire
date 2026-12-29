@@ -1,5 +1,3 @@
-// REQ-064 (rowwalk spec): a filter that has the same label in the top bar and as a Work column filter shares one state: choosing in the top bar shows on the column filter.
-// Usage: --page <the generated App's first page id>. Reads only (filters are view state).
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-064', title: 'Work page: top bar filter and column filter agree', needs: ['page'],

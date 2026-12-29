@@ -1,5 +1,3 @@
-// REQ-069 (rowwalk spec): the Work page has its status tabs and the hub offers Fix this on its To fix tile.
-// Usage: --page <the generated App's first page id>. Reads only.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-069', title: 'Work tabs and Fix this links', needs: ['page'],

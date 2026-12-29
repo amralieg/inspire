@@ -1,5 +1,3 @@
-// REQ-057 (rowwalk spec): in Everything a closed record shows Reopen and no edit or other row action.
-// Usage: --page <the generated App's first page id>. Reads only.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-057', title: 'Work page Everything: a closed row offers only Reopen', needs: ['page'],
