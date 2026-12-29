@@ -31,6 +31,16 @@ class SchemaGrant(unittest.TestCase):
         import ast
         self.assertIsNone(ast.get_docstring(ast.parse(open(S).read())))
 
+class NoAccessFixture(unittest.TestCase):
+    def test_1599_no_access_fixture_catalog_is_never_granted(self):
+        for args in (("--app", "sp-abc", "inspire_walk_uae2_noacc"), ("sp-abc", "inspire_walk_uae2_noacc"),
+                     ("--schema", "sp-abc", "inspire_walk_uae2_noacc.s"), ("--schema", "sp-abc", "ok.s", "x_noacc.t")):
+            r = run(*args)
+            self.assertNotEqual(r.returncode, 0, args)
+            self.assertNotIn("GRANT", r.stdout, args)
+            self.assertIn("_noacc", r.stderr, args)
+        self.assertEqual(run("--app", "sp-abc", "fx").returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

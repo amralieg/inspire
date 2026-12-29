@@ -8,6 +8,12 @@ SCHEMA_READ = tuple(p for p in APP_READ if p != "USE CATALOG")
 USAGE = "usage: grant_walk_identity.py [--app] PRINCIPAL CATALOG... | --schema PRINCIPAL CATALOG.SCHEMA... | --warehouse ID PRINCIPAL | --have PRIV[,PRIV...]"
 
 
+def refuse_noacc(names):
+    bad = [n for n in names if n.split(".", 1)[0].endswith("_noacc")]
+    if bad:
+        raise SystemExit(f"refused: {bad[0]} is a no-access fixture catalog, a walk never grants on it")
+
+
 def grant_plan(principal, catalogs):
     return [f"GRANT {', '.join(READ)} ON CATALOG `{c}` TO `{principal}`" for c in catalogs]
 
@@ -33,6 +39,7 @@ def warehouse_plan(principal, warehouse_id):
 
 
 def main(argv):
+    refuse_noacc(a for a in argv if not a.startswith("--"))
     if argv[:1] == ["--have"] and len(argv) > 1:
         from walk_policy import fixture_fault
         held = {p.strip().upper() for p in argv[1].split(",")}
