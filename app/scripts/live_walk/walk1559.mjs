@@ -1,5 +1,3 @@
-// REQ-1559 (option A of the value page, Amr 20 Dec): the value page shows the same icon set as the other pages and follows the app theme in light and dark; one screenshot per theme.
-// Usage: --session <run id> --uc <use case title that has a saved value> [--out DIR]; screenshots go to DIR/shots/REQ-1559_<viewport>_<theme>.png.
 import { checks, main } from './rowwalk.mjs';
 import { spec as value } from './walk1540.mjs';
 const toggle = (page, dark) => page.evaluate((on) => document.documentElement.classList.toggle('dark', on), dark);
