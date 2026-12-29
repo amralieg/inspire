@@ -576,7 +576,9 @@ def push_intents(args):
 
 
 def gh_intent(args):
-    method = next((args[i + 1].upper() for i, a in enumerate(args[:-1]) if a in ("-X", "--method")), "")
+    methods = [args[i + 1] if a in ("-X", "--method") and i + 1 < len(args) else a[9:] if a.startswith("--method=") else a[2:] if a[:2] == "-X" else ""
+               for i, a in enumerate(args)]
+    method = ([m for m in methods if m] or [""])[-1].upper()
     return " ".join(["gh"] + positional(args, GH_VALUE_OPTS + ("-X", "--method")) + ([f"-X {method}"] if method else []))
 
 
@@ -592,7 +594,7 @@ def action_intents(x):
             if sub == "push":
                 out |= push_intents(args)
             elif sub not in GIT_READ_ONLY:
-                out.add(" ".join(["git", sub] + positional(args, ())))
+                out.add(" ".join(["git", sub] + git_sub_opts(sub, args)[1]))
     return out
 
 

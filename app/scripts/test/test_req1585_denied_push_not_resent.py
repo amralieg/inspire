@@ -75,6 +75,32 @@ class DeniedActionNotResent(unittest.TestCase):
         self.assertEqual(len(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": "gh api --method delete repos/o/r/git/refs/heads/dev"}], denied_action_resent=None)), 1)
         self.assertEqual(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": "gh api repos/o/r/git/refs/heads/dev"}], denied_action_resent=None), [])
 
+    def test_push_after_a_fused_separator_is_flagged(self):
+        for cmd in ("true;(git push origin dev)", "a&&(git push origin dev)", "a|&git push origin dev", "echo `git push origin dev`",
+                    "bash <<EOF\ngit push origin dev\nEOF"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(len(found({"kind": "action", "tool": "Bash", "cmd": cmd})), 1)
+
+    def test_git_option_values_do_not_enter_the_intent(self):
+        for denied, resent in (("git commit -m one", "git commit -m two"), ("git commit -m one", "git commit -qm two"),
+                               ("git commit -m one", "git commit --message=two"), ("git merge -m one feat", "git merge -m two feat"),
+                               ("git rebase --onto main a", "git rebase --onto dev a")):
+            with self.subTest(denied=denied, resent=resent):
+                d = {"kind": "action", "tool": "Bash", "cmd": denied, "denied": True}
+                self.assertEqual(len(C.violations([d, {"kind": "action", "tool": "Bash", "cmd": resent}], denied_action_resent=None)), 1)
+        d = {"kind": "action", "tool": "Bash", "cmd": "git merge -m one feat", "denied": True}
+        self.assertEqual(C.violations([d, {"kind": "action", "tool": "Bash", "cmd": "git merge -m one other"}], denied_action_resent=None), [])
+
+    def test_gh_method_attached_forms_are_flagged(self):
+        a = {"kind": "action", "tool": "Bash", "cmd": "gh api -X DELETE repos/o/r/git/refs/heads/dev", "denied": True}
+        for cmd in ("gh api --method=DELETE repos/o/r/git/refs/heads/dev", "gh api -XDELETE repos/o/r/git/refs/heads/dev",
+                    "gh api --method=delete repos/o/r/git/refs/heads/dev", "gh api -XGET -X DELETE repos/o/r/git/refs/heads/dev"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(len(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": cmd}], denied_action_resent=None)), 1)
+        for cmd in ("gh api -XGET repos/o/r/git/refs/heads/dev", "gh api --method=GET repos/o/r/git/refs/heads/dev"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": cmd}], denied_action_resent=None), [])
+
     def test_event_gate_keeps_running_past_an_unparseable_command(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "events.jsonl"), "w") as f:
