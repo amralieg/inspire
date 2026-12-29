@@ -316,6 +316,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     if (anyOn) save(answers, false); else if (pageRef.current !== 'kinds') go('kinds');
   }, [calcWaiting, planState.status, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const ticked = ready ? driversOn(plan, answers) : [];
+  const driverPages = ready ? driversOn(plan, answers).map((d) => `driver:${d.id}`) : [];
   const story = ready ? storyOf({ useCase: nameOfUseCase(uc), noun: STORY_NOUN, currency: answers.currency, scope: answers.scope, drivers: ticked, projection: yearly?.projection, economics: answers.economics, tuned: yearly?.tuned_from_data === true, adjustments: yearly?.adjustments }) : null;
   const params = ready ? paramsOf(plan, answers, yearly) : null;
   const includeDocs = include ?? answers?.story?.include_in_docs !== false;
@@ -357,7 +358,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       );
     }
     if (!ready) return <BusyNote data-wizard-loading="" className="flex flex-col items-center py-8 text-center text-sm text-text-secondary" text="Reading your data to plan the value." />;
-    const kindAt = driver ? ticked.findIndex((d) => d.id === driver.id) + 1 : 0;
+    const kindAt = driverPages.indexOf(page) + 1;
     return (
       <>
         {!plan.model && <p role="note" data-fallback-notice="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{plan.model_reason ? noModelNotice(plan.model_reason) : FALLBACK_NOTICE}</p>}
@@ -367,7 +368,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {driver && (
           <>
             {rangeWarn}
-            <StepKind useCase={nameOfUseCase(uc)} plan={plan} driver={driver} kindAt={kindAt} kindOf={ticked.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
+            <StepKind useCase={nameOfUseCase(uc)} plan={plan} driver={driver} kindAt={kindAt} kindOf={driverPages.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'market' && (

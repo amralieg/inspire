@@ -3,6 +3,7 @@
 // Rows R019 and R025 read the Inspire pages; the others read the generated App. One shot per row and viewport, named <ROW>_<viewport>. A row that cannot be reached is BLOCKED with the reason.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { plural } from '../../frontend/src/lib/plural.js';
 
 const a = args(); const out = a.out; const session = String(a.session || ''); const UC = String(a.uc || '');
 const res = results(out, { walk: 'walkmvp1_rows', session, uc: UC });
@@ -69,7 +70,7 @@ for (const [vp, tag] of [['desktop', '1440x900'], ['laptop', '1280x800']]) {
     const before = norm(await page.locator('h1').first().innerText());
     await sw.click(); await page.waitForTimeout(800);
     const opts = await page.locator('[role=option][data-case]').evaluateAll((l) => l.map((x) => x.getAttribute('data-case')));
-    if (opts.length < 2) return { rag: 'BLOCKED', detail: `dropdown lists ${opts.length} use case(s), beside user name: ${beside}; a switch needs a second built MVP of the same business` };
+    if (opts.length < 2) return { rag: 'BLOCKED', detail: `dropdown lists ${plural(opts.length, "use case")}, beside user name: ${beside}; a switch needs a second built MVP of the same business` };
     await page.locator('[role=option][data-case]:not([aria-selected=true])').first().click(); await settle(page, 5000);
     const after = norm(await page.locator('h1').first().innerText());
     return { detail: `lists ${opts.length}, beside user name ${beside}; h1 "${before}" -> "${after}"`, rag: beside && after !== before ? 'PASS' : 'FAIL' };
@@ -102,7 +103,7 @@ for (const [vp, tag] of [['desktop', '1440x900'], ['laptop', '1280x800']]) {
     await openGen('');
     const h = await page.evaluate(() => { const ph = document.querySelector('header.ph'); const n = (s) => ph ? ph.querySelectorAll(s).length : -1; const meta = ph?.querySelector('.ph-meta'); return { h1: n('h1'), q: n('.ph-q'), meta: n('.ph-meta'), metaText: meta ? meta.innerText.replace(/\s+/g, ' ') : '', metaLines: meta ? Math.round(meta.getBoundingClientRect().height / (parseFloat(getComputedStyle(meta).lineHeight) || 18)) : 0, text: ph ? ph.innerText.replace(/\s+/g, ' ').slice(0, 400) : '' }; });
     writeFileSync(`${out}/R017_header_${vp}.txt`, JSON.stringify(h, null, 1));
-    return { detail: `h1 ${h.h1}, question ${h.q}, meta ${h.meta} (${h.metaLines} line(s)): ${h.metaText.slice(0, 160)}`, rag: h.h1 === 1 && h.q === 1 && h.meta === 1 && h.metaLines <= 1 ? 'PASS' : 'FAIL' };
+    return { detail: `h1 ${h.h1}, question ${h.q}, meta ${h.meta} (${plural(h.metaLines, "line")}): ${h.metaText.slice(0, 160)}`, rag: h.h1 === 1 && h.q === 1 && h.meta === 1 && h.metaLines <= 1 ? 'PASS' : 'FAIL' };
   });
   // R063: App title equals the use case name
   await row('R063', async () => {
