@@ -60,3 +60,38 @@ test('REQ-806 a light row opens on Enter and Space on itself, and on no other ke
     assert.deepEqual(await page.evaluate(() => window.opened), ['k21', 'k21']);
   });
 });
+
+const listOut = path.join(mkdtempSync(path.join(os.tmpdir(), 'r806l-')), 'b.js');
+await build({
+  stdin: {
+    contents: "import { createRoot } from 'react-dom/client'; import { createElement } from 'react'; import { flushSync } from 'react-dom'; import { UseCaseList } from './src/components/results/UseCaseRow.jsx'; window.mountList = (n, openIdx) => { const ucs = Array.from({ length: n }, (_, i) => ({ 'Use Case Name': 'Case ' + i })); const keys = new Map(ucs.map((u, i) => [u, 'k' + i])); const el = document.createElement('div'); document.body.appendChild(el); flushSync(() => createRoot(el).render(createElement(UseCaseList, { ucs, keys, openKey: openIdx == null ? null : 'k' + openIdx, renderRow: (uc, i, key) => createElement('div', { key, 'data-use-case-row': '' }, uc['Use Case Name']), rowAttrsOf: () => ({}), onOpen: () => {} }))); };",
+    resolveDir: root, loader: 'jsx',
+  },
+  bundle: true, platform: 'browser', format: 'iife', outfile: listOut, logLevel: 'silent', jsx: 'automatic', loader: { '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' },
+});
+const listCode = readFileSync(listOut, 'utf8');
+
+async function lightAfterQuiet(openIdx) {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<html><body></body></html>');
+    await page.evaluate((c) => (0, eval)(c), listCode);
+    await page.evaluate(([n, o]) => window.mountList(n, o), [200, openIdx]);
+    const before = await page.locator('[data-row-light]').count();
+    await page.waitForTimeout(2500);
+    return [before, await page.locator('[data-row-light]').count()];
+  } finally { await browser.close(); }
+}
+
+test('REQ-806 while a row is open the list does not fill in more full rows (an open row is not interrupted by the quiet-time fill-in)', { timeout: 120000 }, async () => {
+  const [before, after] = await lightAfterQuiet(100);
+  assert.equal(before, 179, 'the open row is full, the other rows past the first 20 are light');
+  assert.equal(after, before, 'no fill-in step ran while a row is open');
+});
+
+test('REQ-806 with no row open the list fills in full rows once it has been quiet', { timeout: 120000 }, async () => {
+  const [before, after] = await lightAfterQuiet(null);
+  assert.ok(after < before, 'the fill-in made light rows full');
+});
