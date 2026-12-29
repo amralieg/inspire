@@ -14,3 +14,14 @@ def test_req045_add_column_vibe_keeps_the_new_column_and_blocks_nothing(agent_ns
     merged, _restored, blocked = agent_ns["implement_restore_untargeted"]("app", prior, copy.deepcopy(new), changes, targets, RECORDS)
     assert blocked == []
     assert [c["column"] for c in merged["records"]["columns"]] == ["entity_label", "loyalty_tier"]
+
+
+def test_req045_the_loyalty_tier_vibe_is_met_by_the_merged_page_and_not_by_the_page_without_the_column(agent_ns):
+    from rc6d_vibe_check_test import _check
+    prior, new = _page(), _widened()
+    targets = agent_ns["implement_untargeted_targets"]("app", [(ASSET, ASK)], prior, new, RECORDS, shell_sql)
+    changes = agent_ns["implement_untargeted_changes"]("app", prior, new, targets, RECORDS)
+    merged, _restored, blocked = agent_ns["implement_restore_untargeted"]("app", prior, copy.deepcopy(new), changes, targets, RECORDS)
+    assert blocked == []
+    assert _check(agent_ns, ASK["ask"], ASK["check"], merged)["status"] == "done"
+    assert _check(agent_ns, ASK["ask"], ASK["check"], prior)["status"] == "missing"
