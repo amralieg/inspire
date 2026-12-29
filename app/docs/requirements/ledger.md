@@ -178,7 +178,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-1438 | RC2 | DEV | triageci1: f72623785 CLEAN (merged dev 7bcbff8f1); 2fad9c192 REAL embed drift (fix1394b dispatched); 07445c892 CLEAN pending frontend_12of64 repair; FLAKE timin
 - REQ-1443 | RC2 | DEV | rebase593 DONE: fix/c91_rebase593 1758c922f re-applies Ask-for-SELECT row (e21f599ea) + DataGrid wrap fix, r593DataGrid fail-first; needs CI, review, merge, REQ
 
-### Other (503)
+### Other (504)
 
 - REQ-001 | RC2 | DEV | Important
 - REQ-002 | RC2 | DEV | Important
@@ -556,6 +556,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-AUD-06 | RC2 | DEV | Important
 - REQ-AUD-08 | RC2 | DEV | Important
 - REQ-AUD-09 | RC2 | OPEN | Important
+- REQ-AUD-09-final-cut | RC2 | DEV | Important
 - REQ-AUD-10 | RC2 | DEV | Important
 - REQ-AUD-14 | RC2 | OPEN | Important
 - REQ-AUD-15 | RC2 | OPEN | Important
@@ -684,9 +685,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-1563 | RC2 | DEV | Important
 - D-G17-6 | RC2 | OPEN | Important
 
-Hand-off totals: 645 rows (66 HANDOFF, 579 RC2 not DONE).
+Hand-off totals: 646 rows (66 HANDOFF, 580 RC2 not DONE).
 
-Ledger totals: features 216/487 done, issues 392/1061 done, open issues by severity: Critical 14, High 154, Medium 190, Low 117, Very Low 170, unlabelled 182.
+Ledger totals: features 216/488 done, issues 392/1061 done, open issues by severity: Critical 14, High 154, Medium 190, Low 117, Very Low 170, unlabelled 182.
 
 ## Ledger
 
@@ -1475,6 +1476,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-AUD-07 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 2026-11-23 12:09Z (Amr, sid fbba802d) / Business / Use Cases / Assets tabs "at the top middle of the page" / DONE [live walk hz29r6: PASS build 84a4e8c1d App same hash index-ClJTjeDE.js=index-ClJTjeDE.js viewports 1440x900,1280x800 walk run <id> 0 console/page errors, 0 4xx/5xx shots reports/c86/shots/REQ-AUD-07_1440x900.png,REQ-AUD-07_1280x800.png (earlier FAIL tabs at y=532/552] (was PARTIAL REQ-490/503: placement not stated EVIDENCE [on_dev_9) / coordinator 27 (was: OPEN) / reopened c27 20261202T2301Z orphan |  | not in RC2 scope |  | feature | - |
 | REQ-AUD-08 | Not Urgent | Important | DEV |  | State as recorded: Not; Not Done / 2026-11-27 15:37Z (Amr, sid bbdc8c5b) / "if you have an app deployed for a use case show it to me, I wan to run it" / NO row, not checked as built / OPEN / coordinator 27 / reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
 | REQ-AUD-09 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 2026-11-29 20:59Z + 13:12Z (Amr) / installer user sees tables, starts discovery, builds MVP, uninstalls, end to end, "journey as smooth as possible"; "WORKING final cut with 100% of features and bugs done so I can share with customers" / PARTIAL REQ-320/515/589: full-app uninstall not named; final-cut gate not a row EVIDENCE [C102 08:10Z: qaud09 reports duplicate of REQ-515 (same end-to-end journey walk)] / coordinator 27 (was: OPEN) / reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
+| REQ-AUD-09-final-cut | Not Urgent | Important | DEV |  | State as recorded: Not; Not Done / 2026-11-29 13:12Z (Amr) / "WORKING final cut with 100% of features and bugs done so I can share with customers" / the lifecycle walk ends with L09-final-cut, which passes only when the tables step, every plan step and the full-app uninstall step L08-uninstall-app passed / DEV [fix/REQ-AUD-09: lifecyclePlan.mjs finalCutVerdict and appUninstallVerdict, test/lifecycleAppUninstall.test.mjs; live lifecycle walk owed] / coordinator 27 |  | RC2 |  | feature | - |
 | REQ-AUD-10 | Not Urgent | Important | DEV |  | State as recorded: Not; Not Done / 2026-11-19 11:57Z (Amr, sid 14b8f36a, maybe Semunity) / "why the app when failed does not recover by itself, ask an AI what to do and pass it the error and the AI can fix" / PARTIAL REQ-101 (build self-heal only); Amr 30 Nov ~03:10Z: Inspire. Build runtime self-heal for generated use-case Apps / coordinator 27 (was: OPEN) / reopened c27 20261202T2301Z orphan / c182 verified on train/c164@346640486d: app/agent/tests/unit/aud10_self_fix_test.py:26, Opus review C182 / c182 queue APPROVE (D-C182-7) train@c164 0595b52c4a1d: ALREADY-MET(walk owed) app/agent/tests/unit/aud10_error_to_ai_test.py:12 |  | RC2 |  | feature | - |
 | REQ-AUD-11 | Not Urgent | Important | OUT |  | State as recorded: Not; Not Done / 2026-11-26 (Amr) / REQ-563 second half: "show it to me before you ship" (executive PDFs) / process gate on REQ-563 / OPEN / coordinator 27 / reopened c27 20261202T2301Z orphan; C154 D-C154-3: process gate "show executive PDFs to Amr before ship" on REQ-563; no product code, needs Amr reviewing a generated PDF (c134f11 and W74_rows.md record OUT process); PDF beauty guards for REQ-563 |  | not in RC2 scope |  | feature | - |
 | REQ-AUD-12 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 2026-11-25 18:35Z / consultant cost saved per run = REQ-594k (design briefs/req530_inspire_value_design.md + req530_wireframes.html) / DONE [live walk, scratch/c98_wk67r1: ] (was see REQ-594k) EVIDENCE [scratch/c98_wk67r1: REQ-AUD-12 PASS build v1.6.2-rc.9 from dev f8b593a78, walker commit d9c826d92, App <url removed> (the scratch workspace, RUNNING), serverless run <id>, hash index-LnQVPQbl.js + index-BHxzpTyg.css served = bui] / OPEN / coordinator 27 / reopened c27 20261202T2301Z orphan |  | not in RC2 scope |  | issue | Medium |
