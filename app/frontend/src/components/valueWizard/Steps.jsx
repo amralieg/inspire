@@ -5,7 +5,8 @@ import Ask from './Ask.jsx';
 import StepQuestion from './StepQuestion.jsx';
 import FormulaLine from './FormulaLine.jsx';
 import ValueCharts from './ValueCharts.jsx';
-import { Receipt, Shield, Sparkles, Timer, TrendingUp, Users } from 'lucide-react';
+import HelpTip from './HelpTip.jsx';
+import { Receipt, Shield, Sigma, Sparkles, Timer, TrendingUp, Users } from 'lucide-react';
 // RC7W-W4-13: icons live here, not in lib/valueWizard.js, which the backend also loads (valueTotals.js) and which must not import React icons.
 const DRIVER_ICONS = { risk_avoided: Shield, time_saved: Timer, revenue_uplift: TrendingUp, cost_cut: Receipt, productivity: Users };
 
@@ -53,7 +54,7 @@ export function StepKinds({ plan, answers, onToggle }) {
             <label key={d.id} title={d.verb} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-start ${on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border hover:bg-bg-subtle'}`}>
               <input type="checkbox" aria-label={`Include ${d.label}`} data-driver-id={d.id} checked={on} onChange={() => onToggle(d.id)} className="mt-1" />
               <span aria-hidden="true" className="text-xl leading-none">{(() => { const I = DRIVER_ICONS[d.id] || Sparkles; return <I size={20} />; })()}</span>
-              <span className="min-w-0 flex-1"><b className="block text-sm text-text-primary">{d.label}</b><span className="block text-sm text-text-secondary">{rangesAsMoney(d.why, answers.currency)}</span></span>
+              <span className="flex min-w-0 flex-1 items-center gap-1"><b className="text-sm text-text-primary">{d.label}</b><HelpTip text={rangesAsMoney(d.why, answers.currency)} /></span>
             </label>
           );
         })}
@@ -84,7 +85,7 @@ export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearl
       <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-3">
       <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="rounded-lg border border-border px-3 py-0.5 text-end"><p data-kind-amount="" className="text-lg font-extrabold tabular-nums text-text-primary">{part ? moneyText(unit, part.amount) : stale ? 'Not set' : '...'}{part && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
-        <div className="flex items-baseline gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><p className="text-sm uppercase tracking-wide text-text-secondary">Running total</p><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{stale ? liveTotal : held ?? liveTotal}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
+        <div role="group" aria-label="Total" title="Total" className="flex items-center gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><Sigma size={16} aria-hidden="true" className="text-text-secondary" /><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{stale ? liveTotal : held ?? liveTotal}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
       <div className="min-w-0 space-y-1.5">

@@ -1,11 +1,14 @@
 import { factorsOf } from '../../lib/valueFormula.js';
 
 // REQ-492: the formula as boxes: one per input, joined by signs into the result box. The numbers are the same ones the sentence under it shows; the result is the server's amount.
-export default function FormulaDiagram({ driver, inputs, part, currency, amount }) {
+export function diagramParts(driver, inputs, part, currency) {
   const { parts, longer } = factorsOf(driver, inputs, part, currency);
-  if (longer || !parts.length || parts.includes(null)) return null;
+  return longer || !parts.length || parts.includes(null) ? null : parts;
+}
+
+export default function FormulaDiagram({ parts, amount, label }) {
   return (
-    <div data-formula-diagram="" aria-hidden="true" className="flex min-w-0 items-center gap-1.5">
+    <div data-formula-diagram="" data-formula-line="" role="img" aria-label={label} title={label} className="flex min-w-0 items-center gap-1.5">
       {parts.map((p, k) => (
         <span key={k} className="contents">
           {k > 0 && <span data-diagram-op="" className="text-base font-bold text-text-secondary">×</span>}
