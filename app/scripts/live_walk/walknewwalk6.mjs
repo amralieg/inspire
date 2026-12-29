@@ -5,6 +5,7 @@ import { texts, appears, until, ignoreEvents, askGenie, plainWordsProblems, QUAL
 import { UC_SELECT, rowOfUc } from './walkpick.mjs';
 import { checkLoadGroups, checkWholeSchemaPick, checkWorkScreen, secondUserPage, checkGrantPath, NO_USER2, checkLabelBox, runLog, checkLabelRun, NO_LABEL_RUN, firedOf, openAccessWait, checkAccessWait, checkRecordLink } from './nw6libC.mjs';
 import { mvpNoticeVerdict, pageJson, profileCarried, openDataManagement, relationshipLabels, fullNameProblem, openStartWizardData, tickAndRead, refusedTable, NO_REFUSED, pageGrants, grantsOf, grantPlanProblem, askLayout } from './nw6libA.mjs';
+import { plural } from '../../frontend/src/lib/plural.js';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, vps: ['desktop'], ...o });
@@ -77,7 +78,7 @@ step('REQ-1627', async ({ page }) => { const c = checks(); const d = await wizar
   await page.waitForTimeout(1500); if (!pending) return blocked('the Match step made no all=1 read');
   gone = true; await page.goto(`${APP}/#/launch`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
   c.ok(aborted >= 1, `the all=1 read was not cancelled when leaving (cancelled ${aborted})`); c.ok(after === 0, `${after} further all=1 reads after leaving`);
-  return verdict(c, `${aborted} read(s) aborted, none after leaving`); });
+  return verdict(c, `${plural(aborted, "read")} aborted, none after leaving`); });
 
 step('REQ-1628', async ({ page }) => { const c = checks(); const t = refusedTable(a); if (!t) return blocked(NO_REFUSED);
   try { await openStartWizardData(page, t); } catch (e) { return blocked(`the Start wizard Data step did not open: ${trim(e.message, 120)}`); }
@@ -107,7 +108,7 @@ step('REQ-168', async ({ page }) => { const c = checks(); if (!(await mvpPage(pa
   const ask = page.locator('[data-ask]').first().or(page.locator('[data-mode="genie"]').first()).first(); if (!(await ask.count())) return blocked('no Ask control in the built App');
   await ask.click(); await settle(page, 1500); const m = await askLayout(page); if (!m) return blocked('the built App page has no title (h1) to measure');
   c.ok(m.width >= 260, `page title is ${m.width}px wide with Ask open at 1440`); c.ok(m.lines <= 2, `page title wraps to ${m.lines} lines with Ask open`);
-  c.ok(m.left >= 320, `left column is ${m.left}px wide beside the Ask panel`); return verdict(c, `title ${m.width}px wide on ${m.lines} line(s), left column ${m.left}px${m.side ? ' beside the Ask panel' : ' (Ask opens full width)'}`); });
+  c.ok(m.left >= 320, `left column is ${m.left}px wide beside the Ask panel`); return verdict(c, `title ${m.width}px wide on ${plural(m.lines, "line")}, left column ${m.left}px${m.side ? ' beside the Ask panel' : ' (Ask opens full width)'}`); });
 
 step('REQ-173', async ({ page }) => { const c = checks(); if (!(await buildPage(page))) return blocked(NOUC);
   const surfaces = []; const grab = async (name, scope) => surfaces.push({ name, keys: grantsOf(await pageGrants(page, scope)) });
