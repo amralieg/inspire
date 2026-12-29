@@ -51,16 +51,17 @@ test('REQ-580: judgeRules needs All Tables recorded, full coverage and no labell
   stubFetch(results(['c.s.orders'], {})); c = checks(); await D.judgeRules(c, '5', ['c.s.orders', 'c.s.sales']); assert.match(c.failures.join(), /missed: c\.s\.sales/);
 });
 test('REQ-580: setElection reports a missing control and sets All Tables when present', async () => {
-  assert.match(await D.setElection(await pageOf('<p>x</p>'), 'All Tables'), /no More settings block/);
-  assert.match(await D.setElection(await pageOf('<details data-wiz-advanced open><summary>More</summary></details>'), 'All Tables'), /no Table Election control/);
-  const q = await pageOf('<details data-wiz-advanced open><summary>More</summary><button>Settings</button><select><option value="Let go/inspire decide">d</option><option value="All Tables">a</option></select></details>');
+  const go = async (h) => { const p = await pageOf(h); await p.goto('http://app.test/'); return p; };
+  assert.match(await D.setElection(await go('<p>x</p>'), 'All Tables'), /no More settings block/);
+  assert.match(await D.setElection(await go('<details data-wiz-advanced open><summary>More</summary></details>'), 'All Tables'), /no Table Election control/);
+  const q = await go('<details data-wiz-advanced open><summary>More</summary><button>Settings</button><select><option value="Let go/inspire decide">d</option><option value="All Tables">a</option></select></details>');
   assert.equal(await D.setElection(q, 'All Tables'), '');
 });
 
 const cur = (broken) => `<input id=run-currency value="USD $ US Dollar"><div id=l></div><script>document.getElementById('run-currency').onfocus=()=>{l.innerHTML='<li id="run-currency-listbox-EUR">EUR</li>';l.firstChild.onclick=()=>{document.getElementById('run-currency').value=${broken ? '"USD $ US Dollar"' : '"EUR € Euro"'}}}</script>`;
 test('REQ-789: setCurrency picks EUR from the combobox; a control that ignores the pick is seen', async () => {
-  let p = await pageOf(cur(false)); assert.equal(await D.setCurrency(p, 'EUR'), ''); assert.match(await D.currencyShown(p), /^EUR/);
-  p = await pageOf(cur(true)); await D.setCurrency(p, 'EUR'); assert.doesNotMatch(await D.currencyShown(p), /^EUR/);
+  let p = await pageOf(cur(false)); await p.goto('http://app.test/'); assert.equal(await D.setCurrency(p, 'EUR'), ''); assert.match(await D.currencyShown(p), /^EUR/);
+  p = await pageOf(cur(true)); await p.goto('http://app.test/'); await D.setCurrency(p, 'EUR'); assert.doesNotMatch(await D.currencyShown(p), /^EUR/);
 });
 test('REQ-789: judgeEur fails on a USD figure and passes when every figure shows EUR', async () => {
   stubFetch({}); let c = checks(); let p = await pageOf('<div data-run-box>run</div><div data-value-yearly>€1.2M</div><div data-run-value>€3M a year</div>'); await D.judgeEur(c, p, 'E1'); assert.deepEqual(c.failures, []);
@@ -69,7 +70,7 @@ test('REQ-789: judgeEur fails on a USD figure and passes when every figure shows
 });
 
 const measure = (extra = '') => `<div data-run-box data-row-key=U1>run</div><div data-mvp-value><button data-value-calculate id=o>Calculate value</button></div><script>
-window.n=0;o.onclick=()=>{document.body.insertAdjacentHTML('beforeend','<div role=dialog><h2 id=calculate-value-title>${extra || 'Calculating Value at Stake for X'}</h2><div data-wizard-page=terms><input type=checkbox data-value-accept></div><button id=sv>Accept and save</button></div>');sv.onclick=()=>{window.n++;document.body.insertAdjacentHTML('beforeend','<div data-wizard-page=save></div>')}}</script>`;
+window.n=0;o.onclick=()=>{document.body.insertAdjacentHTML('beforeend','<div role=dialog><h2 id=calculate-value-title>${extra || 'Calculating Value at Stake for X'}</h2><div data-wizard-page=terms><input type=checkbox data-value-accept></div><button id=sv>Accept and save</button></div>');sv.onclick=()=>{window.n++;document.body.insertAdjacentHTML('beforeend','<div data-wizard-page=save>saved</div>')}}</script>`;
 const history = (len) => ({ '/api/defaults': { inspireDatabase: 'c.d', warehouseId: 'w' }, '/api/inspire/value/answers/history': { history: len } });
 test('REQ-440: Measure panel opens the same value dialog and one version is saved', async () => {
   let calls = 0; globalThis.fetch = async (u) => { const k = String(u); const body = k.includes('/history') ? { history: Array(calls++ ? 3 : 2).fill({}) } : { inspireDatabase: 'c.d', warehouseId: 'w' }; return { status: 200, text: async () => JSON.stringify(body) }; };
@@ -89,7 +90,7 @@ test('REQ-494: a factor without its visual FAILs; a repeated question FAILs; no 
   notMet(await step('REQ-494')({ page: await pageOf(factor(0)) }), /^BLOCKED/);
 });
 
-const app = (rows, story) => `<table><tbody>${rows.map((t) => `<tr><td><span class="tier tier--${t}">${t}</span></td></tr>`).join('')}</tbody></table><script>document.querySelector('tr').onclick=()=>{document.body.insertAdjacentHTML('beforeend','<dialog class=drawer open>${story}</dialog>')}</script>`;
+const app = (rows, story) => `<main class=main><table><tbody>${rows.map((t) => `<tr><td><span class="tier tier--${t}">${t}</span></td></tr>`).join('')}</tbody></table></main><script>document.querySelector('tr').onclick=()=>{document.body.insertAdjacentHTML('beforeend','<dialog class=drawer open>${story}</dialog>')}</script>`;
 const story = (lead, plain = '<p>What happened.</p><p>Why it matters.</p>', act = '<p class=st-do>Do this.</p>') => `<section data-story><h3 data-story-head>Up 5</h3><p class=st-lead>${lead}</p>${plain}${act}</section>`;
 const rows = (a, r) => [...Array(a).fill('act-now'), ...Array(r).fill('review')];
 test('REQ-536: short headline with what/why/do and Act now within max(3,20%) passes', async () => { ok(await step('REQ-536')({ page: await pageOf(app(rows(3, 17), story('Late orders are rising fast.'))) })); });
