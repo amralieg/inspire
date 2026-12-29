@@ -43,6 +43,19 @@ class CoordStateProducer(unittest.TestCase):
             self.assertEqual(json.load(open(path))["children"], {"visible": 2, "cap": 2, "names": ["b1", "b2"]})
             self.assertEqual([v for v in violations(json.load(open(path)), fleet=True) if v.startswith("REQ-1451")], [])
 
+    def test_req1451_cli_derives_children_from_the_live_session_list(self):
+        sessions = {"sessions": [{"title": "b1", "state": "STATE_PROCESSING", "parent_session_id": "P"}, {"title": "b2", "state": "STATE_WAITING", "parent_session_id": "P"},
+                                 {"title": "old", "state": "STATE_ARCHIVED", "parent_session_id": "P"}, {"title": "x", "state": "STATE_PROCESSING", "parent_session_id": "Q"}]}
+        self.assertEqual(P.names_from_sessions(sessions, "P"), ["b1", "b2"])
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "-b", "dev", d], check=True)
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "m"], check=True)
+            path, sl = os.path.join(d, "state.json"), os.path.join(d, "s.json")
+            json.dump({"builders": [{"name": "b1", "state": "running"}]}, open(path, "w"))
+            json.dump(sessions, open(sl, "w"))
+            self.assertEqual(P.main([path, "--repo", d, "--ref", "dev", "--child-cap", "2", "--sessions-file", sl, "--parent-session", "P"]), 0)
+            self.assertEqual(json.load(open(path))["children"], {"visible": 2, "cap": 2, "names": ["b1", "b2"]})
+
     def test_req1448_cli_writes_state_json_from_git(self):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["git", "init", "-q", "-b", "dev", d], check=True)
