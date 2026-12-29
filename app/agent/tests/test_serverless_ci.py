@@ -451,6 +451,25 @@ def test_gate_refuses_my_adp_and_an_empty_profile_list():
     assert ci.gate_profiles("my-aws, my-uae,my-gcp") == ["my-aws", "my-uae", "my-gcp"]
 
 
+def test_gate_submits_every_shard_on_every_profile_before_it_polls_any_run():
+    events = []
+
+    class Ordered(GateApi):
+        def post(self, path, body):
+            events.append("post")
+            return super().post(path, body)
+
+        def get(self, path):
+            events.append("get")
+            return super().get(path)
+
+    apis = {p: Ordered() for p in ("my-aws", "my-uae", "my-gcp")}
+    rc, _ = _gate(apis, suites=("py", "backend"))
+    assert rc == 0 and events.count("post") == 5
+    assert "get" in events and events.index("get") == events.count("post"), "a status read came before the last submit"
+    assert all(len(a.posts) >= 1 for a in apis.values())
+
+
 def test_gate_with_a_failed_suite_exits_non_zero_and_names_the_run():
     """REQ-1474 must-fail: one suite ending FAILED fails the gate; the others still print PASS."""
     apis = {"my-aws": GateApi(), "my-uae": GateApi("FAILED"), "my-gcp": GateApi()}
@@ -1533,3 +1552,8 @@ def test_classic_payload_is_ephemeral_only_no_shared_or_existing_cluster(where, 
 def test_the_walk_and_the_ci_script_share_one_classic_cap():
     import submit_walk
     assert ci.CLASSIC_MAX_WORKERS == submit_walk.CLASSIC_MAX_WORKERS
+
+def test_gate_defaults_cover_every_my_profile_but_the_barred_one():
+    assert set(ci.gate_profiles(",".join(ci.GATE_PROFILES))) == {"my-aws", "my-uae", "my-gcp"}
+    assert ci.GATE_PROFILES == tuple(ci.gate_profiles(",".join(ci.GATE_PROFILES)))
+    assert not set(ci.GATE_PROFILES) & set(ci.BARRED_PROFILES)
