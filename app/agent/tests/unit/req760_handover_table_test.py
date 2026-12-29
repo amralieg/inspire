@@ -60,3 +60,26 @@ def test_premerge_check_runs_the_handover_gate_by_default_on_an_rc_commit(tmp_pa
 
 def test_premerge_check_skips_the_handover_gate_on_a_commit_that_is_not_an_rc(tmp_path):
     assert _premerge_handover_calls(tmp_path, None) == ""
+
+
+def test_dev_ref_blocks_a_sha_not_on_dev_and_a_green_walk_without_a_screenshot(tmp_path):
+    import subprocess
+    git = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True)
+    git("init", "-q", "-b", "dev")
+    git("-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "x")
+    real = git("rev-parse", "HEAD").stdout.strip()
+    lp_repo, lp.REPO = lp.REPO, tmp_path
+    try:
+        on_dev = lp.sha_on_ref("dev")
+        text = "\n".join([row("REQ-1", f"{real} Walk GREEN w1 2026-12-02 screenshot walks/r1.png"), row("REQ-2", f"{SHA} Walk GREEN w1 2026-12-02 screenshot walks/r2.png"),
+                          row("REQ-3", f"{real} Walk GREEN w1 2026-12-02")])
+        table, blockers = lp.handover_table(text, on_dev)
+        assert [b.split(":")[0] for b in blockers] == ["REQ-2", "REQ-3"]
+        assert "is not on dev" in blockers[0] and "no screenshot" in blockers[1]
+        assert "| Screenshot |" in table and "walks/r1.png" in table
+        assert [b.split(":")[0] for b in lp.handover_table(text)[1]] == []
+        out = tmp_path / "ledger.md"
+        out.write_text(text, encoding="utf-8")
+        assert lp.main(["--handover", "--out", str(out), "--dev-ref", "dev"]) == 1
+    finally:
+        lp.REPO = lp_repo
