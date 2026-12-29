@@ -1337,6 +1337,34 @@ def test_ci_deps_cache_prune_never_unlinks_a_bundle_a_gate_is_copying(tmp_path):
     assert sorted(os.listdir(cache)) == [names[2], names[3]]
 
 
+def test_ci_cached_deps_bundle_holds_a_shared_lock_while_copying(tmp_path, monkeypatch):
+    import fcntl
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    cached = cache / ("deps-%s.tgz" % ci.deps_key("r", "s", "backend", "x86_64"))
+    cached.write_bytes(b"bundle")
+    probes = []
+    real_copy = ci.shutil.copyfileobj
+
+    def copy(src, out):
+        fd = os.open(str(cached), os.O_RDONLY)
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                probes.append("exclusive")
+            except OSError:
+                probes.append("blocked")
+        finally:
+            os.close(fd)
+        real_copy(src, out)
+
+    monkeypatch.setattr(ci.shutil, "copyfileobj", copy)
+    dest = tmp_path / "out.tgz"
+    ci.cached_deps_bundle("r", "s", "backend", str(dest), "x86_64", cache_dir=str(cache))
+    assert probes == ["blocked"]
+    assert dest.read_bytes() == b"bundle"
+
+
 def test_ci_deps_cache_total_size_is_capped_and_keeps_the_newest(tmp_path):
     cache = tmp_path / "cache"
     cache.mkdir()
