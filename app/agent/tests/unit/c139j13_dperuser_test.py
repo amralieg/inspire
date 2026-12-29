@@ -55,3 +55,12 @@ def test_d_peruser_must_fail_a_copy_that_gives_a_per_user_app_result_table_modif
     broken = text.replace("if per_user:", "if False:", 1)
     assert broken != text
     assert _run(broken).result_needs == [(MODIFY_NEED,)]
+
+
+def test_d_peruser_must_give_a_per_user_app_result_table_modify_only_when_it_records_decisions():
+    text = _text()
+    decided = _run(text, options={"decisions": True}, decides=True)
+    assert decided.result_needs == [READ_NEEDS + (MODIFY_NEED,)] and decided.siblings == ["_assumptions"]
+    assert _run(text, options={"decisions": True}, decides=False).result_needs == []
+    assert _run(text, options={}, decides=True).result_needs == []
+    assert _run(text.replace("if decides and options.get(\"decisions\") else []", "if True else []", 1), options={}, decides=False).result_needs != []
