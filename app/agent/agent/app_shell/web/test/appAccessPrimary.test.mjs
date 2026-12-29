@@ -1,5 +1,3 @@
-// REQ-082: the read-access card shows ONE primary action that fits the person's rights: grant with their permissions when they can,
-// else copy the grant SQL, else check again.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
