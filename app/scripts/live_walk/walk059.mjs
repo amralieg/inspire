@@ -1,5 +1,3 @@
-// REQ-059 (Amr): no internal jargon in customer copy. Walks the generated pages of one finished session (Review, one use case panel, Docs, Monitor)
-// and fails on any term of the shared list (agent/tests/fixtures/customer_jargon_terms.json). Usage: --session <run id>.
 import { readFileSync } from 'node:fs';
 import { checks, main } from './rowwalk.mjs';
 const TERMS = JSON.parse(readFileSync(new URL('../../agent/tests/fixtures/customer_jargon_terms.json', import.meta.url), 'utf8')).terms

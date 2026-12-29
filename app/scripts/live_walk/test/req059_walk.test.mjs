@@ -1,4 +1,3 @@
-// REQ-059: the generated-pages walk fails a page that carries an internal term. Planted must-fail: a spec that never fails is not caught.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { expectOn, closeBrowser } from './dryRun.mjs'; import { spec, jargonIn } from '../walk059.mjs';
 test.after(closeBrowser);
