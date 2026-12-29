@@ -249,5 +249,4 @@ def test_ledger_has_one_table_row_per_id():
         for ln in (APP / "docs" / "requirements" / "ledger.md").read_text(encoding="utf-8").splitlines()
         if ln.startswith("| REQ-")
     )
-    known = {'REQ-486', 'REQ-1401', 'REQ-497', 'REQ-488', 'REQ-487', 'REQ-496b', 'REQ-494', 'REQ-496', 'REQ-478', 'REQ-1093', 'REQ-493', 'REQ-490'}
-    assert sorted(i for i, n in ids.items() if n > 1 and i not in known) == []
+    assert sorted(i for i, n in ids.items() if n > 1) == []
