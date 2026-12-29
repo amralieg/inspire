@@ -23,3 +23,15 @@ test('REQ-1231: openContext hands the stored session to the browser context and 
   assert.equal(seen[0].storageState, process.env.WALK_WS_STORAGE_STATE);
   delete process.env.WALK_WS_STORAGE_STATE;
 });
+
+test('REQ-1231: walk_ws_signin produces the WALK_WS_STORAGE_STATE file the harness reads, and a dry run plans it without a browser', async () => {
+  const { signinPlan, saveSignedInState } = await import('../walk_ws_signin.mjs');
+  assert.throws(() => signinPlan({}, []), /WALK_WS_HOST/);
+  assert.deepEqual(signinPlan({ WALK_WS_HOST: 'https://ws.example/', WALK_WS_STORAGE_STATE: '/x/ws.json' }, ['--dry-run']), { host: 'https://ws.example', out: '/x/ws.json', dryRun: true });
+  const calls = [];
+  const page = { goto: async (u) => calls.push(u), waitForURL: async () => calls.push('signed-in') };
+  const ctx = { newPage: async () => page, storageState: async (o) => calls.push(o.path) };
+  const out = `${process.env.TMPDIR || '/tmp'}/walk_ws_signin_test/ws.json`;
+  await saveSignedInState({ host: 'https://ws.example', out }, { launch: async () => ({ newContext: async () => ctx, close: async () => {} }) });
+  assert.deepEqual(calls, ['https://ws.example/workspaces', 'signed-in', out]);
+});
