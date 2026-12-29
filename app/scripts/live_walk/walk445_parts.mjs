@@ -49,3 +49,6 @@ export function kpiShown(cardText) {
   for (const label of ['Latest', 'Baseline']) { const n = firstNumber(kpiFact(cardText, label)); if (n !== null) return { label, value: n }; }
   return { label: null, value: null };
 }
+export function appRowVerdicts(appUrl) {
+  return { R01: appUrl ? 'PASS' : 'FAIL', R03: appUrl ? null : 'FAIL' };
+}
