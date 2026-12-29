@@ -36,7 +36,8 @@ export default function DataManagement({ scope, scopes, relationships, onRelatio
   const listing = useDataTables({ scope, scopes, apiFetch, warehouseId });
   const [focus, setFocus] = useState({ text: '', status: 'idle', found: { filters: [], tables: [] } }); // Describe state, kept while the card is switched
   return (
-    <div data-data-management className="space-y-6 text-xs">
+    <div data-data-management role="region" aria-labelledby="data-management-title" className="space-y-6 text-xs">
+      <h2 id="data-management-title" className="text-sm font-bold text-text-primary">Data Management</h2>
       {listing.metricViews.length > 0 && <MetricViewsLine names={listing.metricViews} />}
       {!hideRelationships && <section aria-labelledby="data-management-relationships" data-section="relationships" className="space-y-2">
         <h3 id="data-management-relationships" className="text-sm font-bold text-text-primary">Relationships</h3>
