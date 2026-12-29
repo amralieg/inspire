@@ -2,7 +2,7 @@
 // A published, working MVP keeps its card (must-keep).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STUDIO_STATE, built } from './implementFixtures.js';
+import { STUDIO_STATE, built, builtSpec } from './implementFixtures.js';
 import { closeBrowser, openUi } from './uiSupport.mjs';
 
 const CHANGE = 'Change choices and build again';
@@ -61,4 +61,29 @@ test('REQ-273: a stopped MVP also offers Change choices and build again, and it 
   } finally {
     await ui.close();
   }
+});
+
+const lastChoices = async (outputs) => {
+  const spec = builtSpec();
+  Object.assign(spec.outputs, outputs);
+  const failed = built({ spec_version: 2, status: 'failed', status_message: 'The build ran into an error', spec_json: JSON.stringify(spec) });
+  const ui = await openUi('implement', { ...STUDIO_STATE, history: [failed, built()] });
+  try {
+    await ui.page.getByRole('button', { name: CHANGE, exact: true }).click();
+    const dialog = ui.page.getByRole('dialog', { name: /^Start Use Case MVP with Genie/ });
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.getByText('How will people use this use case?').waitFor();
+    const boxes = await dialog.getByRole('checkbox').evaluateAll((els) => els.map((e) => (e.checked ?? e.getAttribute('aria-checked')) === true || e.getAttribute('aria-checked') === 'true'));
+    assert.deepEqual(ui.pageErrors, []);
+    return boxes;
+  } finally {
+    await ui.close();
+  }
+};
+
+test('REQ-273: Change choices opens the wizard with the failed build\u2019s last choices, not the defaults', async () => {
+  const off = await lastChoices({ dashboard: false, alert: false });
+  const on = await lastChoices({ dashboard: true, alert: true });
+  assert.deepEqual(off.slice(0, 2), [false, false]);
+  assert.deepEqual(on.slice(0, 2), [true, true]);
 });

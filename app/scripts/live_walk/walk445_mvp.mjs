@@ -3,13 +3,13 @@
 import * as fs from 'node:fs';
 import { writeFileSync } from 'node:fs';
 import { failDump } from './walkpick.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue, kpiShown } from './walk445_parts.mjs';
+import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue, kpiShown, appRowVerdicts } from './walk445_parts.mjs';
 
 const o = parseWalkArgs(args());
 const res = results(o.out, { walk: `walk445-${o.phase}`, phase: o.phase, session: o.session, vp: o.vp });
-const HOST = (process.env.WALK_HOST || '').replace(/\/$/, ''); const TOK = process.env.WALK_TOKEN;
 const browser = await launch();
 const { page, log } = await openContext(browser, { viewport: o.vp });
 const text = () => page.locator('body').innerText();
@@ -37,10 +37,8 @@ async function pickUc() {
 }
 // the Build page lists every use case and selects the first; the actions (Open App, Uninstall) act on the selected one
 const selectUc = async (uc) => { const b = page.getByRole('button', { name: uc, exact: false }).first(); await b.click({ timeout: 20000 }); await settle(page, 3000); };
-const sql = async (statement) => {
-  const r = await fetch(`${HOST}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${TOK}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: o.warehouse, statement, wait_timeout: '50s' }) });
-  const j = await r.json(); return { state: j.status?.state, v: j.result?.data_array?.[0]?.[0] ?? null };
-};
+const walkSql = walkSqlExecutor({ warehouse: o.warehouse }).sql;
+const sql = async (statement) => { const r = await walkSql(statement); return { state: r.state, v: r.rows[0]?.[0] ?? null }; };
 
 if (o.phase === 'build') {
   const uc = o.uc || await pickUc(); meta.uc = uc;
@@ -81,11 +79,9 @@ if (o.phase === 'build') {
   const open = page.locator('[data-open-app]').first();
   const appUrl = await open.getAttribute('href').catch(() => null); meta.appUrl = appUrl;
   const out = {};
-  // an MVP may deliver only some assets (the Build page marks the rest "Not in this MVP"): R01 passes on a Ready MVP with Open App or a live delivered asset
-  const ready = /MVP READY/.test(bt); const liveKinds = ['Genie Agent', 'Dashboard', 'Notebook'].filter((k) => new RegExp(`${k}\\s*\\n\\s*(Live|Notebook ready)`).test(bt)); meta.liveKinds = liveKinds;
-  out.R01 = await row('R01', 'Build MVP finished: the Build page offers Open App or a live delivered asset', async () => ({ detail: appUrl ? 'Open App link present' : `no App in this MVP; Ready=${ready}; live assets: ${liveKinds.join(', ') || 'none'}`, rag: appUrl || (ready && liveKinds.length) ? 'PASS' : 'FAIL' }));
+  out.R01 = await row('R01', 'Build MVP finished: the Build page offers Open App', async () => ({ detail: `Open App link ${appUrl ? 'present' : 'missing'}`, rag: appRowVerdicts(appUrl).R01 }));
   out.R03 = await row('R03', 'Genie in the generated App: nav, ask a question, answer shows', async () => {
-    if (!appUrl) return { rag: 'BLOCKED', detail: 'no generated App on the Build page' };
+    if (!appUrl) return { rag: appRowVerdicts(appUrl).R03, detail: 'no generated App on the Build page: the first MVP built no App (REQ-1405)' };
     // the generated App walk (nav, data, dashboard, alert) is walk634_gen.mjs; it takes the App from WALK_APP
     const g = spawnSync('node', [new URL('./walk634_gen.mjs', import.meta.url).pathname, '--out', o.out, ...(process.env.WALK445_GEN_ARGS || '').split(' ').filter(Boolean)], { env: { ...process.env, WALK_APP: appUrl }, encoding: 'utf8', timeout: 600000 });
     writeFileSync(`${o.out}/gen_walk.log`, `${g.stdout}\n${g.stderr}`.slice(-4000)); meta.genRc = g.status;

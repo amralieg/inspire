@@ -23,3 +23,14 @@ def test_planted_labeller_that_drops_the_label_is_caught(scoped):
 def test_real_labeller_keeps_the_label_for_short_and_long_labels(scoped):
     assert label_reaches_use_case(scoped, "Japan US")
     assert label_reaches_use_case(scoped, "Japan and US")
+
+
+def test_a_three_word_label_is_in_the_subtitle_and_not_the_name_and_a_short_one_the_reverse(scoped):
+    from v120_gate_recalibration_test import make
+    for label, in_name in (("Japan and US", False), ("Japan US", True)):
+        uc = use_case("Realign Supplier Territories")
+        uc.update({"Analytics Technique": "Predictive Modeling", "Statement": "Territories drift each quarter. More detail follows."})
+        scoped["ensure_data_filter_labels"]([uc], label=label)
+        obj = make(scoped)
+        assert (label in obj._inspire_name_with_technique(uc)) is in_name
+        assert (f"Scope: {label}." in obj._inspire_subtitle(uc)) is (not in_name)
