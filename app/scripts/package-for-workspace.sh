@@ -21,6 +21,8 @@ if [[ "$SKIP_BUILD" != "1" ]]; then
   (cd backend && npm ci --ignore-scripts --no-audit --no-fund)
   echo "==> Building frontend (set SKIP_BUILD=1 to skip)"
   (cd frontend && npm run build)
+else
+  node "$APP_ROOT/scripts/dist-stamp.mjs"
 fi
 
 echo "==> Copying the agent notebook into the App"
