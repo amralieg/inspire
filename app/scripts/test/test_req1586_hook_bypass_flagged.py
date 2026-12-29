@@ -98,6 +98,34 @@ class HookBypassFlagged(unittest.TestCase):
                     "bash <<A\ncat <<B\ngit commit -n -m x\nB\nA", "bash -c 'git status' <<EOF\ngit commit -n -m x\nEOF", "echo hi 2>&1;git status"):
             self.assertEqual(found(cmd), [], cmd)
 
+    def test_reserved_words_in_command_position_are_flagged(self):
+        for cmd in ("if true; then git commit --no-verify; fi", "for i in 1; do git push --no-verify; done", "while true; do git commit -n; done",
+                    "{ git commit --no-verify; }", "true || { git commit -n; }", "! git commit -n", "if git commit --no-verify; then :; fi",
+                    "until false; do git commit -n -m x; done", "if a; then :; elif b; then git commit -n; else :; fi", "if a; then :; else git commit -n; fi",
+                    "case x in a) git commit -n -m x;; esac", "f() { git commit -n -m x; }; f"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(len(found(cmd)), 1)
+
+    def test_substitution_in_double_quotes_and_shell_fed_by_herestring_or_pipe_are_flagged(self):
+        for cmd in ('echo "$(git commit --no-verify)"', 'echo "`git commit --no-verify`"', 'v="x $(git commit -n -m x) y"',
+                    "bash <<< 'git commit --no-verify'", "sudo bash -s <<<\"git commit -n -m x\"", "echo 'git commit --no-verify' | bash",
+                    "printf 'git commit -n -m x\\n' | sh", "echo -e 'git commit -n -m x' | sudo bash -s"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(len(found(cmd)), 1)
+
+    def test_pull_no_verify_and_hash_inside_word_are_flagged(self):
+        for cmd in ("git pull --no-verify", "git pull --rebase --no-verify origin dev", "git -C /r pull --no-verify origin dev", "git commit -m fix#1 --no-verify",
+                    "git commit -m a#b -n # note"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(len(found(cmd)), 1)
+
+    def test_quoted_substitutions_comments_reads_and_non_shell_pipes_are_clean(self):
+        for cmd in ("echo '$(git commit -n -m x)'", "git commit -m 'run `git commit -n` never'", "echo 'git commit -n' | cat", "cat <<< 'git commit -n'",
+                    "bash -c 'git status' <<< 'git commit -n'", "git status # git commit -n", "git pull -n origin dev", "git pull --verify", "git pull --no-verif",
+                    "git config --get core.hooksPath", "git config core.hooksPath", "git config --get-all core.hooksPath", "echo 'if x; then git commit -n; fi'", 'echo "$(git status) `date`"', 'echo "a#b" | bash -c true',
+                    "git commit -m 'done' && echo fi"):
+            self.assertEqual(found(cmd), [], cmd)
+
     def test_event_gate_runs_it_from_events_file(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "events.jsonl"), "w") as f:
