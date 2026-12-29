@@ -59,6 +59,9 @@ plan() {
   REQ-1166)
     STEPS=("Symptom: REQ-004 Measure/Value-at-stake step: Closed periods and Statuses inputs were blank space, no rule enterable" "Open Review, Build MVP on one use case, step Next to the Value at stake step at both viewports" "Walk its decisions with the step's own Next; type a rule in Closed periods and Statuses" "Expect: inputs visible and editable, side-by-side layout, a currency choice, defaults let the person move on" "Evidence: shots/REQ-141_*.png and the row lines")
     cmd "$(walk walk141.mjs --session "${SESSION:-MISSING}" ${UC:+--uc "$UC"})";;
+  REQ-426)
+    STEPS=("Symptom: D-C149-7 option A: the decided Arabic cell check stays unchanged and is proven in a live browser" "Open #/launch at both viewports" "Type Arabic text into the business name box and read the table cells" "Expect: the box sets dir and reads right to left, the text stays in the box, no cell aligns to a physical side. Evidence: console line REQ-426 Arabic text box")
+    cmd "$(walk wpaws/wp_rtl426.mjs)";;
   REQ-1241)
     STEPS=("Symptom: demo replay Review took 22.0 s (fix to 15.7 s), bar 60 s" "Open the demo route #/demo/<demo>/review at both viewports" "Time from navigation to the first use case row" "Expect: row visible within 60000 ms, no error text. Evidence: timing line in the log, shots/REQ-1241_*.png")
     cmd "$(walk wpaws/wp_demoreplay.mjs --demo "$DEMO")";;
