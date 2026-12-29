@@ -1353,6 +1353,22 @@ def test_ci_deps_cache_total_size_is_capped_and_keeps_the_newest(tmp_path):
     assert os.listdir(cache) == [names[3]], "the newest bundle is kept even when it alone is over the cap"
 
 
+def test_ci_deps_cache_default_cap_is_positive_and_prunes_without_an_explicit_limit(tmp_path):
+    assert 0 < ci.DEPS_CACHE_MAX_BYTES == ci.prune_deps_cache.__defaults__[1]
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    names = ["deps-%024x.tgz" % i for i in range(3)]
+    for i, n in enumerate(names):
+        (cache / n).write_bytes(b"x")
+        os.utime(cache / n, (1000 + i, 1000 + i))
+    ci.prune_deps_cache.__defaults__ = (ci.prune_deps_cache.__defaults__[0], 2)
+    try:
+        ci.prune_deps_cache(str(cache), keep=6)
+    finally:
+        ci.prune_deps_cache.__defaults__ = (ci.prune_deps_cache.__defaults__[0], ci.DEPS_CACHE_MAX_BYTES)
+    assert sorted(os.listdir(cache)) == names[1:]
+
+
 class KilledSubmitApi(LiveApi):
     def __init__(self, die_on_submit):
         super().__init__()
