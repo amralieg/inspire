@@ -1,5 +1,6 @@
 // REQ-196 network-change walk: block every JS asset of the App at the network level, load once, expect one automatic reload, then the
 // message with a Reload button (never a blank page); unblock, click Reload, expect the app to render. Aborted-request errors are the cause, not product errors.
+import { plural } from '../../frontend/src/lib/plural.js';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const res = results(out, { walk: 'c129w1-net' });
 const browser = await launch(); let red = 0;
@@ -13,7 +14,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.goto(APP + '/#/home', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
     const msg = page.locator('[data-boot-guard=network]');
     await msg.waitFor({ state: 'visible', timeout: 60000 });
-    r.checks.push(`message shown after ${loads} navigation(s), ${blocked} blocked asset requests`);
+    r.checks.push(`message shown after ${plural(loads, 'navigation')}, ${blocked} blocked asset requests`);
     const text = await msg.innerText(); r.message = text.replace(/\s+/g, ' ');
     if (!/could not finish loading/.test(text)) throw new Error(`message text unexpected: ${r.message}`);
     if (!(await msg.getByRole('button', { name: 'Reload' }).isVisible())) throw new Error('no Reload button');
