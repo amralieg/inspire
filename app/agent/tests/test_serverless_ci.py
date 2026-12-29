@@ -415,6 +415,7 @@ def test_the_runner_exports_the_jobs_own_ip_as_the_test_host_and_keeps_one_alrea
     assert runner.test_host_env({}, own_ip="10.1.2.3")["INSPIRE_TEST_HOST"] == "10.1.2.3"
     assert runner.test_host_env({"INSPIRE_TEST_HOST": "10.9.9.9"}, own_ip="10.1.2.3")["INSPIRE_TEST_HOST"] == "10.9.9.9"
     assert "INSPIRE_TEST_HOST" not in runner.test_host_env({}, own_ip="127.0.0.1")
+    assert "FORCE_COLOR" not in runner.test_host_env({"FORCE_COLOR": "1", "INSPIRE_TEST_HOST": "10.9.9.9"})
 
 
 class GateApi(FakeApi):
@@ -448,6 +449,25 @@ def test_gate_refuses_my_adp_and_an_empty_profile_list():
     with pytest.raises(SystemExit):
         ci.main_gate(["--sha", SHA, "--profiles", "my-uae,my-adp"], apis={})
     assert ci.gate_profiles("my-aws, my-uae,my-gcp") == ["my-aws", "my-uae", "my-gcp"]
+
+
+def test_gate_submits_every_shard_on_every_profile_before_it_polls_any_run():
+    events = []
+
+    class Ordered(GateApi):
+        def post(self, path, body):
+            events.append("post")
+            return super().post(path, body)
+
+        def get(self, path):
+            events.append("get")
+            return super().get(path)
+
+    apis = {p: Ordered() for p in ("my-aws", "my-uae", "my-gcp")}
+    rc, _ = _gate(apis, suites=("py", "backend"))
+    assert rc == 0 and events.count("post") == 5
+    assert "get" in events and events.index("get") == events.count("post"), "a status read came before the last submit"
+    assert all(len(a.posts) >= 1 for a in apis.values())
 
 
 def test_gate_with_a_failed_suite_exits_non_zero_and_names_the_run():
@@ -1337,6 +1357,34 @@ def test_ci_deps_cache_prune_never_unlinks_a_bundle_a_gate_is_copying(tmp_path):
     assert sorted(os.listdir(cache)) == [names[2], names[3]]
 
 
+def test_ci_cached_deps_bundle_holds_a_shared_lock_while_copying(tmp_path, monkeypatch):
+    import fcntl
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    cached = cache / ("deps-%s.tgz" % ci.deps_key("r", "s", "backend", "x86_64"))
+    cached.write_bytes(b"bundle")
+    probes = []
+    real_copy = ci.shutil.copyfileobj
+
+    def copy(src, out):
+        fd = os.open(str(cached), os.O_RDONLY)
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                probes.append("exclusive")
+            except OSError:
+                probes.append("blocked")
+        finally:
+            os.close(fd)
+        real_copy(src, out)
+
+    monkeypatch.setattr(ci.shutil, "copyfileobj", copy)
+    dest = tmp_path / "out.tgz"
+    ci.cached_deps_bundle("r", "s", "backend", str(dest), "x86_64", cache_dir=str(cache))
+    assert probes == ["blocked"]
+    assert dest.read_bytes() == b"bundle"
+
+
 def test_ci_deps_cache_total_size_is_capped_and_keeps_the_newest(tmp_path):
     cache = tmp_path / "cache"
     cache.mkdir()
@@ -1504,3 +1552,8 @@ def test_classic_payload_is_ephemeral_only_no_shared_or_existing_cluster(where, 
 def test_the_walk_and_the_ci_script_share_one_classic_cap():
     import submit_walk
     assert ci.CLASSIC_MAX_WORKERS == submit_walk.CLASSIC_MAX_WORKERS
+
+def test_gate_defaults_cover_every_my_profile_but_the_barred_one():
+    assert set(ci.gate_profiles(",".join(ci.GATE_PROFILES))) == {"my-aws", "my-uae", "my-gcp"}
+    assert ci.GATE_PROFILES == tuple(ci.gate_profiles(",".join(ci.GATE_PROFILES)))
+    assert not set(ci.GATE_PROFILES) & set(ci.BARRED_PROFILES)

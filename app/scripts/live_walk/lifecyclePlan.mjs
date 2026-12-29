@@ -193,3 +193,29 @@ export function chainVerdict(rows) {
   const rag = Object.fromEntries((rows || []).map((r) => [r.id, r.rag]));
   return CHAIN.filter(([, ids]) => ids.some((id) => rag[id] !== 'PASS')).map(([name]) => name);
 }
+
+export const TABLES_STEP = { id: 'L00-tables', title: 'The installer user sees tables: the install lists at least one table', asserts: ['tablesListed'] };
+
+export function tablesVerdict(json) {
+  const list = Array.isArray(json) ? json : Array.isArray(json?.tables) ? json.tables : [];
+  return list.length ? { rag: 'PASS', failures: [], detail: `${list.length} tables listed` } : { rag: 'FAIL', failures: ['the installer user sees no tables'], detail: '0 tables listed' };
+}
+
+export function finalCutVerdict(rows, extra = []) {
+  const all = [...extra, ...rows];
+  const failures = [];
+  for (const id of REQUIRED) if (!rows.some((r) => r.id === id)) failures.push(`${id} did not run`);
+  for (const r of all) if (r.rag !== 'PASS') failures.push(`${r.id} is ${r.rag}`);
+  return { id: 'L09-final-cut', title: 'Final cut: every journey step from tables to uninstall passed', rag: failures.length ? 'FAIL' : 'PASS', failures };
+}
+
+export const APP_UNINSTALL_STEP = { id: 'L08-uninstall-app', title: 'Full-app uninstall: after Uninstall All no use case of the session is built and none shares an App', asserts: ['appGone'] };
+
+export function appUninstallVerdict(plan) {
+  const failures = [
+    ...((plan && plan.items) || []).filter((i) => i.built).map((i) => `${i.use_case_id} is still built`),
+    ...((plan && plan.shared) || []).map((h) => `${h.use_case_id} still shares an App`),
+    ...(plan ? [] : ['no uninstall plan came back']),
+  ];
+  return { ...APP_UNINSTALL_STEP, rag: failures.length ? 'FAIL' : 'PASS', failures, detail: `${((plan && plan.items) || []).length} use cases checked` };
+}
