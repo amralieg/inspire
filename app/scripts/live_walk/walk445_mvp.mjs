@@ -3,13 +3,13 @@
 import * as fs from 'node:fs';
 import { writeFileSync } from 'node:fs';
 import { failDump } from './walkpick.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue, kpiShown } from './walk445_parts.mjs';
 
 const o = parseWalkArgs(args());
 const res = results(o.out, { walk: `walk445-${o.phase}`, phase: o.phase, session: o.session, vp: o.vp });
-const HOST = (process.env.WALK_HOST || '').replace(/\/$/, ''); const TOK = process.env.WALK_TOKEN;
 const browser = await launch();
 const { page, log } = await openContext(browser, { viewport: o.vp });
 const text = () => page.locator('body').innerText();
@@ -37,10 +37,8 @@ async function pickUc() {
 }
 // the Build page lists every use case and selects the first; the actions (Open App, Uninstall) act on the selected one
 const selectUc = async (uc) => { const b = page.getByRole('button', { name: uc, exact: false }).first(); await b.click({ timeout: 20000 }); await settle(page, 3000); };
-const sql = async (statement) => {
-  const r = await fetch(`${HOST}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${TOK}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: o.warehouse, statement, wait_timeout: '50s' }) });
-  const j = await r.json(); return { state: j.status?.state, v: j.result?.data_array?.[0]?.[0] ?? null };
-};
+const walkSql = walkSqlExecutor({ warehouse: o.warehouse }).sql;
+const sql = async (statement) => { const r = await walkSql(statement); return { state: r.state, v: r.rows[0]?.[0] ?? null }; };
 
 if (o.phase === 'build') {
   const uc = o.uc || await pickUc(); meta.uc = uc;
