@@ -208,3 +208,14 @@ export function finalCutVerdict(rows, extra = []) {
   for (const r of all) if (r.rag !== 'PASS') failures.push(`${r.id} is ${r.rag}`);
   return { id: 'L09-final-cut', title: 'Final cut: every journey step from tables to uninstall passed', rag: failures.length ? 'FAIL' : 'PASS', failures };
 }
+
+export const APP_UNINSTALL_STEP = { id: 'L08-uninstall-app', title: 'Full-app uninstall: after Uninstall All no use case of the session is built and none shares an App', asserts: ['appGone'] };
+
+export function appUninstallVerdict(plan) {
+  const failures = [
+    ...((plan && plan.items) || []).filter((i) => i.built).map((i) => `${i.use_case_id} is still built`),
+    ...((plan && plan.shared) || []).map((h) => `${h.use_case_id} still shares an App`),
+    ...(plan ? [] : ['no uninstall plan came back']),
+  ];
+  return { ...APP_UNINSTALL_STEP, rag: failures.length ? 'FAIL' : 'PASS', failures, detail: `${((plan && plan.items) || []).length} use cases checked` };
+}
