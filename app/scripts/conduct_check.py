@@ -1194,6 +1194,9 @@ GIT_SUB_OPTS = {
     "am": ("Cp", "S", "n", "quoted-cr= whitespace= directory= exclude= include= patch-format= resolvemsg= empty= interactive no-verify binary 3way quiet "
            "signoff utf8 keep keep-non-patch message-id keep-cr scissors ignore-space-change ignore-whitespace reject continue resolved skip abort "
            "quit show-current-patch retry allow-empty committer-date-is-author-date ignore-date rerere-autoupdate gpg-sign rebasing"),
+    "pull": ("sXj", "S", "", "strategy= strategy-option= jobs= depth= deepen= shallow-since= shallow-exclude= upload-pack= refmap= cleanup= rebase "
+             "recurse-submodules gpg-sign verify-signatures quiet verbose commit edit ff ff-only squash stat summary log signoff autostash "
+             "allow-unrelated-histories all append unshallow update-shallow ipv4 ipv6 force keep prune tags dry-run no-verify progress set-upstream"),
     "rebase": ("CxsX", "Sr", "", "onto= trailer= whitespace= empty= exec= strategy= strategy-option= keep-base no-verify quiet verbose no-stat signoff "
                "committer-date-is-author-date reset-author-date ignore-date ignore-whitespace force-rebase no-ff continue skip abort quit edit-todo "
                "show-current-patch apply merge interactive preserve-merges rerere-autoupdate keep-empty autosquash update-refs gpg-sign autostash "
@@ -1247,34 +1250,79 @@ SHELL_WRAPPERS = {"env": ("-u --unset -C --chdir -S --split-string", 0), "timeou
                   "nohup": ("", 0), "command": ("", 0), "builtin": ("", 0)}
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+RESERVED = ("if", "then", "elif", "else", "while", "until", "do", "!", "{", "}", "fi", "done", "esac", "coproc")
+GIT_CONFIG_READS = ("--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l", "--unset", "--unset-all", "get", "list", "unset")
 GIT_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix")
 
 
+def shell_scan(text):
+    out, subs, quote, i = [], [], "", 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and quote != "'":
+            out.append(text[i:i + 2])
+            i += 2
+            continue
+        if c in "'\"" and quote in ("", c):
+            quote = "" if quote else c
+        elif quote == '"' and (c == "`" or text.startswith("$(", i)):
+            start = i + 2 if c == "$" else i + 1
+            j, depth = start, 1
+            while j < len(text) and depth:
+                depth += (text[j] == "(") - (text[j] == ")") if c == "$" else -(text[j] == "`")
+                j += 1
+            subs.append(text[start:j - 1 if not depth else j])
+            out.append(text[i:j])
+            i = j
+            continue
+        elif c == "#" and not quote and (not out or out[-1][-1:] in " \t\r\n;&|()<>"):
+            j = text.find("\n", i)
+            i = len(text) if j < 0 else j
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out), subs
+
+
 def shell_tokens(text):
-    lex = shlex.shlex(text, posix=True, punctuation_chars=SHELL_PUNCT)
-    lex.whitespace, lex.whitespace_split = " \t\r", True
+    lex = shlex.shlex(shell_scan(text)[0], posix=True, punctuation_chars=SHELL_PUNCT)
+    lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
     try:
         return [p for t in lex for p in (PUNCT_RUN.findall(t) if t and set(t) <= set(SHELL_PUNCT) else [t])]
     except ValueError:
         return [t for line in text.splitlines() for t in (shell_tokens(line) if "\n" in text else line.split()) + ["\n"]]
 
 
-def shell_segments(text):
-    segs, cur, skip = [], [], False
+def shell_units(text):
+    units, cur, skip, sep, here = [], [], False, "", None
     for t in shell_tokens(text):
         if t in SHELL_SEPS:
-            segs.append(cur)
-            cur, skip = [], False
+            units.append((cur, sep, here))
+            cur, skip, sep, here = [], False, t, None
         elif set(t) <= set("<>&"):
             if cur and len(cur[-1]) == 1 and cur[-1].isdigit():
                 cur.pop()
-            skip = True
+            skip = "<<<" if t == "<<<" else True
         elif skip:
-            skip = False
+            here, skip = t if skip == "<<<" else here, False
         else:
             cur.append(t)
-    segs.append(cur)
-    return segs
+    units.append((cur, sep, here))
+    return units
+
+
+def shell_segments(text):
+    return [seg for seg, _, _ in shell_units(text)]
+
+
+def piped_text(argv):
+    name = argv[0].rsplit("/", 1)[-1] if argv else ""
+    if name == "echo":
+        args = argv[1:]
+        while args and re.fullmatch(r"-[neE]+", args[0]):
+            args = args[1:]
+        return " ".join(args)
+    return "\n".join(argv[1:]).replace("\\n", "\n") if name == "printf" else None
 
 
 def heredoc(m):
@@ -1286,17 +1334,21 @@ def heredoc(m):
 
 def commands(cmd, depth=0, env=None):
     env = {} if env is None else env
-    out = []
-    for seg in shell_segments(HEREDOC.sub(heredoc, str(cmd or ""))):
+    out, prev, text = [], [], HEREDOC.sub(heredoc, str(cmd or ""))
+    if depth < 3:
+        for body in shell_scan(text)[1]:
+            out += commands(body, depth + 1, dict(env))
+    for seg, sep, here in shell_units(text):
         senv = dict(env)
         argv = unwrap(seg, senv)
+        stdin, prev = here if here is not None else piped_text(prev) if sep == "|" else None, argv
         name = argv[0].rsplit("/", 1)[-1] if argv else ""
         if name == "export":
             env.update(t.split("=", 1) for t in argv[1:] if ASSIGNMENT.match(t))
         elif name == "unset":
             for t in argv[1:]:
                 env.pop(t, None)
-        script = shell_script(name, argv)
+        script = shell_script(name, argv, stdin)
         if script is not None and depth < 3:
             out += commands(script, depth + 1, senv)
         elif argv:
@@ -1307,6 +1359,9 @@ def commands(cmd, depth=0, env=None):
 def unwrap(argv, env):
     while argv:
         name = argv[0].rsplit("/", 1)[-1]
+        if argv[0] in RESERVED:
+            argv = argv[1:]
+            continue
         if ASSIGNMENT.match(argv[0]):
             env.update([argv[0].split("=", 1)])
             argv = argv[1:]
@@ -1390,7 +1445,8 @@ def git_hook_bypass(cmd):
             return True
         if [o for o in git_sub_opts(sub, args)[0] if o in ("no-verify", "verify")][-1:] == ["no-verify"]:
             return True
-        if sub == "config" and any(a.lower().startswith("core.hookspath") for a in args):
+        keys = [k for k, a in enumerate(args) if a.lower().startswith("core.hookspath")]
+        if sub == "config" and keys and keys[0] + 1 < len(args) and not set(args) & set(GIT_CONFIG_READS):
             return True
     return False
 
