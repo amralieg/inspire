@@ -335,14 +335,14 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       const counted = Number.isFinite(Number(scope?.rows_after)) && scope?.choice !== 'all';
       return (
         <div data-wizard-page="data" className="flex flex-1 flex-col space-y-5">
-          <StepQuestion question="Which records should we count?" explainer="Pick the rows that still look like today." example="all records, or the last 12 months." />
+          <StepQuestion question="Which records should we count?" explainer="Pick the rows to count." example="all records." />
           {['scope:facts', 'scope:choice'].map((p) => (
             <StepScope key={p} page={p} facts={facts} scope={scope} useCase={{ noun }} post={post}
               onScope={(s) => { setError(''); setScope(s); }} onFacts={(f) => { setFactsState({ status: 'ready', facts: f, error: '' }); setScope(null); }} />
           ))}
           {plan?.likely_value && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likelyLineOf(plan.likely_value, answers?.attribution_pct)}</p>}
           <TuneFromDataOption onChange={(on) => edit((a) => ({ ...a, tune_from_data: on }))} />
-          <p data-run-currency="" className="text-sm font-semibold text-text-primary">Currency of the amounts: {currencyLabel(currency)}</p>
+          <p data-run-currency="" className="text-sm font-semibold text-text-primary">Currency: {currencyLabel(currency)}</p>
           {scope?.choice === 'filter' && <StepFilter facts={facts} scope={scope} post={post} onScope={(s) => setScope(s)} />}
           {counted && <p data-scope-count="" className="rounded-md border border-border bg-bg-subtle px-3 py-2 text-sm font-semibold text-text-primary">{`After the filter: ${Number(scope.rows_after).toLocaleString('en-US')} of ${Number(scope.rows_before ?? facts.rows).toLocaleString('en-US')} ${noun}s`}</p>}
           {errorBox}
@@ -373,7 +373,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {page === 'market' && (
           <>
-            <StepQuestion question="Does the market change this value?" explainer="Tick the trends you believe in." example="a price index" />
+            <StepQuestion question="Does the market change this value?" explainer="Optional; skip if unsure." example="a price index" />
             <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} onSkip={skipFactors} status={preview.status} error={preview.error} />
           </>
         )}
@@ -381,7 +381,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {page === 'adjustments' && <StepAdjustments plan={plan} answers={answers} yearly={yearly} onAdjustments={setAdjustments} status={preview.status} error={preview.error} />}
         {page === 'story' && (
           <>
-            <StepQuestion question="Does this story sound right?" explainer="Change any number until it reads right." example="records x worth each" />
+            <StepQuestion question="Does this story sound right?" explainer="Fix any wrong number." example="records x worth each" />
             <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} projection={yearly?.projection} />
             <Fold id="charts" title="3-year charts">
               <ValueCharts useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
@@ -389,7 +389,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
             <StepStory page="folds" story={story} params={params} currency={answers.currency} plan={plan} answers={answers} yearly={yearly} onPlan={setPlan} get={get} post={post}
               inspireDatabase={inspireDatabase} warehouseId={warehouseId} macroPage={macroPage} onMacroPage={onMacroPage} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
             <details data-story-numbers="" className={fold}>
-              <summary className={foldTitle}>{`Every number behind the story (${params.length})`}</summary>
+              <summary className={foldTitle}>{`All numbers (${params.length})`}</summary>
               <div className="mt-2"><StepStory page="params" story={story} polish={null} params={params} currency={answers.currency} onValue={setParam} onOwner={setOwner} /></div>
             </details>
           </>
