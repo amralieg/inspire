@@ -1,5 +1,3 @@
-"""REQ-1535 live fixture check: from the step ledger rows of two runs on the same fixture, deep value + full-text wall time drops by at least 50% and no call failed on throttling (429).
-Usage: check_req1535_run.py --before before.json --after after.json (each: the rows of __inspire_step_ledger for one run, as a JSON list; started_at and ended_at as ISO text)."""
 import argparse
 import datetime
 import json
