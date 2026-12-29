@@ -37,3 +37,10 @@ test('REQ-1631: the Choose page reads runs through the shared helper', () => {
   assert.match(source, /readSessionsShortThenFull\(/);
   assert.doesNotMatch(source, /all: '1'/);
 });
+
+test('REQ-1631: the Match step reads runs through the shared helper and keeps no read of its own', () => {
+  const source = readFileSync(new URL('../src/components/startWizard/MatchUseCasesStep.jsx', import.meta.url), 'utf8');
+  assert.match(source, /readSessionsShortThenFull\(/);
+  assert.doesNotMatch(source, /all: '1'/);
+  assert.doesNotMatch(source, /all=1/);
+});
