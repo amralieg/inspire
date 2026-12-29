@@ -12,14 +12,14 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
   const unit = yearly?.total?.unit;
   return (
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-0.5">
-      <StepQuestion compact question="Accept this as a first estimate?" explainer="You can change it later." example="accept now, adjust later." />
+      <StepQuestion compact question="Accept this as a first estimate?" explainer="Changeable afterwards." example="accept now." />
       <div data-save-total="" className="flex flex-wrap items-center gap-x-3 gap-y-0 rounded-xl border border-border bg-bg-subtle px-4 py-0.5">
         <div className="flex items-baseline gap-2"><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
         <p className="text-sm text-text-secondary">Per year <span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
-        <DataShare plan={plan} answers={answers} yearly={yearly} className="ms-auto" />
+        <DataShare plan={plan} answers={answers} yearly={yearly} className="ms-auto" compact />
       </div>
-      <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} showConfidence={false} />
+      <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} showConfidence={false} showParts={false} showHeading={false} />
       <div data-accept-summary="" className="rounded-lg border border-border px-3 py-0.5 text-sm leading-[1.1] text-text-primary">
         <p className="sr-only">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">
@@ -36,7 +36,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <p>Share caused by this use case: <span className="font-semibold">{Number(answers.attribution_pct ?? 100)}%</span>
             <ConfidenceMeter level={answers.confidence} /></p>
-          <p className="font-semibold">{yearly?.verb || 'Value'} per year: {totalText(yearly) || '...'} ({statusLabel(calculated)})</p>
+          <p className="font-semibold">Total: {totalText(yearly) || '...'} ({statusLabel(calculated)})</p>
         </div>
       </div>
       <div data-accept-terms="" className="flex flex-1 flex-col justify-center rounded-lg border-2 border-warning bg-warning-bg px-3 py-0.5">

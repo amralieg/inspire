@@ -44,7 +44,7 @@ export function StepKinds({ plan, answers, onToggle }) {
   const likely = likelyLineOf(plan.likely_value, answers.attribution_pct);
   return (
     <div data-wizard-page="kinds" className="space-y-2">
-      <StepQuestion question="How does this make or save money?" explainer="Tick every way it pays off." example="it cuts costs." />
+      <StepQuestion question="How does this make or save money?" explainer="Tick every applicable." example="savings." />
       {likely && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likely}</p>}
       <div className="grid grid-cols-2 gap-2">
         {plan.drivers.map((d) => {
@@ -75,7 +75,7 @@ export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearl
     <div data-wizard-page={`driver:${driver.id}`} onInput={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
       {/* FX-106: the title row sits over the formula and charts, in the column beside the inputs, so the page fits the body with every input listed. */}
       <div className="lg:col-span-2">
-        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example="a quarter saved: 25%." />
+        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example="25% better." />
       </div>
       <div className="flex min-w-0 items-center gap-3 lg:col-span-2">
         <span aria-hidden="true" className="text-xl">{(() => { const I = DRIVER_ICONS[driver.id]; return I && <I size={24} />; })()}</span>

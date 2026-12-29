@@ -372,7 +372,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {page === 'market' && (
           <>
-            <StepQuestion question="Does the market change this value?" explainer="Tick the trends you believe in." example="a price index" />
+            <StepQuestion question="Does the market change this value?" explainer="Optional; skip if unsure." example="a price index" />
             <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} onSkip={skipFactors} status={preview.status} error={preview.error} />
           </>
         )}

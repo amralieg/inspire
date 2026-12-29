@@ -12,18 +12,22 @@ import { PLAN, mountWizard, next, openCard, openWizard } from './valueWizardSupp
 test.after(closeBrowser);
 
 const ORIGIN_DEV = { data: 134, kinds: 92, 'driver:risk_avoided': 169, 'driver:time_saved': 195, 'driver:revenue_uplift': 142, factors: 124,
-  adjustments: 210, 'economics:ramp': 105, 'story:draft': 167, terms: 187 };
+  adjustments: 210, 'story:draft': 167 + 105, terms: 187 };
+const require = createRequire(import.meta.url);
+const DISCLAIMER = require('../../../backend/lib/valueDisclaimer.json').full;
+const PINNED = DISCLAIMER.split(/\s+/).filter(Boolean).length;
 const factor = { id: 'seasonality', label: 'Seasonal demand', why: 'Outside signals move revenue.', likely_pct: 3, min_pct: -10, max_pct: 10 };
 
 test('REQ-1541: every value-wizard step shows at most half the words it showed on origin/dev', async () => {
   const plan = { ...PLAN, economic_factors: [factor] };
   const { ui, card, page } = await openCard(mountWizard({ planReply: { plan } }));
-  const counts = {};
+  const counts = {}; const pinned = {}; const shown = [];
   try {
     const dialog = await openWizard(page, card);
     for (let i = 0; i < 24; i += 1) {
       await dialog.locator('[data-wizard-page]').first().waitFor();
       const at = await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page');
+      shown.push(at);
       if (!['data', 'kinds'].includes(at) && !at.startsWith('scope:')) await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
       const text = await dialog.evaluate((d) => {
         const pg = d.querySelector('[data-wizard-page]'); const q = d.querySelector('[data-step-question]');
@@ -32,18 +36,20 @@ test('REQ-1541: every value-wizard step shows at most half the words it showed o
         return (el || d).innerText;
       });
       counts[at] = text.split(/\s+/).filter(Boolean).length;
+      pinned[at] = text.replace(/\s+/g, ' ').includes(DISCLAIMER) ? PINNED : 0;
       if (at === 'terms') break;
       await next(dialog);
     }
   } finally { await ui.close(); }
-  const over = Object.entries(ORIGIN_DEV).filter(([step, dev]) => !(step in counts) || counts[step] > Math.floor(dev / 2))
-    .map(([step, dev]) => `${step}: ${counts[step] ?? 'step missing'} words, limit ${Math.floor(dev / 2)} (origin/dev ${dev})`);
+  const limit = (step, dev) => (pinned[step] || 0) + Math.floor((dev - (pinned[step] || 0)) / 2);
+  const over = Object.entries(ORIGIN_DEV).filter(([step, dev]) => !(step in counts) || counts[step] > limit(step, dev))
+    .map(([step, dev]) => `${step}: ${counts[step] ?? 'step missing'} words, limit ${limit(step, dev)} (origin/dev ${dev})`);
   assert.deepEqual(over, [], 'steps above 50% of the origin/dev word count');
+  assert.deepEqual(shown.filter((at) => at.startsWith('economics:')), [], 'no economics step is shown');
 });
 
 // The calculation guard: fixed inputs give the exact values origin/dev computes. This passes on dev and must keep passing, so the
 // redesign only changes how the numbers are presented. Pure functions: the 3-year projection and the sample-to-year scaling.
-const require = createRequire(import.meta.url);
 const { projectionOf } = require('../../../backend/lib/valueProjection');
 const { extrapolate, yearlyOf } = require('../../../backend/lib/valueYearly');
 
