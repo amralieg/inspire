@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { failureOf, getSettings, previewSetting, saveSetting } from './api.js';
 import { dayLabel } from './format.js';
 import { Icon } from './icons.jsx';
@@ -8,6 +8,9 @@ import { groupsOf, historyLines, inputText, ownerSettings, savedText, settingPro
 import { MyViewGroup } from './MyView.jsx';
 import { MakeItYoursGroup } from './Onboarding.jsx';
 import { SectionHelp } from './SectionHelp.jsx';
+
+const TargetRows = createContext(null);
+export const MeasurementTargets = () => useContext(TargetRows);
 
 const NOTE_CHARS = 300;
 const PREVIEW_MS = 400;
@@ -152,8 +155,9 @@ export default function SettingsPanel({ pageId, data, error = '', onData, onChan
       <MyViewGroup />
       <MakeItYoursGroup />
       {error && <PlainNote text={error} prefix="The settings of this use case could not load: " icon={<Icon name="info" size={14} />} className="tile-err" role="alert" onRetry={retry} />}
-      {children}
-      {owned && targetRows.length > 0 && <SettingsGroupTable title={null} list={targetRows} pageId={pageId} last={last} editing={editing} setEditing={setEditing} saved={saved} />}
+      <TargetRows.Provider value={owned && targetRows.length > 0 ? <SettingsGroupTable title={null} list={targetRows} pageId={pageId} last={last} editing={editing} setEditing={setEditing} saved={saved} /> : null}>
+        {children}
+      </TargetRows.Provider>
       {owned && <p className="why">A saved value applies at the next run of this use case. Every change keeps its note and who made it.</p>}
       {owned && groupsOf(data.settings).map(([group, title, list]) => (
         <SettingsGroupTable key={group} id={group} title={title} list={list} pageId={pageId} last={last} editing={editing} setEditing={setEditing} saved={saved} />

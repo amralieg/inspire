@@ -2869,6 +2869,8 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
   return choices;
 }
 
+export const failureCardChoices = (latest, opts) => failureChoices(latest, opts).filter((c) => c.id !== 'report');
+
 const NEVER_PICKED_UP_RE = /^the run building (v\d+) ended \([\s\S]+\) while \1 was still queued$/;
 
 export function stoppedWords(stalled) {

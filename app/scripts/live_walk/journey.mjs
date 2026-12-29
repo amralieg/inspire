@@ -139,6 +139,7 @@ async function wizard(ctx, launchRun) {
   if (a['stop-after'] === 'links') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
     await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
+    if (a.groups) return await rowGroupsCheck(page, String(a.groups)); // --groups COLUMN: REQ-125 Row Groups (Load groups, tick boxes, chip) on a categorical column
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
     const [col, val] = String(a.filters).split('=');
     for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
@@ -264,6 +265,26 @@ const cellLoop = async (fn) => {
   }
 };
 
+// REQ-125: the Filters step has no "Open to list tables" text, a Row Groups part, and "Load groups" on a categorical column lists its values as tick boxes; ticking one adds a group chip.
+async function rowGroupsCheck(page, col) {
+  for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.count() && await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
+  await page.getByRole('radio', { name: /^Set filters by hand/ }).click(); await page.waitForTimeout(800);
+  await page.getByLabel('Search column names', { exact: true }).fill(col); await settle(page, 4000);
+  const body = async () => page.locator('body').innerText();
+  const openToList = /open to list tables/i.test(await body());
+  const load = page.getByRole('button', { name: new RegExp(`^Load groups on ${col}`) }).first();
+  await load.waitFor({ state: 'visible', timeout: 30000 });
+  await load.click();
+  const boxes = page.locator(`[data-row-groups="${col}"] input[type=checkbox][data-group-value]`);
+  await boxes.first().waitFor({ state: 'visible', timeout: 60000 });
+  const n = await boxes.count();
+  await boxes.first().check(); await page.waitForTimeout(800);
+  const chips = await page.locator(`[data-scope-group="${col}"]`).count();
+  writeFileSync(`${out}/row_groups_text.txt`, await body());
+  meta.rowGroups = { column: col, openToList, tickBoxes: n, chips };
+  return { openToList, tickBoxes: n, chips, rag: !openToList && n >= 1 && chips >= 1 ? 'PASS' : 'FAIL' };
+}
+
 // ---------- review phase ----------
 const dlg = (page) => page.locator('[role=dialog]');
 const ucTitles = async (page) => (await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
@@ -373,6 +394,25 @@ if (phase === 'build') {
     let isObject = false; try { const j = JSON.parse(body); isObject = !!j && typeof j === 'object' && !Array.isArray(j); } catch { isObject = false; }
     return toRow(appInfoVerdict({ status: r.status(), isObject, head }));
   });
+  saveMeta();
+}
+
+// --phase build --session <id> [--uc "title"]: Build MVP of one use case through the wizard defaults, then read the generated App's URL from the build result.
+if (phase === 'build') {
+  if (!session) throw new Error('--session required');
+  const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
+  ctx.bodies = []; ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
+  ctx.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /implement/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}_${Date.now()}.json`, b.slice(0, 200000)); } } catch (e) { /* body gone */ } });
+  await row(ctx, 'B01_build_mvp', 'Build MVP: wizard defaults to the build start', async () => {
+    await openReview(ctx);
+    const uc = a.uc || (await ucTitles(ctx.page))[0];
+    meta.uc = uc;
+    await rowOf(ctx.page, uc).getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(ctx.page), 30000);
+    const fin = await stepThrough(ctx.page, /All Good, Build it Now/, { tick: false });
+    await fin.waitFor({ state: 'visible', timeout: 120000 }); for (let w = 0; w < 40 && (await fin.isDisabled().catch(() => false)); w++) await ctx.page.waitForTimeout(3000);
+    await fin.click({ timeout: 120000 }); await ctx.page.waitForTimeout(8000);
+    meta.afterBuild = (await text(ctx.page)).replace(/\n+/g, ' / ').slice(0, 600);
+  }, { settle: 3000 });
   saveMeta();
 }
 
