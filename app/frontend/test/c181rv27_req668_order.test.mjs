@@ -50,3 +50,19 @@ test('REQ-668 must-fail: a use case page before its domain summary, or a missing
   assert.notEqual(orderProblems(pages.filter((p, i) => i !== at)).pop(), domains, 'separator removed');
   assert.ok(orderProblems(pages.slice(1)).includes('cover is not first'));
 });
+
+test('REQ-668: exactly one page per use case and exactly one summary page per domain, nothing spills to a second page', () => {
+  const pages = agentPdf.agentPdfPages(ARGS);
+  const perDomain = new Map();
+  rows.forEach((r) => perDomain.set(r['Business Domain'], (perDomain.get(r['Business Domain']) || 0) + 1));
+  const cards = pages.filter((p) => p.kind === 'cards');
+  assert.equal(cards.length, rows.length, 'cards pages equal use cases');
+  const domainPages = pages.filter((p) => p.kind === 'domain');
+  assert.equal(domainPages.length, perDomain.size * 2, 'a separator and one summary page per domain');
+  const byDomain = new Map();
+  cards.forEach((p) => byDomain.set(p.domain, (byDomain.get(p.domain) || 0) + 1));
+  assert.deepEqual([...byDomain.values()].sort((a, b) => a - b), [...perDomain.values()].sort((a, b) => a - b), 'use case pages per domain match the use cases of that domain');
+  pages.forEach((p, i) => { if (isSep(p)) assert.ok(!(pages[i + 2]?.kind === 'domain' && pages[i + 2].domain === p.domain), `domain ${p.domain}: summary does not spill to a second page`); });
+  const ids = cards.map((p) => (p.svg || p.parts?.join('') || '')).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length, 'no use case page repeated');
+});
