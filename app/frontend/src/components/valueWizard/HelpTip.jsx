@@ -14,7 +14,7 @@ export default function HelpTip({ text }) {
       </button>
       {open && (
         <span id={id} data-help-tip-text="" aria-hidden="true" dir="auto"
-          className="absolute start-0 top-full z-30 mt-1 w-64 max-w-[80vw] rounded-md border border-border bg-bg px-2 py-1 text-xs font-normal leading-snug text-text-primary shadow-lg">
+          className="absolute start-0 top-full z-30 mt-1 w-64 max-w-[80vw] rounded-md border border-border bg-bg px-2 py-1 text-sm font-normal leading-snug text-text-primary shadow-lg">
           {text}
         </span>
       )}
