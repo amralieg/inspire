@@ -2,6 +2,7 @@
 // Usage: --session <finished Discover run id> [--uc "Follow up with first-time buyers"] [--build-min 40]. Starts a real build: the coordinator dispatches it.
 import { main } from './rowwalk.mjs';
 import { openMvpWizard, walkMvpPages, clean } from './walknw.mjs';
+import { plural } from '../../frontend/src/lib/plural.js';
 export const spec = {
   id: 'REQ-118', title: 'Build MVP N03-U03 completes, the App exists, no Readiness failed', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
@@ -27,7 +28,7 @@ export const spec = {
     if (!f.pages) out.push('the Build MVP wizard showed no page');
     if (/Readiness failed/i.test(f.body)) out.push('Readiness failed is shown');
     if (!f.appLink) out.push('the build finished without an App link (App does not exist or build did not complete)');
-    if (f.alerts) out.push(`build page shows ${f.alerts} error alert(s)`);
+    if (f.alerts) out.push(`build page shows ${plural(f.alerts, "error alert")}`);
     return out;
   },
 };
