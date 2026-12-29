@@ -211,3 +211,5 @@ export const likelyLineOf = (likely, share = 100) => {
   if (!likely || !Number.isFinite(Number(likely.amount)) || Number(likely.amount) === 0) return '';
   return `Likely value (AI): ${moneyText(likely.currency, likely.amount)}${Number(share) > 0 && Number(share) < 100 ? `; this use case earns ${amountText(share)}% of it` : ''}`;
 };
+
+export const wizardPagesOf = (plan, answers) => ['data', 'kinds', ...(plan && answers ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(showsFactors(plan, answers) ? ['market'] : []), 'adjustments', 'story', 'terms'] : [])];
