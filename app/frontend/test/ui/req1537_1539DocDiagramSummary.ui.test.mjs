@@ -76,3 +76,14 @@ test('REQ-1537: the PPTX diagram slide keeps the header accent', async () => {
   const own = xs.find((x) => /name="overview:priority_graph"/.test(x));
   assert.ok((own.match(/<p:sp>/g) || []).length >= 2, 'a title and the gold accent');
 });
+
+test('REQ-1537: the PPTX diagram is on a slide of its own: one picture, and no text but the title and slide number', async () => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx(ARGS));
+  const xs = await Promise.all(Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).map((f) => zip.file(f).async('string')));
+  const own = xs.filter((x) => /name="overview:priority_graph"/.test(x));
+  assert.equal(own.length, 1);
+  assert.equal((own[0].match(/<p:pic>/g) || []).length, 1, 'the diagram is the only picture on its slide');
+  const texts = [...own[0].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).filter((t) => !/^\d+$/.test(t));
+  assert.equal(texts.length, 1, `only the title shares the slide with the diagram: ${texts.join(' | ')}`);
+  assert.equal(xs.filter((x) => /name="overview:priority_graph/.test(x)).length, 1, 'no other slide repeats the diagram');
+});
