@@ -78,3 +78,10 @@ def test_handoff_section_matches_publish_rule():
         assert (f"### {area} ({n})" in section) == (n > 0)
     assert (f"Hand-off totals: {len(want)} rows ({sum(c[7] == lp.RELEASE_HANDOFF for c in want)} HANDOFF, "
             f"{sum(c[7] == lp.RELEASE_RC2 for c in want)} RC2 not DONE).") in section
+
+
+def test_ledger_totals_line_matches_table():
+    text = LEDGER.read_text(encoding="utf-8")
+    section = text[text.index("## Hand-off"):text.index("\n## Ledger\n")]
+    assert lp.table_totals(text).strip() in section.splitlines()
+    assert len(re.findall(r"^Ledger totals: ", section, re.M)) == 1

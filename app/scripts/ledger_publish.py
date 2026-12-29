@@ -433,6 +433,23 @@ def kinds_totals(rows, kinds):
             f"open issues by severity: {open_by}, unlabelled {unlabelled}.\n")
 
 
+CLOSED_STATES = ("DONE", "SUPERSEDED", "OUT")
+TOTALS_LINE = re.compile(r"^Ledger totals: .*\n", re.M)
+
+
+def table_totals(published):
+    """The Hand-off totals line computed from the published table's State, Kind and Severity columns."""
+    table = published[published.index("\n## Ledger\n"):]
+    rows, kinds = [], {}
+    for line in table.splitlines():
+        if re.match(r"^\| (REQ|D)-", line):
+            cells = line[2:-2].split(" | ")
+            state = cells[3].split(" ", 1)[0]
+            rows.append((len(rows),))
+            kinds[len(rows) - 1] = (cells[-2].strip(), cells[-1].strip(), "closed" if state in CLOSED_STATES else "open")
+    return kinds_totals(rows, kinds)
+
+
 def build(ledger_text, rc2, handoff, kinds=None):
     """Return (markdown, counts). Pure function: same input, same output. With kinds (read_kinds), rows gain Kind and Severity columns."""
     counts, rows = {}, []
@@ -508,6 +525,7 @@ def main(argv=None):
     ap.add_argument("--scope", help="path to the scope file that lists RC2 and HANDOFF ids")
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--refresh-totals", action="store_true", help="rewrite the Ledger totals line in --out from its own table")
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     ap.add_argument("--handover", action="store_true", help="REQ-760-c27: print the hand-over table of every RC2 row (SHA, walk verdict) from --out and exit 1 while any row lacks a SHA or a GREEN walk")
     ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
@@ -520,6 +538,12 @@ def main(argv=None):
         for sha, kind, value in found:
             print(f"{sha[:9]}: {kind}: {value}")
         return 1 if found else 0
+
+    if args.refresh_totals:
+        out = pathlib.Path(args.out)
+        text = out.read_text(encoding="utf-8")
+        out.write_text(TOTALS_LINE.sub(lambda m: table_totals(text), text, count=1), encoding="utf-8")
+        return 0
 
     if args.handover:
         table, blockers = handover_table(pathlib.Path(args.out).read_text(encoding="utf-8"))
