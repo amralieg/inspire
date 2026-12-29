@@ -1,4 +1,3 @@
-// REQ-017: the MVP (use case Build) pane header is one title and one meta line, plus at most one short copy line (the value at stake).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REVIEW_STATE } from './reviewFixtures.js';
