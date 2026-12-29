@@ -920,6 +920,7 @@ test('Data groups on a 20-column table shows the pick and the top cards with the
     assert.equal(await grouping.locator('[data-grouping-choice="col_05"] [data-recommended]').count(), 1);
     const more = grouping.locator('[data-show-all="grouping"]');
     assert.equal(await more.innerText(), 'Show all 20 columns');
+    assert.ok((await more.boundingBox()).height >= 24, 'Show all N columns is a 24 px target');
     await more.click();
     assert.equal((await cardsOf(grouping)).length, 21, 'Show all lists every column');
     await grouping.getByRole('searchbox', { name: 'Find a column', exact: true }).fill('col_17');
