@@ -54,6 +54,7 @@ export async function genieFailures(page, a) {
   const t = (await page.locator('body').innerText()).trim(); const m = BAD.exec(t) || ERR_TILE.exec(t);
   return [...(t.length < 40 ? ['GENIE: space page is (nearly) empty'] : []), ...(m ? [`GENIE: space page shows "${m[0]}"`] : [])];
 }
+export const ROWS = { R03: 'dash', R04: 'dash', R05: 'genie', R06: 'alert' };
 export const spec = {
   id: 'REQ-634', title: 'Generated App loads with data, no defect', needs: ['genapp'],
   route: () => '/#/home',
@@ -78,6 +79,7 @@ export const spec = {
     if (a.dash) c.failures.push(...await dashFailures(page, a));
     if (a.alert) c.failures.push(...await alertFailures(a));
     if (a.genie) c.failures.push(...await genieFailures(page, a));
+    for (const [r, k] of Object.entries(ROWS)) if (a[k]) console.log(`WALK ${r} ${k} ${c.failures.length ? 'checked, see failures' : 'PASS'}`);
     return c.failures;
   },
 };
