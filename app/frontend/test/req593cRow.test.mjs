@@ -36,3 +36,19 @@ test('REQ-593c: the deck follows the PDF, with the infographic by default and wi
   assert.ok((await pptxKinds(ARGS)).includes('infographic'));
   assert.ok(!(await pptxKinds({ ...ARGS, includeInfographic: false })).includes('infographic'));
 });
+
+test('REQ-593c: each of the four parts (why, what, benefit, value) carries its own graphic, a tile with an icon and a bar chart or a step flow', () => {
+  const values = Object.fromEntries(ARGS.useCases.slice(0, 6).map((u, i) => [u.No || u.id, { amount: 1000000 + i, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: 'x', yearly: [], factors: [] }]));
+  const svg = agentPdfPages({ ...ARGS, values }).find((p) => p.kind === 'infographic').svg;
+  const parts = Object.fromEntries(['why', 'what', 'benefit', 'value'].map((k) => {
+    const from = svg.indexOf(`data-ig="${k}"`);
+    return [k, svg.slice(from, svg.indexOf('<!--/ig-->', from) > from ? svg.indexOf('<!--/ig-->', from) : svg.indexOf('data-ig=', from + 10))];
+  }));
+  for (const [k, html] of Object.entries(parts)) {
+    assert.ok(html.length > 0, `part ${k} exists`);
+    assert.match(html, /class="igtile"><svg/, `part ${k} has an icon tile`);
+    assert.match(html, /class="igbar"|class="igflow"/, `part ${k} has a bar chart or a step flow`);
+  }
+  assert.match(parts.benefit, /class="igflow"/, 'the benefit part is drawn as a flow');
+  for (const k of ['why', 'what', 'value']) assert.match(parts[k], /class="igbar"/, `part ${k} is drawn as bars`);
+});

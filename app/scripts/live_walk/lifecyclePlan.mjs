@@ -155,6 +155,13 @@ export function buildFailureDetail(body) {
   return found.length ? [...new Set(found)].slice(0, 6).join(' | ') : `no failure message in the status body (status ${st || 'unknown'})`;
 }
 
+export function buildCancelled(body) {
+  const b = body || {}, latest = b.latest || {};
+  const states = [b.status, b.state, latest.status, ...[b.run, b.state, latest.state].map((x) => x && x.result_state)];
+  const said = [b.status_message, b.state_message, latest.status_message, (b.state || {}).state_message];
+  return states.some((x) => /^cancel+ed$/i.test(String(x || ''))) || said.some((x) => /cancel+ed/i.test(String(x || '')));
+}
+
 /** REQ-445: the Genie step passes only when the use case's live build has a Genie space (the usecase-assets flags). */
 export function genieVerdict(assets, ucId) {
   const flags = assets?.use_cases?.[ucId];
