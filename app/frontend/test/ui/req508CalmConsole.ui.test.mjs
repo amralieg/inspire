@@ -16,7 +16,7 @@ const mount = (app) => {
 };
 const KNOWN = { ...REVIEW_STATE, knownRuns: ['42', '41'] };
 const ME = { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' };
-const PAGES = ['#/home', '#/start', '#/monitor/42', '#/review/42'];
+const PAGES = ['#/home', '#/start', '#/monitor/42', '#/review/42', '#/build/42', '#/run'];
 
 for (const hash of PAGES) {
   test(`REQ-508 ${hash}: the page carries the one theme attribute and the one route transition`, async () => {
