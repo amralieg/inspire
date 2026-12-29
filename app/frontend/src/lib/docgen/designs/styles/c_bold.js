@@ -37,8 +37,8 @@ function infographic(m, th, { W, H }) {
   s += t(W - P, 38, m.businessName.toUpperCase(), { size: 12, weight: 600, fill: th.heroMuted, bg: th.hero, ls: 1.5, anchor: 'end', font: BODY, ctx: 'brand r' });
   s += t(P + 4, 84, 'Where the value is', { size: 34, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, ctx: 'title' });
   s += t(P + 4, 108, `${m.total.n} use cases, sized and scored, so you can pick where to start.`, { size: 14, weight: 500, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'title sub' });
-  const kp = [[m.total.text, 'estimated a year', 'wallet', CATS[3]], [String(m.total.n), 'use cases', 'layers', CATS[0]], [String(m.total.nDomains), 'domains', 'compass', CATS[2]],
-    [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'top score', 'star', CATS[5]], ...(m.saved ? [[m.saved.text, 'discovery cost saved', 'wallet', METRIC_HEX.saved, metricInk('saved', th.hero)]] : [])].filter((k) => k[1] !== 'top score' || has(m, 'inspire_score'));
+  const kp = [[m.total.text, 'estimated a year', 'wallet', CATS[3], metricInk('value', th.hero)], [String(m.total.n), 'use cases', 'layers', CATS[0]], [String(m.total.nDomains), 'domains', 'compass', CATS[2]],
+    [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'top score', 'star', CATS[5], metricInk('score', th.hero)], ...(m.saved ? [[m.saved.text, 'discovery cost saved', 'wallet', METRIC_HEX.saved, metricInk('saved', th.hero)]] : [])].filter((k) => k[1] !== 'top score' || has(m, 'inspire_score'));
   const kw = (CW - (kp.length - 1) * 10) / kp.length; const ky = small ? 128 : 136; const kh = small ? 70 : 78;
   kp.forEach(([v, l, ic, c, tone], i) => {
     const x = P + i * (kw + 10);

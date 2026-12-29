@@ -70,3 +70,21 @@ def test_mermaid_step_with_quotes_stays_valid(agent_ns):
     _, md = markdown_catalog(agent_ns, grouped, summary())
     flow = md[md.index("flowchart LR"):].split("```")[0]
     assert 'S1["Store \'A\' emits sales"]' in flow
+
+
+def test_full_text_prompt_makes_the_journey_cover_ingest_transform_model_or_genie_and_app(agent_ns):
+    sent = []
+
+    def responder(prompt_name, prompt_vars, skip_cache):
+        sent.append(prompt_name)
+        return json.dumps([])
+    obj = make_obj(agent_ns, responder)
+    obj._business_column_details_global = [("main", "s", "sales", "id", "bigint", ""), ("main", "s", "sales", "qty", "double", "")]
+    obj._write_full_text([make_uc("N01-U01", text_detail="compact")])
+    assert sent
+    with open(os.path.join(HERE, "..", "agent", "app_shell", "prompts.json"), encoding="utf-8") as fh:
+        prompt = json.load(fh)["USE_CASE_FULL_TEXT_PROMPT"]
+    rule = prompt[prompt.index("**Data journey**"):].split("\n")[0].lower()
+    for stage in ("ingest", "transform", "model", "genie", "app"):
+        assert stage in rule, stage
+    assert rule.index("ingest") < rule.index("transform") < rule.index("app")

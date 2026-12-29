@@ -102,11 +102,11 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
     if classic:
         task["new_cluster"] = {"spark_version": classic["spark_version"], "node_type_id": classic["node_type_id"],
                                "autoscale": {"min_workers": 1, "max_workers": CLASSIC_MAX_WORKERS}}
-        task["libraries"] = [] if wheels else [{"pypi": {"package": d}} for d in PIP_DEPS]
+        task["libraries"] = [] if wheels or suite not in PY_SUITES else [{"pypi": {"package": d}} for d in PIP_DEPS]
     else:
         task["environment_key"] = "ci"
         task["disable_auto_optimization"] = True
-        payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": [] if wheels else list(PIP_DEPS)}}]
+        payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": [] if wheels or suite not in PY_SUITES else list(PIP_DEPS)}}]
     return payload
 
 
@@ -629,6 +629,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
     ap.add_argument("--node-deps", action="store_true", help="REQ-1568: ship node, packages and browsers to backend, shell, frontend and appzip in parts")
     ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: ship every pip dependency as a wheel for the py suite (no package repository at run time)")
+    ap.add_argument("--pip-from-repository", action="store_true", help="REQ-1480: let the py suites install from the workspace package repository (the gate ships wheels by default)")
     ap.add_argument("--deps-cache", default=DEPS_CACHE_DEFAULT, help="CI-DEPS-CACHE: directory holding built node deps bundles keyed by lockfile bytes")
     ap.add_argument("--results", help="where to write the SHA-bound suite results the premerge gate reads (default: dev_green_results.json in the repo's git dir)")
     a = ap.parse_args(argv)
@@ -641,7 +642,7 @@ def main_gate(argv, apis=None):
     except ValueError as e:
         ap.error(str(e))
     apis = apis or {p: Cli(p) for p in profiles}
-    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle, deps_cache=a.deps_cache, results=None if a.no_wait else (a.results or dev_green_gate.default_path(a.repo)))
+    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle or not a.pip_from_repository, deps_cache=a.deps_cache, results=None if a.no_wait else (a.results or dev_green_gate.default_path(a.repo)))
 
 
 def main(argv=None, api=None):
