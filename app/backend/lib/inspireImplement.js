@@ -1691,9 +1691,11 @@ function mergeProblems(spec, targets, held = {}) {
 }
 
 function implementHistoryStatement(table, sessionId, useCaseId, existing = null, lean = false) {
-  const where = useCaseId ? 'session_id = :sid AND use_case_id = :uc' : 'session_id = :sid';
+  const forms = Array.isArray(useCaseId) ? useCaseId : null;
+  const where = forms ? `session_id = :sid AND use_case_id IN (${forms.map((_, i) => `:uc${i}`).join(', ')})` : useCaseId ? 'session_id = :sid AND use_case_id = :uc' : 'session_id = :sid';
   const parameters = [{ name: 'sid', value: String(sessionId), type: 'BIGINT' }];
-  if (useCaseId) parameters.push({ name: 'uc', value: String(useCaseId), type: 'STRING' });
+  if (forms) forms.forEach((value, i) => parameters.push({ name: `uc${i}`, value: String(value), type: 'STRING' }));
+  else if (useCaseId) parameters.push({ name: 'uc', value: String(useCaseId), type: 'STRING' });
   return {
     sql: `SELECT ${implementSelectColumns(existing, null, lean ? IMPLEMENT_LIST_SKIPPED : [])} FROM ${table} WHERE ${where} ORDER BY use_case_id, spec_version DESC LIMIT 2000`,
     parameters,
