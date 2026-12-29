@@ -282,7 +282,7 @@ step('REQ-1573', async () => {
 step('REQ-1589', async ({ page }) => {
   const seen = []; let started = null;
   page.on('response', async (r) => { if (/\/api\/demo-data\/start/.test(r.url())) { const t = await r.text().catch(() => ''); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } seen.push({ status: r.status(), json: j }); if (j) started = j; } });
-  await page.goto(`${APP}/#/choose`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
+  await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
   await page.locator('[data-start-new]').first().click({ timeout: 20000 });
   await page.locator('[data-wiz-no-data]').first().click({ timeout: 20000 });
   await settle(page, 1500);
