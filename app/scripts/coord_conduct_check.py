@@ -11,6 +11,9 @@ OPUS_TASKS = ("design", "hard", "gate-failed-twice", "review", "spec", "tests")
 
 
 
+FINISHED_BUILDER_STATES = ("done", "finished", "blocked", "failed")
+
+
 def violations(state, fleet=False, now=None):
     now = time.time() if now is None else now
     out = []
@@ -194,7 +197,8 @@ def violations(state, fleet=False, now=None):
         for need in ("successor", "children_archived", "relays_forwarded"):
             if not h.get(need):
                 out.append(f"REQ-1323 hand off is required but {need} is not done")
-        for name in h.get("finished_left_open", []):
+        live_open = [b.get("name") for b in state.get("builders", []) if b.get("state") in FINISHED_BUILDER_STATES and not b.get("closed")]
+        for name in dict.fromkeys([*h.get("finished_left_open", []), *live_open]):
             out.append(f"REQ-1600 hand off leaves finished builder {name} open for the successor; close it first")
     for r in state.get("reports", []):
         if r.get("status") == "blocked" and not (r.get("cause") and r.get("relayed_to")):
