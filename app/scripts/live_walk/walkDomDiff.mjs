@@ -12,5 +12,5 @@ export function sameFlowVerdict(first, second) {
   if (!a.length || !b.length) return { colour: 'AMBER', why: 'no DOM was captured on one path, so the two flows were not compared', diff: [] };
   const diff = [];
   for (let i = 0; i < Math.max(a.length, b.length); i += 1) if (a[i] !== b[i]) diff.push({ at: i, first: a[i] ?? null, second: b[i] ?? null });
-  return diff.length ? { colour: 'RED', why: `the two paths differ in ${plural(diff.length, 'DOM node')}, first at ${diff[0].at}`, diff } : { colour: 'GREEN', why: 'the two paths render the same DOM structure', diff };
+  return diff.length ? { colour: 'RED', why: `the two paths differ, DOM nodes differing: ${diff.length}, first at ${diff[0].at}`, diff } : { colour: 'GREEN', why: 'the two paths render the same DOM structure', diff };
 }
