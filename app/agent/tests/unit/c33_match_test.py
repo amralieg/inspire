@@ -454,3 +454,23 @@ def test_req1569_match_writes_follow_input_order_even_when_the_model_answers_out
     assert overlapped, "both inputs must have been in flight together"
     rows = spark.inserts("__inspire_match")
     assert [a["n"] for _, a in rows] == [1, 2]
+
+
+def test_ruling_3_full_means_every_kept_piece_is_backed_at_80_and_dropped_pieces_are_listed_never_matched(agent_ns):
+    accept = agent_ns["inspire_match_accept"]
+    out = accept(_accept_report(), [_decision(2, "drop", 1), _decision(3, "drop", 2)])
+    assert out["verdict"] == "full" and out["confidence"] == 90
+    assert [p["piece_no"] for p in out["dropped"]] == [2, 3] and out["dropped"][0]["requirement"]
+    assert all(p["status"] == "matched" and p["confidence"] >= 80 and p["evidence"] for p in out["pieces"])
+    kept_partial = accept(_accept_report(), [_decision(2, "drop", 1)])
+    assert kept_partial["verdict"] == "partial" and kept_partial["confidence"] == 75
+
+
+def test_ruling_3_the_stored_status_is_not_trusted_below_80_or_without_columns(agent_ns):
+    accept = agent_ns["inspire_match_accept"]
+    thin = _report(_piece(1, status="matched", confidence=79), _piece(2, confidence=95))
+    assert accept(thin, [])["verdict"] == "partial"
+    bare = _report(_piece(1, status="matched", confidence=95, evidence=[{"table": "main.sales.orders", "columns": [], "why": "w"}]))
+    assert accept(bare, [])["verdict"] == "partial"
+    only_known = accept(_accept_report(), [_decision(1, "drop", 1), _decision(3, "drop", 2), _decision(2, "use_known_data", 3)])
+    assert only_known["verdict"] == "full"
