@@ -29,12 +29,12 @@ function infographic(m, th, { W, H }) {
   s += at.svg;
   let y = 74 + at.h + 4;
   // KPI strip
-  const k = [[m.total.text, 'estimated value a year'], [String(m.total.n), 'use cases scored'], [String(m.total.nDomains), 'business domains'], [String(df.length), `do first (${money(dfv)})`], ...(m.saved ? [[m.saved.text, 'discovery cost saved', 'saved']] : [])];
+  const k = [[m.total.text, 'estimated value a year', METRIC_HEX.value, metricInk('value', th.panel)], [String(m.total.n), 'use cases scored'], [String(m.total.nDomains), 'business domains'], [String(df.length), `do first (${money(dfv)})`], ...(m.saved ? [[m.saved.text, 'discovery cost saved', METRIC_HEX.saved, metricInk('saved', th.panel)]] : [])];
   const kw = (CW - (k.length - 1) * 10) / k.length;
-  k.forEach(([v, l, tone], i) => {
+  k.forEach(([v, l, bar, ink], i) => {
     const x = P + i * (kw + 10);
-    s += rect(x, y, kw, 60, th.panel) + rect(x, y, 4, 60, tone ? METRIC_HEX.saved : i === 3 ? th.green : th.blue);
-    s += t(x + 16, y + 32, v, { size: 24, weight: 700, fill: tone ? metricInk('saved', th.panel) : th.ink, bg: th.panel, font: BODY, ctx: 'kpi' });
+    s += rect(x, y, kw, 60, th.panel) + rect(x, y, 4, 60, bar || (i === 3 ? th.green : th.blue));
+    s += t(x + 16, y + 32, v, { size: 24, weight: 700, fill: ink || th.ink, bg: th.panel, font: BODY, ctx: 'kpi' });
     s += t(x + 16, y + 50, l, { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'kpi l' });
   });
   y += 82;

@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, progress_path, shard_timeout, shard_plan, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, progress_path, shard_timeout, shard_plan, suite_shard_count, SUITE_SHARD_CAP_S, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -102,11 +102,11 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
     if classic:
         task["new_cluster"] = {"spark_version": classic["spark_version"], "node_type_id": classic["node_type_id"],
                                "autoscale": {"min_workers": 1, "max_workers": CLASSIC_MAX_WORKERS}}
-        task["libraries"] = [] if wheels else [{"pypi": {"package": d}} for d in PIP_DEPS]
+        task["libraries"] = [] if wheels or suite not in PY_SUITES else [{"pypi": {"package": d}} for d in PIP_DEPS]
     else:
         task["environment_key"] = "ci"
         task["disable_auto_optimization"] = True
-        payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": [] if wheels else list(PIP_DEPS)}}]
+        payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": [] if wheels or suite not in PY_SUITES else list(PIP_DEPS)}}]
     return payload
 
 
@@ -434,7 +434,13 @@ def cancel_run(api):
 
 def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=None, wheeler=build_wheel_bundle):
     node_deps = (getattr(args, "node_deps", False) or args.suite in ALWAYS_NODE_DEPS) and (args.suite in DEPS_DIRS or args.suite in NODE_ONLY_SUITES)
-    preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, node_deps)
+    paths = lister(args.repo, args.sha)
+    preflight(args.suite, args.shard, paths, args.files, node_deps)
+    if args.suite in NODE_FILE_S:
+        mine, durations, n = select_paths(paths, args.suite, args.files), repo_durations(args.repo, args.sha), parse_shard(args.shard)[1]
+        need = suite_shard_count(args.suite, mine, durations)
+        if n < need:
+            raise ValueError("REFUSED suite %s needs %d shards to fit %ds each, got %s: pass --shard i/%d or use the gate" % (args.suite, need, SUITE_SHARD_CAP_S[args.suite], args.shard, need))
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
     snap_dir = "%s/snap/%s" % (base, args.sha)
@@ -457,9 +463,8 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     timeout = args.timeout
-    if args.suite in NODE_FILE_S and parse_shard(args.shard)[1] > 1:
-        mine = select_paths(lister(args.repo, args.sha), args.suite, args.files)
-        timeout = min(timeout, shard_timeout(shard_plan(args.suite, mine, *parse_shard(args.shard), repo_durations(args.repo, args.sha))[1], args.suite))
+    if args.suite in NODE_FILE_S and n > 1:
+        timeout = min(timeout, shard_timeout(shard_plan(args.suite, mine, *parse_shard(args.shard), durations)[1], args.suite))
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, timeout, classic, deps, wheels, getattr(args, "collect_only", False)), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
@@ -629,6 +634,7 @@ def main_gate(argv, apis=None):
     ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
     ap.add_argument("--node-deps", action="store_true", help="REQ-1568: ship node, packages and browsers to backend, shell, frontend and appzip in parts")
     ap.add_argument("--wheel-bundle", action="store_true", help="REQ-1480: ship every pip dependency as a wheel for the py suite (no package repository at run time)")
+    ap.add_argument("--pip-from-repository", action="store_true", help="REQ-1480: let the py suites install from the workspace package repository (the gate ships wheels by default)")
     ap.add_argument("--deps-cache", default=DEPS_CACHE_DEFAULT, help="CI-DEPS-CACHE: directory holding built node deps bundles keyed by lockfile bytes")
     ap.add_argument("--results", help="where to write the SHA-bound suite results the premerge gate reads (default: dev_green_results.json in the repo's git dir)")
     a = ap.parse_args(argv)
@@ -641,7 +647,7 @@ def main_gate(argv, apis=None):
     except ValueError as e:
         ap.error(str(e))
     apis = apis or {p: Cli(p) for p in profiles}
-    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle, deps_cache=a.deps_cache, results=None if a.no_wait else (a.results or dev_green_gate.default_path(a.repo)))
+    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait, node_deps=a.node_deps, wheel_bundle=a.wheel_bundle or not a.pip_from_repository, deps_cache=a.deps_cache, results=None if a.no_wait else (a.results or dev_green_gate.default_path(a.repo)))
 
 
 def main(argv=None, api=None):

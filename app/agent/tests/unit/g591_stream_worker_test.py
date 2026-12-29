@@ -219,3 +219,22 @@ def test_req_1566_every_request_has_exactly_one_terminal_entry_and_terminal_fail
     assert sum(1 for t in terminal.values() if t == ["exhausted"]) <= len(by_request)
     check = agent_ns["AILOG_RECORDER"].self_check({})
     assert check["requests"] == len(by_request) and check["checks"]["every_request_terminates"], check
+
+
+def test_req_1566_non_success_requests_never_exceed_requests_and_each_failed_request_logs_two_non_success_rows(agent_ns, monkeypatch):
+    rows = []
+
+    class _Boom(_Reply):
+        def __iter__(self):
+            raise RuntimeError("sse error")
+            yield
+
+    agent = _agent(agent_ns, monkeypatch, [], rows)
+    sys.modules["databricks.sdk"].WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
+    for _ in range(3):
+        with pytest.raises(RuntimeError):
+            agent.stream_worker("S", "P", {})
+    check = agent_ns["AILOG_RECORDER"].self_check({})
+    assert check["requests"] == 3
+    assert check["non_success_requests"] == 3 <= check["requests"], check
+    assert check["non_success"] == 6 and check["non_success"] == 2 * check["non_success_requests"], check

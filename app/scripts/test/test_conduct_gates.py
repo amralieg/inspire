@@ -287,6 +287,14 @@ def test_must_fail_REQ_0840_a_session_revived_through_emit_shows_no_delivery_lin
     assert any("revived but no delivery shown" in v for v in C.down_without_revive_delivery(raw, None))
 
 
+def test_D_NO30M_the_30m_row_copy_is_excluded_from_the_row_walk_and_no_live_walk_builds_one():
+    walks = SCRIPTS / "live_walk"
+    entry = next(l for l in (walks / "walkx1.mjs").read_text().splitlines() if "'REQ-048'" in l and "async" in l)
+    assert "D-NO30M" in entry and "blocked: true" in entry
+    assert not [p.name for p in walks.glob("*.mjs") if re.search(r"30_?000_?000|\b30M\b", p.read_text())
+                and p.name != "walkx1.mjs"]
+
+
 def test_must_fail_REQ_0839_a_session_shut_down_and_never_revived_is_named_and_a_delivered_one_is_not():
     down = [{"kind": "session_down", "id": "s3"}]
     assert any("s3: shut down and never revived" in v for v in C.down_without_revive_delivery(down, None))
