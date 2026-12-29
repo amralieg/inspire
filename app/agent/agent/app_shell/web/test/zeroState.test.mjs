@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ZERO_TITLE, checkedNote, cutoffNote, zeroRule } from '../src/zeroState.js';
+import { MONITOR_LAYOUT, NONE_FLAGGED, ZERO_TITLE, checkedNote, cutoffNote, keepsMonitorDesign, zeroRule } from '../src/zeroState.js';
 
 const CUTOFF = 'Reads rows dated before 2026-11-12; rows on 2026-11-12 are left out because that day may be incomplete.';
 
@@ -43,4 +43,12 @@ test('the checked-row line shows the count the run wrote, and no line when the c
   assert.equal(checkedNote({ rows_checked: '3333' }), '', 'a count sent as text is not shown');
   assert.equal(checkedNote({ rows_checked: 2.5 }), '');
   assert.equal(checkedNote(null), '');
+});
+
+test('D-147: a Monitor-layout App keeps its design when nothing is flagged, so the none-found panel is for decision layouts only', () => {
+  assert.equal(MONITOR_LAYOUT, 'monitor_triage');
+  assert.equal(NONE_FLAGGED, '0 flagged');
+  assert.equal(keepsMonitorDesign({ layout: 'monitor_triage' }), true);
+  assert.equal(keepsMonitorDesign({ layout: 'decision_queue' }), false);
+  assert.equal(keepsMonitorDesign(null), false);
 });
