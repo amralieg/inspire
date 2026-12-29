@@ -16,3 +16,8 @@ test('must-keep: Baseline is used when Latest is not measured yet', () => {
   assert.deepEqual(kpiShown('Baseline\n1,250\nLatest\nNot measured yet\nTarget\n10'), { label: 'Baseline', value: 1250 });
   assert.deepEqual(kpiShown('no card'), { label: null, value: null });
 });
+import { appRowVerdicts } from '../walk445_parts.mjs';
+test('REQ-1398: R01 needs the Open App link and a missing App fails R03 instead of blocking it', () => {
+  assert.deepEqual(appRowVerdicts(null), { R01: 'FAIL', R03: 'FAIL' });
+  assert.deepEqual(appRowVerdicts('https://x/app'), { R01: 'PASS', R03: null });
+});
