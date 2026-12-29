@@ -29,3 +29,17 @@ test('REQ-482: opening Calculate value shows its spinner within 100 ms of the cl
     assert.match(await dialog.locator('[data-wizard-loading]').innerText(), /Reading your data to plan the value\./);
   } finally { await ui.close(); }
 });
+
+test('REQ-482: a wait that outlasts 8 s adds the still-working line under the spinner, and not before', async () => {
+  const { ui, card, page } = await openCard(hangingFacts);
+  try {
+    const dialog = await openWizard(page, card);
+    const note = dialog.locator('[data-wizard-loading]');
+    await note.waitFor({ timeout: 5000 });
+    assert.equal(await note.locator('[data-busy-still]').count(), 0, 'no still-working line at the start');
+    assert.equal(await note.locator('[class*="animate-spin"]').count(), 1, 'the spinner shows from the start');
+    await note.locator('[data-busy-still]').waitFor({ timeout: 12000 });
+    assert.match(await note.locator('[data-busy-still]').innerText(), /^Still working\. \d+ s so far\.$/);
+    assert.equal(await note.locator('[class*="animate-spin"]').count(), 1, 'the spinner is still there');
+  } finally { await ui.close(); }
+});
