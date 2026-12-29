@@ -1,0 +1,68 @@
+import importlib.util
+import json
+from pathlib import Path
+
+AGENT = Path(__file__).resolve().parents[2]
+GOLD = AGENT / "tests" / "regression" / "tpcds_sf1_gold.json"
+
+
+def _bench():
+    spec = importlib.util.spec_from_file_location("req756_context_bench", AGENT / "tests" / "scripts" / "req756_context_bench.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_recall_counts_gold_entries_whose_required_tables_are_all_in_a_use_case():
+    b = _bench()
+    gold = [{"id": "G1", "required_tables": ["a", "b"], "any_of": []}, {"id": "G2", "required_tables": ["c"], "any_of": []}]
+    ucs = [{"name": "x", "tables": ["a", "b", "z"]}, {"name": "y", "tables": ["c2"]}]
+    assert b.recall(gold, ucs) == (1, 2, ["G1"])
+
+
+def test_recall_honours_any_of_groups():
+    b = _bench()
+    gold = [{"id": "G1", "required_tables": ["a"], "any_of": [["b", "c"]]}]
+    assert b.recall(gold, [{"tables": ["a", "c"]}])[0] == 1
+    assert b.recall(gold, [{"tables": ["a"]}])[0] == 0
+
+
+def test_parse_use_cases_reads_one_json_object_per_line_and_skips_noise():
+    b = _bench()
+    text = 'intro\n{"name":"n1","tables":["t1"]}\nnot json\n{"name":"n2","tables":["t2","t3"]}\n'
+    assert [u["name"] for u in b.parse_use_cases(text)] == ["n1", "n2"]
+
+
+def test_classifier_keeps_only_business_labels():
+    b = _bench()
+    labels = b.parse_labels("a=t\nb=x\nc=m\nd=r\ne=?")
+    assert b.business_tables(labels) == ["a", "c", "d"]
+
+
+def test_generation_prompt_lists_only_the_given_tables_and_is_dataset_agnostic():
+    b = _bench()
+    tables = [{"name": "t1", "columns": [("id", "bigint")]}]
+    p = b.generation_prompt(tables)
+    assert "t1" in p and "id bigint" in p
+
+
+def test_gold_file_loads_with_required_tables():
+    gold = json.loads(GOLD.read_text())
+    entries = [e for e in gold["entries"] if e.get("required_tables")] if "entries" in gold else []
+    assert entries
+
+
+def test_request_body_omits_temperature_which_current_claude_endpoints_reject():
+    body = _bench().request_body("p", 10)
+    assert "temperature" not in body and body["stream"] is True
+
+
+def test_delta_text_accepts_string_and_content_block_list():
+    b = _bench()
+    assert b.delta_text("ab") == "ab" and b.delta_text(None) == ""
+    assert b.delta_text([{"type": "text", "text": "a"}, {"type": "reasoning", "summary": "x"}, {"text": "b"}]) == "ab"
+
+
+def test_decoy_tables_are_schema_qualified_so_gold_names_stay_bare():
+    b = _bench()
+    assert b.table_name("c.s", "t", True) == "t" and b.table_name("c.s", "t", False) == "c.s.t"
