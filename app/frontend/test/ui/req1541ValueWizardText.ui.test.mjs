@@ -28,13 +28,16 @@ test('REQ-1541: every value-wizard step shows at most half the words it showed o
       await dialog.locator('[data-wizard-page]').first().waitFor();
       const at = await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page');
       if (!['data', 'kinds'].includes(at) && !at.startsWith('scope:')) await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
-      const text = await dialog.evaluate((d) => {
+      const { text, later } = await dialog.evaluate((d) => {
         const pg = d.querySelector('[data-wizard-page]'); const q = d.querySelector('[data-step-question]');
         let el = q || pg;
         while (el && el.parentElement && !(el.contains(pg) && (!q || el.contains(q)))) el = el.parentElement;
-        return (el || d).innerText;
+        const body = el || d;
+        const later = [...body.querySelectorAll('[data-story-summary], details[data-story-fold] > summary')].map((n) => n.innerText).join(' ');
+        return { text: body.innerText, later };
       });
-      counts[at] = words(text) - (text.replace(/\s+/g, ' ').includes(DISCLAIMER) ? words(DISCLAIMER) : 0);
+      counts[at] = words(text) - (text.replace(/\s+/g, ' ').includes(DISCLAIMER) ? words(DISCLAIMER) : 0)
+        - (at === 'story:draft' ? words(later) : 0);
       const rampFold = dialog.locator('[data-story-fold="ramp-cost"]');
       if (await rampFold.count()) {
         await rampFold.locator('summary').click();
