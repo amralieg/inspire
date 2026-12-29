@@ -1546,7 +1546,6 @@ class DeployedSettingsTest(unittest.TestCase):
                 self.assertNotIn("STARTING", message, stays)
 
     def test_req1108_compute_that_stays_starting_past_five_minutes_then_reaches_active_completes_the_wait(self):
-        """REQ-1108: walk506c failed on 'did not reach ACTIVE after 5 minutes (still STARTING)'; a compute that is ACTIVE after 8 minutes must pass."""
         starting_polls = 8 * 60 // setup.WAIT_POLL_SECONDS
         self.assertGreater(starting_polls, 5 * 60 // setup.WAIT_POLL_SECONDS)
         self.assertGreaterEqual(setup.COMPUTE_WAIT_MINUTES, 10)
