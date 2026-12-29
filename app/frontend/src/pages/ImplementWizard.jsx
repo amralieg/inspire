@@ -686,7 +686,7 @@ export default function ImplementWizard({
     setMoneyPart(Math.max(0, moneyParts.indexOf(measureOpen === 'impact' ? 'kpi' : measureOpen)));
   }, [measureOpen, measureKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const resultsOn = shows('results');
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!context || !scopeSteps.grouping || context.latest || groupingDefaulted.current) return;
     groupingDefaulted.current = true;
     setSpec((prev) => withProfileDefaults(prev, scopeProfile.profile, withGroupingDefault));
@@ -875,7 +875,7 @@ export default function ImplementWizard({
     sourceTables.forEach((t) => { loadColumns(t); });
   }, [context, sourceTables.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (loading || !touched.current || !draftStamp.current) return;
     writeWizardDraft(draftKey, { stamp: draftStamp.current, spec, step, build, visited });
   }, [loading, draftKey, spec, step, build, visited]);
@@ -906,7 +906,7 @@ export default function ImplementWizard({
     if (step === SUMMARY_STEP.id) setBackToSummary(false);
   }, [step]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!firstRunUnrecorded || scopeProfile.state === 'loading') return;
     setSpec((prev) => withProfileDefaults(prev, scopeProfile.profile));
   }, [firstRunUnrecorded, scopeProfile.state, scopeProfile.profile]);
@@ -1152,7 +1152,7 @@ export default function ImplementWizard({
   const sent = useMemo(() => withFixedApp(sentBase, blocks), [sentBase, blocks]);
   const runs = withFirstRunSaved(spec).config.widgets;
   const sentScope = withGroupingDefault(scopeValues((name) => runs?.[name]), scopeProfile.profile, runs?.[GROUP_BY]);
-  const specKey = JSON.stringify(sentBase); // RC6-W0-02: not `sent`: the verdict's own blocks would re-key the check that produced them
+  const specKey = JSON.stringify(scopeProfile.state === 'loading' ? sentBase : withProfileDefaults(sentBase, scopeProfile.profile)); // RC6-W0-02: not `sent`: the verdict's own blocks would re-key the check that produced them
   const ownErrorsKey = ownErrors.join('|');
   const buildStep = mode === 'mvp';
   const assetsChosen = stepId !== 'how';

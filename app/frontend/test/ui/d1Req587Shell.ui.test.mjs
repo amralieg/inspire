@@ -3,7 +3,7 @@
 // components/startWizard/{ClassifyTreeStep,LinksStep,DomainsStep,RunsPlanStep}.jsx and show "coming in this build" while a file is missing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, openUi, until } from './uiSupport.mjs';
+import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 import { WIZ_TITLE } from '../../src/lib/startWizard.js';
 
 test.after(closeBrowser);
@@ -215,6 +215,7 @@ test('T-587-UI-08 (UI half): Classify, Links, Domains are real steps, Review & s
     await next(dialog).click();
     const w8 = dialog.locator('[data-wiz-step="review"]');
     await w8.waitFor();
+    await idle(ui.page);
     assert.equal(await w8.locator('[data-run-row]').count(), 1, 'the runs list sits inside Review & start');
     const adv = w8.locator('details[data-wiz-advanced]');
     assert.equal(await adv.evaluate((el) => el.open), false, 'More settings is collapsed');

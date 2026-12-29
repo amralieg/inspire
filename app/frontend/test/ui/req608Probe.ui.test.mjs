@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { closeBrowser, openUi, until } from './uiSupport.mjs';
+import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 import { REVIEW_STATE } from './reviewFixtures.js';
 import { STUDIO_STATE } from './implementFixtures.js';
 import { WIZ_TITLE } from '../../src/lib/startWizard.js';
@@ -94,6 +94,7 @@ for (const theme of ['light', 'dark']) {
     try {
       await go(ui.page, '#/review/42');
       await heading(ui.page, 'Review');
+      await idle(ui.page);
       check(`Review ${theme}`, await probe(ui.page));
     } finally { await ui.close(); }
   });

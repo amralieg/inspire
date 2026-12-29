@@ -180,11 +180,30 @@ export async function closeBrowser() {
 
 const ASKING = new WeakMap();
 
+const SENT = new WeakMap();
+
+export async function domQuiet(page, { quietMs = 150, capMs = 3000 } = {}) {
+  await page.evaluate(([ms, cap]) => new Promise((done) => {
+    let quiet = 0;
+    const finish = () => { observer.disconnect(); clearTimeout(quiet); clearTimeout(end); done(); };
+    const observer = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, ms); });
+    const end = setTimeout(finish, cap);
+    observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    quiet = setTimeout(finish, ms);
+  }), [quietMs, capMs]);
+}
+
 export async function idle(page, { held = () => false, timeout = 15000 } = {}) {
-  await page.evaluate(() => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(() => undefined));
   const asking = ASKING.get(page);
-  if (asking) await until(() => [...asking].every(held), 'every ask the page sent is answered', timeout).catch(async (e) => { await dumpFor(page, 'idle: asks not answered'); throw e; });
-  await painted(page);
+  const sent = () => SENT.get(page)?.n ?? 0;
+  for (let round = 0; round < 5; round += 1) {
+    await page.evaluate(() => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(() => undefined));
+    const before = sent();
+    if (asking) await until(() => [...asking].every(held), 'every ask the page sent is answered', timeout).catch(async (e) => { await dumpFor(page, 'idle: asks not answered'); throw e; });
+    await painted(page);
+    await domQuiet(page);
+    if (sent() === before) return;
+  }
 }
 
 // Writes one diagnostic JSON for the UI behind this page: DOM state, page errors, in-flight asks, the last responses, dispatch 503s, vite errors.
@@ -327,7 +346,9 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     opened.push(async () => { await page.unrouteAll({ behavior: 'ignoreErrors' }); await page.close(); });
     const asking = new Set();
     ASKING.set(page, asking);
-    page.on('request', (r) => { asking.add(r); pendingSince.set(r, Date.now()); });
+    const sent = { n: 0 };
+    SENT.set(page, sent);
+    page.on('request', (r) => { sent.n += 1; asking.add(r); pendingSince.set(r, Date.now()); });
     for (const done of ['requestfinished', 'requestfailed']) page.on(done, (r) => { asking.delete(r); pendingSince.delete(r); });
     page.on('framenavigated', (frame) => {
       if (frame !== page.mainFrame()) return;
