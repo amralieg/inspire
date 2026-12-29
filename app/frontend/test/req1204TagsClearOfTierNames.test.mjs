@@ -22,3 +22,13 @@ test('REQ-1204 must-fail control: without the obstacle the same cluster does put
 test('REQ-1204: an obstacle never removes a tag (every circle still gets one)', () => {
   assert.equal(placeTags(circles, W, H, { leaders: true, measure, avoid: [tierName] }).length, circles.length);
 });
+
+test('REQ-1204: ValueMap passes the tier-name boxes to placeTags as its avoid list', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/components/results/ValueMap.jsx', import.meta.url), 'utf8');
+  const avoid = /const avoid = \[\.\.\.TIERS\]\.reverse\(\)\.map\(tierName\)\.map\(\(t\) => \[[^\n]*estimateWidth\(t\.n\)[^\n]*\]\);/.exec(src);
+  assert.ok(avoid, 'avoid is built from every tier name box');
+  const call = /placeTags\([^\n]*\{[^\n]*\bavoid\b[^\n]*\}\)/.exec(src);
+  assert.ok(call, 'the placeTags call receives avoid');
+  assert.ok(src.indexOf(avoid[0]) < src.indexOf(call[0]), 'avoid is built before the call');
+});

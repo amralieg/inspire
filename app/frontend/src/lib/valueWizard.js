@@ -55,8 +55,9 @@ const trendOf = (trend, old) => {
 };
 
 // FX-97: the market and customer factors of a plan (the old single economic_trend of a stored plan reads as one factor bounded by its options).
+export const FACTOR_CHOICES = 3;
 export function factorsOf(plan) {
-  if (Array.isArray(plan?.economic_factors) && plan.economic_factors.length) return plan.economic_factors;
+  if (Array.isArray(plan?.economic_factors) && plan.economic_factors.length) return plan.economic_factors.slice(0, FACTOR_CHOICES);
   const options = plan?.economic_trend?.options || [];
   if (!options.length) return [];
   const pcts = options.map((o) => Number(o.pct));
@@ -138,9 +139,9 @@ export const carryAnswers = (plan, previous) => {
 export const CONFIDENCE_LEVELS = ['low', 'medium', 'high'];
 export const confidenceLevelOf = (level) => { const name = String(level ?? '').trim().toLowerCase(); return CONFIDENCE_LEVELS.includes(name) ? name : ''; };
 export const bodyOf = (plan, answers, calculated = false) => ({
-  plan: { ...plan, drivers: plan.drivers.map((d) => ({ ...d, on: Boolean(answers.drivers[d.id]?.on) })) },
+  plan: { ...plan, drivers: plan.drivers.map((d) => ({ ...d, on: Boolean(answers.drivers[d.id]?.on) })), ...(Array.isArray(plan.economic_factors) ? { economic_factors: factorsOf(plan) } : {}) },
   // C24 (P247): "tune values from the data" is on unless it is off, so only the off choice is sent (an absent flag means on).
-  answers: { ...answers, calculated, ...((answers.tune_from_data ?? readTuneFromData()) === false ? { tune_from_data: false } : {}) },
+  answers: { ...answers, calculated, ...(answers.economic_factors ? { economic_factors: Object.fromEntries(Object.entries(answers.economic_factors).filter(([id]) => factorsOf(plan).some((f) => f.id === id))) } : {}), ...((answers.tune_from_data ?? readTuneFromData()) === false ? { tune_from_data: false } : {}) },
 });
 // The answers have a stable key, so the same numbers never send a second preview.
 // The story and the confidence move no amount, so they are not part of the key (typing an owner must not ask the server again).
@@ -211,3 +212,5 @@ export const likelyLineOf = (likely, share = 100) => {
   if (!likely || !Number.isFinite(Number(likely.amount)) || Number(likely.amount) === 0) return '';
   return `Likely value (AI): ${moneyText(likely.currency, likely.amount)}${Number(share) > 0 && Number(share) < 100 ? `; this use case earns ${amountText(share)}% of it` : ''}`;
 };
+
+export const wizardPagesOf = (plan, answers) => ['data', 'kinds', ...(plan && answers ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(showsFactors(plan, answers) ? ['market'] : []), 'adjustments', 'story', 'terms'] : [])];
