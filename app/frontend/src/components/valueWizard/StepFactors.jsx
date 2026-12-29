@@ -50,14 +50,14 @@ export default function StepFactors({ plan, answers, yearly, onFactor, onSkip, s
               <div className="flex justify-between text-sm text-text-secondary"><span>{signed(Number(f.min_pct))}</span><span>{signed(Number(f.max_pct))}</span></div>
               <EffectBar pct={pct} f={f} on={Boolean(mine.on)} />
               <p data-factor-amount="" className="text-sm tabular-nums text-text-secondary">
-                {mine.on ? (effects[k] ? `${effects[k].amount >= 0 ? '+' : ''}${moneyText(unit, effects[k].amount)} per year` : stale ? 'Not set' : '...') : 'Not included'}
+                {mine.on ? (effects[k] ? `${effects[k].amount >= 0 ? '+' : ''}${moneyText(unit, effects[k].amount)} per year` : stale ? 'Not set' : '...') : 'Off'}
               </p>
             </section>
           );
         })}
       </div>
       <div data-factors-total="" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-2 text-sm text-text-primary">
-        <span>Total effect of the factors: <b className="tabular-nums">{stale ? 'Not set' : `${sum >= 0 ? '+' : ''}${moneyText(unit, sum) || '...'}`} per year</b></span>
+        <span>Factors: <b className="tabular-nums">{stale ? 'Not set' : `${sum >= 0 ? '+' : ''}${moneyText(unit, sum) || '...'}`} per year</b></span>
         <span>Running total: <b data-run-total="" className="tabular-nums">{stale ? 'Not set' : totalText(yearly) || '...'} per year</b></span>
       </div>
       {onSkip && <button type="button" data-variant="secondary" className="rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle" onClick={onSkip}>Skip this step</button>}
