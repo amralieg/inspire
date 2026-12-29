@@ -629,7 +629,7 @@ CHECKS["rerun_blocked_app_free"] = rerun_blocked_app_free
 
 def down_without_revive_delivery(events, _):
     revived = {x.get("id") for x in events if x.get("kind") == "revived"}
-    delivered = {x.get("id") for x in events if x.get("kind") == "delivered"} | {x.get("id") for x in events if x.get("kind") == "revived" and x.get("deadline_at")}
+    delivered = {x.get("id") for x in events if x.get("kind") == "delivered"} | {x.get("id") for x in events if x.get("kind") == "revived" and (x.get("deadline_at") or 0) >= time.time()}
     return [f"REQ-0839 REQ-0840 {x.get('id')}: " + ("shut down and never revived" if x.get("id") not in revived else "revived but no delivery shown")
             for x in events if x.get("kind") == "session_down" and x.get("id") not in delivered]
 

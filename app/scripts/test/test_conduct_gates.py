@@ -285,7 +285,9 @@ def test_must_fail_REQ_0839_a_session_shut_down_and_never_revived_is_named_and_a
     assert C.down_without_revive_delivery(down + [{"kind": "delivered", "id": "s3"}], None) == []
     revived = down + [{"kind": "revived", "id": "s3"}]
     assert any("s3: revived but no delivery shown" in v for v in C.down_without_revive_delivery(revived, None))
-    assert C.down_without_revive_delivery(down + [{"kind": "revived", "id": "s3", "deadline_at": 1}], None) == []
+    assert C.down_without_revive_delivery(down + [{"kind": "revived", "id": "s3", "deadline_at": time.time() + 600}], None) == []
+    lapsed = down + [{"kind": "revived", "id": "s3", "deadline_at": time.time() - 1}]
+    assert any("s3: revived but no delivery shown" in v for v in C.down_without_revive_delivery(lapsed, None))
     assert C.down_without_revive_delivery(revived + [{"kind": "delivered", "id": "s3"}], None) == []
 
 
