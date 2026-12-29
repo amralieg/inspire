@@ -415,6 +415,7 @@ def test_the_runner_exports_the_jobs_own_ip_as_the_test_host_and_keeps_one_alrea
     assert runner.test_host_env({}, own_ip="10.1.2.3")["INSPIRE_TEST_HOST"] == "10.1.2.3"
     assert runner.test_host_env({"INSPIRE_TEST_HOST": "10.9.9.9"}, own_ip="10.1.2.3")["INSPIRE_TEST_HOST"] == "10.9.9.9"
     assert "INSPIRE_TEST_HOST" not in runner.test_host_env({}, own_ip="127.0.0.1")
+    assert "FORCE_COLOR" not in runner.test_host_env({"FORCE_COLOR": "1", "INSPIRE_TEST_HOST": "10.9.9.9"})
 
 
 class GateApi(FakeApi):
