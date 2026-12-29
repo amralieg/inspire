@@ -4462,6 +4462,8 @@ class AILogRecorder:
         non_success = sum(1 for statuses in requests.values() for s in statuses if s in AILOGS_NON_SUCCESS)
         call_statuses = [s for rid, statuses in requests.items() if rid not in probe_ids for s in statuses]
         call_non_success = sum(1 for s in call_statuses if s in AILOGS_NON_SUCCESS)
+        non_success_requests = sum(1 for statuses in requests.values() if statuses and statuses[-1] in AILOGS_NON_SUCCESS)
+        probe_non_success_requests = sum(1 for rid, statuses in requests.items() if rid in probe_ids and statuses and statuses[-1] in AILOGS_NON_SUCCESS)
         checks = {
             "unique_request_attempt": all(count == 1 for count in keys.values()),
             "statuses_closed_set": all(s in AILOGS_STATUSES for statuses in requests.values() for s in statuses),
@@ -4473,7 +4475,8 @@ class AILogRecorder:
             "every_endpoint_probed": all(endpoint in probes for endpoint in bound_endpoints or ()),
             "non_success_rate": (call_non_success / len(call_statuses)) <= 0.25 if call_statuses else True,
         }
-        return {"rows": rows, "requests": len(requests), "non_success": non_success,
+        return {"rows": rows, "requests": len(requests), "non_success": non_success, "non_success_requests": non_success_requests,
+                "probe_non_success_requests": probe_non_success_requests,
                 "probe_non_success": non_success - call_non_success, "dropped": self.dropped,
                 "checks": checks, "passed": sum(1 for ok in checks.values() if ok), "total": len(checks)}
 
@@ -12755,7 +12758,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "0ee3b69d9297521fe5d35b6982ed20dca0a9942235908c741fb1fee6cb0d0e22", "size": 2061304}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "6d90d4d2ceedff00b8a5aba6915811ce12a76b4553531794dffdc08247d7f866", "size": 270413}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8acd025f777d4efd73fe367afbb5611f5ac3e2908c20c91fb4c6ebe62dc1b4a9", "size": 307294}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "b7ec4b8693068994d380fb026dc1123ecc4940fb95af48cb4b7864d75171e545", "size": 2061304}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "56da398cd0da73f15eafdcaef7b31b709ce6dff50d9e379f666fa7b653d3f624", "size": 270555}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8acd025f777d4efd73fe367afbb5611f5ac3e2908c20c91fb4c6ebe62dc1b4a9", "size": 307294}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -37664,8 +37667,8 @@ class DatabricksInspire:
         failed = [name for name, ok in report["checks"].items() if not ok]
         (self.logger.info if not failed else self.logger.warning)(
             f"[AILOGS CHECK] {report['passed']}/{inspire_plural(report['total'], 'check')} passed; {inspire_plural(report['rows'], 'row')} for "
-            f"{inspire_plural(report['requests'], 'request')}, {report['non_success']} not successful "
-            f"({report['probe_non_success']} from endpoint probes), {report['dropped']} dropped" + landing
+            f"{inspire_plural(report['requests'], 'request')}, {report['non_success_requests']} not successful "
+            f"({report['probe_non_success_requests']} from endpoint probes), {report['dropped']} dropped" + landing
             + (f"; failed: {failed}" if failed else ""))
         self.ailogs_check = report
         AILOG_RECORDER.detach()

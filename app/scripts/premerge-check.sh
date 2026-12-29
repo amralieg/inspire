@@ -12,12 +12,13 @@ python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/builder_host_probe.py "$CONDUCT_STATE"; fi
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
+python3 scripts/ledger_publish.py --check
 python3 scripts/dev_green_gate.py "${DEV_GREEN_RESULTS:-}" ..
 if [ -n "${DECK_PPTX:-}" ]; then python3 scripts/deck_check.py "$DECK_PPTX"; fi
 if [ -n "${LEGAL_DOC:-}" ]; then python3 scripts/legal_doc_check.py "$LEGAL_DOC" ${LEGAL_COMPETITORS:+--competitors "$LEGAL_COMPETITORS"}; fi
 python3 scripts/release_squash_check.py --self-test
 if [ -n "${RELEASE_SQUASH_BASE:-}" ]; then python3 scripts/release_squash_check.py "$RELEASE_SQUASH_BASE" HEAD "${RELEASE_WALKED_TREE:?}" "${RELEASE_PRIVATE_NAMES:?}"; fi
-if git describe --exact-match --tags HEAD 2>/dev/null | grep -q rc; then python3 scripts/ledger_publish.py --handover --out "${HANDOVER_LEDGER:-docs/requirements/ledger.md}"; fi
+if git describe --exact-match --tags HEAD 2>/dev/null | grep -q rc; then python3 scripts/ledger_publish.py --handover --out "${HANDOVER_LEDGER:-docs/requirements/ledger.md}" --dev-ref "${HANDOVER_DEV_REF:-origin/dev}"; fi
 python3 scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/index.html --dist frontend/dist
 [ -z "${REPORT_TSV:-}" ] || python3 scripts/blocked_tsv_check.py "$REPORT_TSV"
 [ -z "${RELAY_TEXT:-}" ] || python3 scripts/blocked_relay_check.py "$RELAY_TEXT"
