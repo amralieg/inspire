@@ -36,6 +36,12 @@ test('REQ-418: the first build of a source with no row filter or column mask has
     await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
     assert.equal(await CHANGE(page).count(), 0);
     assert.equal(await page.getByRole('region', { name: 'App access' }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: /^Change who sees which rows/i }).count(), 0, 'no fold for the identity choice');
+    assert.equal(await page.getByText(/who sees which rows/i).count(), 0, 'the identity choice is nowhere on the step');
+    assert.equal(await page.getByRole('radio', { name: /^Sensitive data/ }).count(), 0, 'no per-user radio');
+    await goToStep(page, 'App access');
+    assert.equal(await page.getByRole('region', { name: 'App access' }).count(), 0, 'going to App access reaches no identity choice');
+    assert.equal(await page.getByRole('radio', { name: /^Sensitive data/ }).count(), 0, 'still no per-user radio after going to App access');
   } finally {
     await ui.close();
   }
