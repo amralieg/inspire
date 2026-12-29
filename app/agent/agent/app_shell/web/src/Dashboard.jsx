@@ -207,8 +207,9 @@ export default function Dashboard({ app, page, meta, state, onState, view, onVie
   onPick, onFix, onWork, trends, onRun, running, onRetry = null, onRetryMeta = null, onRetrySummary = null, lastRefresh = '' }) {
   const zero = data?.zero_state || null;
   const cutoff = cutoffNote(summary);
-  const monitor = keepsMonitorDesign(app);
-  const zeroPanel = zero && !monitor ? <ZeroPanel rule={zeroRule(page)} checked={checkedNote(zero)} lastRefresh={lastRefresh} cutoff={cutoff} /> : null;
+  const monitor = keepsMonitorDesign(page);
+  const hidesFlat = zero && !monitor;
+  const zeroPanel = hidesFlat ? <ZeroPanel rule={zeroRule(page)} checked={checkedNote(zero)} lastRefresh={lastRefresh} cutoff={cutoff} /> : null;
   return (
     <>
       {backendNotes(app.backend, data).map((n) => <p key={n} className="note" role="status" data-backend-note><Icon name="info" size={14} />{n}</p>)}
@@ -216,7 +217,7 @@ export default function Dashboard({ app, page, meta, state, onState, view, onVie
       {!laidOut && work && <TodoNow page={page} app={app} ready={ready} nonce={nonce} filters={filters} onAsk={onAsk} onRecords={onWork} />}
       {hubPage && (
         <HubBody app={app} page={page} entry={hubEntry} live={live} summary={summary} state={state} onState={onState} view={view} onView={onView} meta={meta}
-          pageId={page.id} charts={hubCharts} explain={explain} genieBusy={genieBusy} nonce={nonce} onChanged={onChanged} plan={plan} topSlots={topSlots} onFix={onFix} zero={zero} />
+          pageId={page.id} charts={hubCharts} explain={explain} genieBusy={genieBusy} nonce={nonce} onChanged={onChanged} plan={plan} topSlots={topSlots} onFix={onFix} zero={hidesFlat} />
       )}
       {zero && monitor && <p className="note" role="status" data-zero-flagged>{NONE_FLAGGED}</p>}
       {trends}
@@ -241,7 +242,7 @@ export default function Dashboard({ app, page, meta, state, onState, view, onVie
       {hubPage && more.some((c) => !c.driver) && (
         <Placed slots={moreSlots}><section className="charts charts--more" aria-label="More charts">{zeroPanel || chartCards(more.filter((c) => !c.driver))}</section></Placed>
       )}
-      {!laidOut && !zero && <Drivers drivers={page.drivers} cards={chartCards((hubPage ? more : page.charts).filter((c) => c.driver))} />}
+      {!laidOut && !hidesFlat && <Drivers drivers={page.drivers} cards={chartCards((hubPage ? more : page.charts).filter((c) => c.driver))} />}
       {!laidOut && page.tables.map((table) => <Placed key={table.id} slots={slotsOf(plan, table.id)}>{tableCard(table)}</Placed>)}
       {slotsOf(plan, '@bottom').after.map((b) => <Block key={b.id} block={b} />)}
     </>

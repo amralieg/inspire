@@ -4,9 +4,10 @@ export const ZERO_TITLE = 'No matching records found in this data';
 export const MONITOR_LAYOUT = 'monitor_triage';
 export const NONE_FLAGGED = '0 flagged';
 
-export const keepsMonitorDesign = (app) => app?.layout === MONITOR_LAYOUT;
+export const keepsMonitorDesign = (page) => layoutOf(page) === MONITOR_LAYOUT;
 
 import { grouped } from './format.js';
+import { layoutOf } from './modes.js';
 
 // A table name has dots inside it (main.inspire.orders), so the sentence ends at a full stop followed by a space or the end.
 const CUTOFF = /Reads rows dated before[\s\S]*?\.(?=\s|$)/;

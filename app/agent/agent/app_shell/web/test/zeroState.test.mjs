@@ -48,7 +48,7 @@ test('the checked-row line shows the count the run wrote, and no line when the c
 test('D-147: a Monitor-layout App keeps its design when nothing is flagged, so the none-found panel is for decision layouts only', () => {
   assert.equal(MONITOR_LAYOUT, 'monitor_triage');
   assert.equal(NONE_FLAGGED, '0 flagged');
-  assert.equal(keepsMonitorDesign({ layout: 'monitor_triage' }), true);
-  assert.equal(keepsMonitorDesign({ layout: 'decision_queue' }), false);
+  assert.equal(keepsMonitorDesign({ layout: { id: 'monitor_triage' } }), true);
+  assert.equal(keepsMonitorDesign({ layout: { id: 'decision_queue' } }), false);
   assert.equal(keepsMonitorDesign(null), false);
 });
