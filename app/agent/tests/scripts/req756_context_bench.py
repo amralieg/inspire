@@ -52,16 +52,37 @@ def parse_use_cases(text):
     return out
 
 
+def gold_tables(g):
+    out = set(g.get("required_tables") or [])
+    for grp in g.get("any_of") or []:
+        out |= set(grp)
+    for col in g.get("signal_columns") or []:
+        out.add(col.split(".")[0])
+    return out
+
+
+def covers(g, u):
+    need = set(g.get("required_tables") or [])
+    groups = [set(x) for x in g.get("any_of") or []]
+    have = set(u.get("tables") or [])
+    return need <= have and all(have & grp for grp in groups) and len(have) <= 2 * len(gold_tables(g))
+
+
 def recall(gold, use_cases):
-    hits = []
-    for g in gold:
-        need = set(g.get("required_tables") or [])
-        groups = [set(x) for x in g.get("any_of") or []]
-        for u in use_cases:
-            have = set(u.get("tables") or [])
-            if need <= have and all(have & grp for grp in groups):
-                hits.append(g["id"])
-                break
+    owner = {}
+
+    def place(i, seen):
+        for j, u in enumerate(use_cases):
+            if j in seen or not covers(gold[i], u):
+                continue
+            seen.add(j)
+            if j not in owner or place(owner[j], seen):
+                owner[j] = i
+                return True
+        return False
+    for i in range(len(gold)):
+        place(i, set())
+    hits = [gold[i]["id"] for i in sorted(owner.values())]
     return len(hits), len(gold), hits
 
 
@@ -126,7 +147,7 @@ def run_arm(w, arm, tables, gold, label_ep, gen_ep, max_tokens=8000):
     got, total, hits = recall(gold, ucs)
     return {"arm": arm, "tables_in_context": len(kept), "first_use_case_s": first if first is not None else float("nan"),
             "total_s": time.monotonic() - t0, "tokens_in": tin + a, "tokens_out": tout + b,
-            "use_cases": len(ucs), "recall": got / total, "hits": hits}
+            "use_cases": len(ucs), "recall": got / total, "hits": hits, "use_case_tables": [u["tables"] for u in ucs]}
 
 
 def table_name(schema, table, primary):

@@ -66,3 +66,24 @@ def test_delta_text_accepts_string_and_content_block_list():
 def test_decoy_tables_are_schema_qualified_so_gold_names_stay_bare():
     b = _bench()
     assert b.table_name("c.s", "t", True) == "t" and b.table_name("c.s", "t", False) == "c.s.t"
+
+
+def test_recall_is_one_to_one_so_one_broad_use_case_cannot_cover_every_gold_entry():
+    b = _bench()
+    gold = [{"id": "G1", "required_tables": ["a"], "any_of": []}, {"id": "G2", "required_tables": ["a"], "any_of": []}]
+    assert b.recall(gold, [{"tables": ["a"]}]) == (1, 2, ["G1"])
+    assert b.recall(gold, [{"tables": ["a"]}, {"tables": ["a"]}])[0] == 2
+
+
+def test_recall_rejects_a_use_case_that_lists_every_table_instead_of_the_ones_the_decision_needs():
+    b = _bench()
+    gold = [{"id": "G1", "required_tables": ["a"], "any_of": [], "signal_columns": ["a.x", "d.y"]}]
+    assert b.recall(gold, [{"tables": ["a", "d"]}])[0] == 1
+    assert b.recall(gold, [{"tables": ["a", "d", "z1", "z2", "z3"]}])[0] == 0
+
+
+def test_run_arm_reports_use_case_recall_with_the_hit_ids():
+    b = _bench()
+    gold = [{"id": "G1", "required_tables": ["a"], "any_of": []}, {"id": "G2", "required_tables": ["c"], "any_of": []}]
+    got, total, hits = b.recall(gold, [{"tables": ["a", "c"]}])
+    assert (got, total) == (1, 2) and got / total == 0.5
