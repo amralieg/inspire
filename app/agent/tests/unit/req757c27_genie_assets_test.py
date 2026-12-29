@@ -52,6 +52,12 @@ def test_statement_six_counts_every_deployed_asset_kind_per_use_case_including_g
     pytest.importorskip("pyspark")
     from pyspark.sql import SparkSession
     spark = SparkSession.getActiveSession()
+    if spark is None:
+        try:
+            from databricks.connect import DatabricksSession
+            spark = DatabricksSession.builder.getOrCreate()
+        except Exception:
+            spark = None
     if spark is not None:
         ns = {"spark": spark, "stmt": _s6()}
         exec(SEED, ns)
