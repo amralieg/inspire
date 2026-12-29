@@ -67,8 +67,8 @@ export async function downloadDoc(page, name) {
   const [d] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.getByRole('button', { name: `Download ${name}`, exact: true }).first().click()]);
   const p = `${a.out}/nw7_${name.replace(/[^\w.-]/g, '_')}`; await d.saveAs(p); return p;
 }
-export const zipText = (p) => { try { return execFileSync('unzip', ['-p', p, '*.xml'], { maxBuffer: 1 << 28 }).toString('utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); } catch { return ''; } };
-export const zipList = (p) => { try { return execFileSync('unzip', ['-Z1', p]).toString().split('\n').filter(Boolean); } catch { return []; } };
+export const zipText = (p) => { try { return execFileSync('python3', ['-I', '-c', 'import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\nsys.stdout.write("".join(z.read(n).decode("utf8","ignore") for n in z.namelist() if n.endswith(".xml")))', p], { maxBuffer: 1 << 28 }).toString('utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); } catch { return ''; } };
+export const zipList = (p) => { try { return execFileSync('python3', ['-I', '-c', 'import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\nsys.stdout.write("\\n".join(z.namelist()))', p]).toString().split('\n').filter(Boolean); } catch { return []; } };
 export function pdfInfo(buf) {
   const s = buf.toString('latin1'); const pages = (s.match(/\/Type\s*\/Page[^s]/g) || []).length; let text = '';
   for (const m of s.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) { try { text += inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1').match(/\((?:\\.|[^\\)])*\)\s*Tj|\[(?:[^\]]*)\]\s*TJ/g)?.join(' ') ?? ''; } catch { /* not flate */ } }
