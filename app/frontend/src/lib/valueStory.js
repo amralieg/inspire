@@ -39,9 +39,9 @@ export function storyOf({ useCase, noun, currency, scope, drivers = [], projecti
   const years = projection?.years || [];
   const full = years.length ? years[years.length - 1].likely : null;
   const name = String(useCase || 'This use case');
-  const headline = full == null ? `${name} could create value once the numbers are set.` : `${name} could be worth about ${money(full)} a year at full ramp.`;
+  const headline = full == null ? `${name}: value not set yet.` : `${name} could be worth about ${money(full)} a year at full ramp.`;
   const labels = drivers.map(kindLabel).filter(Boolean);
-  let ret = 'The return is not calculated yet.';
+  let ret = 'Not calculated yet.';
   if (projection && Number.isFinite(Number(projection.net_3y))) {
     ret = projection.gross_only
       ? `About ${money(projection.gross_3y)} gross over 3 years, before any cost.`
@@ -52,7 +52,7 @@ export function storyOf({ useCase, noun, currency, scope, drivers = [], projecti
   const run = Number(economics.run_cost_per_year || 0);
   const ask = build || run
     ? `${money(build)} to build and ${money(run)} a year to run.`
-    : 'No cost has been entered, so the value above is gross.';
+    : 'No cost entered, so the value is gross.';
   const lines = [
     { label: 'Today', text: `${name} is not in place yet, so its value is not captured.` },
     { label: 'Data', text: `${dataLine(scope, noun)}${tuned && scope && Number.isFinite(Number(scope.rows_after)) ? ' Tuned from data.' : ''}` },
