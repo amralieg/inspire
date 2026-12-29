@@ -136,6 +136,12 @@ export function splitTechnical(text, { securable = '' } = {}) {
     .replace(/\s{2,}/g, ' ')
     .replace(/[\s;,:]+$/, '')
     .trim();
+  const sentences = plain.split(/(?<=\.)\s+(?=[A-Z])/);
+  const ask = sentences.findIndex((s) => s.startsWith(asked.slice(0, 30)));
+  if (sentences.length > 1 && ask >= 0 && details.some((d) => /^INSUFFICIENT_PERMISSIONS$/.test(d))) {
+    details.unshift(...sentences.filter((_, i) => i !== ask).map((s) => s.replace(/\.$/, '')));
+    plain = sentences[ask];
+  }
   return { plain, details };
 }
 
