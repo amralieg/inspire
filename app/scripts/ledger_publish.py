@@ -277,15 +277,13 @@ SCREENSHOT_TOKEN = re.compile(r"(?i)\bscreenshots?[: ]+\S+|\S+\.(?:png|jpe?g|web
 
 
 def sha_on_ref(ref):
-    """A predicate telling whether a commit is an ancestor of ref (REQ-760-c27: the SHA must be on dev, not any hex token)."""
     def on_ref(sha):
         return subprocess.run(["git", "merge-base", "--is-ancestor", sha, ref], cwd=REPO, capture_output=True).returncode == 0
     return on_ref
 
 
 def handover_table(ledger_text, on_dev=None):
-    """Return (markdown table, blockers) for every RC2 row; a blocker is a row lacking a SHA or a GREEN walk verdict.
-    With on_dev (a predicate on a SHA) a SHA not on dev and a GREEN walk without a screenshot also block."""
+    """Return (markdown table, blockers) for every RC2 row; a blocker is a row lacking a SHA or a GREEN walk verdict."""
     lines = ["| Inbox line | REQ | SHA | Walk | Deviation | Screenshot |", "|---|---|---|---|---|---|"]
     blockers = []
     for line in ledger_text.splitlines():

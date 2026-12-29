@@ -83,3 +83,7 @@ def test_dev_ref_blocks_a_sha_not_on_dev_and_a_green_walk_without_a_screenshot(t
         assert lp.main(["--handover", "--out", str(out), "--dev-ref", "dev"]) == 1
     finally:
         lp.REPO = lp_repo
+
+
+def test_premerge_check_hands_the_dev_ref_to_the_handover_gate(tmp_path):
+    assert "--dev-ref origin/dev" in _premerge_handover_calls(tmp_path, "v1.7.0-rc.1")
