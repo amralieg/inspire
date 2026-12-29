@@ -30,7 +30,11 @@ export async function openStartWizard(page) {
   await page.locator('[data-launch-profile]').first().waitFor({ timeout: 20000 }).catch(() => {});
 }
 
-export const nextEnabled = (page, timeout = 90000) => page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Next' && !b.disabled), null, { timeout }).then(() => true, () => false);
+const nextBtn = (enabledOnly) => () => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Next' && (!enabledOnly || !b.disabled));
+export const nextEnabled = async (page, timeout = 90000) => {
+  if (!(await page.waitForFunction(nextBtn(false), null, { timeout: Math.min(timeout, 3000) }).then(() => true, () => false))) return false;
+  return page.waitForFunction(nextBtn(true), null, { timeout }).then(() => true, () => false);
+};
 export async function toSaveStep(page) {
   for (let i = 0; i < 12 && !(await page.locator('[data-value-accept]').count()); i++) {
     if (!(await nextEnabled(page))) break;
