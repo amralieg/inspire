@@ -38,6 +38,22 @@ for (const hash of PAGES) {
   });
 }
 
+const PHASE_OF = { '#/start': 'Start', '#/monitor/42': 'Monitor', '#/review/42': 'Review', '#/build/42': 'Build', '#/run': 'Run' };
+
+for (const [hash, phase] of Object.entries(PHASE_OF)) {
+  test(`REQ-508 ${hash}: the header stepper marks exactly the ${phase} phase as current`, async () => {
+    const ui = await openUi('app', KNOWN, hash, { mount });
+    try {
+      const { page } = ui;
+      await page.locator('main[data-route-view]').waitFor({ timeout: 20000 });
+      await idle(page);
+      const current = page.locator('header nav button[aria-current="page"]');
+      assert.equal(await current.count(), 1);
+      assert.match(await current.innerText(), new RegExp(`\\b${phase}\\b`));
+    } finally { await ui.close(); }
+  });
+}
+
 const stepperOf = (root) => root.locator('ol[data-wizard-stepper][aria-label="Steps"]');
 
 test('REQ-508 the Implement wizard renders the shared stepper', async () => {
