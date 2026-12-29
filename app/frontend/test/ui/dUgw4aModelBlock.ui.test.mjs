@@ -1,4 +1,3 @@
-// D-UGW-4A: the Start page shows the same model-access block (the exact admin steps) the App's self-check recorded and the installer prints.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
