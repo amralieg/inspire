@@ -1,9 +1,31 @@
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { checks, visit, checkSpec, applyExpected, rag, SCREENS } from './rowwalk.mjs';
 import { tickTables, waitNextEnabled } from './walkpick.mjs';
 import { currentToken } from './walkToken.mjs';
+import { DOCS_BUTTON, DOCS_WAIT_MS } from './fixture.mjs';
+import { spec as aud03 } from './walkaud03.mjs';
+import { spec as genappR02 } from './walkgenapp_r02.mjs';
+
+const wsGet = async (path) => { const r = await fetch(String(process.env.WALK_HOST || '').replace(/\/$/, '') + path, { headers: { Authorization: `Bearer ${currentToken()}` } }).catch(() => null); if (!r) return { status: 0, json: {} }; return { status: r.status, json: await r.json().catch(() => ({})) }; };
+const fontOf = (e) => { const s = getComputedStyle(e); return `${s.fontFamily}|${s.fontSize}`; };
+const cleanText = (page) => page.evaluate(() => { const b = document.body.cloneNode(true); b.querySelectorAll('button,a,nav,header').forEach((e) => e.remove()); return b.innerText.replace(/\s+/g, ' '); });
+const MAGIC = { pdf: '%PDF', xlsx: 'PK\u0003\u0004', pptx: 'PK\u0003\u0004', docx: 'PK\u0003\u0004' };
+const stepCounts = (t) => [...t.matchAll(/^.*\bfilter\b.*$/gim)].map((m) => m[0]).filter((l) => /\d/.test(l));
+export function pdfBoxes(buf) {
+  const raw = buf.toString('latin1'); const mb = raw.match(/\/MediaBox\s*\[\s*([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s*\]/);
+  const W = mb ? Number(mb[3]) - Number(mb[1]) : 0; const H = mb ? Number(mb[4]) - Number(mb[2]) : 0; const ops = [];
+  for (const m of raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) { const b = Buffer.from(m[1], 'latin1'); try { ops.push(inflateSync(b).toString('latin1')); } catch { ops.push(m[1]); } }
+  const all = ops.join('\n'); const num = '(-?[\\d.]+)';
+  const imgs = [...all.matchAll(new RegExp(`${num} 0 0 ${num} ${num} ${num} cm\\s*/\\w+ Do`, 'g'))].map((m) => ({ w: Math.abs(Number(m[1])), h: Math.abs(Number(m[2])) }));
+  const tx = [...all.matchAll(new RegExp(`${num} ${num} (?:Td|Tm)`, 'g'))].map((m) => Number(m[1]));
+  const pts = [...all.matchAll(new RegExp(`${num} ${num} (?:m|l)\\b`, 'g'))].map((m) => [Number(m[1]), Number(m[2])]);
+  const box = imgs.length ? { w: Math.max(...imgs.map((i) => i.w)), h: Math.max(...imgs.map((i) => i.h)) } : pts.length > 1 ? { w: Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0])), h: Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1])) } : null;
+  const left = tx.length ? Math.min(...tx.filter((x) => x >= 0)) : 0;
+  return { W, H, box, textW: tx.length ? W - 2 * left : 0 };
+}
 
 export const SPECS = [];
 const row = (id, title, needs, route, steps, expect) => { const s = { id, title, needs, route, steps, expect }; SPECS.push(s); return s; };
@@ -101,16 +123,20 @@ row('REQ-0860', 'Start and Run again pressed twice join one run', ['launch-body'
   async (_p, a) => { const c = mk(); const k = a.start.map(runKey); c.ok(a.start.every((r) => r.status === 200 || r.status === 202), `Start answers ${a.start.map((r) => r.status)}`); c.ok(k[0] && k[0] === k[1], `second Start did not join the first: ${k.join(' vs ')}`);
     const g = a.again.map((r) => r.status); c.ok(g.every((s) => s === 200 || s === 202 || s === 409), `Run again answers ${g}`); const rk = a.again.filter((r) => r.status !== 409).map(runKey); c.ok(new Set(rk).size <= 1, `Run again started ${new Set(rk).size} runs`); say(c, `start ${k.join('=')} again ${g}`); return done(c); });
 
-row('REQ-0861', 'Launch answer carries the real session_id; installer made <App folder>/mvp with CAN_MANAGE', ['launch-body', 'app-folder', 'folder-acl'], () => '/',
-  async (_p, a) => { a.l = await call('POST', '/api/run', launchBody(a, 3)); a.list = await call('GET', '/api/inspire/sessions'); a.ws = await call('GET', `/api/workspace/status?path=${encodeURIComponent(`${a['app-folder']}/mvp`)}`); },
+row('REQ-0861', 'Launch answer carries the real session_id; installer made <App folder>/mvp with CAN_MANAGE', ['launch-body', 'app-folder', 'app-sp'], () => '/',
+  async (_p, a) => { a.l = await call('POST', '/api/run', launchBody(a, 3)); a.list = await call('GET', '/api/inspire/sessions'); a.ws = await call('GET', `/api/workspace/status?path=${encodeURIComponent(`${a['app-folder']}/mvp`)}`);
+    a.acl = a.ws.json.object_id ? await wsGet(`/api/2.0/permissions/directories/${a.ws.json.object_id}`) : { status: 0, json: {} }; },
   async (_p, a) => { const c = mk(); const sid = String(a.l.json.session_id || ''); c.ok(/^\d+$/.test(sid), `launch answer session_id=${JSON.stringify(a.l.json.session_id)} (${a.l.status})`);
     c.ok(sid && JSON.stringify(a.list.json).includes(sid), `session_id ${sid} is not a real session in /api/inspire/sessions`); c.ok(a.ws.status === 200, `<App folder>/mvp status ${a.ws.status}`);
-    const acl = JSON.stringify(json(a['folder-acl'])); c.ok(/CAN_MANAGE/.test(acl), 'mvp folder ACL has no CAN_MANAGE'); say(c, `session_id=${sid}`); return done(c); });
+    c.ok(a.acl.status === 200, `mvp folder ACL read from the workspace answered ${a.acl.status}`);
+    const mine = (a.acl.json.access_control_list || []).filter((e) => [e.service_principal_name, e.user_name, e.group_name].includes(a['app-sp']) && (e.all_permissions || []).some((p) => p.permission_level === 'CAN_MANAGE'));
+    c.ok(mine.length > 0, `${a['app-sp']} has no CAN_MANAGE on the mvp folder`); say(c, `session_id=${sid} mvp folder CAN_MANAGE for ${a['app-sp']}`); return done(c); });
 
-row('REQ-0872', 'Install of current dev is green; installer widgets match dev', ['install-results'], () => '/',
-  async (_p, a) => { a.inst = JSON.stringify(json(a['install-results'])); a.src = readFileSync(fileURLToPath(new URL('../../installer/inspire_setup.py', import.meta.url)), 'utf8'); },
-  async (_p, a) => { const c = mk(); c.ok(/L01-install[^}]*"rag":\s*"PASS"/.test(a.inst) || /"rag":\s*"PASS"/.test(a.inst) && !/"rag":\s*"FAIL"/.test(a.inst), 'install results are not green');
-    c.ok(/99_advanced_/.test(a.src), 'installer has no 99_advanced_ widget'); c.ok(!/02_data_catalogs_inspire_may_read/.test(a.src), 'installer still names 02_data_catalogs_inspire_may_read'); say(c, 'widgets 99_advanced_ present'); return done(c); });
+row('REQ-0872', 'Install of current dev is green; installer widgets match dev', ['install-results', 'installer-path'], () => '/',
+  async (_p, a) => { a.inst = readFileSync(a['install-results'], 'utf8'); a.nb = await call('GET', `/api/workspace/export?path=${encodeURIComponent(a['installer-path'])}`); },
+  async (_p, a) => { const c = mk(); const rags = [...String(a.inst).matchAll(/"rag"\s*:\s*"(\w+)"/g)].map((m) => m[1]); c.ok(rags.length > 0 && rags.every((r) => r === 'PASS'), `install results are not all PASS: ${rags.join(',') || 'no rag rows'}`);
+    const nb = fileText(a.nb); c.ok(a.nb.status === 200 && nb.length > 0, `installed installer notebook export answered ${a.nb.status}`);
+    c.ok(/99_advanced_/.test(nb), 'the installed installer has no 99_advanced_ widget'); c.ok(!/02_data_catalogs_inspire_may_read/.test(nb), 'the installed installer still names 02_data_catalogs_inspire_may_read'); say(c, `installed installer widgets match dev; ${rags.length} install rows PASS`); return done(c); });
 
 row('REQ-090', 'First run step shows Keep it fresh schedule control', ['tables'], () => '/',
   async (page, a) => { a.reached = await wizardTo(page, a, /First run/); },
@@ -128,27 +154,35 @@ const widthRow = (id, title, extra) => row(id, title, [], () => '/', async () =>
 widthRow('REQ-093', 'Start page uses the page width at both viewports');
 widthRow('REQ-105', 'Start page has no Build next section', async (page, c) => { c.ok(!/Build next/i.test(await text(page)), 'Start page still shows a Build next section'); });
 
-row('REQ-094', 'Start page with no data: layout and See Demo below the data cards', [], () => '/',
+row('REQ-094', 'Start page with no data: See Demo on its own row below the data cards (REQ-304), content narrow (REQ-303)', [], () => '/',
   async () => {},
-  async (page) => { const c = mk(); const t = await text(page); c.ok(/No data/i.test(t), 'Start page shows no "No data" card (page was not data-less)');
-    const g = await page.evaluate(() => { const f = (re) => [...document.querySelectorAll('button,a,h1,h2,h3,div,span')].filter((e) => !e.children.length && re.test(e.textContent)).map((e) => e.getBoundingClientRect())[0]; const n = f(/No data/i); const d = f(/See demo/i); return { n: n && Math.round(n.bottom), d: d && Math.round(d.top), ox: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
-    c.ok(g.ox <= 1, `horizontal overflow ${g.ox}px`); if (g.d != null) c.ok(g.d >= g.n, `See Demo (top ${g.d}) is not below No data (bottom ${g.n})`); say(c, g.d == null ? 'See Demo not on page' : `demo.top=${g.d} nodata.bottom=${g.n}`); return done(c); });
+  async (page) => { const c = mk(); const t = await text(page); c.ok(/No data/i.test(t), 'Start page shows no "No data" card (page was not data-less)'); c.ok(/See demo/i.test(t), 'Start page shows no See Demo');
+    const g = await page.evaluate(() => { const f = (re) => [...document.querySelectorAll('button,a,h1,h2,h3,div,span,p')].filter((e) => !e.children.length && re.test(e.textContent)).map((e) => e.getBoundingClientRect())[0]; const n = f(/No data/i); const gd = f(/Generated data/i); const d = f(/See demo/i); const k = (document.querySelector('main') || document.body).firstElementChild;
+      return { n: n && Math.round(n.bottom), g: gd && Math.round(gd.bottom), d: d && Math.round(d.top), w: k ? Math.round(k.getBoundingClientRect().width) : 0, ox: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    c.ok(g.ox <= 1, `horizontal overflow ${g.ox}px`); c.ok(g.d != null && g.n != null && g.d >= Math.max(g.n, g.g ?? 0), `See Demo (top ${g.d}) is not on its own row below No data (bottom ${g.n}) and Generated data (bottom ${g.g})`);
+    c.ok(g.w > 0 && g.w <= 800, `Start content is ${g.w}px wide, REQ-303 wants the narrower layout (max-w-3xl 768px)`); say(c, `demo.top=${g.d} nodata.bottom=${g.n} width=${g.w}`); return done(c); });
 
-row('REQ-098', 'Review: pencil edits a use-case name inline', ['session'], reviewHash,
+row('REQ-098', 'Review: pencil edits a use-case name inline in the same font', ['session'], reviewHash,
   async (page, a) => { a.name = `Walk name ${Date.now().toString(36)}`; const pen = page.locator('[data-use-case-row] button[aria-label^="Rename "]').first(); a.pen = await pen.count();
-    if (a.pen) { a.old = (await pen.getAttribute('aria-label')).replace(/^Rename /, ''); await pen.click(); const box = page.locator('[data-use-case-name-editor] input, [data-use-case-name-editor] textarea').first(); await box.fill(a.name); a.font = await box.evaluate((e) => getComputedStyle(e).fontFamily); await box.press('Enter'); await page.waitForTimeout(3000); } },
+    if (a.pen) { a.old = (await pen.getAttribute('aria-label')).replace(/^Rename /, ''); a.font0 = await page.locator('[data-use-case-row]').first().getByText(a.old, { exact: true }).first().evaluate(fontOf).catch(() => ''); await pen.click();
+      const box = page.locator('[data-use-case-name-editor] input, [data-use-case-name-editor] textarea').first(); await box.fill(a.name); a.font = await box.evaluate(fontOf); await box.press('Enter'); await page.waitForTimeout(3000); } },
   async (page, a) => { const c = mk(); c.ok(a.pen > 0, 'no pencil (Rename) icon next to a use-case name'); c.ok((await text(page)).includes(a.name), 'the new name is not on the Review page after Enter');
-    c.ok(await page.getByRole('button', { name: /^Rename$/ }).count() === 0, 'a separate Rename button exists'); say(c, `renamed ${a.old}`); return done(c); });
+    c.ok(await page.getByRole('button', { name: /^Rename$/ }).count() === 0, 'a separate Rename button exists'); c.ok(!!a.font0 && a.font0 === a.font, `inline editor font ${a.font} differs from the name's font ${a.font0}`); say(c, `renamed ${a.old}; font ${a.font}`); return done(c); });
 
 row('REQ-100', 'Wizard data step shows column and row filters for every source', ['tables'], () => '/',
   async (page, a) => { a.reached = await wizardTo(page, a, /Column filters|Row filters|Data filters/i, 6); },
   async (page, a) => { const c = mk(); const t = await text(page); c.ok(a.reached, 'wizard did not reach the data filters'); c.ok(/column/i.test(t) && /row/i.test(t), 'column and row filters are not both shown');
     const n = await page.locator('[data-filters]').count(); const tables = String(a.tables).split(',').filter(Boolean).length; c.ok(n >= tables, `filters shown for ${n} of ${tables} sources`); say(c, `filters ${n}/${tables}`); return done(c); });
 
-row('REQ-1093', 'Documents generate and download; R04g renders at both viewports', ['session'], reviewHash,
-  async (page, a) => { watch(page, a, /./); const b = findButton(page, /Strategy Docs for \d+/); a.have = await b.count(); a.hash = `/#/review/${a.session}`; },
-  async (page, a) => { const c = mk(); c.ok(a.have > 0, 'no Strategy Docs generate button'); c.ok(!a.seen.some((s) => /^[45]/.test(s)), `failed calls ${a.seen.filter((s) => /^[45]/.test(s)).join(',')}`);
-    const t = await text(page); c.ok(!/something went wrong|error/i.test(t.slice(0, 600)), 'route R04g shows an error'); say(c, `docs button ${a.have}`); return done(c); });
+row('REQ-1093', 'Documents generate and download as real files; R04g needs its route walk', ['session'], reviewHash,
+  async (page, a) => { watch(page, a, /./); a.dl = []; const b = findButton(page, DOCS_BUTTON); a.have = await b.count();
+    if (a.have) { await b.click(); await page.locator('[data-doc-file]').first().waitFor({ timeout: DOCS_WAIT_MS }).catch(() => {}); }
+    a.names = await page.locator('[data-doc-file]').evaluateAll((l) => l.map((x) => x.dataset.docFile));
+    for (const n of a.names.slice(0, 12)) { const loc = page.getByRole('button', { name: `Download ${n}`, exact: true }).first(); if (!await loc.count()) { a.dl.push({ n, size: 0, head: '' }); continue; }
+      const [d] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }).catch(() => null), loc.click()]); const p = d && await d.path().catch(() => null); const buf = p ? readFileSync(p) : Buffer.alloc(0); a.dl.push({ n, size: buf.length, head: buf.subarray(0, 4).toString('latin1') }); } },
+  async (page, a) => { const c = mk(); c.ok(a.have > 0, 'no Strategy Docs generate button'); c.ok(a.names.length > 0, 'no document file listed after generating'); c.ok(!a.seen.some((s) => /^[45]/.test(s)), `failed calls ${a.seen.filter((s) => /^[45]/.test(s)).join(',')}`);
+    for (const x of a.dl) { const ext = (x.n.match(/\.(\w+)$/) || [])[1]; c.ok(x.size > 0 && (!MAGIC[ext] || x.head === MAGIC[ext]), `download ${x.n}: ${x.size} B, starts ${JSON.stringify(x.head)}`); }
+    c.ok(false, 'BLOCKED: route R04g has no route definition or route_walk.mjs in this repo, so its render at both viewports is not walked here'); say(c, `${a.dl.length} files downloaded`); return done(c); });
 
 row('REQ-1102', 'Unreadable existing table answers 403 ask the owner for SELECT', ['unreadable', 'database', 'warehouse'], () => '/',
   async (_p, a) => { a.r = await call('POST', '/api/access-request/check', { tables: String(a.unreadable).split(','), inspire_database: a.database, warehouse_id: a.warehouse }); },
@@ -156,8 +190,9 @@ row('REQ-1102', 'Unreadable existing table answers 403 ask the owner for SELECT'
 
 row('REQ-1110', 'Read refusal wording plain, value totals no 403, start sync 200', ['session', 'database', 'warehouse'], buildHash,
   async (page, a) => { a.vt = await call('GET', `/api/inspire/value/totals?session_id=${a.session}&inspire_database=${encodeURIComponent(a.database)}&warehouse_id=${a.warehouse}`); a.ss = await call('GET', '/api/inspire/sessions'); a.t = await text(page); },
-  async (_p, a) => { const c = mk(); c.ok(a.vt.status !== 403, `value totals answered 403`); c.ok(a.ss.status === 200, `start sync route answered ${a.ss.status}`);
-    c.ok(!/\b(PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|Exception|Traceback)\b/.test(a.t), 'refusal wording is technical'); say(c, `totals ${a.vt.status} sync ${a.ss.status}`); return done(c); });
+  async (_p, a) => { const c = mk(); c.ok(a.vt.status !== 403, 'value totals answered 403'); c.ok(a.ss.status === 200, `start sync route answered ${a.ss.status}`);
+    const r = a.t.match(/[^\n]*(can.t read|cannot read|no access|ask the owner|refus)[^\n]*/i); c.ok(!!r, 'no read refusal shown on the Build wizard: the App was not refused a read, so the wording was not judged');
+    if (r) c.ok(!/\b(PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|Exception|Traceback)\b/.test(r[0]), `refusal wording is technical: ${r[0].slice(0, 100)}`); say(c, `totals ${a.vt.status} sync ${a.ss.status} refusal "${r ? r[0].slice(0, 60) : ''}"`); return done(c); });
 
 row('REQ-1116', 'Build MVP wizard proceeds with App SP grants (no Permission Required card)', ['session', 'uc'], buildHash,
   async (page) => { const b = findButton(page, /Build MVP/i); if (await b.count()) { await b.click(); await page.waitForTimeout(4000); } },
@@ -168,9 +203,13 @@ row('REQ-1119', 'Calculate value opens from the tile; JS bundle under 1,300,000 
     const html = await (await fetch(origin(page) + '/', { headers: { Authorization: `Bearer ${currentToken()}` } })).text(); a.js = []; for (const m of html.match(/assets\/[\w.-]+\.js/g) || []) { const r = await fetch(`${origin(page)}/${m}`, { headers: { Authorization: `Bearer ${currentToken()}` } }); a.js.push(Number(r.headers.get('content-length')) || (await r.arrayBuffer()).byteLength); } },
   async (page, a) => { const c = mk(); c.ok(a.tile > 0, 'no calculate-value tile'); c.ok(await page.locator('[role=dialog]').count() > 0, 'the Calculate value dialog did not open'); const big = Math.max(0, ...a.js); c.ok(a.js.length > 0 && big < 1300000, `largest JS bundle ${big} B`); say(c, `bundle ${big} B`); return done(c); });
 
-row('REQ-113', 'user-authorization install: own schema and folder, no SP grants or MANAGE', ['install-results', 'app-sp', 'database', 'warehouse'], () => '/',
-  async (_p, a) => { a.inst = JSON.stringify(json(a['install-results'])); a.sp = await call('GET', '/api/defaults'); },
-  async (_p, a) => { const c = mk(); c.ok(/user-authorization|user_authorization/.test(a.inst), 'install results do not show user-authorization mode'); c.ok(a.sp.json.schemaOwned !== false && !!a.database, 'no owned schema recorded'); c.ok(!/GRANT[^"]*app-sp|CAN_MANAGE[^"]*service principal|MANAGE/i.test(a.inst.replace(/CAN_MANAGE[^"]*own folder/gi, '')), 'install results show SP grants or MANAGE'); say(c, 'user-authorization install'); return done(c); });
+row('REQ-113', 'user-authorization install: own schema and folder, acts as the signed-in person, no SP grants or MANAGE', ['app-sp', 'database', 'app-folder', 'app-name'], () => '/',
+  async (_p, a) => { a.me = (await wsGet('/api/2.0/preview/scim/v2/Me')).json.userName; a.schema = await wsGet(`/api/2.1/unity-catalog/schemas/${a.database}`); a.grants = await wsGet(`/api/2.1/unity-catalog/permissions/schema/${a.database}?principal=${encodeURIComponent(a['app-sp'])}`);
+    a.fo = await call('GET', `/api/workspace/status?path=${encodeURIComponent(a['app-folder'])}`); a.facl = a.fo.json.object_id ? await wsGet(`/api/2.0/permissions/directories/${a.fo.json.object_id}`) : { status: 0, json: {} }; a.app = await wsGet(`/api/2.0/apps/${encodeURIComponent(a['app-name'])}`); },
+  async (_p, a) => { const c = mk(); c.ok(!!a.me && a.schema.status === 200 && a.schema.json.owner === a.me, `schema ${a.database} owner ${a.schema.json.owner} is not the signed-in person ${a.me}`);
+    const sg = (a.grants.json.privilege_assignments || []).filter((g) => g.principal === a['app-sp']); c.ok(a.grants.status === 200 && sg.length === 0, `App SP holds grants on the schema: ${JSON.stringify(sg).slice(0, 100)} (status ${a.grants.status})`);
+    c.ok(a.fo.status === 200, `own folder ${a['app-folder']} status ${a.fo.status}`); const mg = (a.facl.json.access_control_list || []).filter((e) => e.service_principal_name === a['app-sp'] && (e.all_permissions || []).some((p) => p.permission_level === 'CAN_MANAGE'));
+    c.ok(a.facl.status === 200 && mg.length === 0, `App SP has CAN_MANAGE on the folder or the ACL was unreadable (${a.facl.status})`); c.ok((a.app.json.user_api_scopes || []).length > 0, 'the App has no user authorization scopes: it does not act as the signed-in person'); say(c, `owner ${a.me}`); return done(c); });
 
 row('REQ-116', 'Value at stake counts money with the reporting currency', ['session'], reviewHash,
   async () => {},
@@ -201,15 +240,23 @@ row('REQ-1178', 'Value estimate computes per the value rule with no error', ['se
   async (page, a) => { const c = mk(); c.ok(a.have > 0, 'no Value estimate dialog entry'); c.ok(a.seen.length > 0 && !a.seen.some((s) => /^[45]/.test(s)), `estimate calls: ${a.seen.join(',') || 'none'}`); c.ok(await page.locator('[role=dialog] [role=alert]').count() === 0, 'dialog shows an error'); say(c, a.seen.join(',')); return done(c); });
 
 const MVP_MODES = ['explore', 'ask', 'scenarios', 'plan', 're-solve'];
-row('REQ-1188', 'Five MVP builds open at both viewports with REQ-072 layout holding', ['mvp-app'], () => '/',
-  async (page, a) => { a.modes = []; for (const m of MVP_MODES) { await gotoMvp(page, a, `#/${m}`); a.modes.push({ m, ...await margins(page), clip: await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX === 'visible' && e.children.length === 0 && e.clientWidth > 0).length), len: (await text(page)).length }); } },
-  async (page, a) => { const c = mk(); for (const x of a.modes) { c.ok(x.len > 80, `${x.m}: page empty`); c.ok(x.overflowX <= 1, `${x.m}: horizontal overflow ${x.overflowX}px`); c.ok(x.clip === 0, `${x.m}: ${x.clip} clipped elements`); } say(c, `${a.modes.length} modes`); return done(c); });
+row('REQ-1188', 'Five MVP builds open at both viewports with the REQ-072 layout holding', ['mvp-apps'], () => '/',
+  async (page, a) => { a.modes = []; const given = Object.fromEntries(String(a['mvp-apps']).split(',').map((x) => x.split('=')).filter((x) => x.length === 2));
+    for (const m of MVP_MODES) { if (!given[m]) { a.modes.push({ m, missing: true }); continue; } await gotoApp(page, '', given[m].replace(/#.*$/, '').replace(/\/$/, '')); a.modes.push({ m, ...await margins(page), nav: await page.locator('nav, [role=navigation]').count(), h: await page.locator('h1, h2').count(),
+      clip: await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX === 'visible' && e.children.length === 0 && e.clientWidth > 0).length), len: (await text(page)).length }); } },
+  async (page, a) => { const c = mk(); for (const x of a.modes) { if (x.missing) { c.ok(false, `${x.m}: no App given in --mvp-apps (wanted ${MVP_MODES.join('=URL,')}=URL)`); continue; }
+      c.ok(x.len > 80, `${x.m}: page empty`); c.ok(x.overflowX <= 1, `${x.m}: horizontal overflow ${x.overflowX}px`); c.ok(x.clip === 0, `${x.m}: ${x.clip} clipped elements`); c.ok(x.nav > 0 && x.h > 0, `${x.m}: no navigation or heading`); }
+    c.ok(a.modes.length === MVP_MODES.length, `${a.modes.length} builds walked, wanted ${MVP_MODES.length}`); say(c, `${a.modes.length} builds`); return done(c); });
 
 row('REQ-123', 'Copy into twice reuses; new target schema is created', ['tables', 'target-schema'], () => '/',
-  async (page, a) => { a.reached = await wizardTo(page, a, /Copy into/i, 6).catch(() => false); a.res = []; page.on('response', (r) => { if (/copy/i.test(new URL(r.url()).pathname)) a.res.push(r.status()); });
+  async (page, a) => { a.pre = await wsGet(`/api/2.1/unity-catalog/schemas/${a['target-schema']}`); a.reached = await wizardTo(page, a, /Copy into/i, 6).catch(() => false); a.res = [];
+    page.on('response', async (r) => { if (/copy/i.test(new URL(r.url()).pathname)) a.res.push({ status: r.status(), body: await r.text().catch(() => '') }); });
     const b = findButton(page, /Copy into/i); for (let i = 0; i < 2 && await b.count(); i++) { await b.click(); await page.waitForTimeout(6000); }
-    const t = page.getByLabel(/target schema/i).first(); if (await t.count()) { await t.fill(a['target-schema']); await b.click().catch(() => {}); await page.waitForTimeout(6000); } },
-  async (page, a) => { const c = mk(); c.ok(a.reached, 'the Copy into control was never reached'); c.ok(a.res.length >= 2 && a.res.every((s) => s < 400), `copy answers: ${a.res.join(',') || 'none'}`); c.ok(!/error|failed/i.test((await page.locator('[role=alert]').allInnerTexts()).join(' ')), 'an error alert is shown'); say(c, `copy ${a.res.join(',')}`); return done(c); });
+    const t = page.getByLabel(/target schema/i).first(); if (await t.count()) { await t.fill(a['target-schema']); await b.click().catch(() => {}); await page.waitForTimeout(6000); } a.post = await wsGet(`/api/2.1/unity-catalog/schemas/${a['target-schema']}`); },
+  async (page, a) => { const c = mk(); c.ok(a.reached, 'the Copy into control was never reached'); c.ok(a.res.length >= 3 && a.res.every((r) => r.status < 400), `copy answers: ${a.res.map((r) => r.status).join(',') || 'none'}, wanted 3 successful`);
+    const second = (a.res[1] || {}).body || ''; c.ok(/reus|refresh|identical|unchanged/i.test(second) && !/could not copy|already exists/i.test(second), `second copy was not reused or refreshed: ${second.slice(0, 100)}`);
+    c.ok(a.pre.status === 404, `target schema ${a['target-schema']} existed before the walk (${a.pre.status}), so creation is not proven`); c.ok(a.post.status === 200, `target schema ${a['target-schema']} was not created (${a.post.status})`);
+    c.ok(!/error|failed/i.test((await page.locator('[role=alert]').allInnerTexts()).join(' ')), 'an error alert is shown'); say(c, `copy ${a.res.map((r) => r.status).join(',')}, schema created`); return done(c); });
 
 row('REQ-1242', 'Genie fit check accepts any quoting; a build error names the page', ['session', 'uc', 'database', 'warehouse'], buildHash,
   async (_p, a) => { a.r = await call('POST', '/api/inspire/implement/readiness', { session_id: a.session, use_case_id: a.uc, inspire_database: a.database, warehouse_id: a.warehouse }); },
@@ -217,7 +264,9 @@ row('REQ-1242', 'Genie fit check accepts any quoting; a build error names the pa
 
 row('REQ-129', 'Data Filter Label step: first pass labels carried, FIRED not 0 of N', ['session'], (a) => `/#/monitor/${a.session}`,
   async (page, a) => { const l = findButton(page, /Log|Every step/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } },
-  async (page) => { const c = mk(); const t = await text(page); c.ok(/Data Filter Label/i.test(t), 'run log has no Data Filter Label step'); const m = t.match(/FIRED[^\d]*(\d+)\s*(?:of|\/)\s*(\d+)/i); c.ok(!!m && Number(m[1]) > 0, `FIRED count: ${m ? m[0] : 'not found'}`); c.ok(/label/i.test(t), 'first-pass labels not carried'); say(c, m ? m[0] : ''); return done(c); });
+  async (page) => { const c = mk(); const t = await text(page); const i = t.search(/Data Filter Label/i); c.ok(i >= 0, 'run log has no Data Filter Label step');
+    const seg = i >= 0 ? t.slice(i, i + 600) : ''; const m = seg.match(/FIRED[^\d]*(\d+)\s*(?:of|\/)\s*(\d+)/i); c.ok(!!m && Number(m[1]) > 0, `FIRED count: ${m ? m[0] : 'not found in the Data Filter Label step'}`);
+    const k = seg.match(/carried[^\d]*(\d+)\s*(?:of|\/)\s*(\d+)/i); c.ok(!!k && Number(k[1]) > 0, `first-pass labels carried: ${k ? k[0] : 'not found in the Data Filter Label step'}`); say(c, `${m ? m[0] : ''} ${k ? k[0] : ''}`); return done(c); });
 
 const dbl = (id, title, needs, route, body) => row(id, title, needs, () => '/',
   async (_p, a) => { a.pair = await twice('POST', typeof route === 'function' ? route(a) : route, body(a)); },
@@ -226,15 +275,16 @@ const dbl = (id, title, needs, route, body) => row(id, title, needs, () => '/',
 dbl('REQ-1291', 'Double Generate: first 202/200, second 409, one run', ['submit-body'], (a) => `/api/inspire/implement/submit?${a['submit-query'] || ''}`, (a) => json(a['submit-body']));
 dbl('REQ-1368', 'Wizard accept repeated: second 409, one run', ['accept-body'], '/api/inspire/match/accept', (a) => json(a['accept-body']));
 
-row('REQ-132', 'Install menu offers install catalog and read-access catalogs', ['installer-html', 'app-sp', 'tables'], () => '/',
-  async (page, a) => { a.html = await read(a['installer-html']); a.reached = await wizardTo(page, a, /Data|Scope/, 2).catch(() => false); },
-  async (page, a) => { const c = mk(); c.ok(/install catalog|which catalog (holds|hosts)/i.test(a.html) && /read access|may read/i.test(a.html), 'installer menu does not offer both choices');
-    c.ok(a.reached, 'wizard did not reach data in the other catalog'); c.ok(await page.getByRole('button', { name: /^Expand / }).count() >= 1, 'wizard lists no other catalog'); say(c, 'both choices'); return done(c); });
+row('REQ-132', 'Install menu offers install catalog and read-access catalogs; wizard reaches data in another catalog', ['installer-html', 'app-sp', 'tables'], () => '/',
+  async (page, a) => { a.html = await read(a['installer-html']); a.reached = await wizardTo(page, a, /Column filters|Row filters|Data filters/i, 6).catch(() => false); },
+  async (page, a) => { const c = mk(); c.ok(/install catalog|which catalog (holds|hosts)/i.test(a.html), 'installer menu does not let the person choose which catalog holds Inspire'); c.ok(/read access|may read/i.test(a.html), 'installer menu does not let the person choose which catalogs get read access');
+    const tbl = String(a.tables).split(',')[0].split('.').pop(); c.ok(a.reached, 'wizard did not get past table election with the table of the other catalog'); c.ok((await text(page)).includes(tbl), `the table ${tbl} from the other catalog is not shown after election`); say(c, `both choices; ${tbl} reached`); return done(c); });
 
 row('REQ-1369', 'READ METADATA only: verdict wording plain and R03 passes', ['session', 'uc'], buildHash,
-  async () => {},
-  async (page) => { const c = mk(); const t = await text(page); c.ok(!/Permission Required|exception|stack/i.test(t), 'raw or blocking permission wording'); c.ok(/read metadata|can see|verdict|ready/i.test(t), 'no plain verdict wording');
-    c.ok(await page.locator('[data-permission-dialog]').count() === 0, 'R03 blocked by a permission dialog'); say(c, 'verdict plain'); return done(c); });
+  async (page, a) => { a.t = await text(page); await page.goto(`${origin(page)}${reviewHash(a)}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3000); const b = findButton(page, /^(Calculate value|Edit value)/); a.r03 = await b.count(); if (a.r03) { await b.click(); a.dlg = await page.locator('[role=dialog]').first().waitFor({ timeout: 20000 }).then(() => true).catch(() => false); } },
+  async (page, a) => { const c = mk(); const t = a.t; c.ok(!/Permission Required|exception|stack|PERMISSION_DENIED/i.test(t), 'raw or blocking permission wording');
+    const v = t.match(/[^\n]*(can see|only see|metadata only|read metadata|cannot read the data)[^\n]*/i); c.ok(!!v, 'no plain verdict about metadata-only access on the Build page'); c.ok(await page.locator('[data-permission-dialog]').count() === 0, 'R03 blocked by a permission dialog');
+    c.ok(a.r03 > 0 && a.dlg === true, `R03 (Review value dialog) did not open (tile ${a.r03}, dialog ${a.dlg})`); say(c, `verdict "${v ? v[0].slice(0, 60) : ''}", R03 dialog open`); return done(c); });
 
 row('REQ-1387', 'Review rows R01-R03 render with content and no errors', ['session'], reviewHash,
   async () => {},
@@ -242,24 +292,25 @@ row('REQ-1387', 'Review rows R01-R03 render with content and no errors', ['sessi
 
 row('REQ-139', 'Fresh install home: friendly first-run text, no Session table not found', [], () => '/',
   async () => {},
-  async (page) => { const c = mk(); const t = await text(page); c.ok(!/Session table not found|Run Inspire once/i.test(t), 'home shows "Session table not found. Run Inspire once"'); c.ok(/Start|Welcome|first run|get started/i.test(t), 'no friendly first-run text'); say(c, 'friendly first run'); return done(c); });
+  async (page) => { const c = mk(); const t = await text(page); c.ok(!/Session table not found|Run Inspire once/i.test(t), 'home shows "Session table not found. Run Inspire once"'); const body = await cleanText(page); c.ok(/first run|get started|welcome|no runs yet|nothing here yet|no discoveries yet/i.test(body), `no friendly first-run text outside buttons and nav: ${body.slice(0, 80)}`); say(c, 'friendly first run'); return done(c); });
 
 row('REQ-140', 'One table picked: schema/catalog not picked; scope sends only that table', ['tables'], () => '/',
   async (page, a) => { a.one = String(a.tables).split(',')[0]; a.reached = await wizardTo(page, { ...a, tables: a.one }, /Next/, 0).catch(() => false); a.body = null; page.on('request', (r) => { if (r.method() === 'POST' && /\/api\/(run|inspire\/(match|plan))/.test(r.url())) a.body = r.postData(); }); const n = page.getByRole('button', { name: 'Next', exact: true }); for (let i = 0; i < 8 && !a.body && await n.isEnabled().catch(() => false); i++) { await n.click(); await page.waitForTimeout(2500); } },
   async (page, a) => { const c = mk(); const chips = await page.getByRole('checkbox', { checked: true }).evaluateAll((l) => l.map((e) => e.getAttribute('aria-label') || '')); const pick = chips.filter((x) => /^Select /.test(x) && !/all$/i.test(x));
     c.ok(pick.length <= 1 && !pick.some((x) => x.split('.').length < 3), `schema/catalog chips picked: ${pick.join(' | ')}`); if (a.body) c.ok((a.body.match(new RegExp(a.one.replace(/\./g, '\\.'), 'g')) || []).length >= 1 && !String(a.body).includes(`${a.one.split('.').slice(0, 2).join('.')}"`), 'scope body is not just the one table'); say(c, `picked=${pick.length}`); return done(c); });
 
-row('REQ-1407', 'AUD-03 access cells pass at both viewports', ['session'], () => '/',
-  async (page, a) => { watch(page, a, /./); a.cells = []; for (const h of ['/#/review/' + a.session, '/#/monitor/' + a.session]) { await gotoApp(page, h, origin(page)); a.cells.push({ h, len: (await text(page)).length, perm: await page.locator('[data-permission-dialog]').count() }); } },
-  async (page, a) => { const c = mk(); for (const x of a.cells) { c.ok(x.len > 300, `${x.h}: page empty`); c.ok(x.perm === 0, `${x.h}: permission dialog shown`); } c.ok(!a.seen.some((s) => /^[45]/.test(s)), `4xx/5xx: ${a.seen.filter((s) => /^[45]/.test(s)).join(',')}`); say(c, `${a.cells.length} cells`); return done(c); });
+row('REQ-1407', 'AUD-03 four access cells pass at both viewports', ['access-cells'], () => '/',
+  async (page, a) => { watch(page, a, /./); a.cells = json(a['access-cells']); a.out = []; for (const x of a.cells) { await gotoApp(page, `/#/monitor/${x.session}`, origin(page)); a.out.push({ ...x, fails: await aud03.expect(page, x) }); } },
+  async (page, a) => { const c = mk(); c.ok(a.cells.length === 4, `${a.cells.length} access cells given, wanted 4 (catalog only the deployer reads, RLS/CLS table, inaccessible table, BROWSE grant)`);
+    for (const x of a.out) c.ok(x.fails.length === 0, `cell ${x.unreadable}: ${x.fails.join('; ')}`); c.ok(!a.seen.some((s) => /^[45]/.test(s) && !s.startsWith('403')), `4xx/5xx: ${a.seen.filter((s) => /^[45]/.test(s)).join(',')}`); say(c, `${a.out.length} cells AUD-03`); return done(c); });
 
 row('REQ-1412', 'Each Ask Genie chip gets an answer', ['mvp-app'], () => '/',
   async (page, a) => { await gotoMvp(page, a); const open = findButton(page, /Ask Genie/i); if (await open.count()) await open.click(); await page.waitForTimeout(1500); a.out = []; const chips = page.locator('[data-chip], [data-genie-chip], button.chip'); const n = Math.min(3, await chips.count()); for (let i = 0; i < n; i++) { const before = (await text(page)).length; await chips.nth(i).click(); await page.waitForTimeout(25000); a.out.push((await text(page)).length - before); } },
   async (page, a) => { const c = mk(); c.ok(a.out.length === 3, `only ${a.out.length} chips found, wanted 3`); a.out.forEach((d, i) => c.ok(d > 40, `chip ${i + 1} got no answer (+${d} chars)`)); say(c, `answers +${a.out.join(',+')} chars`); return done(c); });
 
 row('REQ-1415', 'Generated App GENAPP-R02 passes with 0 console errors', ['mvp-app'], () => '/',
-  async (page, a) => { await gotoMvp(page, a); watch(page, a, /./); await page.waitForTimeout(2500); },
-  async (page) => { const c = mk(); const t = await text(page); c.ok(t.length > 120, `generated App body only ${t.length} chars`); c.ok(await page.locator('main, .fbar, .list-tools').count() > 0, 'generated App shell not rendered'); say(c, `${t.length} chars`); return done(c); });
+  async (page, a) => { await gotoMvp(page, a); watch(page, a, /./); await genappR02.steps(page, a); },
+  async (page, a) => { const c = mk(); c.failures.push(...await genappR02.expect(page, a)); say(c, 'GENAPP-R02 decisions on every card step'); return done(c); });
 
 row('REQ-1418', 'Refusal text in CatalogGrid is not clipped at 1280x800', ['tables'], () => '/',
   async (page, a) => { a.reached = await wizardTo(page, { ...a, tables: '' }, /Catalog|Data/, 3).catch(() => false); await page.locator('[data-wiz-kind=choose]').click().catch(() => {}); await page.waitForTimeout(4000); },
@@ -270,10 +321,10 @@ row('REQ-1419', 'Non-launcher gets 403 on missing table; manager sees no unprobe
   async (_p, a) => { const q = (s) => `/api/inspire/session?session_id=${s}&inspire_database=${encodeURIComponent(a.database)}&warehouse_id=${a.warehouse}`; a.miss = await call('GET', q(a['missing-session'])); a.hid = await call('GET', q(a['hidden-session'])); },
   async (_p, a) => { const c = mk(); c.ok(a.miss.status === 403, `missing-table session answered ${a.miss.status}, wanted 403`); c.ok(a.hid.status === 403 || a.hid.status === 404, `unprobed hidden session answered ${a.hid.status}, wanted 403/404`); say(c, `${a.miss.status}/${a.hid.status}`); return done(c); });
 
-row('REQ-1421', 'Other-install Apps are not merge targets; preflight refuses foreign page tables', ['session', 'uc', 'database', 'warehouse'], buildHash,
-  async (_p, a) => { a.r = await call('POST', '/api/inspire/implement/readiness', { session_id: a.session, use_case_id: a.uc, inspire_database: a.database, warehouse_id: a.warehouse }); },
-  async (page, a) => { const c = mk(); const t = await text(page); const s = JSON.stringify(a.r.json); c.ok(!/Merge into/i.test(t) || !a['other-app'] || !t.includes(a['other-app']), `Apps of another install are offered as merge targets`);
-    c.ok(a.r.status < 500, `preflight answered ${a.r.status}`); c.ok(!/another principal/i.test(s) || a.r.status >= 400, 'preflight names a foreign table owner but did not refuse'); say(c, `preflight ${a.r.status}`); return done(c); });
+row('REQ-1421', 'Other-install Apps are not merge targets; preflight refuses foreign page tables', ['session', 'uc', 'database', 'warehouse', 'other-app', 'foreign-uc'], buildHash,
+  async (_p, a) => { a.r = await call('POST', '/api/inspire/implement/readiness', { session_id: a.session, use_case_id: a['foreign-uc'], inspire_database: a.database, warehouse_id: a.warehouse }); },
+  async (page, a) => { const c = mk(); const t = await text(page); const s = JSON.stringify(a.r.json); c.ok(!t.includes(a['other-app']), `App ${a['other-app']} of another install is offered on the Build page`);
+    c.ok(a.r.status >= 400 && a.r.status < 500, `preflight for ${a['foreign-uc']} answered ${a.r.status}, wanted a 4xx refusal`); c.ok(/implement_foreign_page_tables|another principal/i.test(s), `preflight does not name the foreign page tables: ${s.slice(0, 120)}`); say(c, `preflight ${a.r.status}`); return done(c); });
 
 row('REQ-1427', 'Readiness passes for the formula and decimal use case', ['session', 'database', 'warehouse'], (a) => buildHash({ ...a, uc: a.uc || 'AI003UC006' }),
   async (_p, a) => { a.r = await call('POST', '/api/inspire/implement/readiness', { session_id: a.session, use_case_id: a.uc || 'AI003UC006', inspire_database: a.database, warehouse_id: a.warehouse }); },
@@ -294,20 +345,26 @@ row('REQ-152', 'Published MVP Ask Genie enabled and answers', ['mvp-app'], () =>
 
 row('REQ-1538', 'PDF use-case diagram at least 45% of page height and full text width', ['pdf'], () => '/',
   async (_p, a) => { const r = await fetch(a.pdf.startsWith('http') ? a.pdf : `${appBase()}${a.pdf}`, { headers: { Authorization: `Bearer ${currentToken()}` } }); a.buf = Buffer.from(await r.arrayBuffer()); a.status = r.status; },
-  async (_p, a) => { const c = mk(); c.ok(a.status === 200 && a.buf.slice(0, 4).toString() === '%PDF', `PDF fetch ${a.status}`); if (c.failures.length) return c.failures;
-    const { chromium } = await import('playwright'); const b = await chromium.launch({ args: ['--no-sandbox'] }); const p = await b.newPage({ viewport: { width: 900, height: 1200 } }); await p.goto(`data:application/pdf;base64,${a.buf.toString('base64')}`).catch(() => {}); await b.close();
-    const txt = a.buf.toString('latin1'); const mb = (txt.match(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/) || []); const imgs = [...txt.matchAll(/\/Subtype\s*\/Image[\s\S]{0,200}?\/Height\s+(\d+)[\s\S]{0,60}?\/Width\s+(\d+)|\/Width\s+(\d+)[\s\S]{0,60}?\/Height\s+(\d+)/g)];
-    c.ok(mb.length > 0 && imgs.length > 0, 'cannot read the page size or the diagram image from the PDF'); if (mb.length && imgs.length) { const best = Math.max(...imgs.map((m) => { const w = Number(m[2] || m[3]); const h = Number(m[1] || m[4]); return (h / w) * (Number(mb[1]) * 0.9) / Number(mb[2]); })); c.ok(best >= 0.45, `diagram is ${(best * 100).toFixed(0)}% of page height`); say(c, `diagram ${(best * 100).toFixed(0)}% of page height`); } return done(c); });
+  async (_p, a) => { const c = mk(); c.ok(a.status === 200 && a.buf.subarray(0, 4).toString() === '%PDF', `PDF fetch ${a.status}`); if (c.failures.length) return c.failures;
+    const m = pdfBoxes(a.buf); c.ok(m.W > 0 && !!m.box && m.textW > 0, `cannot read the page size, text width or diagram from the PDF (${JSON.stringify(m).slice(0, 100)})`);
+    if (m.box && m.textW > 0) { c.ok(m.box.h / m.H >= 0.45, `diagram is ${(100 * m.box.h / m.H).toFixed(0)}% of page height`); c.ok(m.box.w >= m.textW - 1, `diagram ${Math.round(m.box.w)} pt is narrower than the text width ${Math.round(m.textW)} pt`); say(c, `diagram ${(100 * m.box.h / m.H).toFixed(0)}% high, ${Math.round(m.box.w)} of ${Math.round(m.textW)} pt wide`); } return done(c); });
 
 const logRow = (id, title, re, check) => row(id, title, ['session'], (a) => `/#/monitor/${a.session}`,
   async (page) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } },
   async (page) => { const c = mk(); const t = await text(page); c.ok(re.test(t), `Monitor has no ${re}`); check(c, t); say(c, 'monitor text asserted'); return done(c); });
-logRow('REQ-1549', 'Every filter step strict, counts dropped per step', /filter/i, (c, t) => { const m = t.match(/dropped[^\n]{0,40}\d+|\d+\s+dropped/gi) || []; c.ok(m.length >= 1, 'no per-step dropped counts in the filter stage log'); });
+row('REQ-1549', 'Every filter step strict, counts dropped per step', ['session'], (a) => `/#/monitor/${a.session}`,
+  async (page) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } },
+  async (page) => { const c = mk(); const t = await text(page); const steps = stepCounts(await page.locator('body').innerText()); c.ok(steps.length >= 2, `Monitor shows ${steps.length} filter steps with counts, wanted every step`);
+    for (const s of steps) c.ok(/dropped\D{0,12}\d+|\d+\s+dropped/i.test(s), `filter step shows no dropped count: ${s.trim().slice(0, 90)}`); c.ok(t.length > 0, 'empty Monitor'); say(c, `${steps.length} filter steps`); return done(c); });
 logRow('REQ-1556', 'One stage label Use Case Generation', /Use Case Generation/, (c, t) => { c.ok(!/Case variants/i.test(t), 'Monitor still shows Case variants'); c.ok((t.match(/Use Case Generation/g) || []).length >= 1, 'label missing'); });
 
-row('REQ-1547', 'Over 100 use cases: dedupe aggressive, count and list consistent', ['session'], reviewHash,
-  async () => {},
-  async (page) => { const c = mk(); const t = await text(page); const n = await page.locator('[data-use-case-row]').count(); const m = t.match(/(\d+)\s+use cases/i); c.ok(!!m, 'no use case count on Review'); if (m) { c.ok(Number(m[1]) > 100, `only ${m[1]} use cases, the row needs a run over 100`); c.ok(n > 0 && n <= Number(m[1]), `list shows ${n} rows vs count ${m[1]}`); } say(c, `count ${m && m[1]} rows ${n}`); return done(c); });
+row('REQ-1547', 'Over 100 use cases: dedupe aggressive, count and list consistent', ['session'], (a) => `/#/monitor/${a.session}`,
+  async (page, a) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } a.mon = await text(page);
+    await page.goto(`${origin(page)}${reviewHash(a)}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3500); a.rows = await page.locator('[data-use-case-row]').count(); a.rev = await text(page); },
+  async (_p, a) => { const c = mk(); const d = a.mon.match(/dedup\w*[^\n]*?(\d+)\s+(?:removed|dropped|duplicates?)/i); const g = a.mon.match(/(\d+)\s+use cases?\s+(?:generated|before)/i); const n = a.rev.match(/(\d+)\s+use cases/i);
+    c.ok(!!g && Number(g[1]) > 100, `run generated ${g ? g[1] : 'unknown'} use cases, the row needs a run over 100`); c.ok(!!d, 'Monitor log has no dedupe line with a removed count'); c.ok(!!n, 'no use case count on Review');
+    if (g && d && n) { c.ok(Number(g[1]) - Number(d[1]) === Number(n[1]), `generated ${g[1]} - removed ${d[1]} != Review count ${n[1]}`); c.ok(a.rows > 0 && a.rows <= Number(n[1]), `list shows ${a.rows} rows vs count ${n[1]}`); }
+    c.ok(false, 'BLOCKED: "only true duplicates removed" needs a ground-truth duplicate list that the UI does not expose'); say(c, `${g && g[1]} generated, ${d && d[1]} removed, ${n && n[1]} listed`); return done(c); });
 
 row('REQ-155', 'Renamed use case: Build card title clean once, Genie instruction no joined name', ['session', 'old-name', 'new-name'], buildHash,
   async () => {},
