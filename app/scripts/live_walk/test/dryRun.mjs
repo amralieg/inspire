@@ -4,7 +4,12 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(new URL('../../../frontend/package.json', import.meta.url))('playwright');
 let browser;
 export async function expectOn(spec, html, a = {}, viewport = { width: 1440, height: 900 }) {
-  browser ||= await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  if (!browser) {
+    browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const warm = await (await browser.newContext({ viewport })).newPage();
+    await warm.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await warm.close();
+  }
   const page = await (await browser.newContext({ viewport })).newPage();
   page.setDefaultTimeout(1500);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24"/></svg>';

@@ -56,10 +56,10 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
           <h4 className="text-sm font-bold text-text-primary">Value per year</h4>
           {!stale && yearly?.before_adjustments != null && <div data-adj-summary="" className="text-sm">Before your adjustments <b>{moneyText(currency, yearly.before_adjustments)}</b> → after <b>{moneyText(currency, yearly.total?.amount)}</b></div>}
         </div>
-        <div className="rounded-lg border border-border px-3 py-2">
-          <h4 className="text-sm font-bold text-text-primary">How the two options work</h4>
+        <details className="rounded-lg border border-border px-3 py-2">
+          <summary className="cursor-pointer text-sm font-bold text-text-primary">How the two options work</summary>
           <p className="text-sm text-text-secondary"><b>Adds an amount</b>: a sum each year, in your currency (a contract worth 40K a year). <b>Changes by a percent</b>: scales the value up or down (branch closures cut reach by 5%). A percent always multiplies and an amount always adds, so there is no "percent that adds" to guess about. Percents apply before amounts, on a kind first and then on the whole value, so the order of the rows never changes the result.</p>
-        </div>
+        </details>
       </div>
     </div>
   );

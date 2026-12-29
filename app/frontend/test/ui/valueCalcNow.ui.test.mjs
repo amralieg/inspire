@@ -117,15 +117,15 @@ test('C4b: Accept and save refused 403 (not an owner) keeps the dialog open and 
   } finally { await ui.close(); }
 });
 
-test('C4c: a driver reason that echoes the raw range "100000-100000000" shows it as money (C38-C02r2r1-03)', async () => {
+test('C4c (D-C183-4): a driver reason, in its help tip, that echoes the raw range "100000-100000000" shows it as money (C38-C02r2r1-03)', async () => {
   const raw = 'it moves the value into the 100000-100000000 range';
   const plan = { ...PLAN, drivers: PLAN.drivers.map((d) => ({ ...d, why: raw })) };
   const { ui, card, page } = await openCard(mountReq507({ plan }));
   try {
     const dialog = await openWizard(page, card);
     await goTo507(dialog, 'kinds');
-    const text = await textOf(dialog);
-    assert.doesNotMatch(text, /100000-100000000/, 'no raw digits');
+    const text = (await dialog.locator('[data-wizard-page="kinds"] [data-help-tip]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).join(' ');
+    assert.doesNotMatch(text + await textOf(dialog), /100000-100000000/, 'no raw digits');
     assert.match(text, /\$100K to \$100M/);
   } finally { await ui.close(); }
 });
