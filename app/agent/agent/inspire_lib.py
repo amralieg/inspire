@@ -4462,6 +4462,7 @@ class AILogRecorder:
         non_success = sum(1 for statuses in requests.values() for s in statuses if s in AILOGS_NON_SUCCESS)
         call_statuses = [s for rid, statuses in requests.items() if rid not in probe_ids for s in statuses]
         call_non_success = sum(1 for s in call_statuses if s in AILOGS_NON_SUCCESS)
+        non_success_requests = sum(1 for statuses in requests.values() if statuses and statuses[-1] in AILOGS_NON_SUCCESS)
         checks = {
             "unique_request_attempt": all(count == 1 for count in keys.values()),
             "statuses_closed_set": all(s in AILOGS_STATUSES for statuses in requests.values() for s in statuses),
@@ -4473,7 +4474,7 @@ class AILogRecorder:
             "every_endpoint_probed": all(endpoint in probes for endpoint in bound_endpoints or ()),
             "non_success_rate": (call_non_success / len(call_statuses)) <= 0.25 if call_statuses else True,
         }
-        return {"rows": rows, "requests": len(requests), "non_success": non_success,
+        return {"rows": rows, "requests": len(requests), "non_success": non_success, "non_success_requests": non_success_requests,
                 "probe_non_success": non_success - call_non_success, "dropped": self.dropped,
                 "checks": checks, "passed": sum(1 for ok in checks.values() if ok), "total": len(checks)}
 
