@@ -1,5 +1,3 @@
-// REQ-413 (Amr 18 Nov: "I do not want inspire to miss any transaction tables"): a business table no use case uses, and a table whose signal columns no
-// use case reads, are each stated with their reason in the real Results page after the run, so nothing is dropped silently.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
