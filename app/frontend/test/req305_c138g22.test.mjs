@@ -30,3 +30,16 @@ test('REQ-305: a scoped name a loaded schema listing does not hold is not listed
   assert.deepEqual(got, ['main.sales.orders']);
   assert.deepEqual(dataTableNames(scopes, { catalogs: [], schemas: ['main.sales'], tables: [] }, {}).sort(), ['main.sales.gone', 'main.sales.orders']);
 });
+
+test('REQ-305 wiring: Data Filters is fed the picked scope and lists only the tables dataTableNames derives from it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  const launch = read('pages/LaunchPage.jsx');
+  const management = read('components/DataManagement.jsx');
+  const tables = read('components/useDataTables.js');
+  assert.match(launch, /const scope = useMemo\(\(\) => pickedScope\(/, 'the Launch scope is the picked scope');
+  assert.match(launch, /<DataManagement[^>]*\bscope=\{findScope \|\| scope\}/, 'the Launch passes that scope to Data Management');
+  assert.match(management, /<DataFilters\b[^>]*\bscope=\{scope\}[^>]*\btables=\{listing\.tables\}/, 'Data Management passes the scope and its listed tables to Data Filters');
+  assert.match(tables, /dataTableNames\(scopes, scope, listed\)/, 'the listed tables come from the picked scope');
+  assert.doesNotMatch(tables, /Object\.keys\(scopes\)/, 'the saved scopes never widen the list');
+});

@@ -255,3 +255,26 @@ test('a submit that adds its page to another go/inspire App gives the App princi
     assert.ok(!made.sqlCalls.some((c) => /^INSERT/.test(String(c.sql)) && String(c.sql).includes('__inspire_implement')), 'no version row is queued');
   });
 });
+
+test('REQ-1330 (relay of REQ-1015): a result table in another schema than the hub is granted on both schemas by the person, then built; without the grant there is no run', async () => {
+  let granted = false;
+  const grants = [];
+  const statements = {
+    'GRANT ': (sql) => { grants.push(sql); granted = true; return { rows: [] }; },
+    '.catalogs': () => ({ rows: granted ? WRITE_ROWS : OTHERS_TABLE }),
+  };
+  const other = { ...SPEC, config: { ...SPEC.config, result_table: 'main.other.churn_out' } };
+  await withApp({ statements, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url, other);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 1, 'the run starts');
+    assert.ok(grants.some((g) => /ON SCHEMA `main`\.`inspire` TO/.test(g)), grants.join(' | '));
+    assert.ok(grants.some((g) => /ON SCHEMA `main`\.`other` TO/.test(g)), grants.join(' | '));
+    assert.ok(made.sqlCalls.filter((c) => /^GRANT /.test(String(c.sql))).every((c) => c.token === PERSON_TOKEN), 'every grant is the person\u2019s own');
+  });
+  await withApp({ statements: { '.catalogs': () => ({ rows: OTHERS_TABLE }) }, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url, other);
+    assert.equal(got.status, 403, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 0);
+  });
+});
