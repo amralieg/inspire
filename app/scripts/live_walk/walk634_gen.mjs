@@ -3,6 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { toScreen, ROW_SEL } from './walk634_gen_parts.mjs';
 import { args, launch, openContext, settle, mark, since, APP } from './walklib.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 const a = args(); const out = a.out; const rows = []; const HOST = (process.env.WALK_HOST || '').replace(/\/$/, ''); const TOK = process.env.WALK_TOKEN;
 const api = async (path, init = {}) => { const r = await fetch(HOST + path, { ...init, headers: { Authorization: `Bearer ${TOK}`, 'Content-Type': 'application/json' } }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } return { status: r.status, j, t: t.slice(0, 300) }; };
 const BAD = /\b(error|failed|exception|traceback|does not exist|undefined|NaN)\b/i;
@@ -42,8 +43,8 @@ for (const [vp, tag] of [['desktop', '1440x900'], ['laptop', '1280x800']]) {
 if (a.dash) { // dashboard: datasets through the API, then the published page in the browser
   const d = await api(`/api/2.0/lakeview/dashboards/${a.dash}`); const ser = JSON.parse(d.j?.serialized_dashboard || '{}'); const ds = ser.datasets || [];
   const pages = ser.pages || []; const widgets = pages.flatMap((p) => p.layout || []);
-  const res = []; for (const s of ds) { const q = Array.isArray(s.queryLines) ? s.queryLines.join('\n') : s.query; const r = await api('/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ warehouse_id: a.warehouse, statement: `SELECT * FROM (${q.replace(/;\s*$/, '')}) LIMIT 5`, wait_timeout: '50s' }) });
-    res.push({ name: s.displayName || s.name, state: r.j?.status?.state, rows: (r.j?.result?.data_array || []).length, err: r.j?.status?.error?.message?.slice(0, 160) }); }
+  const res = []; for (const s of ds) { const q = Array.isArray(s.queryLines) ? s.queryLines.join('\n') : s.query; const r = await walkSqlExecutor({ warehouse: a.warehouse }).sql(`SELECT * FROM (${q.replace(/;\s*$/, '')}) LIMIT 5`);
+    res.push({ name: s.displayName || s.name, state: r.state, rows: r.rows.length, err: r.error ? r.error.slice(0, 160) : undefined }); }
   writeFileSync(`${out}/dash_datasets.json`, JSON.stringify({ status: d.status, name: d.j?.display_name, lifecycle: d.j?.lifecycle_state, widgets: widgets.length, res }, null, 1));
   for (const [vp, tag] of [['desktop', '1440x900'], ['laptop', '1280x800']]) {
     const { page, log } = await openContext(browser, { viewport: vp }); const r = { _m: mark(log) };
