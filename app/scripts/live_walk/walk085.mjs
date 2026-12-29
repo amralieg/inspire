@@ -1,5 +1,3 @@
-// REQ-085: in the served nyctaxi and tpcds showcase demos My work (Performance) opens with no 404.
-// Usage: --demo <nyctaxi|tpcds-retail> --mvp <mvp id> (needs the live Inspire App; bad responses are recorded by the walk log).
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-085', title: 'Demo My work opens with no 404', needs: ['demo', 'mvp'],
