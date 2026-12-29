@@ -1145,5 +1145,117 @@ def ttfuc_rerun(d):
     return out
 
 
+COMMIT_SHORT_ARG = set("mFcCtu")
+COMMIT_LONG_ARG = ("--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message")
+
+
+def commit_flag_n(args):
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            return False
+        if a.startswith("--"):
+            if a == "--no-verify":
+                return True
+            i += 1 + (a in COMMIT_LONG_ARG)
+            continue
+        if a.startswith("-") and len(a) > 1:
+            for k, ch in enumerate(a[1:], 1):
+                if ch == "n":
+                    return True
+                if ch in COMMIT_SHORT_ARG:
+                    i += k == len(a) - 1
+                    break
+        i += 1
+    return False
+
+
+SHELL_SEPS = (";", "&&", "||", "|", "&", "\n", "(", ")")
+SHELL_WRAPPERS = ("env", "sudo", "command", "exec", "nohup", "time", "xargs")
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+GIT_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix")
+
+
+def shell_tokens(text):
+    lex = shlex.shlex(text, posix=True, punctuation_chars="();<>|&\n")
+    lex.whitespace, lex.whitespace_split = " \t\r", True
+    try:
+        return list(lex)
+    except ValueError:
+        return [t for line in text.splitlines() for t in (shell_tokens(line) if "\n" in text else line.split()) + ["\n"]]
+
+
+def commands(cmd, depth=0):
+    segs, cur, skip = [], [], False
+    for t in shell_tokens(HEREDOC.sub(r"<< \2\3", str(cmd or ""))):
+        if t in SHELL_SEPS:
+            segs.append(cur)
+            cur, skip = [], False
+        elif set(t) <= set("<>&"):
+            if cur and len(cur[-1]) == 1 and cur[-1].isdigit():
+                cur.pop()
+            skip = True
+        elif skip:
+            skip = False
+        else:
+            cur.append(t)
+    segs.append(cur)
+    out = []
+    for seg in segs:
+        i = 0
+        while i < len(seg) and (seg[i] in SHELL_WRAPPERS or re.match(r"^[A-Za-z_]\w*=", seg[i])):
+            i += 1
+        if i < len(seg) and seg[i] == "timeout":
+            i += 2
+        argv = seg[i:]
+        if argv and argv[0].rsplit("/", 1)[-1] in ("sh", "bash", "zsh") and "-c" in argv[1:-1] and depth < 3:
+            out += commands(argv[argv.index("-c") + 1], depth + 1)
+        elif argv:
+            out.append([argv[0].rsplit("/", 1)[-1]] + argv[1:])
+    return out
+
+
+def git_argv(argv):
+    rest, opts, i = argv[1:], [], 0
+    while i < len(rest) and rest[i].startswith("-"):
+        o = rest[i]
+        name, eq, val = o.partition("=")
+        if o in GIT_VALUE_OPTS and i + 1 < len(rest):
+            opts.append((o, rest[i + 1]))
+            i += 2
+            continue
+        if o.startswith(("-c", "-C")) and not o.startswith("--") and len(o) > 2:
+            opts.append((o[:2], o[2:]))
+        else:
+            opts.append((name, val) if eq and name in GIT_VALUE_OPTS else (o, ""))
+        i += 1
+    return opts, (rest[i] if i < len(rest) else ""), rest[i + 1:]
+
+
+def git_calls(cmd):
+    return [git_argv(a) for a in commands(cmd) if a[0] == "git"]
+
+
+def git_hook_bypass(cmd):
+    for opts, sub, args in git_calls(cmd):
+        if any(k in ("-c", "--config-env") and v.lower().startswith("core.hookspath") for k, v in opts):
+            return True
+        flags = args[:args.index("--")] if "--" in args else args
+        if "--no-verify" in flags and sub in ("commit", "push", "merge", "am", "cherry-pick", "rebase"):
+            return True
+        if sub == "commit" and commit_flag_n(args):
+            return True
+        if sub == "config" and any(a.lower().startswith("core.hookspath") for a in args):
+            return True
+    return False
+
+
+def hook_bypassed(events, _):
+    return [f"REQ-1586 {x.get('t', '')}: git hook bypass: {x['cmd']}" for x in events if x.get("kind") == "action" and git_hook_bypass(x.get("cmd", ""))]
+
+CHECKS["hook_bypassed"] = hook_bypassed
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
