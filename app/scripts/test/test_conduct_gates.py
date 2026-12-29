@@ -283,3 +283,20 @@ def test_must_fail_REQ_0839_a_session_shut_down_and_never_revived_is_named_and_a
     down = [{"kind": "session_down", "id": "s3"}]
     assert any("s3: shut down and never revived" in v for v in C.down_without_revive_delivery(down, None))
     assert C.down_without_revive_delivery(down + [{"kind": "delivered", "id": "s3"}], None) == []
+    revived = down + [{"kind": "revived", "id": "s3"}]
+    assert any("s3: revived but no delivery shown" in v for v in C.down_without_revive_delivery(revived, None))
+    assert C.down_without_revive_delivery(down + [{"kind": "revived", "id": "s3", "deadline_at": 1}], None) == []
+    assert C.down_without_revive_delivery(revived + [{"kind": "delivered", "id": "s3"}], None) == []
+
+
+def uncalled_gate_modules(scripts=SCRIPTS):
+    entry = "".join(p.read_text(encoding="utf-8") for p in scripts.glob("conduct_*.py"))
+    return [m for m in gate_modules(scripts) if not re.search(r"\b%s\.\w+\(" % m, entry)]
+
+
+def test_must_fail_REQ_1621_a_gate_module_the_entry_never_calls_is_reported(tmp_path):
+    assert uncalled_gate_modules() == []
+    for p in SCRIPTS.glob("*.py"):
+        (tmp_path / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "planted_gate.py").write_text("def violations(text):\n    return []\n", encoding="utf-8")
+    assert uncalled_gate_modules(tmp_path) == ["planted_gate"]

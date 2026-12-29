@@ -195,3 +195,27 @@ def test_d_a_failed_stream_in_the_use_case_reply_leaves_every_request_with_one_t
     terminal = [r for r in rows if r["status"] in ("success", "exhausted")]
     assert check["checks"]["every_request_terminates"], (check, rows)
     assert [r["status"] for r in rows] == ["failed", "exhausted"] and len(terminal) == 1, rows
+
+
+def test_req_1566_every_request_has_exactly_one_terminal_entry_and_terminal_failures_never_exceed_requests(agent_ns, monkeypatch):
+    rows = []
+
+    class _Boom(_Reply):
+        def __iter__(self):
+            raise RuntimeError("sse error")
+            yield
+
+    agent = _agent(agent_ns, monkeypatch, [], rows)
+    sys.modules["databricks.sdk"].WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
+    for _ in range(3):
+        with pytest.raises(RuntimeError):
+            agent.stream_worker("S", "P", {})
+    by_request = {}
+    for r in rows:
+        by_request.setdefault(r["request_id"], []).append(r["status"])
+    terminal = {rid: [s for s in statuses if s in ("success", "exhausted")] for rid, statuses in by_request.items()}
+    assert len(by_request) == 3
+    assert all(len(t) == 1 for t in terminal.values()), terminal
+    assert sum(1 for t in terminal.values() if t == ["exhausted"]) <= len(by_request)
+    check = agent_ns["AILOG_RECORDER"].self_check({})
+    assert check["requests"] == len(by_request) and check["checks"]["every_request_terminates"], check
