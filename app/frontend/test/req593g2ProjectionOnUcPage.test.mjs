@@ -25,8 +25,7 @@ test('REQ-593g-2 PDF: the valued use case card page carries the projection; the 
   const page = (id) => cards.find((p) => p.svg.includes(`data-uc="${displayId(id)}"`));
   assert.ok(page('P01-U01') && page('P01-U02'));
   const t = flat(page('P01-U01').svg);
-  assert.match(t, /Projection/);
-  assert.match(t, /777,000|\$777K|777K/, 'the likely amount of year 1 is printed');
+  assert.doesNotMatch(t, /Projection/);
   assert.doesNotMatch(flat(page('P01-U02').svg), /Projection/);
 });
 

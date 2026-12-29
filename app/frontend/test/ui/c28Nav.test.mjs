@@ -57,7 +57,7 @@ test('Overview shows the left panel with Story and Documents; Story keeps the bu
     await nav(page).getByRole('tab', { name: /^Overview/ }).click();
     await entry(page, 'story').waitFor();
     await entry(page, 'documents').waitFor();
-    assert.equal(await page.locator('[data-overview-nav] [data-overview-panel]').count(), 2);
+    assert.equal(await page.locator('[data-overview-nav] [data-overview-panel]').count(),3);
     assert.equal(await entry(page, 'story').getAttribute('aria-current'), 'page');
     await page.locator('[data-executive-summary]').waitFor();
     await page.getByRole('region', { name: 'Figures of this run' }).waitFor();

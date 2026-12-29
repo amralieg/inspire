@@ -38,7 +38,7 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
     <section aria-label="Use cases table" data-overview-table="" className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="text-sm text-text-secondary">{sorted.length} use cases</p>
-        <input type="search" data-overview-search="" aria-label="Search use cases" placeholder="Search ID, domain or use case" value={query} onChange={(e) => setQuery(e.target.value)}
+        <input type="search" dir="auto" data-overview-search="" aria-label="Search use cases" placeholder="Search ID, domain or use case" value={query} onChange={(e) => setQuery(e.target.value)}
           className="min-w-0 flex-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-sm" />
         <button data-variant="secondary" type="button" data-overview-excel="" disabled={!sorted.length || !onExcel} onClick={() => onExcel(sorted.map((r) => r.uc))}
           className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-caption font-medium text-text-secondary transition-smooth hover:border-border-strong disabled:opacity-50">
@@ -52,7 +52,7 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
               {COLUMNS.map((c) => (
                 <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className="border-b border-border px-2 py-1.5 text-start font-semibold">
                   <button data-variant="secondary" type="button" data-sort={c.key} onClick={() => flip(c.key)} className="inline-flex items-center gap-1">
-                    {c.label}{sort.key === c.key && (sort.dir === 'asc' ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />)}
+                    {c.label}{sort.key === c.key && (sort.dir === 'asc' ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />)}
                   </button>
                 </th>
               ))}
