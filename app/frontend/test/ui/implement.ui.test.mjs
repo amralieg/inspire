@@ -1174,7 +1174,7 @@ test('a build Genie stopped after two repair rounds lists what Genie changed in 
   }
 });
 
-test('a build that failed the same way twice lists what go/inspire tried, drops Try again, and offers choices that change the build', async () => {
+test('D-C183-5 a build that failed the same way twice lists what go/inspire tried, drops Try again, and offers choices that change the build', async () => {
   const rounds = [
     { attempt: 1, error: 'run_use_case() returned None', repair: 'rebuild_with_error', why: 'the notebook failed when it ran' },
     { attempt: 2, error: 'run_use_case() returned None', repair: 'stop', why: 'the same failure came back' },
@@ -1194,7 +1194,9 @@ test('a build that failed the same way twice lists what go/inspire tried, drops 
     assert.match(lines[1], /^Attempt 2 failed: .*go\/inspire stopped/);
     assert.equal(await banner.getByRole('button', { name: 'Try again' }).count(), 0, 'an unchanged resend would fail the same way');
     const choices = banner.locator('[data-failure-choice]');
-    assert.deepEqual(await choices.evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['smaller', 'technique', 'notebook', 'ask', 'report']);
+    assert.deepEqual(await choices.evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['smaller', 'technique', 'notebook', 'ask']);
+    assert.equal(await page.locator('[data-diagnostics-report]').count(), 1, 'exactly one Report action on the failed-twice card');
+    assert.equal(await banner.locator('[data-failure-choice=report]').count(), 0, 'no second Report action among the failure choices');
     assert.doesNotMatch(await banner.innerText(), /contact|ticket|support/i);
     for (const dark of [false, true]) {
       await setDark(page, dark);
