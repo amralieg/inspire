@@ -16,10 +16,11 @@ def test_4h_req_437_is_superseded_by_req_544_and_544_is_done():
     assert re.search(r"\| DONE \|", r544)
 
 
-def test_4d_the_v144_empty_target_loop_is_kept_as_decided():
+def test_4d_superseded_by_d_c182bk2_1_the_never_adds_loop_checks_the_full_column_set():
     lines = (APP / "agent" / "tests" / "unit" / "v144_contract_test.py").read_text(encoding="utf-8").splitlines()
     i = next(n for n, l in enumerate(lines) if l.startswith("def test_a_run_never_adds_the_action_columns_every_table_this_version_builds_has"))
-    assert lines[i + 1].strip() == "for target in ():"
+    assert lines[i + 1].strip() != "for target in ():"
+    assert "ACTIONS" in lines[i + 1]
 
 
 def test_req_645_is_done_and_the_app_token_sends_access_requests():
@@ -41,13 +42,10 @@ def _node(script):
 
 
 def test_4a_installer_waits_twenty_minutes_for_deploy_and_thirty_for_compute():
-    import importlib.util
     import sys
-    sys.path.insert(0, str(APP / "installer"))
-    path = APP / "installer" / "inspire_setup.py"
-    spec = importlib.util.spec_from_file_location("dg176_setup", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    sys.path.insert(0, str(APP / "installer" / "test"))
+    import support
+    mod = support.load_setup()
     assert mod._wait_polls(mod.DEPLOY_WAIT_MINUTES) * mod.WAIT_POLL_SECONDS == 20 * 60
     assert mod._wait_polls(mod.COMPUTE_WAIT_MINUTES) * mod.WAIT_POLL_SECONDS == 30 * 60
 
