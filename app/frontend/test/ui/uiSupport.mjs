@@ -193,6 +193,26 @@ export async function domQuiet(page, { quietMs = 150, capMs = 3000 } = {}) {
   }), [quietMs, capMs]);
 }
 
+const SETTLE_MS = 1000;
+const motionDone = (node, cap = 1000) => {
+  const finite = (a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime);
+  const nodes = [];
+  for (let n = node; n; n = n.parentElement) nodes.push(n);
+  const anims = node ? nodes.flatMap((n) => n.getAnimations()) : document.getAnimations();
+  return Promise.race([Promise.all(anims.filter(finite).map((a) => a.finished.catch(() => null))), new Promise((done) => { setTimeout(done, cap); })]).then(() => undefined);
+};
+let settledBoxes = false;
+function settleBoxes(page) {
+  if (settledBoxes) return;
+  settledBoxes = true;
+  const proto = Object.getPrototypeOf(page.locator('body'));
+  const box = proto.boundingBox;
+  proto.boundingBox = async function boundingBox(options) {
+    await this.evaluate(motionDone, SETTLE_MS, { timeout: options?.timeout ?? 5000 }).catch(() => null);
+    return box.call(this, options);
+  };
+}
+
 export async function idle(page, { held = () => false, timeout = 15000 } = {}) {
   const asking = ASKING.get(page);
   const sent = () => SENT.get(page)?.n ?? 0;
@@ -314,6 +334,9 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
       opened.push(async () => { await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => null); await cdp.detach().catch(() => null); });
     }
     recordByPage.set(page, record);
+    const resize = page.setViewportSize.bind(page);
+    page.setViewportSize = async (size) => { await resize(size); await page.evaluate(motionDone, null).catch(() => null); };
+    settleBoxes(page);
     // Watchdog: while the page is alive, a request pending for 8 s dumps the page state once (the post-close dump loses in-flight requests).
     const pendingSince = new Map();
     const watchdog = setInterval(() => {

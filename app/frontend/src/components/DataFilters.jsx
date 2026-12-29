@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
@@ -417,7 +417,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   };
   const problems = tables.map(problemsOf).flat();
   const allKey = problems.join('\n');
-  useEffect(() => { if (onProblems) onProblems(problems); }, [allKey, onProblems]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (onProblems) onProblems(problems); }, [allKey, onProblems]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every change to one or more tables' filters is one write. The write is a functional update: it is applied to the scopes as they are
   // when it lands, so a change made while a column read was in flight is kept (REQ-370).
