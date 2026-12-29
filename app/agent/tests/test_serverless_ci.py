@@ -450,6 +450,26 @@ def test_gate_refuses_my_adp_and_an_empty_profile_list():
     assert ci.gate_profiles("my-aws, my-uae,my-gcp") == ["my-aws", "my-uae", "my-gcp"]
 
 
+def test_gate_submits_every_shard_on_every_profile_before_it_polls_any_run():
+    """REQ-0804: no serial stuff: every run of every suite is in flight before the first status read."""
+    events = []
+
+    class Ordered(GateApi):
+        def post(self, path, body):
+            events.append("post")
+            return super().post(path, body)
+
+        def get(self, path):
+            events.append("get")
+            return super().get(path)
+
+    apis = {p: Ordered() for p in ("my-aws", "my-uae", "my-gcp")}
+    rc, _ = _gate(apis, suites=("py", "backend"))
+    assert rc == 0 and events.count("post") == 5
+    assert "get" in events and events.index("get") == events.count("post"), "a status read came before the last submit"
+    assert all(len(a.posts) >= 1 for a in apis.values())
+
+
 def test_gate_with_a_failed_suite_exits_non_zero_and_names_the_run():
     """REQ-1474 must-fail: one suite ending FAILED fails the gate; the others still print PASS."""
     apis = {"my-aws": GateApi(), "my-uae": GateApi("FAILED"), "my-gcp": GateApi()}
