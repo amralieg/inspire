@@ -243,6 +243,11 @@ class OutsideImports(unittest.TestCase):
             open(os.path.join(tmp, "app", "shared", "y.mjs"), "w").write("export const y = 1;\n")
             self.assertEqual(outside_imports(here), [os.path.join("backend", "lib", "x.js"), os.path.join("backend", "lib", "z.js"), os.path.join("shared", "y.mjs")])
 
+    def test_url_file_reads_outside_the_folder_are_shipped(self):
+        found = outside_imports(self.HERE)
+        self.assertIn("inspire_lib.py", found)
+        self.assertIn(os.path.join("agent", "tests", "fixtures", "customer_jargon_terms.json"), found)
+
     def test_real_walks_ship_use_case_id(self):
         self.assertIn(os.path.join("shared", "useCaseId.mjs"), outside_imports(self.HERE))
 

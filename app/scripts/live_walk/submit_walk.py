@@ -17,7 +17,7 @@ def over_cap(profile_listings, cap=MAX_LIVE_WALKS):
     return f"{count} live walks are running, the cap is {cap}: wait for one to end before submitting another" if count >= cap else ""
 
 
-IMPORT_SPEC = re.compile(r"""(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)['"](\.{1,2}/[^'"]+)['"]""")
+IMPORT_SPEC = re.compile(r"""(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+|new\s+URL\(\s*)['"](\.{1,2}/[^'"]+)['"]""")
 
 
 def resolve_import(base_dir, spec):
