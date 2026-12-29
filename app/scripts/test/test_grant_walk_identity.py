@@ -42,5 +42,12 @@ class NoAccessFixture(unittest.TestCase):
         self.assertEqual(run("--app", "sp-abc", "fx").returncode, 0)
 
 
+class WalkBriefNoGrantRule(unittest.TestCase):
+    def test_req_1599_walk_readme_carries_the_no_grant_rule(self):
+        text = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "live_walk", "README.md")).read()
+        self.assertIn("No-GRANT rule (REQ-1599", text)
+        self.assertIn("`_noacc`", text)
+
+
 if __name__ == "__main__":
     unittest.main()
