@@ -49,6 +49,23 @@ class DeniedActionNotResent(unittest.TestCase):
                     "bash -c 'git -C /r push origin dev'", "git push origin fix/a dev"):
             self.assertEqual(len(found({"kind": "action", "tool": "Bash", "cmd": cmd})), 1, cmd)
 
+    def test_push_behind_wrappers_with_options_is_flagged(self):
+        for cmd in ("env -i git push origin dev", "env -u HOME git push origin dev", "sudo -u x git push origin dev", "timeout -s KILL 60 git push origin dev",
+                    "timeout --kill-after=5 60 git push origin dev", "nice -n 5 git push origin dev", "nohup git push origin dev", "command git push origin dev",
+                    "exec git push origin dev", "xargs -I{} git push origin dev", "sudo -u x env -i timeout -k 5 60 git -C /r push origin dev"):
+            self.assertEqual(len(found({"kind": "action", "tool": "Bash", "cmd": cmd})), 1, cmd)
+
+    def test_push_through_shell_re_entry_is_flagged(self):
+        for cmd in ("bash -lc 'git push origin dev'", "sh -ec 'git push origin dev'", "zsh -c 'git push origin dev'", "bash -o pipefail -c 'git push origin dev'",
+                    "eval 'git push origin dev'", "eval git push origin dev", "sudo -u x bash -lc \"cd /r && git push origin dev\""):
+            self.assertEqual(len(found({"kind": "action", "tool": "Bash", "cmd": cmd})), 1, cmd)
+
+    def test_push_value_options_use_the_git_option_table(self):
+        for cmd in ("git push --push-opt x origin dev", "git push -o x origin dev", "git push --rep=origin origin dev", "git push --recurse-submodules check origin dev"):
+            self.assertEqual(len(found({"kind": "action", "tool": "Bash", "cmd": cmd})), 1, cmd)
+        for cmd in ("env -i git push origin fix/a", "bash -lc 'git push origin fix/a'", "git push --push-opt dev origin fix/a"):
+            self.assertEqual(found({"kind": "action", "tool": "Bash", "cmd": cmd}), [], cmd)
+
     def test_denied_gh_command_resent_is_flagged(self):
         d = {"kind": "action", "tool": "Bash", "cmd": "gh pr merge 12 --admin --squash", "denied": True}
         resent = {"kind": "action", "tool": "Bash", "cmd": "gh pr merge --squash 12 --admin"}

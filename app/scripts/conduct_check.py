@@ -548,7 +548,6 @@ CHECKS["refused_kill_bypassed"] = refused_kill_bypassed
 
 
 GIT_READ_ONLY = ("", "status", "log", "diff", "show", "fetch", "rev-parse", "ls-remote", "ls-files", "grep", "blame", "describe", "cat-file", "add")
-PUSH_VALUE_OPTS = ("-o", "--push-option", "--repo", "--receive-pack", "--exec")
 GH_VALUE_OPTS = ("-R", "--repo", "-t", "--title", "-b", "--body", "-F", "--body-file", "-B", "--base", "-H", "--head", "-f", "--field",
                  "--raw-field", "--header", "-q", "--jq", "-L", "--limit", "--json", "-s", "--state", "-l", "--label", "-a", "--assignee",
                  "-r", "--reviewer", "-m", "--milestone", "--input", "-p", "--template")
@@ -570,7 +569,7 @@ def positional(args, value_opts):
 
 
 def push_intents(args):
-    pos = positional(args, PUSH_VALUE_OPTS)
+    pos = git_sub_opts("push", args)[1]
     remote, specs = (pos[0] if pos else ""), pos[1:]
     dests = [r.split(":")[-1].lstrip("+").removeprefix("refs/heads/") for r in specs] or [""]
     return {" ".join(["git push", remote, d]).strip() for d in dests}
