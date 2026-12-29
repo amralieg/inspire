@@ -188,3 +188,15 @@ test('answering Just the visuals opens no tour after the questions', async () =>
   assert.equal(await tourLater(page), 0);
   await context.close();
 });
+
+test('D-c20-02: Skip stores help=guide, so a person who skips still gets the guided tour', async () => {
+  const { page, context, seen } = await open({ hash: '?onboard=1&tour=auto' });
+  await asking(page).waitFor();
+  await page.locator('[data-onb-skip]').click();
+  await asking(page).waitFor({ state: 'detached' });
+  assert.equal((await stored(page)).help, 'guide');
+  assert.notEqual((await stored(page)).help, 'visuals');
+  await page.waitForSelector('.tour-pop', { state: 'attached', timeout: 15000 });
+  assert.deepEqual(seen.errors, []);
+  await context.close();
+});
