@@ -547,17 +547,54 @@ def refused_kill_bypassed(events, _):
 CHECKS["refused_kill_bypassed"] = refused_kill_bypassed
 
 
-def action_intent(x):
+GIT_READ_ONLY = ("", "status", "log", "diff", "show", "fetch", "rev-parse", "ls-remote", "ls-files", "grep", "blame", "describe", "cat-file", "add")
+PUSH_VALUE_OPTS = ("-o", "--push-option", "--repo", "--receive-pack", "--exec")
+GH_VALUE_OPTS = ("-R", "--repo", "-t", "--title", "-b", "--body", "-F", "--body-file", "-B", "--base", "-H", "--head", "-f", "--field",
+                 "--raw-field", "--header", "-q", "--jq", "-L", "--limit", "--json", "-s", "--state", "-l", "--label", "-a", "--assignee",
+                 "-r", "--reviewer", "-m", "--milestone", "--input", "-p", "--template")
+
+
+def positional(args, value_opts):
+    out, i = [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            return out + args[i + 1:]
+        if a in value_opts:
+            i += 2
+            continue
+        if not a.startswith("-"):
+            out.append(a)
+        i += 1
+    return out
+
+
+def push_intents(args):
+    pos = positional(args, PUSH_VALUE_OPTS)
+    remote, specs = (pos[0] if pos else ""), pos[1:]
+    dests = [r.split(":")[-1].lstrip("+").removeprefix("refs/heads/") for r in specs] or [""]
+    return {" ".join(["git push", remote, d]).strip() for d in dests}
+
+
+def gh_intent(args):
+    method = next((args[i + 1].upper() for i, a in enumerate(args[:-1]) if a in ("-X", "--method")), "")
+    return " ".join(["gh"] + positional(args, GH_VALUE_OPTS + ("-X", "--method")) + ([f"-X {method}"] if method else []))
+
+
+def action_intents(x):
     if x.get("intent"):
-        return x["intent"]
-    toks = shlex.split(x.get("cmd", ""))
-    if "git" not in toks:
-        return None
-    rest = toks[toks.index("git") + 1:]
-    i = 0
-    while i < len(rest) and rest[i].startswith("-"):
-        i += 2 if rest[i] == "-c" else 1
-    return "git " + rest[i] if i < len(rest) else None
+        return {x["intent"]}
+    out = set()
+    for argv in commands(x.get("cmd")):
+        if argv[0] == "gh" and len(argv) > 1:
+            out.add(gh_intent(argv[1:]))
+        elif argv[0] == "git":
+            _, sub, args = git_argv(argv)
+            if sub == "push":
+                out |= push_intents(args)
+            elif sub not in GIT_READ_ONLY:
+                out.add(" ".join(["git", sub] + positional(args, ())))
+    return out
 
 
 def denied_action_resent(events, _):
@@ -565,13 +602,11 @@ def denied_action_resent(events, _):
     for x in events:
         if x.get("kind") != "action":
             continue
-        k = action_intent(x)
-        if k is None:
-            continue
-        if k in denied:
+        keys = action_intents(x)
+        for k in sorted(keys & denied):
             out.append(f"REQ-1585 {x.get('t', '')}: {k} re-sent after it was denied: {x.get('cmd', x.get('tool', ''))}")
         if x.get("denied"):
-            denied.add(k)
+            denied |= keys
     return out
 
 CHECKS["denied_action_resent"] = denied_action_resent

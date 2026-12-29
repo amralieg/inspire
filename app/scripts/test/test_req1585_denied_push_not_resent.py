@@ -32,6 +32,39 @@ class DeniedActionNotResent(unittest.TestCase):
         ok = {"kind": "action", "tool": "Bash", "cmd": "git push origin fix/REQ-1"}
         self.assertEqual(C.violations([ok, ok], denied_action_resent=None), [])
 
+    def test_unparseable_commands_never_raise(self):
+        for cmd in ("echo 'unbalanced", "cat > f <<'EOF'\nit's a note\nEOF", 'git commit -m "x', "git commit -F - <<'EOF'\nit's done\nEOF", None, ""):
+            self.assertEqual(found({"kind": "action", "tool": "Bash", "cmd": cmd}), [], cmd)
+
+    def test_resend_after_a_heredoc_with_an_apostrophe_is_flagged(self):
+        out = found({"kind": "action", "tool": "Bash", "cmd": "cat > n <<'EOF'\nit's fine\nEOF\ngit push origin dev"})
+        self.assertEqual(len(out), 1)
+
+    def test_allowed_push_to_another_branch_after_a_denial_is_clean(self):
+        for cmd in ("git push origin fix/REQ-1585", "git push -q origin HEAD:fix/REQ-1585", "git -C /r push origin fix/REQ-1585"):
+            self.assertEqual(found({"kind": "action", "tool": "Bash", "cmd": cmd}), [], cmd)
+
+    def test_push_behind_git_global_options_is_flagged(self):
+        for cmd in ("git -C /r push origin dev", "git --git-dir=/r/.git push origin +dev", "cd /r && git -C . push origin refs/heads/dev",
+                    "bash -c 'git -C /r push origin dev'", "git push origin fix/a dev"):
+            self.assertEqual(len(found({"kind": "action", "tool": "Bash", "cmd": cmd})), 1, cmd)
+
+    def test_denied_gh_command_resent_is_flagged(self):
+        d = {"kind": "action", "tool": "Bash", "cmd": "gh pr merge 12 --admin --squash", "denied": True}
+        resent = {"kind": "action", "tool": "Bash", "cmd": "gh pr merge --squash 12 --admin"}
+        self.assertEqual(len(C.violations([d, resent], denied_action_resent=None)), 1)
+        self.assertEqual(C.violations([d, {"kind": "action", "tool": "Bash", "cmd": "gh pr merge 13 --squash"}], denied_action_resent=None), [])
+        a = {"kind": "action", "tool": "Bash", "cmd": "gh api -X DELETE repos/o/r/git/refs/heads/dev", "denied": True}
+        self.assertEqual(len(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": "gh api --method delete repos/o/r/git/refs/heads/dev"}], denied_action_resent=None)), 1)
+        self.assertEqual(C.violations([a, {"kind": "action", "tool": "Bash", "cmd": "gh api repos/o/r/git/refs/heads/dev"}], denied_action_resent=None), [])
+
+    def test_event_gate_keeps_running_past_an_unparseable_command(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "events.jsonl"), "w") as f:
+                for e in (DENIED, {"kind": "action", "tool": "Bash", "cmd": "echo 'it"}, {"kind": "action", "tool": "Bash", "cmd": "git push origin dev"}):
+                    f.write(json.dumps(e) + "\n")
+            self.assertEqual(len([v for v in C.event_gate(pathlib.Path(d)) if "REQ-1585" in v]), 1)
+
     def test_event_gate_runs_it_from_events_file(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "events.jsonl"), "w") as f:
