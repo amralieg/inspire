@@ -1,6 +1,10 @@
 // The zero-state panel (REQ-147, Amr decision 2A). The server sets zero_state only when the rule finds no exception in the scope,
 // so the page shows one plain panel in place of flat charts. The as-of cut-off comes from the stored run summary the page already loads.
 export const ZERO_TITLE = 'No matching records found in this data';
+export const MONITOR_LAYOUT = 'monitor_triage';
+export const NONE_FLAGGED = '0 flagged';
+
+export const keepsMonitorDesign = (app) => app?.layout === MONITOR_LAYOUT;
 
 import { grouped } from './format.js';
 

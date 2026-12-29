@@ -14,7 +14,7 @@ import DataTable, { RowDetails, columnOf } from './DataTable.jsx';
 import { PlainNote, Skeleton, SoWhat, useRetry } from './ui.jsx';
 import './styles/pagework.css';
 import { ZeroPanel } from './ZeroPanel.jsx';
-import { checkedNote, cutoffNote, zeroRule } from './zeroState.js';
+import { NONE_FLAGGED, checkedNote, cutoffNote, keepsMonitorDesign, zeroRule } from './zeroState.js';
 const MoneyCard = lazy(() => import('./Money.jsx'));
 import { LayoutSections, TodoNow } from './Layouts.jsx';
 import { backendNotes } from './freshness.js';
@@ -207,7 +207,8 @@ export default function Dashboard({ app, page, meta, state, onState, view, onVie
   onPick, onFix, onWork, trends, onRun, running, onRetry = null, onRetryMeta = null, onRetrySummary = null, lastRefresh = '' }) {
   const zero = data?.zero_state || null;
   const cutoff = cutoffNote(summary);
-  const zeroPanel = zero ? <ZeroPanel rule={zeroRule(page)} checked={checkedNote(zero)} lastRefresh={lastRefresh} cutoff={cutoff} /> : null;
+  const monitor = keepsMonitorDesign(app);
+  const zeroPanel = zero && !monitor ? <ZeroPanel rule={zeroRule(page)} checked={checkedNote(zero)} lastRefresh={lastRefresh} cutoff={cutoff} /> : null;
   return (
     <>
       {backendNotes(app.backend, data).map((n) => <p key={n} className="note" role="status" data-backend-note><Icon name="info" size={14} />{n}</p>)}
@@ -217,6 +218,7 @@ export default function Dashboard({ app, page, meta, state, onState, view, onVie
         <HubBody app={app} page={page} entry={hubEntry} live={live} summary={summary} state={state} onState={onState} view={view} onView={onView} meta={meta}
           pageId={page.id} charts={hubCharts} explain={explain} genieBusy={genieBusy} nonce={nonce} onChanged={onChanged} plan={plan} topSlots={topSlots} onFix={onFix} zero={zero} />
       )}
+      {zero && monitor && <p className="note" role="status" data-zero-flagged>{NONE_FLAGGED}</p>}
       {trends}
       {!hubPage && slotsOf(plan, '@top').after.map((b) => <Block key={b.id} block={b} />)}
       {!hubPage && !meta && <section className="fbar"><Skeleton height={34} width="70%" /></section>}
