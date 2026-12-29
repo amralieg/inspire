@@ -139,7 +139,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   useEffect(() => { if (version) loadHistory(); }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ready = Boolean(plan && answers);
-  const hasMacro = ready && (plan.economic_factors || []).length > 0;
+  const hasMacro = ready && factorsOf(plan).length > 0;
   const factorsOn = ready && showsFactors(plan, answers);
   const pages = useMemo(() => ['data', 'kinds', ...(ready ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(factorsOn ? ['market'] : []), 'adjustments', 'story', 'terms'] : [])], [plan, answers, ready, hasMacro, factorsOn]);
   // Edit on a formula box: the first input of the page that made it takes the focus (a slider first, as the page's own control).

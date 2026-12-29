@@ -4,7 +4,6 @@ import { factorsOf, moneyText, partOf, totalText } from '../../lib/valueWizard.j
 // FX-97 (REQ-493, REQ-494): market and customer factors. Each factor changes the revenue part of the value only. Every amount comes from the
 // server's preview; the bar of a card is drawn from the factor's own percent so it moves with the slider before the reply lands.
 const partId = (f) => (f.id === 'economic_trend' ? f.id : `factor_${f.id}`);
-const MAX_CHOICES = 3;
 const doesLine = (f) => (String(f.why || '').replace(/\s+/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 20).join(' ')) || 'Lifts or lowers extra sales by this trend.';
 const signed = (n) => `${n > 0 ? '+' : ''}${n}%`;
 
@@ -24,7 +23,7 @@ function EffectBar({ pct, f, on }) {
 export default function StepFactors({ plan, answers, yearly, onFactor, onSkip, status, error }) {
   const stale = status === 'error';
   const unit = yearly?.total?.unit;
-  const factors = factorsOf(plan).slice(0, MAX_CHOICES);
+  const factors = factorsOf(plan);
   const effects = factors.map((f) => (!stale && answers.economic_factors?.[f.id]?.on ? partOf(yearly, partId(f)) : null));
   const sum = effects.reduce((s, p) => s + (p ? p.amount : 0), 0);
   return (

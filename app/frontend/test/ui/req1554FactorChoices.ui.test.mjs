@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
 import { PLAN, mountWizard, next, openCard, openWizard } from './valueWizardSupport.mjs';
+import { bodyOf, carryAnswers, factorsOf, initialAnswers } from '../../src/lib/valueWizard.js';
 
 test.after(closeBrowser);
 
 const mk = (id, why) => ({ id, label: `Factor ${id}`, why, likely_pct: 3, min_pct: -10, max_pct: 10 });
 const LONG = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo';
 
-async function toStep(factors) {
-  const { ui, card, page } = await openCard(mountWizard({ planReply: { plan: { ...PLAN, economic_factors: factors } } }));
+async function toStep(factors, previews = []) {
+  const { ui, card, page } = await openCard(mountWizard({ previews, planReply: { plan: { ...PLAN, economic_factors: factors } } }));
   const dialog = await openWizard(page, card);
   for (let i = 0; i < 24; i += 1) {
     await dialog.locator('[data-wizard-page]').first().waitFor();
@@ -42,11 +43,47 @@ test('REQ-1554: five factors show at most 3 choices, each card is one choice wit
 });
 
 test('REQ-1554: Skip this step leaves every factor off and moves on', async () => {
-  const { ui, dialog } = await toStep([mk('a', 'x'), mk('b', 'y')]);
+  const previews = [];
+  const { ui, dialog } = await toStep([mk('a', 'x'), mk('b', 'y')], previews);
   try {
     await dialog.locator('[data-factor="a"] input[type="checkbox"]').check();
+    await dialog.locator('[data-factor="b"] input[type="checkbox"]').check();
+    await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     await dialog.getByRole('button', { name: /^Skip/ }).first().click();
     await dialog.locator('[data-wizard-page]').first().waitFor();
     assert.notEqual(await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page'), 'factors');
+    const n = previews.length;
+    for (let i = 0; i < 50 && previews.length === n; i += 1) await dialog.page().waitForTimeout(200);
+    const sent = previews.at(-1).answers.economic_factors;
+    assert.deepEqual(Object.keys(sent).sort(), ['a', 'b']);
+    assert.ok(Object.values(sent).every((f) => f.on === false), `every factor off after Skip, got ${JSON.stringify(sent)}`);
+  } finally { await ui.close(); }
+});
+
+const FIVE = ['a', 'b', 'c', 'd', 'e'].map((id) => mk(id, 'x'));
+const PLAN5 = { ...PLAN, economic_factors: FIVE };
+
+test('REQ-1554: a 4th factor is neither in the plan nor in the answers, even when a save or a carry has it ticked', () => {
+  assert.deepEqual(factorsOf(PLAN5).map((f) => f.id), ['a', 'b', 'c']);
+  const saved = { ...initialAnswers(PLAN), economic_factors: { a: { on: true, pct: 3 }, d: { on: true, pct: 9 }, e: { on: true, pct: 9 } }, calculated: true };
+  for (const answers of [initialAnswers(PLAN5, saved), carryAnswers(PLAN5, saved)]) {
+    assert.deepEqual(Object.keys(answers.economic_factors).sort(), ['a', 'b', 'c']);
+    assert.equal(answers.economic_factors.a.on, true);
+  }
+  const body = bodyOf(PLAN5, { ...initialAnswers(PLAN5), economic_factors: { a: { on: true, pct: 3 }, d: { on: true, pct: 9 } } });
+  assert.deepEqual(body.plan.economic_factors.map((f) => f.id), ['a', 'b', 'c']);
+  assert.deepEqual(Object.keys(body.answers.economic_factors), ['a']);
+});
+
+test('REQ-1554: with five factors the step shows 3 cards and the preview counts only those 3', async () => {
+  const previews = [];
+  const { ui, dialog } = await toStep(FIVE, previews);
+  try {
+    assert.equal(await dialog.locator('[data-factor="d"], [data-factor="e"]').count(), 0, 'no 4th or 5th card');
+    await dialog.locator('[data-factor="a"] input[type="checkbox"]').check();
+    await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
+    const last = previews.at(-1);
+    assert.deepEqual(last.plan.economic_factors.map((f) => f.id), ['a', 'b', 'c']);
+    assert.deepEqual(Object.keys(last.answers.economic_factors).sort(), ['a', 'b', 'c']);
   } finally { await ui.close(); }
 });
