@@ -185,7 +185,7 @@ step('REQ-147', async ({ page }) => {
 
 step('REQ-1478', async ({ page }) => {
   const posts = [];
-  page.on('request', (q) => { if (q.method() === 'POST' && /\/api\/run(\/check)?$/.test(new URL(q.url()).pathname)) posts.push(new URL(q.url()).pathname); });
+  page.on('request', (q) => { if (q.method() !== 'POST' || !/\/api\/run(\/check)?$/.test(new URL(q.url()).pathname)) return; let p = null; try { p = JSON.parse(q.postData() || '{}').params; } catch { /* not json */ } if (p && Object.keys(p).length) posts.push(new URL(q.url()).pathname); });
   await page.goto(`${APP}/#/launch`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
   const name = page.getByPlaceholder(/Contoso|Acme/).first(); const f = { hasInput: await name.count() > 0, posts };
   if (f.hasInput) {
@@ -282,8 +282,8 @@ step('REQ-1573', async () => {
 step('REQ-1589', async ({ page }) => {
   const seen = []; let started = null;
   page.on('response', async (r) => { if (/\/api\/demo-data\/start/.test(r.url())) { const t = await r.text().catch(() => ''); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } seen.push({ status: r.status(), json: j }); if (j) started = j; } });
-  await page.goto(`${APP}/#/runs`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
-  await page.getByRole('button', { name: /Start New Discovery/ }).first().click({ timeout: 20000 });
+  await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
+  await page.locator('[data-start-new]').first().click({ timeout: 20000 });
   await page.locator('[data-wiz-no-data]').first().click({ timeout: 20000 });
   await settle(page, 1500);
   const name = page.getByPlaceholder(/Contoso|Acme/).first(); if (await name.count()) await name.fill('Walk Sample');

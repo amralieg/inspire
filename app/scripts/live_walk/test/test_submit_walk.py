@@ -232,6 +232,25 @@ class OutsideImports(unittest.TestCase):
             open(os.path.join(here, "w.mjs"), "w").write("import { x } from './walklib.mjs';\n")
             self.assertEqual(outside_imports(here), [])
 
+    def test_transitive_relative_imports_are_shipped(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            here = os.path.join(tmp, "app", "scripts", "live_walk"); os.makedirs(here)
+            os.makedirs(os.path.join(tmp, "app", "backend", "lib")); os.makedirs(os.path.join(tmp, "app", "shared"))
+            open(os.path.join(here, "w.mjs"), "w").write("import x from '../../backend/lib/x.js';\n")
+            open(os.path.join(tmp, "app", "backend", "lib", "x.js"), "w").write("const { y } = require('../../shared/y.mjs');\nconst z = require('./z');\n")
+            open(os.path.join(tmp, "app", "backend", "lib", "z.js"), "w").write("module.exports = {};\n")
+            open(os.path.join(tmp, "app", "shared", "y.mjs"), "w").write("export const y = 1;\n")
+            self.assertEqual(outside_imports(here), [os.path.join("backend", "lib", "x.js"), os.path.join("backend", "lib", "z.js"), os.path.join("shared", "y.mjs")])
+
+    def test_url_file_reads_outside_the_folder_are_shipped(self):
+        found = outside_imports(self.HERE)
+        self.assertIn("inspire_lib.py", found)
+        self.assertIn(os.path.join("agent", "tests", "fixtures", "customer_jargon_terms.json"), found)
+
+    def test_real_walks_ship_use_case_id(self):
+        self.assertIn(os.path.join("shared", "useCaseId.mjs"), outside_imports(self.HERE))
+
 
 if __name__ == "__main__":
     unittest.main()

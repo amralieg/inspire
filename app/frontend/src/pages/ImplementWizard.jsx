@@ -1216,6 +1216,11 @@ export default function ImplementWizard({
     if (lastStep && appNameCheck?.ok === false && (!appNameCheck.suggested || appNameTyped.current)) setLastNameShown(true);
   }, [lastStep, appNameCheck]);
 
+  const recheckAccess = () => {
+    setPreflight(null);
+    setPreflightError('');
+    setGrantRound((n) => n + 1);
+  };
   const grantAppRead = async () => {
     if (!appUnreadable) return;
     setGranting(true);
@@ -1226,7 +1231,7 @@ export default function ImplementWizard({
       setContext(data);
       setAppGrant({ ...got, text: appGrantText(got) });
       setAppUnreadable(got.app_unreadable || null);
-      setGrantRound((n) => n + 1);
+      recheckAccess();
     } catch (e) {
       setAppGrant({ ran: [], failed: [], error: e.message });
       if (e.body?.app_unreadable) setAppUnreadable(e.body.app_unreadable);
@@ -1565,7 +1570,7 @@ export default function ImplementWizard({
     } catch (e) {
       setErrors([e.message]);
     }
-    setGrantRound((n) => n + 1);
+    recheckAccess();
   };
   // A picked table that is gone, a metric view, or a table whose type cannot be read stays wrong until the person changes the pick: no Try again.
   const footerRetry = new Map([

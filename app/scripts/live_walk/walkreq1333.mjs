@@ -6,8 +6,8 @@ export const spec = {
   id: 'REQ-1333', title: 'BROWSE refusal shows Permission Required naming GRANT BROWSE with Copy, no raw error', needs: [],
   route: () => '/#/home',
   async steps(page, a) {
-    await page.getByRole('button', { name: 'Get Started' }).first().click(); await page.waitForTimeout(3000);
-    await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await page.waitForTimeout(2000);
+    await page.goto(`${new URL(page.url()).origin}/#/start`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3000);
+    await page.locator('[data-start-new]').first().click(); await page.waitForTimeout(2000);
     await page.getByLabel('Business Name', { exact: true }).fill('NEWWALK');
     for (let i = 0; i < 3 && !(await page.locator('[data-wiz-step=data]').count()) && !(await page.locator(PERMISSION_DIALOG).count()); i++) {
       if (await page.locator('[data-wiz-path=discover]').count()) await page.locator('[data-wiz-path=discover]').click();
