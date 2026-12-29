@@ -61,3 +61,15 @@ test('the money preview and currency routes check a person’s sign-in and read 
   }
   assert.match(ROUTES, /FX\.currencyRates\(\{ base, codes: currencies\.map/);
 });
+
+test('REQ-102 the MVP money total is measured by the chosen method: fixed amount, equation over columns, data column, or the one a vibe sentence resolved to', () => {
+  const yearly = (value) => sqlOf(GP.moneyYearlySampleSql, TABLE, value, 'ordered_at');
+  const fixed = yearly({ method: 'fixed', amount: 75, currency: 'USD' });
+  const equation = yearly({ method: 'equation', expression: 'quantity * unit_price - discount', currency: 'USD' });
+  const column = yearly({ method: 'column', column: 'order_total', currency_column: 'currency' });
+  assert.match(fixed, /WITH base AS \(SELECT CAST\(75 AS DOUBLE\) AS amt, 'USD' AS currency/);
+  assert.match(equation, /CAST\(\(\(`quantity` \* `unit_price`\) - `discount`\) AS DOUBLE\) AS amt/);
+  assert.match(column, /CAST\(`order_total` AS DOUBLE\) AS amt, `currency` AS currency/);
+  assert.equal(new Set([fixed, equation, column]).size, 3, 'each choice gives its own total');
+  assert.equal(yearly({ method: 'vibe', text: 'what each order is worth' }), null, 'a sentence is not measured until it has become one of the three');
+});
