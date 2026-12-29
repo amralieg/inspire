@@ -1,5 +1,5 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { currentToken } from './walkToken.mjs';
 export { currentToken };
 
@@ -36,6 +36,11 @@ export function withBearer(url, appHost, headers, token) {
   return new URL(url).host === appHost ? { ...headers, Authorization: `Bearer ${token}` } : headers;
 }
 
+export function signedInState(env = process.env, exists = existsSync) {
+  const f = env.WALK_WS_STORAGE_STATE;
+  return f && exists(f) ? f : undefined;
+}
+
 export async function openContext(browser, { viewport = 'desktop', theme = 'light' } = {}) {
   const vp = VIEWPORTS[viewport];
   const appHost = new URL(APP).host;
@@ -43,6 +48,7 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     viewport: { width: vp.width, height: vp.height },
     isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch, deviceScaleFactor: vp.deviceScaleFactor || 1,
     colorScheme: theme,
+    ...(signedInState() ? { storageState: signedInState() } : {}),
   });
   await context.route('**/*', (route) => route.continue({ headers: withBearer(route.request().url(), appHost, route.request().headers(), currentToken()) }));
   await context.addInitScript((t) => { try { if (!localStorage.getItem('inspire_theme')) localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
