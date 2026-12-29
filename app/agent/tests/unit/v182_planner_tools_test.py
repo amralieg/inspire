@@ -115,3 +115,14 @@ def test_the_agent_and_the_work_page_share_one_action_registry():
     named = set(re.findall(r"action: '([a-z_]+)'", work))
     assert named and named <= set(shell_actions.REGISTRY), "the Work page's record writes name only registry actions"
     assert {"done", "snooze"} <= named
+
+
+def test_an_agentic_page_offers_every_agent_record_action_and_a_classic_one_only_the_four():
+    import shell_actions
+
+    for agentic, expected in ((True, list(shell_agent.ACTIONS)), (False, list(shell_agent.OFFER_ACTIONS))):
+        ag, turn = agent(), shell_agent.Turn("w", "p")
+        ag.tool_offer_actions(turn, dict(job(), selected="r1", agentic=agentic), {"record_keys": ["r1"]})
+        assert turn.offers["actions"] == expected
+    assert set(shell_agent.ACTIONS) == {a.id for a in shell_actions.REGISTRY.values() if a.scope == shell_actions.RECORD and a.agent}
+    assert len(shell_agent.ACTIONS) > len(shell_agent.OFFER_ACTIONS)
