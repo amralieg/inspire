@@ -17,17 +17,35 @@ def over_cap(profile_listings, cap=MAX_LIVE_WALKS):
     return f"{count} live walks are running, the cap is {cap}: wait for one to end before submitting another" if count >= cap else ""
 
 
+IMPORT_SPEC = re.compile(r"""(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)['"](\.{1,2}/[^'"]+)['"]""")
+
+
+def resolve_import(base_dir, spec):
+    path = os.path.normpath(os.path.join(base_dir, spec))
+    for cand in (path, *(path + e for e in (".js", ".mjs", ".cjs", ".json")), *(os.path.join(path, "index" + e) for e in (".js", ".mjs", ".cjs"))):
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
 def outside_imports(here):
     """C134W1 (REQ-199, REQ-067 walks): a walk script that imports a file outside this folder (walkbatch1.mjs imports ../../frontend/src/lib/tabs.js)
-    died on the serverless job with ERR_MODULE_NOT_FOUND, because only this folder is uploaded. Returns those files as paths relative to app/."""
+    died on the serverless job with ERR_MODULE_NOT_FOUND, because only this folder is uploaded. C186W1: the imported files' own relative imports are followed
+    too (inspireImplement.js requires ../../shared/useCaseId.mjs). Returns those files as paths relative to app/."""
     app = os.path.normpath(os.path.join(here, "..", ".."))
-    found = set()
-    for name in sorted(os.listdir(here)):
-        if not name.endswith(".mjs"):
+    here = os.path.normpath(here)
+    inside = lambda p: p == here or p.startswith(here + os.sep)
+    found, queue = set(), [os.path.join(here, n) for n in sorted(os.listdir(here)) if n.endswith(".mjs")]
+    while queue:
+        src = queue.pop()
+        if not src.endswith((".js", ".mjs", ".cjs")):
             continue
-        for rel in re.findall(r"""from\s+['"](\.\./\.\./[^'"]+)['"]""", open(os.path.join(here, name), encoding="utf-8").read()):
-            found.add(os.path.relpath(os.path.normpath(os.path.join(here, rel)), app))
-    return sorted(found)
+        for spec in IMPORT_SPEC.findall(open(src, encoding="utf-8").read()):
+            target = resolve_import(os.path.dirname(src), spec)
+            if target and not inside(target) and target.startswith(app + os.sep) and target not in found:
+                found.add(target)
+                queue.append(target)
+    return sorted(os.path.relpath(t, app) for t in found)
 
 
 def job_spec(name, ws, app, script, extra, classic=None):
