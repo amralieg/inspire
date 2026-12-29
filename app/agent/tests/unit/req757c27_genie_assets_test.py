@@ -12,7 +12,7 @@ RUNNER = r"""
 import datetime as dt, json, sys
 from pyspark.sql import SparkSession
 stmt = sys.argv[1]
-spark = SparkSession.builder.config("spark.ui.enabled", "false").getOrCreate()
+spark = SparkSession.getActiveSession() or SparkSession.builder.getOrCreate()
 tag = "dbx_inspire_ai_usecase_name"
 now, old, today = dt.datetime.now(), dt.datetime(2020, 1, 1), dt.date.today()
 seed = {
@@ -44,7 +44,7 @@ def _s6():
 
 def test_statement_six_counts_every_deployed_asset_kind_per_use_case_including_genie():
     pytest.importorskip("pyspark")
-    run = subprocess.run([sys.executable, "-c", RUNNER, _s6()], capture_output=True, text=True, timeout=600, env={**os.environ, "PYSPARK_SUBMIT_ARGS": "--master local[1] pyspark-shell"})
+    run = subprocess.run([sys.executable, "-c", RUNNER, _s6()], capture_output=True, text=True, timeout=600)
     assert run.returncode == 0, run.stderr[-1500:]
     out = json.loads(run.stdout.strip().splitlines()[-1])
     a, b = out["ucA"], out["ucB"]
