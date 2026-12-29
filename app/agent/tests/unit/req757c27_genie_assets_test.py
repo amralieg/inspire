@@ -12,7 +12,7 @@ RUNNER = r"""
 import datetime as dt, json, sys
 from pyspark.sql import SparkSession
 stmt = sys.argv[1]
-spark = SparkSession.builder.master("local[1]").config("spark.ui.enabled", "false").getOrCreate()
+spark = SparkSession.getActiveSession() or SparkSession.builder.getOrCreate()
 tag = "dbx_inspire_ai_usecase_name"
 now, old, today = dt.datetime.now(), dt.datetime(2020, 1, 1), dt.date.today()
 seed = {

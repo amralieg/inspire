@@ -173,6 +173,11 @@ export function pickedTableNames(scopes, { catalogs = [], schemas = [], tables =
   return names;
 }
 
+export function searchScopeOf(scope, tables) {
+  const listed = new Set((tables || []).map(scopeKeyOf));
+  return { ...(scope || {}), tables: ((scope || {}).tables || []).filter((t) => listed.has(scopeKeyOf(t))) };
+}
+
 // The tables Data Filters lists (REQ-305): the picked tables, plus the tables a read-whole schema or catalog really holds. A scoped
 // name under a schema whose listing has loaded and does not hold it is not a table the run reads, so it is not listed.
 export function dataTableNames(scopes, scope, listed = {}) {

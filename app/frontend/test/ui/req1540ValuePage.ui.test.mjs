@@ -8,12 +8,14 @@ import { createRequire } from 'node:module';
 
 const root = new URL('../../', import.meta.url).pathname;
 const src = (f) => readFileSync(new URL(`../../src/components/${f}`, import.meta.url), 'utf8');
-const req = createRequire(import.meta.url);
+const base = createRequire(import.meta.url);
+const icons = new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : () => null) });
+const req = (id) => (id === 'lucide-react' ? icons : base(id));
 const loaded = new Map();
 function load(file, name) {
   const key = `${file}#${name}`;
   if (!loaded.has(key)) loaded.set(key, build({ stdin: { contents: `export { default as ${name} } from '${file}';`, resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx' },
-    bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic', packages: 'external', loader: { '.css': 'empty' } }).then((r) => {
+    bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic', packages: 'external', tsconfigRaw: '{}', loader: { '.css': 'empty' } }).then((r) => {
     const m = { exports: {} };
     new Function('require', 'module', 'exports', r.outputFiles[0].text)(req, m, m.exports);
     const { createElement } = req('react'); const { renderToStaticMarkup } = req('react-dom/server');

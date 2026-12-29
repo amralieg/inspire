@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, progress_path, shard_timeout, shard_plan, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, progress_path, shard_timeout, shard_plan, suite_shard_count, SUITE_SHARD_CAP_S, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -434,7 +434,13 @@ def cancel_run(api):
 
 def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=None, wheeler=build_wheel_bundle):
     node_deps = (getattr(args, "node_deps", False) or args.suite in ALWAYS_NODE_DEPS) and (args.suite in DEPS_DIRS or args.suite in NODE_ONLY_SUITES)
-    preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, node_deps)
+    paths = lister(args.repo, args.sha)
+    preflight(args.suite, args.shard, paths, args.files, node_deps)
+    if args.suite in NODE_FILE_S:
+        mine, durations, n = select_paths(paths, args.suite, args.files), repo_durations(args.repo, args.sha), parse_shard(args.shard)[1]
+        need = suite_shard_count(args.suite, mine, durations)
+        if n < need:
+            raise ValueError("REFUSED suite %s needs %d shards to fit %ds each, got %s: pass --shard i/%d or use the gate" % (args.suite, need, SUITE_SHARD_CAP_S[args.suite], args.shard, need))
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
     snap_dir = "%s/snap/%s" % (base, args.sha)
@@ -457,9 +463,8 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     api.import_notebook(nb, RUNNER_FILE)
     classic = {"node_type_id": args.classic_node_type, "spark_version": args.classic_spark_version} if args.classic_node_type else None
     timeout = args.timeout
-    if args.suite in NODE_FILE_S and parse_shard(args.shard)[1] > 1:
-        mine = select_paths(lister(args.repo, args.sha), args.suite, args.files)
-        timeout = min(timeout, shard_timeout(shard_plan(args.suite, mine, *parse_shard(args.shard), repo_durations(args.repo, args.sha))[1], args.suite))
+    if args.suite in NODE_FILE_S and n > 1:
+        timeout = min(timeout, shard_timeout(shard_plan(args.suite, mine, *parse_shard(args.shard), durations)[1], args.suite))
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, timeout, classic, deps, wheels, getattr(args, "collect_only", False)), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:

@@ -97,8 +97,8 @@ test('results#14: the Overview side nav has an icon per item', async () => {
   await page.locator('[data-results-nav-item="overview"]').click();
   const items = page.locator('[data-overview-panel]');
   await items.first().waitFor({ timeout: 15000 });
-  assert.equal(await items.count(), 2);
-  for (let i = 0; i < 2; i++) assert.equal(await items.nth(i).locator('svg').count(), 1, `panel ${i} has an icon`);
+  assert.equal(await items.count(),3);
+  for (let i = 0; i < 3; i++) assert.equal(await items.nth(i).locator('svg').count(), 1, `panel ${i} has an icon`);
   await page.close();
 });
 

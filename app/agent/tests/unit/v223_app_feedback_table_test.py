@@ -85,3 +85,32 @@ def test_a_feedback_table_inspire_cannot_create_warns_and_names_what_people_lose
 def test_both_build_call_sites_ask_for_the_feedback_table_on_the_use_case_table_only(agent_ns):
     source = __import__("_agentload").agent_source()
     assert source.count('feedback=table == context["result_table"]') == 2
+
+
+def _order_problem(statements):
+    own = [i for i, s in enumerate(statements) if s.startswith("GRANT MODIFY ON TABLE `main`.`inspire`.`churn_out` ")]
+    feedback = [i for i, s in enumerate(statements) if "churn_out_feedback" in s]
+    if not own or not feedback:
+        return "missing statements"
+    return "" if max(own) < min(feedback) else "the feedback table is created or granted before the App's own writes"
+
+
+def _built(agent_ns, reorder=False):
+    from v150_app_owners_access_test import Catalog
+    spark = Catalog(schema=[("entity_id", "string"), ("priority_tier", "string")])
+    inst = _inspire(agent_ns, spark)
+    options = {"modify": True}
+    if reorder:
+        inst._implement_app_sibling_access(TABLE, "_feedback", agent_ns["INSPIRE_FEEDBACK_COLUMNS"], agent_ns["IMPLEMENT_FEEDBACK_REFUSED"], "sp-7", [])
+    inst._implement_app_write_grants(TABLE, "sp-7", options, [], [], feedback=True)
+    return spark.statements
+
+
+def test_REQ_083_the_feedback_table_is_created_and_granted_after_the_apps_own_writes(agent_ns):
+    statements = _built(agent_ns)
+    assert any(s.startswith("GRANT MODIFY ON TABLE `main`.`inspire`.`churn_out` ") for s in statements), statements
+    assert _order_problem(statements) == "", statements
+
+
+def test_REQ_083_must_fail_a_planted_feedback_grant_before_the_apps_own_writes_is_caught(agent_ns):
+    assert _order_problem(_built(agent_ns, reorder=True)) != ""
