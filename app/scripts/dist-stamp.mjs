@@ -22,7 +22,7 @@ export function sourceHash(root = FRONTEND) {
   return h.digest('hex');
 }
 
-export const stampPath = (root = FRONTEND) => path.join(root, 'dist', '.src-hash');
+export const stampPath = (root = FRONTEND) => path.join(root, '.dist-src-hash');
 
 export function checkDist(root = FRONTEND) {
   const want = sourceHash(root);
