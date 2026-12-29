@@ -225,10 +225,11 @@ jobs_latest AS (
 uc_keys AS (
   SELECT DISTINCT workspace_id, try_element_at(tags, 'dbx_inspire_ai_usecase_name') AS usecase, s.kind, s.id
   FROM jobs_latest
-  LATERAL VIEW stack(3,
+  LATERAL VIEW stack(4,
     'job', job_id,
     'app', try_element_at(tags, 'dbx_inspire_ai_app_id'),
-    'lakebase', try_element_at(tags, 'dbx_inspire_ai_lakebase_project_id')) s AS kind, id
+    'lakebase', try_element_at(tags, 'dbx_inspire_ai_lakebase_project_id'),
+    'genie', try_element_at(tags, 'dbx_inspire_ai_genie_space_id')) s AS kind, id
   WHERE coalesce(s.id, '') <> ''
 ),
 billed AS (
@@ -282,6 +283,13 @@ wh_usd AS (
   WHERE u.usage_unit = 'DBU' AND u.usage_date >= current_date() - INTERVAL 7 DAYS
   GROUP BY u.workspace_id, u.usage_metadata.warehouse_id
 ),
+assets AS (
+  SELECT workspace_id, usecase,
+         COUNT(DISTINCT CASE WHEN kind = 'job' THEN id END) AS jobs,
+         COUNT(DISTINCT CASE WHEN kind = 'app' THEN id END) AS apps,
+         COUNT(DISTINCT CASE WHEN kind = 'genie' THEN id END) AS genie_spaces
+  FROM uc_keys GROUP BY workspace_id, usecase
+),
 warehouse_share AS (
   SELECT a.workspace_id, a.usecase, SUM(w.usd_dbus * a.ms / nullif(t.ms, 0)) AS warehouse_usd_dbus
   FROM uc_ms a
@@ -289,10 +297,12 @@ warehouse_share AS (
   JOIN wh_usd w ON a.workspace_id = w.workspace_id AND a.warehouse_id = w.warehouse_id
   GROUP BY a.workspace_id, a.usecase
 )
-SELECT coalesce(e.workspace_id, s.workspace_id) AS workspace_id, coalesce(e.usecase, s.usecase) AS usecase,
+SELECT coalesce(e.workspace_id, s.workspace_id, a.workspace_id) AS workspace_id, coalesce(e.usecase, s.usecase, a.usecase) AS usecase,
+       coalesce(a.jobs, 0) AS jobs, coalesce(a.apps, 0) AS apps, coalesce(a.genie_spaces, 0) AS genie_spaces,
        round(e.job_usd_dbus, 2) AS job_usd_dbus, round(e.app_usd_dbus, 2) AS app_usd_dbus,
        round(e.lakebase_usd_dbus, 2) AS lakebase_usd_dbus, round(s.warehouse_usd_dbus, 2) AS warehouse_usd_dbus,
        round(coalesce(e.job_usd_dbus, 0) + coalesce(e.app_usd_dbus, 0) + coalesce(e.lakebase_usd_dbus, 0) + coalesce(s.warehouse_usd_dbus, 0), 2) AS total_usd_dbus
 FROM exact_usd e
 FULL OUTER JOIN warehouse_share s ON e.workspace_id = s.workspace_id AND e.usecase = s.usecase
+FULL OUTER JOIN assets a ON coalesce(e.workspace_id, s.workspace_id) = a.workspace_id AND coalesce(e.usecase, s.usecase) = a.usecase
 ORDER BY total_usd_dbus DESC;

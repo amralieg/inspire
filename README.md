@@ -6,6 +6,6 @@ Contributing: read `app/docs/requirements/ledger.md` first. It lists what is don
 
 1. Download the installer from the latest release: https://github.com/amralieg/inspire/releases/latest/download/inspire_installer.py
 2. Import it into a folder of your Databricks workspace (Workspace, Import, File).
-3. Run it with Run All, then follow what it shows: pick the SQL warehouse and the Inspire catalog, and run it again.
+3. Run it with Run All, then follow what it shows: pick the SQL warehouse and the Inspire catalog, and run it again. If the catalog you type does not exist and you cannot create it, a metastore admin runs `CREATE CATALOG <name>`, or `GRANT CREATE CATALOG ON METASTORE TO <you>` so you can create it.
 
 This repo holds everything Inspire is built from: the App in `app/` and the Inspire agent notebook, its App shell, tests and release tools in `app/agent/`.
