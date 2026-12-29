@@ -13,7 +13,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
   return (
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-0.5">
       <StepQuestion compact question="Accept this as a first estimate?" explainer="You can change it later." example="accept now, adjust later." />
-      <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-0.5">
+      <div data-save-total="" className="flex flex-wrap items-center gap-x-3 gap-y-0 rounded-xl border border-border bg-bg-subtle px-4 py-0.5">
         <div className="flex items-baseline gap-2"><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
         <p className="text-sm text-text-secondary">Per year <span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
@@ -41,7 +41,7 @@ export default function StepSave({ useCase, plan, answers, yearly, calculated, s
       </div>
       <div data-accept-terms="" className="flex flex-1 flex-col justify-center rounded-lg border-2 border-warning bg-warning-bg px-3 py-0.5">
         <TermsHeading />
-        <ValueDisclaimer />
+        <ValueDisclaimer className="[&_p]:max-w-none [&_p]:leading-tight" />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
           <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-text-primary">
             <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => onAccepted(e.target.checked)} className="h-4 w-4" />

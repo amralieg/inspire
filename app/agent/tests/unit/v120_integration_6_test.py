@@ -481,3 +481,8 @@ def test_the_quoted_rules_keep_their_text():
     assert rules["R14"]["description"] == ("On 2+-table schemas, >=30% of UCs must span 2+ tables via "
                                            "column-name-inferred joins.")
     assert rules["R14"]["source_version"] == "v0.5.17"
+
+
+def test_runtime_setting_parses_no_csv():
+    fn = next(n for n in agent_ast().body if isinstance(n, ast.FunctionDef) and n.name == "runtime_setting")
+    assert not set(_called(fn)) & PARSE_CALLS

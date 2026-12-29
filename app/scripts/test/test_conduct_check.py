@@ -1,4 +1,4 @@
-import os, sys, unittest
+import os, pathlib, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import conduct_check as C
 
@@ -99,6 +99,14 @@ class ConductCheck(unittest.TestCase):
     def test_must_keep_REQ_1301(self):
         events = [{"t": "2026-12-15T19:38Z", "kind": "refill"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "merge6-ci"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "mvp-run"}]
         self.assertEqual(C.violations(events, refill_unchecked=["merge6-ci", "mvp-run"]), [])
+
+    def test_must_fail_REQ_1342(self):
+        events = [{"t": "2026-12-15T19:38Z", "kind": "refill"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "merge6-ci", "ref": "<id>"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "mvp-run", "ref": ""}]
+        self.assertEqual(len(C.violations(events, refill_unchecked=["merge6-ci", "mvp-run"])), 2)
+
+    def test_must_keep_REQ_1342(self):
+        events = [{"t": "2026-12-15T19:38Z", "kind": "refill"}, {"t": "2026-12-15T19:39Z", "kind": "check", "id": "merge6-ci", "ref": "run-7"}]
+        self.assertEqual(C.violations(events, refill_unchecked=["merge6-ci"]), [])
 
     def test_must_fail_REQ_1303(self):
         self.assertEqual(len(C.violations([{"t": "2026-12-15T19:42Z", "kind": "refill", "live": 12}], refill_short=14)), 1)
@@ -358,6 +366,7 @@ class ConductCheck(unittest.TestCase):
         self.assertIn("refused_walk_gaps", C.CHECKS)
         self.assertTrue(C.arg_free("refused_walk_gaps"))
 
+
     def test_must_fail_D_EARLYWALK(self):
         events = [{"t": '2026-11-15T03:01Z', "kind": 'prerelease_publish'}, {"t": '2026-11-15T03:30Z', "kind": 'suites_green'}]
         self.assertEqual(C.violations(events, prerelease_early=True), ["D-EARLYWALK: pre-release published before suites was green", "D-EARLYWALK: pre-release published before early walk was green"])
@@ -422,6 +431,18 @@ class ConductCheck(unittest.TestCase):
         self.assertEqual(C.violations(events + [{"t": "2026-12-14T11:02Z", "kind": "rerun_start", "id": "walk1280"}], rerun_queued_while_idle=None), [])
         self.assertEqual(C.violations(events[1:], rerun_queued_while_idle=None), [])
 
+    def test_must_fail_REQ_0841_rerun_blocked_while_app_free(self):
+        events = [{"t": "2026-12-13T13:45Z", "kind": "rerun_failed_403", "id": "mvpfix7b"}, {"t": "2026-12-13T13:50Z", "kind": "app_free"}]
+        self.assertEqual(len(C.violations(events, rerun_blocked_app_free=None)), 1)
+        self.assertIn("mvpfix7b", C.violations(events, rerun_blocked_app_free=None)[0])
+        self.assertEqual(C.violations(events[:1], rerun_blocked_app_free=None), [])
+
+    def test_REQ_0841_check_is_wired_into_the_event_gate(self):
+        import tempfile, pathlib, json
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "events.jsonl").write_text("\n".join(json.dumps(e) for e in [{"t": "2026-12-13T13:45Z", "kind": "rerun_failed_403", "id": "mvpfix7b"}, {"t": "2026-12-13T13:50Z", "kind": "app_free"}]))
+            self.assertTrue(any("REQ-0841" in v for v in C.event_gate(pathlib.Path(d))))
+
     def test_must_fail_REQ_0940_and_REQ_0952_event_gate_runs_them(self):
         import json, pathlib, tempfile
         d = pathlib.Path(tempfile.mkdtemp())
@@ -459,6 +480,34 @@ class ConductCheck(unittest.TestCase):
         (d / "events.jsonl").write_text("\n".join(json.dumps(x) for x in ev))
         out = C.gates(d)["conduct_check"]
         self.assertTrue(any("REQ-0984" in l for l in out) and any("REQ-0991" in l for l in out))
+    def test_must_fail_REQ_1175_idle_session_past_limit_is_flagged_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "state.json").write_text(json.dumps({"cap": 0, "backlog": 0, "ready": [], "refill_cron_min": 5, "live_sessions": 14, "idle_sessions": [{"name": "s0", "idle_min": 21}, {"name": "s1", "idle_min": 3}]}))
+        self.assertEqual(C.gates(d)["coord_conduct_check"], ["s0: idle 21 min and not closed"])
+        (d / "state.json").write_text(json.dumps({"cap": 0, "backlog": 0, "ready": [], "refill_cron_min": 5, "live_sessions": 14, "idle_sessions": [{"name": "s1", "idle_min": 3}]}))
+        self.assertEqual(C.gates(d)["coord_conduct_check"], [])
+
+    def test_must_fail_REQ_1131_red_walk_report_item_with_no_fix_is_flagged_through_the_gate_entry(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        items = [{"name": "a", "result": "FAILED"}, {"name": "b", "result": "RED", "fix": "f1"}, {"name": "c", "result": "CHANGES", "duplicate_of": "REQ-1"}, {"name": "d", "result": "PASS"}]
+        (d / "state.json").write_text(json.dumps({"walk_report_items": items}))
+        self.assertEqual(C.gates(d)["walk_policy"], ["a: FAILED with no fix dispatched or duplicate-of"])
+        (d / "state.json").write_text(json.dumps({"walk_report_items": items[1:]}))
+        self.assertEqual(C.gates(d)["walk_policy"], [])
+
+
+    def test_req1190_cleanup_event_needs_before_and_after_counts_on_every_profile(self):
+        import json, tempfile, pathlib
+        full = {p: 1 for p in ("my-uae", "my-gcp", "my-adp", "my-aws")}
+        bad = [{"t": "2026-12-15T11:15Z", "kind": "cleanup", "id": "c81", "before": full, "after": {"my-uae": 0}}]
+        self.assertEqual(C.violations(bad, cleanup_counts_missing=None), ["c81: no before/after count for my-gcp", "c81: no before/after count for my-adp", "c81: no before/after count for my-aws"])
+        good = [{"t": "2026-12-15T11:15Z", "kind": "cleanup", "id": "c81", "before": full, "after": {p: 0 for p in full}}]
+        self.assertEqual(C.violations(good, cleanup_counts_missing=None), [])
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "events.jsonl").write_text(json.dumps(bad[0]))
+        self.assertTrue(any("no before/after count for my-adp" in v for v in C.event_gate(d)))
 
     def test_must_fail_REQ_1000_REQ_1001_deadline_and_builder_floor_run_through_the_gate_entry(self):
         import json, tempfile, pathlib
@@ -628,6 +677,70 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("REQ-1202 BLOCKED" in v for v in found["walk_requeue_check"]))
         self.assertTrue(any("BLOCKED on harness" in v for v in found["blocked_relay_check"]))
         self.assertTrue(any("not forwarded" in v for v in found["relay_forward_check"]))
+
+
+    def test_must_fail_REQ_1340(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "reply", "id": "gov08", "text": "4 closed\nlive 13/14"}]
+        self.assertEqual(C.violations(events, reply_not_one_line=True), ["gov08: status reply has 2 lines, send one"])
+        import json, pathlib, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events), encoding="utf-8")
+            self.assertIn("gov08: status reply has 2 lines, send one", C.gates(d)["conduct_check"])
+
+    def test_must_keep_REQ_1340(self):
+        events = [{"t": "2026-12-15T21:52Z", "kind": "reply", "id": "gov08", "text": "4 closed, live 13/14"}]
+        self.assertEqual(C.violations(events, reply_not_one_line=True), [])
+
+    def test_must_fail_REQ_0916_selfwake_tick_that_pauses_or_stops_work_is_flagged_by_gates(self):
+        import json, pathlib, tempfile
+        events = [{"t": "2026-12-14T04:19Z", "kind": "selfwake", "action": "sweep"}, {"t": "2026-12-14T04:29Z", "kind": "selfwake", "action": "pause", "id": "tick2"}]
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            out = C.gates(d)["conduct_check"]
+        self.assertTrue(any(v.startswith("tick2: SELFWAKE tick") for v in out), out)
+
+    def test_must_keep_REQ_0916_selfwake_sweep_ticks_pass(self):
+        self.assertEqual(C.selfwake_halts_work([{"t": "2026-12-14T04:19Z", "kind": "selfwake", "action": "sweep"}], None), [])
+
+    def test_must_fail_REQ_1453_rerun_without_a_fix_is_flagged_by_gates(self):
+        import json, pathlib, tempfile
+        events = [{"t": "2026-12-17T05:10Z", "kind": "failure", "id": "walk1396c", "defect_id": "D-98"}, {"t": "2026-12-17T05:12Z", "kind": "rerun", "id": "walk1396d"}, {"t": "2026-12-17T05:15Z", "kind": "failure", "id": "cired2"}]
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            out = C.gates(d)["conduct_check"]
+        self.assertIn("walk1396d: rerun without a fix", out)
+        self.assertIn("cired2: failure has no fix commit or defect id", out)
+        self.assertFalse(any(v.startswith("walk1396c") for v in out))
+
+    def test_must_fail_REQ_0927_REQ_0958_REQ_0960_gates_flag_overdue_due_row_and_unmerged_clean_ci(self):
+        import json, tempfile, pathlib
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d)
+            (f / "events.jsonl").write_text("\n".join(json.dumps(e) for e in [{"t": "2026-12-14T13:40Z", "kind": "status", "id": "REQ-608"}, {"t": "2026-12-14T13:05Z", "kind": "ci_clean", "id": "upg8"}]))
+            (f / "conduct.json").write_text(json.dumps({"due": [["status", "REQ-608", "2026-12-14T13:15Z"]], "merge_ci": True}))
+            got = C.gates(f)["conduct_check"]
+            for want in ["status REQ-608 not done by 2026-12-14T13:15Z", "upg8: CI clean at 2026-12-14T13:05Z and not merged", "strike: 1 of 1 due items missed"]:
+                self.assertIn(want, got)
+
+    def test_req0917_a_sweep_missing_from_the_ten_minute_slots_is_flagged(self):
+        events = [{"t": "2026-12-14T04:09Z", "kind": "sweep"}, {"t": "2026-12-14T04:19Z", "kind": "sweep"}]
+        slots = ["2026-12-14T04:09Z", "2026-12-14T04:19Z", "2026-12-14T04:29Z"]
+        self.assertEqual(len(C.violations(events, missing_sweep=slots)), 1)
+        self.assertEqual(C.violations(events, missing_sweep=slots[:2]), [])
+
+    def test_req0914_refill_with_fewer_than_four_on_open_features_flagged_by_default_gate(self):
+        import json, pathlib, tempfile
+        self.assertIn("refill_off_features", [k for k in C.CHECKS if C.arg_free(k)])
+        for n, want in ((3, 1), (4, 0)):
+            with tempfile.TemporaryDirectory() as d:
+                pathlib.Path(d, "events.jsonl").write_text(json.dumps({"t": "2026-12-14T04:00Z", "kind": "refill", "on_features": n}))
+                self.assertEqual(sum("on open features" in v for v in C.event_gate(pathlib.Path(d))), want)
+
+    def test_req1190_profile_list_is_defined_once_and_tagged(self):
+        lines = [l for l in pathlib.Path(C.__file__).read_text(encoding="utf-8").splitlines() if '"my-uae", "my-gcp", "my-adp", "my-aws"' in l]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("1190", lines[0])
+        self.assertEqual(C.REQ_1190_PROFILES, ("my-uae", "my-gcp", "my-adp", "my-aws"))
 
 
 if __name__ == "__main__":

@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import { buildAgentPptx } from '../src/lib/docgen/agentPptx.js';
-import { agentPdfPages } from '../src/lib/docgen/agentPdf.js';
+import { agentPdfPages, clipText } from '../src/lib/docgen/agentPdf.js';
+import { renderInfographic } from '../src/lib/docgen/designs/infographic.js';
 import disclaimer from '../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 
 import { moneyText } from '../src/lib/valueWizard.js';
@@ -278,4 +279,134 @@ test('REQ-593g-2: the use case slide draws the Year 1-3 projection as a chart an
     assert.equal(labels.length, 3, `${uc.No} one bar label per year on the slide`);
     for (const l of labels) assert.ok(s.runs.includes(l), `${uc.No} the slide text shows ${l}`);
   }
+});
+
+// C178-UCPPT: the per-use-case slide never cuts a clause, keeps the three parts apart, tells the truth about value and keeps the year totals with the chart.
+const LONGWORDS = 'Active bookings that reach the departure window without a ticket issued by the desk are lost to the airline every single week across all regions';
+const ucSlide = async (uc, values) => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx({ ...ARGS, useCases: [uc], values, appUrl: 'https://x.app', sessionId: '42' }));
+  const all = await Promise.all(Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).map(async (n) => zip.file(n).async('string')));
+  const xml = all.find((x) => /name="slide:uc_(info|card)/.test(x));
+  const runs = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1]));
+  return { xml, runs, text: runs.join('\n'), files: Object.keys(zip.files) };
+};
+const offsetOf = (xml, name) => { const m = new RegExp(`name="${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[\\s\\S]*?<a:off x="(-?\\d+)" y="(-?\\d+)"`).exec(xml); return m ? [Number(m[1]), Number(m[2])] : null; };
+const ucA = (extra) => full('N30-U01', 'Sales', 'Demand', 'Rescue bookings likely to lapse', { Statement: `${LONGWORDS}.`, Solution: 'The Ticketing Desk Supervisor watches every booking and flags the ones at risk each morning.', 'Business Value': 'The Ticketing Desk Supervisor recovers lapsing bookings before they are lost.', ...extra });
+
+test('(c178-a) a long statement that the 60-word slide cannot hold ends on a whole phrase, never on a word that needs what follows', async () => {
+  const { runs } = await ucSlide(ucA(), VALUES);
+  const i = runs.findIndex((r) => r === 'Problem/Opportunity');
+  assert.ok(i >= 0);
+  const shown = runs[i + 1].replace(/\.$/, '');
+  assert.ok(LONGWORDS.startsWith(shown) && shown.split(' ').length >= 5, runs[i + 1]);
+  assert.ok(!/\b(without|across|that|the|a|by|to|of|are|is|and|or|before|after|into|every|all)$/i.test(shown), `ends on a dangling word: ${runs[i + 1]}`);
+  assert.ok(runs.join(' ').split(/\s+/).filter(Boolean).length <= 60);
+});
+
+test('(c178-b) Solution and Benefits show their own text, never the same words', async () => {
+  const { runs } = await ucSlide(ucA(), VALUES);
+  const sol = runs.findIndex((r) => r === 'Solution'); const ben = runs.findIndex((r) => r === 'Benefits');
+  assert.ok(sol >= 0 && ben >= 0);
+  assert.notEqual(runs[sol + 1], runs[ben + 1]);
+  assert.ok(/watches|flags|every booking/.test(runs[sol + 1]) && /recovers|lost|lapsing/.test(runs[ben + 1]), `${runs[sol + 1]} | ${runs[ben + 1]}`);
+});
+
+test('(c178-c) a valued use case shows its value, year bars and totals beside the chart', async () => {
+  const v = { 'N30-U01': { amount: 500000, yearly: Y(500000), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: 'Rescued bookings add revenue every year.', factors: [{ name: 'Revenue uplift', share: 1 }] } };
+  const { xml, text } = await ucSlide(ucA(), v);
+  assert.ok(text.includes('$500K'));
+  const lab = [...xml.matchAll(/name="(bar-label:[^"]*)"/g)].map((m) => m[1]);
+  assert.equal(lab.length, 3);
+  for (const n of lab) { const [, y] = offsetOf(xml, n); assert.ok(y > 2.2 * 914400, `a year total sits with the chart, not in the header (y=${y})`); }
+});
+
+test('(c178-d) a use case with no real value says so: no $0 year bars, no chart, no Below bar badge', async () => {
+  const v = { 'N30-U01': { amount: 0.4, yearly: [1, 2, 3].map((k) => ({ year: k, low: 0, likely: 0, high: 0 })), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: 'Rescued bookings add revenue.', factors: [{ name: 'Revenue uplift', share: 1 }] } };
+  const { xml, text } = await ucSlide(ucA({ elite_status: 'FALLBACK_BELOW_BAR' }), v);
+  assert.ok(!/bar-label:/.test(xml), 'no year totals');
+  assert.ok(!text.includes('$0') && !text.includes('<$1'), text);
+  assert.ok(!text.includes('Below bar'), 'no Below bar badge');
+  assert.ok(text.includes('Value not calculated yet'));
+});
+
+const pdfCard = (uc, values) => agentPdfPages({ ...ARGS, useCases: [uc], values }).find((p) => p.kind === 'cards').svg;
+const tilesOf = (svg) => [...svg.match(/<table class="stats chipsrow">[\s\S]*?<\/table>/)[0].matchAll(/<td><div class="v"[^>]*>([^<]*)<\/div><div class="l">([^<]*)<\/div><\/td>/g)].map((m) => m[2]);
+
+test('(c178-e) the use case PDF page shows exactly three scores: go/inspire score, Feasibility and value', () => {
+  const v = { 'N30-U01': { amount: 500000, yearly: Y(500000), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [{ name: 'Revenue uplift', share: 1 }] } };
+  assert.deepEqual(tilesOf(pdfCard(ucA(), v)), ['go/inspire Score', 'Feasibility', 'Value a year']);
+  assert.deepEqual(tilesOf(pdfCard(ucA(), {})), ['go/inspire Score', 'Feasibility', 'Value a year']);
+});
+
+test('(c178-f) the PDF page has no projection table and no Below bar ribbon, valued or not: its only numbers are the three tiles', () => {
+  const none = pdfCard(ucA({ elite_status: 'FALLBACK_BELOW_BAR' }), { 'N30-U01': { amount: 0.4, yearly: [], currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [{ name: 'Revenue uplift', share: 1 }] } });
+  assert.ok(!none.includes('class="pcard"') && !none.includes('Below bar') && !none.includes('$0') && !none.includes('&lt;$1'));
+  assert.ok(none.includes('Not calculated yet'));
+  const real = pdfCard(ucA(), { 'N30-U01': { amount: 500000, yearly: Y(500000), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [] } });
+  assert.ok(!real.includes('class="pcard"') && !real.includes('class="proj"') && !real.includes('$1.5M') && real.includes('$500K'), 'only the value a year, no projection');
+});
+
+test('(c178-g) the PDF text clipper keeps a text that fits whole, and a long text ends after a whole sentence, else after a whole clause', () => {
+  const one = 'Revenue recovered from bookings that would otherwise lapse unticketed before the ticketing deadline passes';
+  assert.equal(clipText(one, 400), one);
+  assert.equal(clipText('Revenue recovered from bookings, that would otherwise lapse unticketed before the ticketing deadline passes', 60), 'Revenue recovered from bookings.');
+  const two = 'The desk calls the riskiest bookings first. The sales team then works the ranked list every morning before noon.';
+  assert.equal(clipText(two, 60), 'The desk calls the riskiest bookings first.');
+});
+
+test('(c178-h) the infographic has no empty card and the why, what and benefit cards each show their whole source sentence', () => {
+  const uc = ucA({ 'Tables Involved': 'a.b.orders, a.b.customers' });
+  const svg = renderInfographic(uc, { orientation: 'landscape', scenario: 'funnel' }).svg;
+  const cards = svg.split('<g data-ig="').slice(1);
+  assert.equal(cards.length, 4);
+  const norm = (t) => t.replace(/\s+/g, ' ').trim();
+  const want = { why: uc.Statement, what: uc.Solution, benefit: uc['Business Value'] };
+  for (const c of cards) {
+    const key = c.slice(0, c.indexOf('"'));
+    const text = norm([...c.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => unxml(m[1])).join(' '));
+    assert.ok(text.length > 0, `${key} card is empty`);
+    if (want[key]) assert.ok(text.includes(norm(want[key])) || (key === 'benefit' && text.includes('Waste rate')), `${key} card must hold its whole sentence "${want[key]}" (the benefit card may show its KPI chips instead, c43Infog2), got "${text}"`);
+  }
+});
+
+test('(c178-i) each of Problem/Opportunity, Solution and Benefits fits its own box on the slide: no text runs into the next heading', async () => {
+  const long = 'Telecommunications subscribers experiencing intermittent connectivity degradation abandon contracts disproportionately whenever unresolved infrastructure complaints accumulate unnoticed overnight.';
+  const { xml } = await ucSlide(ucA({ Statement: long, Solution: 'Flag risky subscribers.', 'Business Value': 'Keep contracts longer.' }), VALUES);
+  const wrap = (t, pt, wPt) => t.split(' ').reduce(([n, line], w) => { const next = line ? `${line} ${w}` : w; return next.length * pt * 0.58 > wPt && line ? [n + 1, w] : [n, next]; }, [1, '']).at(0);
+  const boxes = ['Problem/Opportunity', 'Solution', 'Benefits'].map((label) => {
+    const sp = xml.split('<p:sp>').find((x) => x.includes(`<a:t>${label}</a:t>`));
+    assert.ok(sp, label);
+    const [, y] = /<a:off x="-?\d+" y="(-?\d+)"/.exec(sp); const [, cx, cy] = /<a:ext cx="(\d+)" cy="(\d+)"/.exec(sp);
+    const paras = [...sp.matchAll(/<a:p>[\s\S]*?<\/a:p>/g)].map((p) => [Number((/sz="(\d+)"/.exec(p[0]) || [0, 1800])[1]) / 100, [...p[0].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => unxml(m[1])).join('')]).filter(([, t]) => t);
+    const need = paras.reduce((a, [pt, t]) => a + wrap(t, pt, Number(cx) / 12700 - 8) * pt * 1.2, 0);
+    return { label, y: Number(y), cy: Number(cy), need, have: Number(cy) / 12700 };
+  });
+  for (const b of boxes) assert.ok(b.need <= b.have, `${b.label} needs ${b.need.toFixed(0)}pt in a ${b.have.toFixed(0)}pt box`);
+  for (let i = 1; i < boxes.length; i += 1) assert.ok(boxes[i - 1].y + boxes[i - 1].cy <= boxes[i].y, `${boxes[i - 1].label} box overlaps ${boxes[i].label}`);
+});
+
+const DANGLING = /\b(that|the|to|of|a|an|and|or|but|by|for|with|in|on|at|from|without|across|is|are|was|were|be|their|its|this|every|each)$/i;
+const flat = (t) => String(t).trim().replace(/\s+/g, ' ');
+const partsOf = (runs) => ['Problem/Opportunity', 'Solution', 'Benefits'].map((l) => { const i = runs.indexOf(l); assert.ok(i >= 0, `has ${l}`); return runs[i + 1]; });
+test('(c179-a) every use case slide part is a whole clause of its source: no cut word at its end, no full stop added to a cut, Benefits never repeats Solution', async () => {
+  const kr = 'Rescue one in five lapsing bookings within a quarter.';
+  const cases = [[ucA(), VALUES], [ucA({ 'Business Value': 'The Ticketing Desk Supervisor watches every booking and flags the ones at risk each morning.', 'Expected Key Results': [{ statement: kr }] }), VALUES]];
+  for (const [uc, values] of cases) {
+    const { runs } = await ucSlide(uc, values);
+    const shown = partsOf(runs); const src = [uc.Statement, uc.Solution, flat(uc['Business Value']) === flat(uc.Solution) ? kr : uc['Business Value']].map(flat);
+    shown.forEach((t, i) => {
+      assert.ok(src[i].startsWith(t), `"${t}" is the start of "${src[i]}"`);
+      assert.ok(!DANGLING.test(t.replace(/[.,;:]$/, '')), `ends on a cut word: ${t}`);
+      if (t.endsWith('.')) assert.ok(src[i] === t || src[i].startsWith(`${t} `), `a full stop only after a whole sentence: ${t}`);
+    });
+    assert.notEqual(flat(shown[1]).toLowerCase(), flat(shown[2]).toLowerCase(), 'Benefits repeats Solution');
+    assert.ok(runs.join(' ').split(/\s+/).filter(Boolean).length <= 60);
+  }
+  for (const uc of UCS) for (const t of partsOf(ucOf(displayId(uc.No))[0].runs)) assert.ok(!DANGLING.test(t.replace(/[.,;:]$/, '')) && !/[^.!?]\.\.$/.test(t), `${uc.No}: ${t}`);
+});
+test('(c179-b) the use case slide shows the go/inspire score and the feasibility as chips beside the value, inside the 60 words', async () => {
+  const { runs } = await ucSlide(ucA(), VALUES);
+  assert.ok(runs.some((r) => /^go\/inspire \d+(\.\d)?$/.test(r)), 'go/inspire score chip');
+  assert.ok(runs.some((r) => /^Feasibility \d+(\.\d)?$/.test(r)), 'feasibility chip');
+  for (const uc of UCS) assert.ok(ucOf(displayId(uc.No))[0].runs.some((r) => /^go\/inspire \d/.test(r)), `${uc.No} score chip`);
 });

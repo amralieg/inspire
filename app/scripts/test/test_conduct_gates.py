@@ -3,6 +3,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 
 SCRIPTS = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
@@ -128,3 +129,197 @@ def test_must_keep_REQ_1455_to_1465_a_compliant_state_passes():
     ok = {"profiles": [{"name": "p", "active_ci": 4}], "open_feature_rows": 1, "open_high_issues": 1, "builders": [{"state": "running"}, {"state": "running"}], "delivered_1h": 4, "beat_posted": True,
           "coordinators": [{"name": "C1", "host": "arclet-x"}], "resume": {k: True for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first")}}
     assert C.capacity_floors(ok) == [] and C.capacity_floors({}) == []
+
+
+def test_must_fail_REQ_0811_beat_sections_without_measured_eta_disk_or_burn_runs_through_the_entry():
+    good = "beat 02:35Z rate 4 rows/h ETA 3.5h, disk 61% free, family burn $12/h incl builders\nfeatures 3 RC ETA 18:40Z\n"
+    assert C.text_gates("", good, None, C.date.today())["beat_sections"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["beat_sections"]
+    bad = [l for l in lines if l.startswith("REQ-0811 ")]
+    assert len(bad) == 1 and "ETA" in bad[0] and "burn" in bad[0]
+
+
+def test_must_fail_REQ_0815_open_high_defect_without_continuing_builder_is_flagged_through_the_entry():
+    ok = "wscale2 fixed X, Classify 504 open High; wscale3 continues\nother open Critical, dispatched cls5k\nall closed\n"
+    assert C.text_gates("", ok, None, C.date.today())["report_open_defect_check"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["report_open_defect_check"]
+    assert len(lines) == 1 and lines[0].startswith("REQ-0815 ")
+    assert len(C.text_gates("", "bug open critical, will look\n", None, C.date.today())["report_open_defect_check"]) == 1
+
+
+def test_must_fail_REQ_0811_beat_without_measured_eta_disk_or_burn_runs_through_the_entry():
+    good = "beat 02:35Z rate 4 rows/h ETA 3.5h, disk 61% free, family burn $12/h incl builders\n"
+    assert C.text_gates("", good, None, C.date.today())["beat_report_check"] == []
+    lines = C.gates(FIXTURE, now=2_000_000_000)["beat_report_check"]
+    assert len(lines) == 1 and lines[0].startswith("REQ-0811 ") and "ETA" in lines[0] and "burn" in lines[0]
+
+
+def test_must_fail_REQ_1018_evidence_gate_fires_on_the_fixture_and_go_quiet_without_their_input(tmp_path):
+    import shutil
+    found = C.gates(FIXTURE, now=2_000_000_000)
+    assert found["evidence_lines_check"] == ["REQ-9004: no evidence line"]
+    shutil.copytree(FIXTURE, tmp_path / "f")
+    state = json.loads((tmp_path / "f" / "state.json").read_text())
+    state["evidence"] = {"tsv": "REQ-9004\tCODED\tabc1234\ta/b.py:3\tdone", "rows": ["REQ-9004"]}
+    (tmp_path / "f" / "state.json").write_text(json.dumps(state))
+    quiet = C.gates(tmp_path / "f", now=2_000_000_000)
+    assert quiet["evidence_lines_check"] == [] and "dev_ci_green" not in found and "ci_proof_gate" not in found
+
+
+def test_must_fail_REQ_0810_disk_below_floor_and_finished_folders_reach_the_builder_gate():
+    state = {"disk": {"free_pct": 12, "finished": ["wt-done1"]}}
+    lines = C.state_gates(state, 0)["builder_sweep"]
+    assert any("12% free" in l for l in lines) and any(l.startswith("wt-done1:") for l in lines)
+    assert C.state_gates({"disk": {"free_pct": 60, "finished": []}}, 0)["builder_sweep"] == []
+
+
+def test_must_fail_REQ_0933_a_beat_missing_a_milestone_date_is_flagged_through_the_entry(tmp_path):
+    (tmp_path / "conduct.json").write_text('{"milestones": [{"id": "RC2", "due": "2026-01-09T12:00Z"}]}')
+    (tmp_path / "beat.txt").write_text("all quiet")
+    assert any("REQ-0933" in v and "RC2" in v for v in C.gates(tmp_path)["beat_milestones"])
+    (tmp_path / "beat.txt").write_text("RC2 due 2026-01-09T12:00Z")
+    assert C.gates(tmp_path)["beat_milestones"] == []
+
+
+def test_must_fail_REQ_1007_a_forbidden_commit_that_is_an_ancestor_of_the_ref_runs_through_the_entry(tmp_path):
+    import subprocess
+    def git(*a):
+        return subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, text=True, check=True).stdout.strip()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    git("commit", "-q", "--allow-empty", "-m", "banned")
+    banned = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "after")
+    s = {"forbidden": [banned], "issue_rows": [banned], "repo": str(tmp_path)}
+    assert any("is an ancestor of HEAD" in l for l in C.state_gates(s, 2_000_000_000)["coordinator_conduct_rulings"])
+    git("checkout", "-q", "-b", "side", "HEAD~2")
+    s["ref"] = "side"
+    assert not any("ancestor" in l for l in C.state_gates(s, 2_000_000_000)["coordinator_conduct_rulings"])
+
+
+def test_must_fail_REQ_0902_REQ_0903_bundled_merge_and_early_queued_walk_run_through_the_entry(tmp_path):
+    lines = run_events(tmp_path, [
+        {"kind": "ci_clean", "id": "l1", "t": "2026-12-14T01:00Z"}, {"kind": "merge", "id": "m1", "lanes": ["l1", "l2"], "t": "2026-12-14T01:05Z"},
+        {"kind": "merge", "id": "m2", "lanes": ["l3"], "t": "2026-12-14T01:06Z"},
+        {"kind": "walk_start", "id": "w1", "app": "genapp", "queued": True, "t": "2026-12-14T01:30Z"},
+        {"kind": "app_installed", "id": "g2", "t": "2026-12-14T02:10Z", "due": "2026-12-14T02:00Z"},
+        {"kind": "walk_start", "id": "w2", "app": "g2", "queued": True, "t": "2026-12-14T02:20Z"}])
+    for needle in ("bundles 2 lanes", "merged without green CI", "before App genapp was installed", "after its deadline"):
+        assert any(needle in l for l in lines), needle
+
+
+def test_must_keep_REQ_0902_REQ_0903_single_lane_green_merge_and_walk_after_install_pass(tmp_path):
+    assert [l for l in run_events(tmp_path, [
+        {"kind": "ci_clean", "id": "l1", "t": "2026-12-14T01:00Z"}, {"kind": "merge", "id": "m1", "lanes": ["l1"], "t": "2026-12-14T01:05Z"},
+        {"kind": "app_installed", "id": "g", "t": "2026-12-14T01:50Z", "due": "2026-12-14T02:00Z"},
+        {"kind": "walk_start", "id": "w1", "app": "g", "queued": True, "t": "2026-12-14T02:05Z"}]) if "REQ-090" in l] == []
+
+
+def test_must_fail_req1617_no_live_walk_asserts_the_superseded_column_only_data_filter():
+    walk = pathlib.Path(C.REPO_ROOT) / "app" / "scripts" / "live_walk"
+    stale = [f.name for f in walk.glob("walkbatch*.mjs") if "step('REQ-383'" in f.read_text() or "'REQ-383':" in f.read_text()]
+    assert stale == []
+
+
+def test_must_fail_req1617_no_test_or_walk_doc_mentions_req383_without_its_superseding_decision():
+    app = pathlib.Path(C.REPO_ROOT) / "app"
+    text = (".md", ".mjs", ".js", ".py", ".jsx", ".tsv", ".txt", ".csv", ".json")
+    files = [f for root in ("walks", "frontend/test", "backend/test", "agent/tests", "agent/agent/app_shell/web/test", "scripts/live_walk") for f in (app / root).rglob("*") if f.is_file() and f.suffix in text and "node_modules" not in f.parts]
+    stale = [f"{f.relative_to(app)}:{n}" for f in files for n, line in enumerate(f.read_text(encoding="utf-8", errors="ignore").splitlines(), 1) if "REQ-383" in line and "D-G53-12" not in line and "replaces REQ-383" not in line]
+    assert stale == []
+
+
+def test_must_fail_REQ_1306_REQ_1332_premerge_runs_both_blocked_checks(tmp_path):
+    lines = (SCRIPTS / "premerge-check.sh").read_text().splitlines()
+    for var, script, bad in (("REPORT_TSV", "blocked_tsv_check.py", "REQ-1\tBLOCKED-RUN\tabc1234\t\tno build\n"),
+                             ("RELAY_TEXT", "blocked_relay_check.py", "fix1 BLOCKED no installable build\n")):
+        line = next((l for l in lines if script in l and var in l), None)
+        assert line, f"premerge-check.sh does not run {script} on ${var}"
+        f = tmp_path / f"in {var}"
+        for text, rc in ((bad, 1), ("fix1 DONE\n", 0)):
+            f.write_text(text)
+            r = subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", var: str(f)})
+            assert r.returncode == rc, (var, text, r.stdout + r.stderr)
+        assert subprocess.run(["bash", "-euc", line], cwd=SCRIPTS.parent, env={"PATH": "/usr/bin:/bin"}).returncode == 0
+
+
+def test_must_fail_REQ_1092_a_succeeded_run_with_a_saved_continuation_not_launched_is_reported_through_the_entry():
+    w = {"run": "r1", "state": "SUCCESS", "cmd": "node g.mjs --dash {d}", "args": {"d": "D"}, "rows": "R01"}
+    got = C.state_gates({"waiting_walks": [w]}, 2_000_000_000)["coord_status"]
+    assert got == ["REQ-1092 run r1 succeeded, continuation not launched: node g.mjs --dash D R01"]
+    assert C.state_gates({"waiting_walks": [dict(w, continued=True), dict(w, state="RUNNING")]}, 2_000_000_000)["coord_status"] == []
+
+
+def test_must_fail_REQ_1152_unreadable_tables_and_walk593a_viewports_run_through_the_entry():
+    assert C.gates(FIXTURE, now=2_000_000_000)["unreadable_walk_rows"] == ["REQ-1152 data_access.tables_unreadable not named in the walk report", "REQ-1152 walk593a not walked at 1280x800"]
+
+
+def test_must_keep_REQ_1152_named_tables_and_both_viewports_pass():
+    assert C.unreadable_walk_rows({"unreadable_tables_named": True, "walk593a_viewports": ["1440x900", "1280x800"]}) == [] and C.unreadable_walk_rows({}) == []
+
+
+def test_must_fail_REQ_1130_rows_024_065_048_not_walked_at_both_viewports_run_through_the_entry():
+    assert C.gates(FIXTURE, now=2_000_000_000)["walk1130_rows"] == ["REQ-1130 REQ-065 not walked at 1280x800", "REQ-1130 REQ-048 not walked at 1440x900", "REQ-1130 REQ-048 not walked at 1280x800"]
+
+
+def test_must_keep_REQ_1130_all_rows_both_viewports_pass():
+    both = ["1440x900", "1280x800"]
+    assert C.walk1130_rows({"walk1130_viewports": {"REQ-024": both, "REQ-065": both, "REQ-048": both}}) == [] and C.walk1130_rows({}) == []
+
+
+def test_must_fail_REQ_1411_an_ended_walk_owing_cleanup_runs_through_the_entry():
+    assert "walk cleanup owed: w1" in C.state_gates({"walk_status": [{"id": "w1", "state": "PASS", "cleanup": "owed"}]}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"walk_status": [{"id": "w1", "state": "PASS", "cleanup": "done"}]}, 2_000_000_000)["coord_status"] == []
+
+
+def test_must_fail_REQ_1401_a_refill_reply_short_of_the_live_target_runs_through_the_entry():
+    assert "REQ-1401 live short by 3" in C.state_gates({"live_reply": "LIVE 11/14", "live_target": 14}, 2_000_000_000)["coord_status"]
+    assert C.state_gates({"live_reply": "LIVE 14/14", "live_target": 14}, 2_000_000_000)["coord_status"] == []
+    assert "REQ-1401 live short by 14" in C.state_gates({"live_reply": "no count", "live_target": 14}, 2_000_000_000)["coord_status"]
+
+
+def test_must_fail_REQ_0840_a_session_revived_through_emit_shows_no_delivery_line_before_the_deadline(tmp_path):
+    (tmp_path / "events.jsonl").write_text(json.dumps({"t": "2026-12-13T13:27Z", "kind": "session_down", "id": "s1"}) + "\n")
+    ev = C.emit(tmp_path, "revived", {"id": "s1"})
+    assert ev["deadline_at"] > time.time()
+    assert not any("REQ-0840" in v for v in C.event_gate(tmp_path))
+    raw = [{"kind": "session_down", "id": "s2"}, {"kind": "revived", "id": "s2"}]
+    assert any("revived but no delivery shown" in v for v in C.down_without_revive_delivery(raw, None))
+
+
+def test_must_fail_REQ_0839_a_session_shut_down_and_never_revived_is_named_and_a_delivered_one_is_not():
+    down = [{"kind": "session_down", "id": "s3"}]
+    assert any("s3: shut down and never revived" in v for v in C.down_without_revive_delivery(down, None))
+    assert C.down_without_revive_delivery(down + [{"kind": "delivered", "id": "s3"}], None) == []
+    revived = down + [{"kind": "revived", "id": "s3"}]
+    assert any("s3: revived but no delivery shown" in v for v in C.down_without_revive_delivery(revived, None))
+    assert C.down_without_revive_delivery(down + [{"kind": "revived", "id": "s3", "deadline_at": 1}], None) == []
+    assert C.down_without_revive_delivery(revived + [{"kind": "delivered", "id": "s3"}], None) == []
+
+
+def uncalled_gate_modules(scripts=SCRIPTS):
+    entry = "".join(p.read_text(encoding="utf-8") for p in scripts.glob("conduct_*.py"))
+    return [m for m in gate_modules(scripts) if not re.search(r"\b%s\.\w+\(" % m, entry)]
+
+
+def test_must_fail_REQ_1621_a_gate_module_the_entry_never_calls_is_reported(tmp_path):
+    assert uncalled_gate_modules() == []
+    for p in SCRIPTS.glob("*.py"):
+        (tmp_path / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "planted_gate.py").write_text("def violations(text):\n    return []\n", encoding="utf-8")
+    assert uncalled_gate_modules(tmp_path) == ["planted_gate"]
+
+
+def test_must_fail_REQ_1462_open_features_are_worked_first_and_a_green_row_is_merged_at_once():
+    bad = {"feature_rows_unstaffed": 3, "builders": [{"state": "running", "kind": "issue"}, {"state": "running", "kind": "feature"}],
+           "green_unmerged": [{"row": "REQ-1", "green_min": 45}, {"row": "REQ-2", "green_min": 5}]}
+    got = C.capacity_floors(bad)
+    assert "REQ-1462 3 open feature rows have no builder while 1 builders work issues" in got
+    assert "REQ-1462 REQ-1 green for 45 min and not merged, 30 allowed" in got
+    assert not any("REQ-2 " in l for l in got)
+
+
+def test_must_keep_REQ_1462_features_staffed_and_green_rows_merged_pass():
+    ok = {"feature_rows_unstaffed": 0, "builders": [{"state": "running", "kind": "issue"}], "green_unmerged": [{"row": "REQ-1", "green_min": 10}]}
+    assert not any(l.startswith("REQ-1462") for l in C.capacity_floors(ok))
+    assert C.capacity_floors({"feature_rows_unstaffed": 2, "builders": [{"state": "running", "kind": "feature"}]}) == []

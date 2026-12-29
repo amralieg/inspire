@@ -1,4 +1,4 @@
-// C44 (REQ-813, REQ-813a, REQ-814): one shared tierOf (Invest, Plan, Explore, Investigate) is the wave chart's band; the tier names sit on the left axis, none at the right edge.
+// C44 (REQ-813, REQ-813a, REQ-814): one shared tierOf (Invest, Plan, Explore, Investigate) is the wave chart's band; the tier names sit inside their own bands from the top-right corner, none end-anchored at the right edge.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { portfolioChartSvg, ucFacts, tierColors } from '../src/lib/docgen/designs/ucCharts.js';
@@ -39,16 +39,12 @@ test('(d) the chart paints every bubble in the colour of tierOf', () => {
   }
 });
 
-test('(e) the four names are written on the left axis, each in its own band, and none at the right edge', () => {
+test('(e) the four names are written inside their own bands from the top-right corner, Invest nearest it, and none at the right edge', () => {
   const svg = chart(UCS);
   const n = names(svg);
   assert.ok(n.every(Boolean), 'all four names are written');
-  for (const m of n) { assert.equal(m.anchor, false, 'no end-anchored name at the right edge'); assert.ok(m.x < W / 3, `name at x=${m.x} is on the left`); }
-  const ends = [...svg.matchAll(/<path d="M[^"]*? L([\d.-]+) ([\d.-]+)" fill="none" stroke="[^"]+" stroke-width="1.5" stroke-dasharray/g)].map((m) => +m[2]);
-  assert.equal(ends.length, 3);
-  const [e1, e2, e3] = ends; // each curve ends on the left axis; e1 lowest on the page (largest y)
-  assert.ok(n[0].y > e1 && n[1].y <= e1 && n[1].y > e2 && n[2].y <= e2 && n[2].y > e3 && n[3].y <= e3 + 1 && n[3].y > 0, `names sit between the curve ends ${ends} vs ${n.map((m) => m.y)}`);
-  assert.ok(n[0].y > n[1].y && n[1].y > n[2].y && n[2].y > n[3].y);
+  for (const m of n) assert.equal(m.anchor, false, 'no end-anchored name at the right edge');
+  assert.ok(n[3].x > W / 2 && n[3].x > n[2].x && n[2].x > n[1].x && n[1].x > n[0].x, `names run left to right from Investigate to Invest: ${n.map((m) => m.x)}`);
   for (const old of ['Do now', 'Plan next', 'Park']) assert.ok(!svg.includes(`>${old}</text>`), old);
 });
 

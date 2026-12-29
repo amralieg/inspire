@@ -2,7 +2,7 @@
 """Run a repo test suite as a Databricks serverless job (no cluster), pinned to one commit.
 
   serverless_ci.py --profile P --sha S --suite py|installer|scripts|backend|shell|frontend|appzip|livewalk [--shard i/n] [--files globs] [--no-wait]
-  serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,backend,shell,frontend] [--no-wait]
+  serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,scripts,backend,shell,frontend] [--no-wait]
     REQ-1474: the per-merge gate. Submits the four CLAUDE.md section 3 suites (py in 4 shards) spread over the profiles, waits,
     prints one PASS|FAIL line per suite with its run ids and profiles, exits 0 only when every suite is TERMINATED SUCCESS.
 
@@ -30,13 +30,13 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, PIP_DEPS, balanced_shard, file_costs, plan_shards, shard_timeout, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, progress_path, shard_timeout, shard_plan, suite_shard_count, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
-GATE_SUITES = ("py", "backend", "shell", "frontend")
-GATE_PROFILES = ("my-uae", "my-aws")
+GATE_SUITES = ("py", "scripts", "backend", "shell", "frontend")
+GATE_PROFILES = ("my-uae", "my-aws", "my-gcp")
 GATE_PY_SHARDS = 4
 BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
@@ -105,6 +105,7 @@ def build_payload(sha, suite, shard, files, notebook_path, snapshot_path, timeou
         task["libraries"] = [] if wheels else [{"pypi": {"package": d}} for d in PIP_DEPS]
     else:
         task["environment_key"] = "ci"
+        task["disable_auto_optimization"] = True
         payload["environments"] = [{"environment_key": "ci", "spec": {"environment_version": ENV_VERSION, "dependencies": [] if wheels else list(PIP_DEPS)}}]
     return payload
 
@@ -122,6 +123,8 @@ def check_payload(p, classic=False):
                 raise ValueError("payload carries a cluster spec (%s); CI runs are serverless only" % key)
         if not p.get("environments") or not task.get("environment_key"):
             raise ValueError("payload has no serverless environment spec")
+        if task.get("disable_auto_optimization") is not True:
+            raise ValueError("serverless payload must set disable_auto_optimization, or a failed suite reruns and ends TIMEDOUT")
     sha = (task.get("notebook_task", {}).get("base_parameters") or {}).get("sha", "")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("payload does not pin a full SHA")
@@ -161,6 +164,9 @@ class Cli:
     def get(self, path):
         return json.loads(self._run(["api", "get", path]).stdout)
 
+    def read(self, path):
+        return self._run(["workspace", "export", path, "--format", "AUTO"], check=False).stdout
+
 
 def archive(repo, sha, dest):
     # git archive from a subdirectory emits only that subtree: always archive from the checkout's top level.
@@ -180,7 +186,7 @@ def tree_paths(repo, sha):
 
 
 DEPS_FORMAT = 9
-ALWAYS_NODE_DEPS = ("livewalk",)
+ALWAYS_NODE_DEPS = ("livewalk",) + NODE_ONLY_SUITES
 NODE_TARGET = {"x86_64": ("node-linux-x64", "x64", "amd64"), "aarch64": ("node-linux-arm64", "arm64", "arm64")}
 
 
@@ -198,7 +204,7 @@ def _git_show(repo, sha, path):
 def deps_key(repo, sha, suite, machine):
     h = hashlib.sha256(("%s|%s|%s|%s|%s" % (DEPS_FORMAT, suite, node_version(),
                                          platform.system(), machine)).encode())
-    for d in DEPS_DIRS[suite]:
+    for d in DEPS_DIRS.get(suite, ()):
         for f in ("package.json", "package-lock.json"):
             h.update(b"\0" + (_git_show(repo, sha, "%s/%s" % (d, f)) or b""))
     return h.hexdigest()[:24]
@@ -306,7 +312,7 @@ def relocate_office(dest):
 def build_deps(repo, sha, suite, dest, machine):
     target = node_target(machine)
     with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as td_node:
-        for d in DEPS_DIRS[suite]:
+        for d in DEPS_DIRS.get(suite, ()):
             os.makedirs(os.path.join(td, d))
             for f in ("package.json", "package-lock.json"):
                 body = _git_show(repo, sha, "%s/%s" % (d, f))
@@ -427,7 +433,7 @@ def cancel_run(api):
 
 
 def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_builder=None, wheeler=build_wheel_bundle):
-    node_deps = (getattr(args, "node_deps", False) or args.suite in ALWAYS_NODE_DEPS) and args.suite in DEPS_DIRS
+    node_deps = (getattr(args, "node_deps", False) or args.suite in ALWAYS_NODE_DEPS) and (args.suite in DEPS_DIRS or args.suite in NODE_ONLY_SUITES)
     preflight(args.suite, args.shard, lister(args.repo, args.sha), args.files, node_deps)
     me = api.me()
     base = "/Workspace/Users/%s/%s" % (me, BASE_DIR)
@@ -453,7 +459,7 @@ def submit(args, api, archiver=archive, lister=tree_paths, created=None, deps_bu
     timeout = args.timeout
     if args.suite in NODE_FILE_S and parse_shard(args.shard)[1] > 1:
         mine = select_paths(lister(args.repo, args.sha), args.suite, args.files)
-        timeout = min(timeout, shard_timeout(sum(file_costs(args.suite, balanced_shard(mine, *parse_shard(args.shard)), None).values())))
+        timeout = min(timeout, shard_timeout(shard_plan(args.suite, mine, *parse_shard(args.shard), repo_durations(args.repo, args.sha))[1], args.suite))
     payload = check_payload(build_payload(args.sha, args.suite, args.shard, args.files, nb, snapshot, timeout, classic, deps, wheels, getattr(args, "collect_only", False)), bool(classic))
     run_id = api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
     if created is not None:
@@ -481,9 +487,21 @@ def run_report(api, run_id):
     out = []
     for t in api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id).get("tasks", []):
         o = api.get("/api/2.2/jobs/runs/get-output?run_id=%s" % t["run_id"])
-        out.append("task %s %s\n%s" % (t["run_id"], t.get("state", {}).get("result_state"),
-                                       o.get("error") or (o.get("notebook_output") or {}).get("result") or ""))
+        state = t.get("state", {}).get("result_state")
+        out.append("task %s %s\n%s%s" % (t["run_id"], state, o.get("error") or (o.get("notebook_output") or {}).get("result") or "",
+                                         "\n" + hung_files(api, t) if state == "TIMEDOUT" else ""))
     return "\n".join(out)
+
+
+def hung_files(api, task):
+    p = (task.get("notebook_task") or {}).get("base_parameters") or {}
+    try:
+        path = progress_path(p.get("snapshot", ""), p.get("sha", ""), p.get("suite", ""), *parse_shard(p.get("shard", "1/1")))
+    except ValueError:
+        path = None
+    head = (api.read(path) if path else "").split("\n", 1)[0]
+    live = head.split(" LIVE ", 1)[1].strip() if " LIVE " in head else ""
+    return "HUNG at the job timeout: %s" % (live if live and live != "none" else "no live test file in the progress log")
 
 
 def verdict(report, cap=3):
@@ -492,7 +510,7 @@ def verdict(report, cap=3):
     failed = re.findall(r"^FAILED (\S+)", text, re.M)
     if failed:
         return "%d failed: %s%s" % (len(failed), ", ".join(failed[:cap]), " +%d more" % (len(failed) - cap) if len(failed) > cap else "")
-    m = re.search(r"suite \S+ shard \S+ (?:failed|exited)[^\n]{0,600}", text)
+    m = re.search(r"suite \S+ shard \S+ (?:failed|exited)[^\n]{0,600}|HUNG at the job timeout: [^\n]*", text)
     return m.group(0) if m else "no test verdict in the run output"
 
 
@@ -524,10 +542,14 @@ def gate_jobs(suites, py_shards=GATE_PY_SHARDS, counts=None):
     return [(s, "%d/%d" % (i, n_of.get(s, 1))) for s in suites for i in range(1, n_of.get(s, 1) + 1)]
 
 
+def repo_durations(repo, sha, shower=_git_show):
+    raw = shower(repo, sha, DURATIONS_PATH)
+    return {k: float(v) for k, v in json.loads(raw).items()} if raw else {}
+
+
 def node_shard_counts(repo, sha, suites, lister=tree_paths, shower=_git_show):
     try:
-        raw = shower(repo, sha, DURATIONS_PATH)
-        durations = {k: float(v) for k, v in json.loads(raw).items()} if raw else {}
+        durations = repo_durations(repo, sha, shower)
         paths = lister(repo, sha)
         return {s: suite_shard_count(s, select_paths(paths, s, ""), durations) for s in suites if s in NODE_FILE_S}
     except (ValueError, TypeError, AttributeError, subprocess.SubprocessError, OSError):

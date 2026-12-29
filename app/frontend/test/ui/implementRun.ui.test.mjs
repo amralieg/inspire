@@ -509,6 +509,8 @@ test('full window, the go/inspire menu switches use case, opens the page in a ne
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('[data-run-control-toggle]').getAttribute('aria-expanded') === 'false');
     await toggle(page).click();
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    assert.equal(await toggle(page).getAttribute('aria-expanded'), 'true', 'a frame taking focus on its own does not fold the menu away');
     await page.locator('[data-run-switch="inspire:n03-u01-b"]').click();
     await onFull(page, 'n03-u01-b');
     assert.equal(await page.locator('[data-run-frame]').getAttribute('src'), '/run/n03-u01-b/#/n03_u01');

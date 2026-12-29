@@ -132,7 +132,8 @@ const UNRECORDED_CURRENCY_ACTION = '(no currency recorded on this run: run Disco
 
 // FX-34 (REQ-448, W16 D4): the stored Discover sentence reads clean: no nested brackets, one precision (three significant figures).
 export function cleanValueText(text) {
-  return String(text || '')
+  if (!text) return '';
+  return String(text)
     .replace(/\(reporting currency ([A-Z]{3}) \(default\)\)/g, '(currency $1, default)')
     .replace(/\(currency assumed: ([A-Z]{3}) \(reporting currency\)\)/g, '(currency assumed: $1, the reporting currency)')
     .replace(/\b[A-Za-z_][\w-]*\.[A-Za-z_][\w-]*\.([A-Za-z_][\w-]*)/g, '$1')

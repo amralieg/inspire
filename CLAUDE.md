@@ -56,6 +56,8 @@ Four local suites; each also runs as the same command on Databricks serverless.
 
 Installer changes also run `app/installer/test` (pytest).
 
+Test catalog: the suite table above names the directory of every test, and `app/docs/testing/production_test_plan.md` is the production test plan.
+
 - **Slot discipline.** At most three test files per local run, through the coordinator's slot wrapper; full suites run on Databricks serverless in a `my-*` profile, never GitHub Actions.
 - **Fail-pre, pass-post.** Each guard test has a must-fail case (planted bad input caught) and a must-keep case (good input passes). Prefer a test that runs the code path over a grep for a string.
 
@@ -73,7 +75,9 @@ Run on a scratch App on an installed build, never a local server. Check: served 
 
 Order (REQ-AUD-16, Amr 27 Nov): the live walk is the last thing before you hand a build to the owner. Finish every feature and bug first, merge, install the final build, then walk; never hand over a build whose features or bugs are still open, and re-walk after any later change.
 
-ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. Every ETA to the owner is a UTC clock time ("ETA DONE 18:40Z", REQ-750), with the previous time and the reason when it moved; never a duration such as "120m", never a bare "unknown" and never a clock time invented to fill the slot (REQ-702). An ETA that cannot be computed from the open rows says "ETA unknown" only with the missing input, so it stays unknown with the missing input and the UTC time that input will be known ("ETA unknown, missing the CI result, known 19:10Z"), then is worked until it is known. Every heartbeat reply carries a "Yet to come" row listing each unfinished feature or bug with its planned UTC time and the planned live run time (REQ-702). `app/scripts/heartbeat_format.py` checks a reply; `app/scripts/conduct_check.py gates` runs it on beat.txt.
+ETA (REQ-AUD-17): "done" means all work finished, every feature and bug fixed, deployed live, every scenario tested and all green. Every ETA to the owner is a UTC clock time ("ETA DONE 18:40Z", REQ-750), with the previous time and the reason when it moved; never a duration such as "120m", never a bare "unknown" and never a clock time invented to fill the slot (REQ-702). An ETA that cannot be computed from the open rows says "ETA unknown" only with the missing input and the UTC time that input will be known ("ETA unknown, missing the CI result, known 19:10Z"), then is worked until it is known. Every heartbeat reply carries a "Yet to come" row listing each unfinished feature or bug with its planned UTC time and the planned live run time (REQ-702). `app/scripts/heartbeat_format.py` checks a reply; `app/scripts/conduct_check.py gates` runs it on beat.txt.
+
+Unknown ETA (REQ-AUD-17): an ETA is unknown with the missing input named and the UTC time it will be known.
 
 Built-App check (REQ-461): confirm the App is up with `databricks apps get` (state RUNNING, on the scratch workspace's profile), then compare the number the page shows against the same number from SQL, in the headless browser walk. Never check with curl and a token.
 
