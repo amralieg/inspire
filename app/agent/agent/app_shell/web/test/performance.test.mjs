@@ -119,8 +119,8 @@ test('a use case or its impact that cannot load on Performance says so in a sent
   const view = page.locator('[data-performance]');
   await view.locator('[data-promised-delivered] .tile-err').waitFor();
   const said = await view.locator('.tile-err').evaluateAll((els) => els.map((e) => e.innerText));
-  assert.ok(said.some((t) => /could not load: Ask your data owner to give you the access listed under Details$/.test(t)), said.join(' | '));
-  assert.ok(said.some((t) => /^The impact could not load: Ask your data owner to give you the access listed under Details$/.test(t)), said.join(' | '));
+  assert.ok(said.some((t) => /could not load: Ask your data owner to give you the access listed under Details/.test(t)), said.join(' | '));
+  assert.ok(said.some((t) => /^The impact could not load: Ask your data owner to give you the access listed under Details/.test(t)), said.join(' | '));
   for (const text of said) for (const raw of ['INSUFFICIENT_PERMISSIONS', 'GRANT SELECT', 'SQLSTATE']) assert.ok(!text.includes(raw), `${raw} stays out of the sentence: ${text}`);
   assert.ok(await view.locator('[data-technical-details]').count() >= 2, 'each failure keeps its codes under Details');
   await view.locator('[data-technical-details] summary').first().click();

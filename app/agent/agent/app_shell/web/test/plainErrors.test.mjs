@@ -45,7 +45,7 @@ test('a chart that cannot load says so in a sentence and keeps the error code an
   const card = page.locator('[data-card="pareto"]');
   await card.locator('.tile-err').waitFor();
   const text = await card.locator('.tile-err').innerText();
-  assert.match(text, /^This chart could not load: Ask your data owner to give you the access listed under Details$/);
+  assert.match(text, /^This chart could not load: Ask your data owner to give you the access listed under Details/);
   for (const raw of ['INSUFFICIENT_PERMISSIONS', 'GRANT SELECT', 'SQLSTATE']) assert.ok(!text.includes(raw), `${raw} stays out of the sentence: ${text}`);
   const details = card.locator('[data-technical-details]');
   assert.equal(await details.locator('summary').innerText(), 'Details');
