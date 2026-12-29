@@ -8,7 +8,9 @@ import { createRequire } from 'node:module';
 
 const root = new URL('../../', import.meta.url).pathname;
 const src = (f) => readFileSync(new URL(`../../src/components/${f}`, import.meta.url), 'utf8');
-const req = createRequire(import.meta.url);
+const base = createRequire(import.meta.url);
+const icons = new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : () => null) });
+const req = (id) => (id === 'lucide-react' ? icons : base(id));
 const loaded = new Map();
 function load(file, name) {
   const key = `${file}#${name}`;
