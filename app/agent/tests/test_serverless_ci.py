@@ -451,7 +451,6 @@ def test_gate_refuses_my_adp_and_an_empty_profile_list():
 
 
 def test_gate_submits_every_shard_on_every_profile_before_it_polls_any_run():
-    """REQ-0804: no serial stuff: every run of every suite is in flight before the first status read."""
     events = []
 
     class Ordered(GateApi):
@@ -1524,3 +1523,8 @@ def test_classic_payload_is_ephemeral_only_no_shared_or_existing_cluster(where, 
 def test_the_walk_and_the_ci_script_share_one_classic_cap():
     import submit_walk
     assert ci.CLASSIC_MAX_WORKERS == submit_walk.CLASSIC_MAX_WORKERS
+
+def test_gate_defaults_cover_every_my_profile_but_the_barred_one():
+    assert set(ci.gate_profiles(",".join(ci.GATE_PROFILES))) == {"my-aws", "my-uae", "my-gcp"}
+    assert ci.GATE_PROFILES == tuple(ci.gate_profiles(",".join(ci.GATE_PROFILES)))
+    assert not set(ci.GATE_PROFILES) & set(ci.BARRED_PROFILES)
