@@ -17,8 +17,15 @@ OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
 SKIP_BUILD="${SKIP_BUILD:-0}"
 if [[ "$SKIP_BUILD" != "1" ]]; then
   echo "==> Installing frontend and backend build dependencies on this machine"
-  (cd frontend && npm ci --no-audit --no-fund)
-  (cd backend && npm ci --ignore-scripts --no-audit --no-fund)
+  npm_ci() {
+    if [[ -f "$1/node_modules/.package-lock.json" && "$1/node_modules/.package-lock.json" -nt "$1/package-lock.json" ]]; then
+      echo "    $1: node_modules already match package-lock.json, no npm registry needed"
+    else
+      (cd "$1" && npm ci "${@:2}" --no-audit --no-fund)
+    fi
+  }
+  npm_ci frontend
+  npm_ci backend --ignore-scripts
   echo "==> Building frontend (set SKIP_BUILD=1 to skip)"
   (cd frontend && npm run build)
 else
