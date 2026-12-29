@@ -8,8 +8,11 @@ import pytest
 REPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "inspire_usage_report.sql")
 MARK = "-- 6. Use Cases: Assets and DBUs by Product"
 
-SEED = r"""
-import datetime as dt
+RUNNER = r"""
+import datetime as dt, json, sys
+from pyspark.sql import SparkSession
+stmt = sys.argv[1]
+spark = SparkSession.getActiveSession() or SparkSession.builder.getOrCreate()
 tag = "dbx_inspire_ai_usecase_name"
 now, old, today = dt.datetime.now(), dt.datetime(2020, 1, 1), dt.date.today()
 seed = {
@@ -28,16 +31,7 @@ seed = {
 }
 for name, (schema, rows) in seed.items():
     spark.createDataFrame(rows, schema).createOrReplaceTempView(name)
-out = {r["usecase"]: r.asDict() for r in spark.sql(stmt).collect()}
-"""
-
-RUNNER = """
-import json, sys
-from pyspark.sql import SparkSession
-spark = SparkSession.getActiveSession() or SparkSession.builder.getOrCreate()
-stmt = sys.argv[1]
-""" + SEED + """
-print(json.dumps(out))
+print(json.dumps({r["usecase"]: r.asDict() for r in spark.sql(stmt).collect()}))
 """
 
 
@@ -50,24 +44,9 @@ def _s6():
 
 def test_statement_six_counts_every_deployed_asset_kind_per_use_case_including_genie():
     pytest.importorskip("pyspark")
-    from pyspark.sql import SparkSession
-    spark = SparkSession.getActiveSession()
-    if spark is None:
-        try:
-            from databricks.connect import DatabricksSession
-            spark = DatabricksSession.builder.getOrCreate()
-        except Exception as e:
-            spark, why = None, repr(e)[:300]
-    if spark is not None:
-        ns = {"spark": spark, "stmt": _s6()}
-        exec(SEED, ns)
-        out = ns["out"]
-    else:
-        run = subprocess.run([sys.executable, "-c", RUNNER, _s6()], capture_output=True, text=True, timeout=600)
-        if "INVALID_CONNECT_URL" in run.stderr or "master URL" in run.stderr:
-            assert False, ("no Spark session reachable: %s | %s" % (locals().get("why"), run.stderr[-200:]))
-        assert run.returncode == 0, run.stderr[-1500:]
-        out = json.loads(run.stdout.strip().splitlines()[-1])
+    run = subprocess.run([sys.executable, "-c", RUNNER, _s6()], capture_output=True, text=True, timeout=600)
+    assert run.returncode == 0, run.stderr[-1500:]
+    out = json.loads(run.stdout.strip().splitlines()[-1])
     a, b = out["ucA"], out["ucB"]
     assert (a["jobs"], a["apps"], a["genie_spaces"]) == (1, 1, 1), a
     assert (b["jobs"], b["apps"], b["genie_spaces"]) == (1, 0, 0), b
