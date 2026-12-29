@@ -1,19 +1,31 @@
-import os, sys, unittest
+import json, os, pathlib, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from git_hook_bypass_check import hook_bypasses
+import conduct_check as C
+
+
+def found(cmd):
+    return C.violations([{"t": "2026-12-29T10:00Z", "kind": "action", "tool": "Bash", "cmd": cmd}], hook_bypassed=None)
 
 
 class HookBypassFlagged(unittest.TestCase):
-    def test_req1586_a_commit_with_a_hooksPath_override_is_flagged(self):
-        found = hook_bypasses(["git -c core.hooksPath=/dev/null commit -m x", "git commit -m y"])
-        self.assertEqual(len(found), 1)
-        self.assertIn("REQ-1586", found[0])
+    def test_flagged_forms(self):
+        for cmd in ("git commit --no-verify -m x", "git commit -n -m x", "git commit -nm x", "git commit -m x -n", "git commit -am x -n",
+                    "git -c core.hooksPath=/dev/null commit -m x", "git -ccore.hooksPath=/dev/null commit -m x", "git -c core.hooksPath= push",
+                    "git config core.hooksPath /tmp/h", "git push --no-verify origin dev", "cd r && git commit -n -m x"):
+            out = found(cmd)
+            self.assertEqual(len(out), 1, cmd)
+            self.assertIn("REQ-1586", out[0])
 
-    def test_req1586_no_verify_and_a_hooksPath_config_are_flagged(self):
-        self.assertEqual(len(hook_bypasses(["git commit --no-verify -m x", "git push --no-verify", "git config core.hooksPath /dev/null"])), 3)
+    def test_clean_forms(self):
+        for cmd in ("git commit -m 'never use --no-verify'", 'git commit -m "skip -n here"', "git commit -am 'msg'", "git commit -m x",
+                    "git push -n origin dev", "git log --no-verify-x", "echo --no-verify", "git status"):
+            self.assertEqual(found(cmd), [], cmd)
 
-    def test_req1586_a_normal_commit_and_push_are_clean(self):
-        self.assertEqual(hook_bypasses(["git commit -m x", "git push origin fix/REQ-1", "git -c user.name=a commit -m x"]), [])
+    def test_event_gate_runs_it_from_events_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "events.jsonl"), "w") as f:
+                f.write(json.dumps({"kind": "action", "tool": "Bash", "cmd": "git commit -n -m x"}) + "\n")
+            self.assertTrue(any("REQ-1586" in v for v in C.event_gate(pathlib.Path(d))))
 
 
 if __name__ == "__main__":

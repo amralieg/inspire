@@ -2,6 +2,7 @@
 import inspect
 import json
 import pathlib
+import shlex
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -1112,6 +1113,80 @@ def ttfuc_rerun(d):
     if d.get("measured") is not None and d["measured"] > base:
         out.append("TTFUC %ds is over the %ds baseline" % (d["measured"], base))
     return out
+
+
+COMMIT_SHORT_ARG = set("mFcCtu")
+COMMIT_LONG_ARG = ("--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message")
+
+
+def commit_flag_n(args):
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            return False
+        if a.startswith("--"):
+            if a == "--no-verify":
+                return True
+            i += 1 + (a in COMMIT_LONG_ARG)
+            continue
+        if a.startswith("-") and len(a) > 1:
+            for k, ch in enumerate(a[1:], 1):
+                if ch == "n":
+                    return True
+                if ch in COMMIT_SHORT_ARG:
+                    i += k == len(a) - 1
+                    break
+        i += 1
+    return False
+
+
+def git_hook_bypass(cmd):
+    lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+    lex.whitespace_split = True
+    try:
+        toks = list(lex)
+    except ValueError:
+        toks = cmd.split()
+    segs, cur = [], []
+    for t in toks:
+        if t in (";", "&&", "||", "|", "&"):
+            segs.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    segs.append(cur)
+    for seg in segs:
+        if "git" not in seg:
+            continue
+        rest = seg[seg.index("git") + 1:]
+        i = 0
+        while i < len(rest) and rest[i].startswith("-"):
+            opt = rest[i]
+            if opt == "-c" and i + 1 < len(rest):
+                if rest[i + 1].lower().startswith("core.hookspath"):
+                    return True
+                i += 2
+                continue
+            if opt.lower().startswith("-ccore.hookspath") or opt.lower().startswith("--config-env=core.hookspath"):
+                return True
+            if opt == "--config-env" and i + 1 < len(rest) and rest[i + 1].lower().startswith("core.hookspath"):
+                return True
+            i += 1
+        sub, args = (rest[i], rest[i + 1:]) if i < len(rest) else ("", [])
+        if "--no-verify" in args and sub in ("commit", "push", "merge", "am", "cherry-pick", "rebase"):
+            return True
+        if sub == "commit" and commit_flag_n(args):
+            return True
+        if sub == "config" and any(a.lower().startswith("core.hookspath") for a in args):
+            return True
+    return False
+
+
+def hook_bypassed(events, _):
+    return [f"REQ-1586 {x.get('t', '')}: git hook bypass: {x['cmd']}" for x in events if x.get("kind") == "action" and git_hook_bypass(x.get("cmd", ""))]
+
+CHECKS["hook_bypassed"] = hook_bypassed
 
 
 if __name__ == "__main__":
