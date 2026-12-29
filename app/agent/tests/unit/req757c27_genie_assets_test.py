@@ -56,8 +56,8 @@ def test_statement_six_counts_every_deployed_asset_kind_per_use_case_including_g
         try:
             from databricks.connect import DatabricksSession
             spark = DatabricksSession.builder.getOrCreate()
-        except Exception:
-            spark = None
+        except Exception as e:
+            spark, why = None, repr(e)[:300]
     if spark is not None:
         ns = {"spark": spark, "stmt": _s6()}
         exec(SEED, ns)
@@ -65,7 +65,7 @@ def test_statement_six_counts_every_deployed_asset_kind_per_use_case_including_g
     else:
         run = subprocess.run([sys.executable, "-c", RUNNER, _s6()], capture_output=True, text=True, timeout=600)
         if "INVALID_CONNECT_URL" in run.stderr or "master URL" in run.stderr:
-            pytest.skip("no Spark session is reachable from a test subprocess on serverless (Databricks Connect only)")
+            pytest.skip("no Spark session reachable: %s | %s" % (locals().get("why"), run.stderr[-200:]))
         assert run.returncode == 0, run.stderr[-1500:]
         out = json.loads(run.stdout.strip().splitlines()[-1])
     a, b = out["ucA"], out["ucB"]
