@@ -18,23 +18,28 @@ export default function OverviewTable({ allUseCases, valueOf, valueText, onExcel
   const rows = useMemo(() => (allUseCases || []).map((uc) => ({
     uc, id: trackingIdOf(uc), domain: domainOf(uc), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc), value: valueOf ? valueOf(uc) : null,
   })), [allUseCases, valueOf]);
+  const [query, setQuery] = useState('');
   const sorted = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const shown = needle ? rows.filter((r) => [r.id, r.domain, r.name].some((v) => String(v || '').toLowerCase().includes(needle))) : rows;
     const col = COLUMNS.find((c) => c.key === sort.key);
     const sign = sort.dir === 'asc' ? 1 : -1;
-    return [...rows].sort((a, b) => {
+    return [...shown].sort((a, b) => {
       const x = a[sort.key]; const y = b[sort.key];
       if (x == null && y == null) return 0;
       if (x == null) return 1; // a blank always sorts last, whichever way the column runs
       if (y == null) return -1;
       return sign * (col.num ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
     });
-  }, [rows, sort]);
+  }, [rows, sort, query]);
   const flip = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'score' || key === 'value' ? 'desc' : 'asc' }));
   const fmt = (r, key) => (key === 'score' ? (r.score == null ? '-' : r.score.toFixed(1)) : key === 'value' ? (r.value == null ? '-' : (valueText ? valueText(r.value) : String(r.value))) : r[key] || '-');
   return (
     <section aria-label="Use cases table" data-overview-table="" className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="text-sm text-text-secondary">{sorted.length} use cases</p>
+        <input type="search" data-overview-search="" aria-label="Search use cases" placeholder="Search ID, domain or use case" value={query} onChange={(e) => setQuery(e.target.value)}
+          className="min-w-0 flex-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-sm" />
         <button data-variant="secondary" type="button" data-overview-excel="" disabled={!sorted.length || !onExcel} onClick={() => onExcel(sorted.map((r) => r.uc))}
           className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2 py-1.5 text-caption font-medium text-text-secondary transition-smooth hover:border-border-strong disabled:opacity-50">
           <Download size={14} aria-hidden />Download Excel
