@@ -2,6 +2,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from conduct_common import sha
+from ledger_publish import SEVERITIES
 
 LIVE_FLOOR = 14
 IDLE_LIMIT_MIN = 15
@@ -146,4 +147,8 @@ def open_past_deadline(text, now=None):
     return out
 
 
-CHECKS = (superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count, suite_report_without_fix, harness_fix_without_test, cherry_pick_without_sha, merge_report_without_review, readiness_rerun_without_fix, changes_review_without_followup, done_report_without_sha_or_ci, walk_pass_without_both_viewports, out_without_cited_reason, open_past_deadline)
+def issue_without_valid_severity(text):
+    return [f"{r[0]}: issue row has severity {r[-1]!r}" for r in rows(text) if len(r) >= 11 and r[-2] == "issue" and r[-1] not in SEVERITIES]
+
+
+CHECKS = (issue_without_valid_severity, superseded_still_live, superseded_without_commit, superseded_without_result, done_without_evidence, relay_without_coordinator, waiting_report_left_open, waiting_without_next_lane, done_report_left_open, waiting_without_acceptance, already_done_without_walk, already_done_without_commit, merged_without_sha, builder_done_without_sha, conditional_merge_without_count, suite_report_without_fix, harness_fix_without_test, cherry_pick_without_sha, merge_report_without_review, readiness_rerun_without_fix, changes_review_without_followup, done_report_without_sha_or_ci, walk_pass_without_both_viewports, out_without_cited_reason, open_past_deadline)
