@@ -234,7 +234,7 @@ export function UseCaseList({ ucs, keys, openKey, renderRow, rowAttrsOf, onOpen 
   const fullRows = shown.gen === gen ? shown.limit : ROW_CHUNK;
   const step = useRef({ n: 2 }).current;
   useEffect(() => {
-    if (fullRows >= ucs.length) return undefined;
+    if (fullRows >= ucs.length || openKey) return undefined;
     const timer = setTimeout(() => {
       const t = performance.now();
       flushSync(() => setShown((r) => ({ gen, limit: (r.gen === gen ? r.limit : ROW_CHUNK) + step.n })));
@@ -243,7 +243,7 @@ export function UseCaseList({ ucs, keys, openKey, renderRow, rowAttrsOf, onOpen 
       step.n = ms < STEP_MS ? Math.min(ROW_STEP, step.n * 2) : ms > 4 * STEP_MS ? Math.max(1, step.n >> 1) : step.n;
     }, fullRows === ROW_CHUNK ? 1500 : 0);
     return () => clearTimeout(timer);
-  }, [fullRows, gen, ucs.length, step]);
+  }, [fullRows, gen, ucs.length, step, openKey]);
   const lightChunks = useRef(new Map()).current;
   const out = []; let run = [];
   const flush = () => {
