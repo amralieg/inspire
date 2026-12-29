@@ -62,7 +62,7 @@ export async function runSteps(STEPS, { name, defaultVps = ['desktop', 'laptop']
       const noise = [...seen.consoleErrors.map((x) => `console: ${x.slice(0, 90)}`), ...seen.pageErrors.map((x) => `page: ${x.slice(0, 90)}`), ...seen.badResponses.map((x) => `http: ${x}`)];
       const ok = !!out.ok && !noise.length;
       row.rag = ok ? 'PASS' : 'FAIL'; row.evidence = trim(`${out.evidence}${noise.length ? ` | ${noise.slice(0, 3).join('; ')}` : ''}`, 400);
-      await page.screenshot({ path: `${a.out}/shots/${s.req}${vp === 'laptop' ? '_1280' : ''}.png` }).catch(() => {});
+      await page.screenshot({ path: `${a.out}/shots/${s.req.replace(/[^\w.-]/g, '_')}${vp === 'laptop' ? '_1280' : ''}.png` }).catch(() => {});
       console.log(`${row.rag} ${row.id} ${row.evidence}`);
       res.rows.push(row); res.save();
       if (!verdicts.has(s.req)) verdicts.set(s.req, []);
