@@ -62,6 +62,8 @@ def violations(state, fleet=False, now=None):
             out.append(f"REQ-1583 builder {b.get('name')} is done and not archived")
         if b.get("state") == "done" and not b.get("result_read"):
             out.append(f"REQ-1583 builder {b.get('name')} is done and its result was not read")
+    if state.get("cap") and state.get("backlog", 0) > 0 and len(live) < state["cap"] and state.get("ready_briefs", state["cap"]) < state["cap"]:
+        out.append(f"REQ-1240 {state.get('ready_briefs')} of {state['cap']} ready briefs; write more")
     slots = state.get("slots") or {}
     if fleet or slots or any(k in state for k in ("cap", "ready", "refill_cron_min")):
         cap = state.get("cap")
@@ -74,9 +76,9 @@ def violations(state, fleet=False, now=None):
             out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 conduct state omits {', '.join(missing)}")
         else:
             for b in live:
-                if str(b.get("state")).lower() in ("idle", "done", "blocked", "failed", "superseded", "offline"):
+                if str(b.get("state")).lower() in ("idle", "stalled", "done", "blocked", "failed", "superseded", "offline"):
                     out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1238 builder {b.get('name')} is {b.get('state')} and not closed")
-            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "done", "blocked", "failed", "superseded", "offline")]
+            active = [b for b in live if str(b.get("state")).lower() not in ("idle", "stalled", "done", "blocked", "failed", "superseded", "offline")]
             if state["backlog"] > 0 and len(active) < cap:
                 out.append(f"REQ-1245 REQ-1235 REQ-1236 REQ-1154 {len(active)} of {cap} builder slots live with work waiting; refill")
             out += governance_ops_check.ready_queue_lines(queue, "REQ-1235 REQ-1238 {} of {} ready briefs")
@@ -214,9 +216,9 @@ def violations(state, fleet=False, now=None):
             missing = [k for k in ("run_id", "branch", "sha") if not r.get(k)]
             if missing:
                 out.append(f"REQ-1322 waiting relay {r.get('name')} omits {', '.join(missing)}")
-    target = state.get("builders_target") or (14 if state.get("beat_done") else 0)
+    target = state.get("builders_target") or state.get("governor_refill_to") or (14 if state.get("beat_done") else 0)
     if target and state.get("builders_live", 0) < target and state.get("backlog", 0) > 0:
-        out.append(f"REQ-0856 REQ-1252 builders ordered up to {target} but {state.get('builders_live', 0)} are live")
+        out.append(f"REQ-0856 REQ-1252 REQ-1401 builders ordered up to {target} but {state.get('builders_live', 0)} are live")
     for r in state.get("reports", []):
         if r.get("status") == "done" and r.get("fix_sha") and not r.get("fix_on_dev"):
             out.append(f"REQ-0928 done report {r.get('name')} names fix {r.get('fix_sha')} that is not on dev")
@@ -376,8 +378,14 @@ def hourly(state, fleet=False):
             if not tk.get(need):
                 out.append(f"REQ-1449 takeover has no {need}")
     ch = state.get("children")
-    if isinstance(ch, dict) and ch.get("cap") is not None and ch.get("visible", 0) < ch["cap"]:
-        out.append(f"REQ-1451 {ch.get('visible', 0)} visible children, below the cap of {ch['cap']}")
+    if isinstance(ch, dict):
+        names = ch.get("names")
+        shown = len(names) if isinstance(names, list) else ch.get("visible", 0)
+        if ch.get("cap") is not None and shown != ch["cap"]:
+            out.append(f"REQ-1451 {shown} visible children, {'below' if shown < ch['cap'] else 'above'} the cap of {ch['cap']}")
+        for b in state.get("builders", []):
+            if b.get("state") != "closed" and b.get("name") not in (names or []):
+                out.append(f"REQ-1451 live builder {b.get('name')} is not a visible child")
     cr = state.get("cap_reply")
     if isinstance(cr, dict):
         for need in ("titles", "merge_planned", "rc_eta"):

@@ -77,7 +77,7 @@ import { responseError } from '../lib/apiClient';
 import { placeholderWords } from '../lib/placeholderWords';
 import { inspireScoreFromUc, nameOfUseCase } from '../lib/useCaseFields';
 import { counted } from '../lib/plural';
-import { catalogListNote, droppedCatalogNames, pickedScope, savedWholeCatalogs, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
+import { catalogListNote, droppedCatalogNames, pickedScope, restoredWholeCatalogs, savedWholeCatalogs, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
 import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVERY_STANDARD, DISCOVERY_TYPE_DEFAULT, discoveryTypeOf } from '../lib/discoveryType';
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
@@ -211,7 +211,6 @@ const PRISTINE_FORM = JSON.stringify(draftFormOf(defaultParams(''), FORM_DEFAULT
 function restoredForm(draft) {
   const spec = draft && draft.step === START_DRAFT_STEP ? draft.spec : null;
   if (!spec || typeof spec !== 'object') return null;
-  const listOf = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
   const checks = (v, fallback) => (v && typeof v === 'object' && !Array.isArray(v)
     ? Object.fromEntries(Object.entries(v).filter(([, on]) => typeof on === 'boolean')) : fallback);
   const saved = spec.params && typeof spec.params === 'object' ? spec.params : {};
@@ -222,10 +221,7 @@ function restoredForm(draft) {
     ...Object.fromEntries(LISTS.map((key) => [key, Array.isArray(spec[key]) ? spec[key].filter((x) => typeof x === 'string') : []])),
     // A draft saved before wholeCatalogs existed took every listed catalog as whole, so it restores that way. A catalog with a picked
     // schema or table under it is not whole (REQ-388), so a profile saved before that fix restores without the stale flag.
-    wholeCatalogs: wholeCatalogsWithoutPicks(
-      (Array.isArray(spec.wholeCatalogs) ? spec.wholeCatalogs : Array.isArray(spec.selectedCatalogs) ? spec.selectedCatalogs : [])
-        .filter((x) => typeof x === 'string'),
-      listOf(spec.selectedSchemas), listOf(spec.selectedTables)),
+    wholeCatalogs: restoredWholeCatalogs(spec),
     tableScopes: scopesFromObject(spec.tableScopes).scopes,
     dataFilterLabel: restoredLabel(spec.dataFilterLabel),
     relationships: restoredRelationshipList(spec.relationships),
@@ -1305,7 +1301,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     <div className="flex items-center gap-2 mb-2">
                       <ShoppingCart size={14} className="text-text-secondary" />
                       <span className="text-xs font-bold text-text-primary">Selected Metadata</span>
-                      <span className="text-xs text-text-tertiary ms-auto">
+                      <span data-scope-summary="" className="text-xs text-text-tertiary ms-auto">
                         {scopeText}
                       </span>
                     </div>

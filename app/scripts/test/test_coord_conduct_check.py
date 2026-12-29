@@ -95,6 +95,16 @@ class CoordConductCheck(unittest.TestCase):
         self.assertTrue(any("1 of 2 builder slots" in v for v in violations(dict(ok, builders=one))))
         self.assertEqual(violations(dict(ok, builders=one * 2)), [])
 
+    def test_req1235_stalled_builder_is_flagged_until_closed_and_14_slots_are_refilled(self):
+        ok = {"cap": 14, "backlog": 3, "ready": [1] * 14, "refill_cron_min": 5}
+        live = [{"name": f"r{i}", "state": "running", "run_id": "r"} for i in range(14)]
+        self.assertEqual(violations(dict(ok, builders=live)), [])
+        found = violations(dict(ok, builders=live + [{"name": "s", "state": "stalled"}]))
+        self.assertEqual(sum("REQ-1235" in v and "builder s" in v for v in found), 1)
+        self.assertEqual(violations(dict(ok, builders=live[:13] + [{"name": "s", "state": "closed"}])).__len__(), 1)
+        self.assertTrue(any("13 of 14 builder slots" in v for v in violations(dict(ok, builders=live[:13]))))
+        self.assertTrue(any("REQ-1235" in v and "13 of 14 ready briefs" in v for v in violations(dict(ok, ready=[1] * 13, builders=live))))
+
     def test_req1238_ready_briefs_match_the_cap(self):
         ok = {"cap": 3, "backlog": 0, "ready": [1, 2, 3], "refill_cron_min": 5, "builders": []}
         self.assertEqual(violations(ok), [])
@@ -419,6 +429,11 @@ class Governor1264To1288(unittest.TestCase):
         self.assertEqual(sum("REQ-1583" in v for v in violations(bad)), 2)
         self.assertEqual(violations(good), [])
 
+    def test_req1240_req1243_ready_briefs_kept_at_cap(self):
+        bad = {"cap": 14, "backlog": 20, "ready_briefs": 9, "builders": [{"name": f"b{i}", "state": "running", "run_id": "r"} for i in range(13)]}
+        self.assertTrue(any("REQ-1240" in v for v in violations(bad)))
+        self.assertFalse(any("REQ-1240" in v for v in violations(dict(bad, ready_briefs=14))))
+
     def test_req1245_open_criticals_are_named(self):
         self.assertTrue(any("REQ-1245" in v for v in violations({"criticals_open": 2, "criticals_named": ["a"]})))
         self.assertEqual(violations({"criticals_open": 2, "criticals_named": ["a", "b"]}), [])
@@ -526,3 +541,21 @@ class HourlyFieldsThroughTheGateEntry(unittest.TestCase):
         self.assertEqual(only({"last_dev_merge_age_s": 3600}), [])
         self.assertTrue(only({"features_done": 400, "features_target": 447}))
         self.assertEqual(only({"features_done": 447, "features_target": 447}), [])
+
+
+class ChildrenCapAndVisibility(unittest.TestCase):
+    def only(self, state):
+        return [v for v in violations(state) if "REQ-1451" in v]
+
+    def test_req1451_more_children_than_the_cap_is_flagged(self):
+        names = [f"w{i}" for i in range(16)]
+        self.assertTrue(self.only({"children": {"cap": 14, "names": names}}))
+        self.assertEqual(self.only({"children": {"cap": 14, "names": names[:14]}}), [])
+
+    def test_req1451_every_live_builder_must_be_a_visible_child(self):
+        builders = [{"name": "w1", "state": "running", "run_id": "r1"}, {"name": "w2", "state": "closed"}]
+        self.assertTrue(self.only({"children": {"cap": 1, "names": ["w9"]}, "builders": builders}))
+        self.assertEqual(self.only({"children": {"cap": 1, "names": ["w1"]}, "builders": builders}), [])
+
+    def test_req1451_fewer_children_than_the_cap_is_still_flagged(self):
+        self.assertTrue(self.only({"children": {"cap": 14, "visible": 11}}))

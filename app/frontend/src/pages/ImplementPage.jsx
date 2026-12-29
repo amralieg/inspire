@@ -15,7 +15,7 @@ import {
   vibesPreview, canBuildAgain, buildAgainChanges, buildAgainHint, resultTableMoveNote, IMPLEMENT_DONE_STATUSES, builtVersion, vibePreviousChoices, liveVersionForVibes, liveAppVersion, appVersionLines,
   vibesProblems, VIBE_FEATURES_LABEL, CHANGE_CHOICES_LABEL, DATA_STOP_HINT, dataStopped, shownStatusMessage,
   swapParts,
-  failureChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
+  failureCardChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
   unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsPrimaryId, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_UNKNOWN, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
 } from '../lib/implementWizard';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson } from '../lib/apiClient';
@@ -1094,6 +1094,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const scope = useMemo(() => mvpScope(stepsNow, latest), [stepsNow, latest]);
   const sorted = useMemo(() => sortedTo(stepsNow, latest), [stepsNow, latest]);
   const progress = mvpProgressSummary(stages, latest, { now, stalled, repair });
+  const question = String(item.uc?.Statement ?? item.uc?.statement ?? '').trim();
   const row = useMemo(() => (item.uc ? catalogRow(item.uc, 0, { statusOf: () => item.state }) : null), [item.uc, item.state]);
   const { percent: shownPercent, step: shownStep } = railProgress(chip, progress);
   useEffect(() => {
@@ -1376,7 +1377,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const choicesNow = protection ? protectionChoices(protection)
     : buildAgain && !dataStop && latest?.status === 'failed' && !userCancel ? (stopped
       ? stoppedChoices({ notebookUrl: notebook?.href || '' })
-      : failureChoices(latest, { technique: fieldOf(item.uc || {}, 'Analytics Technique', 'analytics_technique'), notebookUrl: notebook?.href || '' })) : [];
+      : failureCardChoices(latest, { technique: fieldOf(item.uc || {}, 'Analytics Technique', 'analytics_technique'), notebookUrl: notebook?.href || '' })) : [];
   const writeNotebook = async () => {
     setWritingNotebook(true);
     setError('');
@@ -1973,6 +1974,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="line-clamp-2 break-words text-lg font-bold text-text-primary" title={item.name}>{item.name}</h2>
+            {question && <p data-use-case-question="" dir="auto" className="mt-0.5 line-clamp-2 break-words text-sm text-text-secondary">{question}</p>}
             <div data-use-case-meta="" className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary">
               {row?.domain && <span className="whitespace-nowrap"><bdi>{row.domain}</bdi>{row.subdomain && <> › <bdi>{row.subdomain}</bdi></>}</span>}
               {latest?.spec_version != null && <span className="whitespace-nowrap font-mono">· v{latest.spec_version}</span>}

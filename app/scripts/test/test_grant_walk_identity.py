@@ -31,6 +31,30 @@ class SchemaGrant(unittest.TestCase):
         import ast
         self.assertIsNone(ast.get_docstring(ast.parse(open(S).read())))
 
+class NoAccessFixture(unittest.TestCase):
+    def test_1599_no_access_fixture_catalog_is_never_granted(self):
+        for args in (("--app", "sp-abc", "inspire_walk_uae2_noacc"), ("sp-abc", "inspire_walk_uae2_noacc"),
+                     ("--schema", "sp-abc", "inspire_walk_uae2_noacc.s"), ("--schema", "sp-abc", "ok.s", "x_noacc.t")):
+            r = run(*args)
+            self.assertNotEqual(r.returncode, 0, args)
+            self.assertNotIn("GRANT", r.stdout, args)
+            self.assertIn("_noacc", r.stderr, args)
+        self.assertEqual(run("--app", "sp-abc", "fx").returncode, 0)
+
+
+class WalkBriefNoGrantRule(unittest.TestCase):
+    def test_req_1599_revoke_emits_revoke_and_show_grants_for_noacc(self):
+        r = run("--revoke", "sp-abc", "inspire_walk_uae2_noacc")
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stdout.splitlines(), [
+            "REVOKE USE CATALOG ON CATALOG `inspire_walk_uae2_noacc` FROM `sp-abc`",
+            "SHOW GRANTS ON CATALOG `inspire_walk_uae2_noacc`"])
+
+    def test_req_1599_walk_readme_carries_the_no_grant_rule(self):
+        text = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "live_walk", "README.md")).read()
+        self.assertIn("No-GRANT rule (REQ-1599", text)
+        self.assertIn("`_noacc`", text)
+
 
 if __name__ == "__main__":
     unittest.main()

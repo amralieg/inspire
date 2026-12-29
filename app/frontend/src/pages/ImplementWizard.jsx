@@ -184,6 +184,7 @@ import {
   RESULT_TABLE_MOVE_NOTE,
   MERGE_OUTPUTS,
   resultTableParts,
+  resultTableShortName,
   withResultTable,
   withOutput,
   withAppAccess,
@@ -1845,7 +1846,7 @@ export default function ImplementWizard({
           </section>
         )}
 
-        {foldLine('results', 'Result table', spec.config.result_table || 'not set yet')}
+        {foldLine('results', 'Result table', resultTableShortName(spec.config.result_table) || 'not set yet')}
         {resultsOn && isOpenSection('results') && (
           <Advanced open={resultsShown} onToggle={() => { if (resultsShown) { setAdvanced((prev) => ({ ...prev, results: false })); setDataChoice('closed'); } else setDataChoice('results'); }} what="result table" closeLabel="Hide"
             summary={`Result table: ${spec.config.result_table || 'not set yet'}`}>

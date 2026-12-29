@@ -38,3 +38,38 @@ test('a type check the workspace could not answer twice is retryable, never a pe
   assert.ok(TYPE_CHECK_BUSY.test(busy));
   assert.equal(permanentPickProblem(busy), '');
 });
+
+import fs from 'node:fs';
+
+const NEUTRAL_VIEW = 'cat_a.default.sales_metrics is a metric view, so go/inspire leaves it out of Data Management; pick its source table instead';
+const NEUTRAL_GONE = 'The catalog cat_a does not exist or go/inspire cannot see it, so cat_a.sales.items cannot be searched. Pick a table that exists.';
+
+test('neutral names: a metric view and a gone catalog are permanent, and the error names the picked table (REQ-180)', () => {
+  assert.equal(permanentPickProblem(NEUTRAL_VIEW), 'metric_view');
+  assert.equal(permanentPickProblem(NEUTRAL_GONE), 'missing');
+  assert.doesNotMatch(NEUTRAL_GONE, /information_schema/);
+});
+
+test('the Data Filters search shows a permanent pick problem as a neutral note with no Try again (REQ-180)', () => {
+  const ui = fs.readFileSync(new URL('../src/components/DataFilters.jsx', import.meta.url), 'utf8');
+  assert.match(ui, /import \{[^}]*permanentPickProblem[^}]*\} from '..\/lib\/pickProblem'/);
+  assert.match(ui, /permanentPickProblem\(answer\.error\)\s*\n?\s*\? <PlainMessage role="status"[^\n]*text-text-secondary/);
+  assert.match(ui, /\{!permanentPickProblem\(answer\.error\) && <button[^\n]*Try again<\/button>\}/);
+});
+
+import { searchScopeOf } from '../src/lib/tableScope.js';
+
+test('the column search reads only the picked tables the panel lists, never a metric view or a dead source (REQ-180)', () => {
+  const scope = { catalogs: ['c1'], schemas: ['c1.s'], tables: ['c.default.order_revenue_metrics', 'c.sales.orders', 'c.default.t'] };
+  const got = searchScopeOf(scope, ['C.default.t']);
+  assert.deepEqual(got, { catalogs: ['c1'], schemas: ['c1.s'], tables: ['c.default.t'] });
+  assert.deepEqual(searchScopeOf(scope, []).tables, []);
+  assert.deepEqual(searchScopeOf(undefined, undefined), { tables: [] });
+});
+
+test('the Data Filters search posts the scope restricted to the listed tables (REQ-180)', () => {
+  const ui = fs.readFileSync(new URL('../src/components/DataFilters.jsx', import.meta.url), 'utf8');
+  assert.match(ui, /searchScopeOf\(scope, tables\)/);
+  assert.match(ui, /scopeNow\.current = searchScope/);
+  assert.match(ui, /JSON\.stringify\(searchScope\)/);
+});

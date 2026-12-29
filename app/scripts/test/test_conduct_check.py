@@ -367,7 +367,6 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(C.arg_free("refused_walk_gaps"))
 
 
-
     def test_must_fail_D_EARLYWALK(self):
         events = [{"t": '2026-11-15T03:01Z', "kind": 'prerelease_publish'}, {"t": '2026-11-15T03:30Z', "kind": 'suites_green'}]
         self.assertEqual(C.violations(events, prerelease_early=True), ["D-EARLYWALK: pre-release published before suites was green", "D-EARLYWALK: pre-release published before early walk was green"])
@@ -671,6 +670,8 @@ class ConductCheck(unittest.TestCase):
         self.assertTrue(any("fix1: gate-waiting builder has no ack" in v for v in C.event_gate(d)))
         (d / "conduct.json").write_text("{}")
         self.assertFalse(any("gate-waiting" in v for v in C.event_gate(d)))
+
+
     def test_req1202_1205_1222_relay_and_requeue_checks_are_wired_into_gates(self):
         found = C.gates(os.path.join(os.path.dirname(os.path.abspath(__file__)), "conduct_fixture"))
         self.assertTrue(any("REQ-1202 BLOCKED" in v for v in found["walk_requeue_check"]))
