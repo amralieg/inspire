@@ -1,6 +1,3 @@
-// REQ-512b (Amr 24 Nov, A2) as later amended by REQ-512c ("put the boxes to the right") and REQ-512e (Build MVP and Strategy Docs take the place of the
-// removed columns): in the real Review page the name has a pencil right after it on the same line, the score and value boxes and the row actions sit
-// to the right of the name, and the run box at the top shows the run name with the total value of the use cases.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
