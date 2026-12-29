@@ -27,3 +27,14 @@ test('D-GRAIN-3A: many table picks in one schema become one schema line, never o
   const tables = Array.from({ length: 4 }, (_, i) => ({ type: 'TABLE', full_name: `c.s.t${i}`, need: ['person'] }));
   assert.deepEqual(await widenToSchemas(never, tables), [{ type: 'SCHEMA', full_name: 'c.s', need: ['person'] }]);
 });
+
+test('D-GRAIN-3A: a whole-catalog pick asks at catalog level, and the schema and table lines under it are dropped', () => {
+  const out = coarseGrants([
+    `GRANT USE CATALOG ON CATALOG \`main\` TO ${P}`,
+    `GRANT USE SCHEMA ON SCHEMA \`main\`.\`s\` TO ${P}`,
+    `GRANT SELECT ON SCHEMA \`main\`.\`s\` TO ${P}`,
+    `GRANT SELECT ON TABLE \`main\`.\`s\`.\`t1\` TO ${P}`,
+    `GRANT SELECT ON TABLE \`main\`.\`u\`.\`t2\` TO ${P}`,
+  ], { wholeCatalogs: ['main'] });
+  assert.deepEqual(out, [`GRANT USE CATALOG ON CATALOG \`main\` TO ${P}`, `GRANT SELECT ON CATALOG \`main\` TO ${P}`]);
+});
