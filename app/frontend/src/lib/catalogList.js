@@ -68,6 +68,12 @@ export function savedWholeCatalogs(form) {
   return wholeCatalogsWithoutPicks(form.wholeCatalogs || [], form.selectedSchemas || [], form.selectedTables || []);
 }
 
+export function restoredWholeCatalogs(spec) {
+  const listOf = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+  const saved = Array.isArray(spec.wholeCatalogs) ? spec.wholeCatalogs : Array.isArray(spec.selectedCatalogs) ? spec.selectedCatalogs : [];
+  return wholeCatalogsWithoutPicks(listOf(saved), listOf(spec.selectedSchemas), listOf(spec.selectedTables));
+}
+
 export function scopeSummary(scope) {
   return [
     scope.tables.length && counted(scope.tables.length, 'table'),
