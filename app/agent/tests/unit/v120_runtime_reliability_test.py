@@ -25,6 +25,7 @@ from unittest.mock import patch
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from _agentload import stub_get_or_create  # noqa: E402
 from conftest import FakeServingEndpoint, FakeWorkspaceClient  # noqa: E402
 from v120_metadata_evidence_test import (CapturingLogger, SqliteSpark, T, drain_tables,  # noqa: E402
                                          sales_model)
@@ -423,7 +424,7 @@ class TaggedSqliteSpark(SqliteSpark):
 
 
 def make_loader(ns, spark, monkeypatch, schemas="main.sales"):
-    monkeypatch.setattr(ns["SparkSession"].builder, "getOrCreate", staticmethod(lambda: spark))
+    stub_get_or_create(monkeypatch, ns, spark)
     logger = CapturingLogger()
     loader = ns["DataLoader"](catalogs="", schemas=schemas, tables="", logger=logger, enable_two_pass=True,
                               enable_column_sampling=True, max_parallelism=4)

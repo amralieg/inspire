@@ -232,3 +232,8 @@ def assign_node(class_name, attr_name, notebook_path=None):
                                              for t in n.targets):
             return n
     raise AssertionError("class %s has no attribute assignment %r" % (class_name, attr_name))
+
+
+def stub_get_or_create(monkeypatch, ns, spark):
+    builder = ns["SparkSession"].builder
+    monkeypatch.setattr(builder if isinstance(builder, type) else type(builder), "getOrCreate", lambda *args, **kwargs: spark)
