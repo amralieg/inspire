@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, runSteps } from './batchlib.mjs';
 import { currentToken } from './walklib.mjs';
 
@@ -11,6 +12,27 @@ const HOST = (process.env.WALK_HOST || '').replace(/\/$/, '');
 const body = (page) => page.locator('body').innerText().then((t) => t.replace(/\s+/g, ' '));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const state = { sample: null };
+const { appExperienceOf } = createRequire(import.meta.url)('../../backend/lib/inspireImplement.js');
+export const PAY_PER_TOKEN_DISABLED = (/^PAY_PER_TOKEN_DISABLED = "([^"]+)"/m.exec(readFileSync(new URL('../../inspire_lib.py', import.meta.url), 'utf8')) || [])[1] || '';
+export const payPerTokenChat = (eps) => (eps || []).filter((e) => /^databricks-/.test(String(e?.name || '')) && /chat|completions/i.test(String(e?.task || ''))).map((e) => e.name);
+export const enforcedRefusal = (status, text) => status >= 400 && status < 500 && !!PAY_PER_TOKEN_DISABLED && String(text || '').includes(PAY_PER_TOKEN_DISABLED);
+export const parsed = (v) => { if (typeof v !== 'string') return v && typeof v === 'object' ? v : {}; try { return JSON.parse(v) || {}; } catch { return {}; } };
+export const experienceOf = (latest) => appExperienceOf(parsed(latest?.spec_json));
+export const appFit = (app, uc) => {
+  const mine = (app?.pages || []).filter((p) => norm(p.use_case_id || '') === norm(uc));
+  if (!mine.length) return { ok: false, why: `the published App serves no page for use case ${uc} (${(app?.pages || []).length} page(s))` };
+  const aside = mine.filter((p) => p.set_aside);
+  return aside.length ? { ok: false, why: `the App set page ${aside[0].id} aside, so page.json failed App-fit: ${trim(String(aside[0].set_aside), 160)}` } : { ok: true, pages: mine.map((p) => p.id) };
+};
+const BUSY_ROUND = /\bbusy\b.*\bruns again\b/i;
+export const busyRetries = (steps) => {
+  const rows = (steps || []).map((s, i) => { const rj = parsed(s.result_json); return { i, at: String(s.last_updated || ''), phase: String(rj.phase || s.step_name || ''), round: Number(rj.round), msg: String(s.message || ''), status: String(s.status || '') }; })
+    .filter((r) => r.phase && Number.isFinite(r.round) && r.round > 0).sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : x.i - y.i));
+  return rows.map((b, k) => ({ b, k })).filter(({ b }) => BUSY_ROUND.test(b.msg)).map(({ b, k }) => {
+    const same = rows.filter((r) => r.phase === b.phase); const after = rows.slice(k + 1).filter((r) => r.phase === b.phase && r.round === b.round && !BUSY_ROUND.test(r.msg));
+    return { phase: b.phase, round: b.round, last: b.round === Math.max(...same.map((r) => r.round)), retried: after.length > 0, ended: after.length ? after[after.length - 1].status : '' };
+  });
+};
 export const BUILT = ['ready', 'ready_with_warnings'];
 export const TEMPLATE = /\{\{\s*tasks\./;
 export const RUN_SPECIFIC = new Set(['14_session_id', 'inspire_params_ref', '20_readable_tables', '21_metadata_snapshot']);
@@ -103,6 +125,11 @@ step('REQ-1597', async () => {
   const gw = await dbx('/ai-gateway/anthropic/v1/models');
   const gwIds = (gw.json?.data || []).map((m) => m?.id).filter(Boolean);
   const ma = d.modelAccess || {};
+  const ppt = a['ppt-endpoint'] ? [String(a['ppt-endpoint'])] : payPerTokenChat((await dbx('/api/2.0/serving-endpoints')).json?.endpoints);
+  c.ok(!!PAY_PER_TOKEN_DISABLED, 'the agent reason PAY_PER_TOKEN_DISABLED could not be read from inspire_lib.py');
+  c.ok(ppt.length > 0, 'the workspace lists no pay-per-token (databricks-) chat endpoint, so Unity Gateway enforcement cannot be probed; pass --ppt-endpoint');
+  const probe = ppt.length ? await dbx(`/serving-endpoints/${encodeURIComponent(ppt[0])}/invocations`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) }) : { status: 0, text: '' };
+  if (ppt.length) c.ok(enforcedRefusal(probe.status, probe.text), `pay-per-token endpoint ${ppt[0]} answered ${probe.status} without "${PAY_PER_TOKEN_DISABLED}", so this workspace is not Unity Gateway-enforced: ${trim(probe.text, 160)}`);
   if (!a['no-model-expected']) {
     c.ok(gw.status === 200 && gwIds.length > 0, `the workspace lists no Unity Gateway models (gateway answered ${gw.status}), so a PASS here proves nothing about a gateway-enforced workspace`);
     c.ok(ma.state === 'checked' && ma.callable === true && !ma.blocked, `App model check is not callable: ${trim(JSON.stringify(ma), 160)}`);
@@ -127,7 +154,7 @@ step('REQ-1597', async () => {
   }
   c.ok(gen?.result_state === 'SUCCESS', `generate task ended ${gen?.result_state || gen?.life_cycle_state || 'unfinished'}: ${trim(gen?.error || gen?.state_message, 200)}`);
   c.ok(!/No chat model is served/i.test(JSON.stringify(gen || {})), 'run failed with "No chat model is served"');
-  return verdict(c, `sample data run ${state.sample.run} generate task SUCCESS on a workspace listing ${gwIds.length} gateway model(s) (${trim(gwIds.slice(0, 3).join(','), 80)}), model check callable`);
+  return verdict(c, `sample data run ${state.sample.run} generate task SUCCESS on a Unity Gateway-enforced workspace (${ppt[0]} refused ${probe.status} "${PAY_PER_TOKEN_DISABLED}") listing ${gwIds.length} gateway model(s) (${trim(gwIds.slice(0, 3).join(','), 80)}), model check callable`);
 }, { vps: ['desktop'] });
 
 step('REQ-1592', async ({ page }) => {
@@ -301,17 +328,22 @@ mvpStep('REQ-251', async (m, { page }) => {
   c.ok(!kmax || !/a data value/i.test(JSON.stringify(kmax)), `the k_max widget carries the placeholder: ${trim(JSON.stringify(kmax), 120)}`);
   c.ok(!/App-fit[^"]{0,80}(fail|not)/i.test(m.blob), 'the build record shows an App-fit failure');
   c.ok(/^https:\/\//.test(m.appUrl), 'no published App to read');
+  c.ok(m.st.page_set_aside === false, `the build status does not report the page kept (page_set_aside ${JSON.stringify(m.st.page_set_aside)})`);
+  const app = m.appUrl ? await appGet(m.appUrl.replace(/#.*$/, '').replace(/\/$/, ''), '/api/app') : { status: 0, json: null };
+  c.ok(app.status === 200, `the App's /api/app answered ${app.status}`); const fit = appFit(app.json, m.uc); c.ok(fit.ok, fit.why);
   if (m.appUrl) { await page.goto(m.appUrl.replace(/#.*$/, ''), { waitUntil: 'domcontentloaded', timeout: 90000 }); await settle(page, 4000); c.ok(!/a data value/i.test(await body(page)), 'the App page shows "a data value"'); }
-  return verdict(c, `k_max widget present without a placeholder (${trim(JSON.stringify(kmax), 80)}), build ${m.status}, App page has no "a data value"`);
+  return verdict(c, `k_max widget present without a placeholder (${trim(JSON.stringify(kmax), 80)}), build ${m.status}, page.json passed App-fit (App serves page ${fit.pages?.join(',')}, not set aside), App page has no "a data value"`);
 });
 
 mvpStep('REQ-326', async (m) => {
   const c = checks(); c.ok(m.built, `build ${m.runId} ended ${m.status}, a busy error must not fail it`);
   const failed = (m.run?.tasks || []).filter((t) => t.result_state === 'FAILED').map((t) => t.task_key);
   c.ok(!failed.length, `task(s) failed: ${failed.join(',')}`); c.ok(m.run?.result_state === 'SUCCESS', `job state ${m.run?.result_state || m.run?.life_cycle_state}`);
-  if (!BUSY.test(m.blob)) return NOT_TRIGGERED(`no transient busy (429/503) is recorded in build ${m.runId}; inject one on the last Genie round and rebuild`);
-  c.ok(RETRY.test(m.blob), 'a busy error is recorded but no retry is, so the build did not retry it');
-  return verdict(c, `a busy error and a retry are recorded in build ${m.runId}, no task failed, the build ended ${m.status}`);
+  const hits = busyRetries(m.st.steps);
+  if (!hits.length) return NOT_TRIGGERED(`no Genie round of build ${m.runId} was refused busy and run again; inject a transient 429/503 on the last Genie round and rebuild`);
+  const good = hits.find((h) => h.last && h.retried && h.ended !== 'ended_error');
+  c.ok(!!good, `busy rounds recorded (${hits.map((h) => `${h.phase} round ${h.round}${h.last ? ' last' : ''}${h.retried ? ' retried' : ''}`).join('; ')}) but none is a Genie last round that ran again without error`);
+  return verdict(c, `Genie ${good?.phase} last round ${good?.round} was refused busy, ran again and ended ${good?.ended}; no task failed, the build ended ${m.status}`);
 });
 
 mvpStep('REQ-327', async (m) => {
@@ -327,10 +359,12 @@ mvpStep('REQ-327', async (m) => {
 
 mvpStep('REQ-332', async (m) => {
   const c = checks(); c.ok(m.built, `build ${m.runId} status ${m.status}`); c.ok(m.run?.result_state === 'SUCCESS', `job state ${m.run?.result_state || m.run?.life_cycle_state}`);
-  c.ok(/agentic/i.test(JSON.stringify(m.latest)), 'the build record does not say Agentic App, so shell_actions was not exercised');
+  const exp = experienceOf(m.latest); c.ok(['agentic', 'both'].includes(exp), `the build chose experience ${exp}, not Agentic App, so shell_actions was not exercised`);
+  const app = m.appUrl ? await appGet(m.appUrl.replace(/#.*$/, '').replace(/\/$/, ''), '/api/app') : { status: 0, json: null };
+  c.ok(app.status === 200 && ['agentic', 'both'].includes(app.json?.experience), `the published App's /api/app answered ${app.status} with experience ${app.json?.experience}, not an Agentic App`);
   c.ok(/shell_actions/i.test(m.blob), 'the build record never mentions shell_actions, so the check is empty');
   c.ok(!/No module named/i.test(m.blob), 'the build says "No module named ..." (shell_actions)'); c.ok(/^https:\/\//.test(m.appUrl), 'no Agentic App published'); c.ok(!!m.latest.genie_space_id, 'no Genie Agent built');
-  return verdict(c, `Agentic build job SUCCESS, shell_actions present, Agentic App and Genie Agent ${m.latest.genie_space_id} built, no missing module`);
+  return verdict(c, `Agentic build (experience ${exp}, App serves ${app.json?.experience}) job SUCCESS, shell_actions present, Agentic App and Genie Agent ${m.latest.genie_space_id} built, no missing module`);
 });
 
 mvpStep('REQ-346', async (m) => {

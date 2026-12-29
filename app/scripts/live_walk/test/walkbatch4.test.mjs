@@ -71,3 +71,37 @@ test('NEWWALK-3 rework: rows that need a second run or a table are BLOCKED witho
     assert.match(x.evidence, /^BLOCKED/, r);
   }
 });
+
+test('rv-nw5 REQ-1597: only a pay-per-token refusal with the agent reason proves Unity Gateway enforcement', async () => {
+  const m = await import('../walkbatch4.mjs');
+  assert.equal(m.PAY_PER_TOKEN_DISABLED, 'disabled for this workspace');
+  assert.deepEqual(m.payPerTokenChat([{ name: 'databricks-x', task: 'llm/v1/chat' }, { name: 'mine', task: 'llm/v1/chat' }, { name: 'databricks-e', task: 'llm/v1/embeddings' }]), ['databricks-x']);
+  assert.ok(m.enforcedRefusal(403, '{"message":"Pay-per-token is disabled for this workspace"}'));
+  assert.ok(!m.enforcedRefusal(200, '{"choices":[]}'));
+  assert.ok(!m.enforcedRefusal(403, 'PERMISSION_DENIED'));
+});
+
+test('rv-nw5 REQ-251: App-fit passes only when the published App serves the use case page and has not set it aside', async () => {
+  const { appFit } = await import('../walkbatch4.mjs');
+  assert.ok(!appFit({ pages: [] }, 'N01-U02').ok);
+  assert.ok(!appFit({ pages: [{ id: 'p1', use_case_id: 'N09-U01' }] }, 'N01-U02').ok);
+  assert.ok(!appFit({ pages: [{ id: 'p1', use_case_id: 'N01-U02', set_aside: 'k_max default a data value is not an allowed range' }] }, 'N01-U02').ok);
+  assert.ok(appFit({ pages: [{ id: 'p1', use_case_id: 'N01_U02' }] }, 'N01-U02').ok);
+});
+
+test('rv-nw5 REQ-326: a retry counts only when a Genie last round was refused busy and that round ran again', async () => {
+  const { busyRetries } = await import('../walkbatch4.mjs');
+  const row = (at, round, message, status = 'started') => ({ last_updated: at, step_name: 'app', message, status, result_json: JSON.stringify({ phase: 'app', round }) });
+  const last = busyRetries([row('1', 1, 'round 1'), row('2', 2, 'round 2'), row('3', 2, 'Databricks is busy, so app round 2 runs again in 20s'), row('4', 2, 'round 2'), row('5', 2, 'built', 'ended_success')]);
+  assert.ok(last.some((h) => h.last && h.retried && h.ended === 'ended_success'));
+  const early = busyRetries([row('1', 1, 'Databricks is busy, so app round 1 runs again in 20s'), row('2', 1, 'round 1'), row('3', 2, 'round 2')]);
+  assert.ok(!early.some((h) => h.last));
+  assert.deepEqual(busyRetries([row('1', 1, 'the error is retryable, attempt 2'), row('2', 1, 'REQUEST_LIMIT_EXCEEDED busy right now')]), []);
+});
+
+test('rv-nw5 REQ-332: the Agentic App is the recorded experience choice, not any "agentic" text', async () => {
+  const { experienceOf } = await import('../walkbatch4.mjs');
+  assert.equal(experienceOf({ spec_json: JSON.stringify({ outputs: { app_options: { experience: 'agentic' } } }) }), 'agentic');
+  assert.equal(experienceOf({ spec_json: { outputs: { app_options: { experience: 'both' } } } }), 'both');
+  assert.equal(experienceOf({ status_message: 'agentic page skipped', spec_json: { outputs: { app_purpose: 'an agentic helper' } } }), 'ui');
+});
