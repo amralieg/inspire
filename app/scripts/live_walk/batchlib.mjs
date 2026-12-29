@@ -35,6 +35,10 @@ export async function mvpUrl(page) {
   state.mvpUrl = (await page.locator('a:has-text("Open App")').first().getAttribute('href', { timeout: 30000 }).catch(() => '')) || '';
   return state.mvpUrl;
 }
+export const noAppVerdict = (pageText) => /MVP READY/i.test(pageText)
+  ? { ok: false, evidence: 'the first MVP is ready but the use case has no Open App link: it built no App (REQ-1405)' }
+  : blocked(NO_MVP_BUILT);
+export const NO_MVP_BUILT = 'no MVP build finished for the use case, so there is no App to judge';
 export const NO_MVP = 'no published MVP App for the use case (Open App link absent; MVP run still building or failed)';
 export async function mvpPage(page, hash = '') {
   const url = await mvpUrl(page); if (!url) return '';

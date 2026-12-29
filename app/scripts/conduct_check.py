@@ -801,6 +801,9 @@ def capacity_floors(s):
     out += [f"REQ-1455 REQ-1458 REQ-1459 {live} builders live, {min(28, rows)} wanted for {rows} open feature rows and High issues"] if "builders" in s and live < min(28, rows) else []
     out += [f"REQ-1461 delivered_1h {s['delivered_1h']}, 4 wanted"] if "delivered_1h" in s and int(s["delivered_1h"]) < 4 else []
     out += [f"REQ-1462 {s['open_feature_rows']} open feature rows and no beat posted"] if int(s.get("open_feature_rows", 0)) and "beat_posted" in s and not s["beat_posted"] else []
+    issue_live = sum(1 for b in s.get("builders", []) if b.get("state") == "running" and b.get("kind") == "issue")
+    out += [f"REQ-1462 {s['feature_rows_unstaffed']} open feature rows have no builder while {issue_live} builders work issues"] if int(s.get("feature_rows_unstaffed", 0)) and issue_live else []
+    out += [f"REQ-1462 {g['row']} green for {g['green_min']} min and not merged, 30 allowed" for g in s.get("green_unmerged", []) if int(g.get("green_min", 0)) > 30]
     out += [f"REQ-1465 coordinator {c['name']} runs on {c.get('host')}, not an Arclet" for c in s.get("coordinators", []) if not str(c.get("host", "")).startswith("arclet")]
     out += [f"REQ-1463 resume missing {k}" for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first") if "resume" in s and not s["resume"].get(k)]
     return out
