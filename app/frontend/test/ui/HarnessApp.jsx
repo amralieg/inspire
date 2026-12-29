@@ -315,7 +315,7 @@ function WizStepHarness({ step }) {
   if (step === 'planAdvance') return <ThemeProvider><PlanAdvanceProbe /></ThemeProvider>;
   const Step = WIZ_STEPS[step];
   if (!Step) return <p>Unknown wizard step {step}</p>;
-  const setDraft = (patch) => setDraftState((prev) => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }));
+  const setDraft = (patch) => { (window.__order ||= []).push(patch && patch.treeResult ? 'draft' : 'other'); setDraftState((prev) => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) })); };
   const runStart = async () => {
     try {
       const got = await start();
@@ -324,7 +324,7 @@ function WizStepHarness({ step }) {
   };
   return (
     <ThemeProvider>
-      <Step draft={draft} setDraft={setDraft} settings={SETTINGS} apiFetch={apiFetch} onReady={(on) => setReady(on ? 'yes' : 'no')} locked={locked} onLocked={setLocked}
+      <Step draft={draft} setDraft={setDraft} settings={SETTINGS} apiFetch={apiFetch} onReady={(on) => { (window.__order ||= []).push(on ? 'ready' : 'notready'); setReady(on ? 'yes' : 'no'); }} locked={locked} onLocked={setLocked}
         registerStart={(fn) => setStart(() => fn)} launchParams={() => ({ ...WIZ_HARNESS_PARAMS })} onEditStep={(id) => setEdits((list) => [...list, id])} {...(window.__WIZ_PROPS__ || {})} />
       {start && <button type="button" onClick={runStart}>Harness start</button>}
       <output aria-label="Wizard draft" className="sr-only">{JSON.stringify(draft)}</output>

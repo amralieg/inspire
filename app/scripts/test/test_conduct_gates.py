@@ -279,6 +279,16 @@ def test_must_fail_REQ_0840_a_session_revived_through_emit_shows_no_delivery_lin
     assert any("revived but no delivery shown" in v for v in C.down_without_revive_delivery(raw, None))
 
 
+def test_must_fail_REQ_0839_a_session_shut_down_and_never_revived_is_named_and_a_delivered_one_is_not():
+    down = [{"kind": "session_down", "id": "s3"}]
+    assert any("s3: shut down and never revived" in v for v in C.down_without_revive_delivery(down, None))
+    assert C.down_without_revive_delivery(down + [{"kind": "delivered", "id": "s3"}], None) == []
+    revived = down + [{"kind": "revived", "id": "s3"}]
+    assert any("s3: revived but no delivery shown" in v for v in C.down_without_revive_delivery(revived, None))
+    assert C.down_without_revive_delivery(down + [{"kind": "revived", "id": "s3", "deadline_at": 1}], None) == []
+    assert C.down_without_revive_delivery(revived + [{"kind": "delivered", "id": "s3"}], None) == []
+
+
 def uncalled_gate_modules(scripts=SCRIPTS):
     entry = "".join(p.read_text(encoding="utf-8") for p in scripts.glob("conduct_*.py"))
     return [m for m in gate_modules(scripts) if not re.search(r"\b%s\.\w+\(" % m, entry)]
