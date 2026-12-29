@@ -536,6 +536,10 @@
      "wage_growth": {
       "on": false,
       "pct": 3
+     },
+     "freight_cost": {
+      "on": false,
+      "pct": 4
      }
     },
     "economics": {
@@ -859,6 +863,14 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
+      },
+      {
+       "id": "freight_cost",
+       "label": "Freight cost",
+       "why": "moves delivery cost",
+       "likely_pct": 4,
+       "min_pct": -5,
+       "max_pct": 12
       }
      ],
      "review": {
@@ -1011,6 +1023,10 @@
       "wage_growth": {
        "on": false,
        "pct": 3
+      },
+      "freight_cost": {
+       "on": false,
+       "pct": 4
       }
      },
      "economics": {
@@ -1334,6 +1350,14 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
+       },
+       {
+        "id": "freight_cost",
+        "label": "Freight cost",
+        "why": "moves delivery cost",
+        "likely_pct": 4,
+        "min_pct": -5,
+        "max_pct": 12
        }
       ],
       "review": {
@@ -2117,6 +2141,10 @@
      "wage_growth": {
       "on": false,
       "pct": 3
+     },
+     "freight_cost": {
+      "on": false,
+      "pct": 4
      }
     },
     "economics": {
@@ -2440,6 +2468,14 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
+      },
+      {
+       "id": "freight_cost",
+       "label": "Freight cost",
+       "why": "moves delivery cost",
+       "likely_pct": 4,
+       "min_pct": -5,
+       "max_pct": 12
       }
      ],
      "review": {
@@ -2592,6 +2628,10 @@
       "wage_growth": {
        "on": false,
        "pct": 3
+      },
+      "freight_cost": {
+       "on": false,
+       "pct": 4
       }
      },
      "economics": {
@@ -2915,6 +2955,14 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
+       },
+       {
+        "id": "freight_cost",
+        "label": "Freight cost",
+        "why": "moves delivery cost",
+        "likely_pct": 4,
+        "min_pct": -5,
+        "max_pct": 12
        }
       ],
       "review": {
@@ -3722,6 +3770,10 @@
      "wage_growth": {
       "on": false,
       "pct": 3
+     },
+     "freight_cost": {
+      "on": false,
+      "pct": 4
      }
     },
     "economics": {
@@ -4045,6 +4097,14 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
+      },
+      {
+       "id": "freight_cost",
+       "label": "Freight cost",
+       "why": "moves delivery cost",
+       "likely_pct": 4,
+       "min_pct": -5,
+       "max_pct": 12
       }
      ],
      "review": {
@@ -4202,6 +4262,10 @@
       "wage_growth": {
        "on": false,
        "pct": 3
+      },
+      "freight_cost": {
+       "on": false,
+       "pct": 4
       }
      },
      "economics": {
@@ -4525,6 +4589,14 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
+       },
+       {
+        "id": "freight_cost",
+        "label": "Freight cost",
+        "why": "moves delivery cost",
+        "likely_pct": 4,
+        "min_pct": -5,
+        "max_pct": 12
        }
       ],
       "review": {
@@ -5316,6 +5388,10 @@
      "wage_growth": {
       "on": false,
       "pct": 3
+     },
+     "freight_cost": {
+      "on": false,
+      "pct": 4
      }
     },
     "economics": {
@@ -5641,6 +5717,14 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
+      },
+      {
+       "id": "freight_cost",
+       "label": "Freight cost",
+       "why": "moves delivery cost",
+       "likely_pct": 4,
+       "min_pct": -5,
+       "max_pct": 12
       }
      ],
      "review": {
@@ -5794,6 +5878,10 @@
       "wage_growth": {
        "on": false,
        "pct": 3
+      },
+      "freight_cost": {
+       "on": false,
+       "pct": 4
       }
      },
      "economics": {
@@ -6119,6 +6207,14 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
+       },
+       {
+        "id": "freight_cost",
+        "label": "Freight cost",
+        "why": "moves delivery cost",
+        "likely_pct": 4,
+        "min_pct": -5,
+        "max_pct": 12
        }
       ],
       "review": {
@@ -8189,6 +8285,10 @@
      "wage_growth": {
       "on": false,
       "pct": 3
+     },
+     "freight_cost": {
+      "on": false,
+      "pct": 4
      }
     },
     "economics": {
@@ -8512,6 +8612,14 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
+      },
+      {
+       "id": "freight_cost",
+       "label": "Freight cost",
+       "why": "moves delivery cost",
+       "likely_pct": 4,
+       "min_pct": -5,
+       "max_pct": 12
       }
      ],
      "review": {
@@ -8666,6 +8774,10 @@
       "wage_growth": {
        "on": false,
        "pct": 3
+      },
+      "freight_cost": {
+       "on": false,
+       "pct": 4
       }
      },
      "economics": {
@@ -8989,6 +9101,14 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
+       },
+       {
+        "id": "freight_cost",
+        "label": "Freight cost",
+        "why": "moves delivery cost",
+        "likely_pct": 4,
+        "min_pct": -5,
+        "max_pct": 12
        }
       ],
       "review": {
@@ -9917,6 +10037,10 @@
      "wage_growth": {
       "on": false,
       "pct": 3
+     },
+     "freight_cost": {
+      "on": false,
+      "pct": 4
      }
     },
     "economics": {
@@ -10259,6 +10383,14 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
+      },
+      {
+       "id": "freight_cost",
+       "label": "Freight cost",
+       "why": "moves delivery cost",
+       "likely_pct": 4,
+       "min_pct": -5,
+       "max_pct": 12
       }
      ],
      "review": {
@@ -10411,6 +10543,10 @@
       "wage_growth": {
        "on": false,
        "pct": 3
+      },
+      "freight_cost": {
+       "on": false,
+       "pct": 4
       }
      },
      "economics": {
@@ -10753,6 +10889,14 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
+       },
+       {
+        "id": "freight_cost",
+        "label": "Freight cost",
+        "why": "moves delivery cost",
+        "likely_pct": 4,
+        "min_pct": -5,
+        "max_pct": 12
        }
       ],
       "review": {
@@ -11555,6 +11699,10 @@
      "wage_growth": {
       "on": false,
       "pct": 3
+     },
+     "freight_cost": {
+      "on": false,
+      "pct": 4
      }
     },
     "economics": {
@@ -11878,6 +12026,14 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
+      },
+      {
+       "id": "freight_cost",
+       "label": "Freight cost",
+       "why": "moves delivery cost",
+       "likely_pct": 4,
+       "min_pct": -5,
+       "max_pct": 12
       }
      ],
      "review": {
@@ -12030,6 +12186,10 @@
       "wage_growth": {
        "on": false,
        "pct": 3
+      },
+      "freight_cost": {
+       "on": false,
+       "pct": 4
       }
      },
      "economics": {
@@ -12353,6 +12513,14 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
+       },
+       {
+        "id": "freight_cost",
+        "label": "Freight cost",
+        "why": "moves delivery cost",
+        "likely_pct": 4,
+        "min_pct": -5,
+        "max_pct": 12
        }
       ],
       "review": {
@@ -13136,6 +13304,10 @@
      "wage_growth": {
       "on": false,
       "pct": 3
+     },
+     "freight_cost": {
+      "on": false,
+      "pct": 4
      }
     },
     "economics": {
@@ -13459,6 +13631,14 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
+      },
+      {
+       "id": "freight_cost",
+       "label": "Freight cost",
+       "why": "moves delivery cost",
+       "likely_pct": 4,
+       "min_pct": -5,
+       "max_pct": 12
       }
      ],
      "review": {
@@ -13611,6 +13791,10 @@
       "wage_growth": {
        "on": false,
        "pct": 3
+      },
+      "freight_cost": {
+       "on": false,
+       "pct": 4
       }
      },
      "economics": {
@@ -13934,6 +14118,14 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
+       },
+       {
+        "id": "freight_cost",
+        "label": "Freight cost",
+        "why": "moves delivery cost",
+        "likely_pct": 4,
+        "min_pct": -5,
+        "max_pct": 12
        }
       ],
       "review": {
