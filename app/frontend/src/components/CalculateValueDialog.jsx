@@ -29,7 +29,7 @@ import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
-import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors, wizardPagesOf } from '../lib/valueWizard.js';
 import { singleFlight } from '../lib/singleFlight.js';
 import { VALUE_STEPS } from '../lib/valueSteps.js';
 const STEPS = VALUE_STEPS;
@@ -141,7 +141,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const ready = Boolean(plan && answers);
   const hasMacro = ready && factorsOf(plan).length > 0;
   const factorsOn = ready && showsFactors(plan, answers);
-  const pages = useMemo(() => ['data', 'kinds', ...(ready ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(factorsOn ? ['market'] : []), 'adjustments', 'story', 'terms'] : [])], [plan, answers, ready, hasMacro, factorsOn]);
+  const pages = useMemo(() => wizardPagesOf(plan, answers), [plan, answers]);
   // Edit on a formula box: the first input of the page that made it takes the focus (a slider first, as the page's own control).
   useEffect(() => {
     if (!focusTick) return;
