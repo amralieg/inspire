@@ -113,3 +113,26 @@ test('REQ-1552: a first run of one use case shows the "0 of 1 calculated" count 
     assert.match(await progress.locator('[data-value-run-label]').innerText(), /0 of 1 calculated/, 'the first run says how far it is');
   } finally { release(); await ui.close(); }
 });
+
+test('REQ-443: Open on the value bar reopens the live run dialog; Run in background hides it and the bar goes on; a run nobody started opens no dialog', async () => {
+  const { ui, inflight, release } = await openHeld({ width: 1440, height: 900 });
+  const { page } = ui;
+  try {
+    const bar = page.locator('[data-value-run-progress] [data-value-bg]');
+    await bar.waitFor({ timeout: 15000 });
+    for (let i = 0; i < 50 && inflight.now < 4; i += 1) await page.waitForTimeout(100);
+    const dialog = page.getByRole('dialog', { name: 'Value run' });
+    assert.equal(await dialog.count(), 0, 'a run that started on its own runs in the background, no dialog');
+    await bar.getByRole('button', { name: 'Open' }).click();
+    await dialog.waitFor({ timeout: 5000 });
+    assert.equal(await dialog.locator('[data-value-run-row]').count(), 6, 'the dialog lists the six use cases of the run');
+    assert.equal(await dialog.locator('[data-value-run-row][data-value-run-state="working"]').count(), 4, 'it shows the four being calculated now');
+    assert.equal(await dialog.locator('[data-value-run-dialog-label]').innerText(), await bar.locator('[data-value-run-label]').innerText(), 'the dialog and the bar say the same n of N');
+    release();
+    await dialog.locator('[data-value-run-row][data-value-run-state="working"]').first().waitFor({ state: 'detached', timeout: 15000 });
+    assert.ok(await dialog.isVisible(), 'the dialog tracks the run live while it stays open');
+    await dialog.getByRole('button', { name: /Run in background|Close/ }).first().click();
+    assert.equal(await dialog.count(), 0, 'Run in background hides the dialog');
+    assert.equal(await page.locator('[data-value-run-progress]').count(), 1, 'the bar above the cards stays');
+  } finally { release(); await ui.close(); }
+});
