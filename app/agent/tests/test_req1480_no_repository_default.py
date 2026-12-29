@@ -30,3 +30,21 @@ def test_the_gate_ships_wheels_unless_the_repository_is_asked_for(monkeypatch):
     for extra in ([], ["--pip-from-repository"], ["--wheel-bundle"]):
         ci.main_gate(["--sha", SHA] + extra, apis={"my-uae": object()})
     assert seen == [True, False, True]
+
+
+def test_failure_class_sweep_names_the_principal_and_job_of_a_repository_failure():
+    sweep = _load("failure_class_sweep")
+
+    class Api:
+        def get(self, path):
+            if "runs/list" in path:
+                return {"runs": [{"run_id": 1, "state": {"result_state": "FAILED"}}, {"run_id": 2, "state": {"result_state": "SUCCESS"}}, {"run_id": 3, "state": {"result_state": "FAILED"}}]}
+            rid = path.rsplit("=", 1)[1]
+            msg = "Failed to resolve package repository settings: permission denied" if rid == "1" else "OOM"
+            return {"job_id": 77, "run_name": "j" + rid, "run_as_user_name": "sp-x", "state": {"state_message": msg}, "tasks": []}
+
+    hits = sweep.sweep(Api(), 3)
+    assert [(h["run_id"], h["job_id"], h["principal"]) for h in hits] == [(1, 77, "sp-x")]
+    lines = []
+    assert sweep.main(["--profile", "p"], api=Api(), out=lines.append) == 1 and "1 run(s)" in lines[-1]
+    assert sweep.main(["--profile", "p", "--needle", "no such class"], api=Api(), out=lines.append) == 0
