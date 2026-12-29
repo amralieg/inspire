@@ -131,3 +131,12 @@ test('a story whose number did not load is left out, never read with Not recorde
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
+
+test('REQ-286: every KPI that has a caption shows its own plain note under its number, in the order of the tiles', async () => {
+  const notes = ['Dollars lost to discounts in the period', 'Loss as a share of revenue', 'Stores on the list at the latest run'];
+  const captioned = KPIS.map((k, i) => ({ ...k, caption: notes[i] }));
+  const { page, context } = await open({ now: 48, before: 40 }, captioned);
+  assert.equal(await page.locator('.kpi .kpi-note').count(), 3, 'one note per tile');
+  for (let i = 0; i < 3; i += 1) assert.equal(await page.locator('.kpi').nth(i).locator('.kpi-note').innerText(), notes[i]);
+  await context.close();
+});
