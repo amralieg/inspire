@@ -19,3 +19,12 @@ test('REQ-1174: storage that throws is treated as not closed and never throws', 
   assert.equal(genieClosed(broken), false);
   assert.doesNotThrow(() => holdGenie(true, broken));
 });
+
+import { readFileSync } from 'node:fs';
+
+test('REQ-1174: App.jsx wires the flag, showScreen sets it and showGenie and openGenie clear it', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.match(app, /const showScreen = \(\) => \{ holdGenie\(true\);/);
+  assert.match(app, /const showGenie = \(\) => \{ holdGenie\(false\);/);
+  assert.match(app, /const openGenie = \(\) => \{[^\n]*holdGenie\(false\);/);
+});
