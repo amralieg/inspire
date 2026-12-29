@@ -541,3 +541,21 @@ class HourlyFieldsThroughTheGateEntry(unittest.TestCase):
         self.assertEqual(only({"last_dev_merge_age_s": 3600}), [])
         self.assertTrue(only({"features_done": 400, "features_target": 447}))
         self.assertEqual(only({"features_done": 447, "features_target": 447}), [])
+
+
+class ChildrenCapAndVisibility(unittest.TestCase):
+    def only(self, state):
+        return [v for v in violations(state) if "REQ-1451" in v]
+
+    def test_req1451_more_children_than_the_cap_is_flagged(self):
+        names = [f"w{i}" for i in range(16)]
+        self.assertTrue(self.only({"children": {"cap": 14, "names": names}}))
+        self.assertEqual(self.only({"children": {"cap": 14, "names": names[:14]}}), [])
+
+    def test_req1451_every_live_builder_must_be_a_visible_child(self):
+        builders = [{"name": "w1", "state": "running", "run_id": "r1"}, {"name": "w2", "state": "closed"}]
+        self.assertTrue(self.only({"children": {"cap": 1, "names": ["w9"]}, "builders": builders}))
+        self.assertEqual(self.only({"children": {"cap": 1, "names": ["w1"]}, "builders": builders}), [])
+
+    def test_req1451_fewer_children_than_the_cap_is_still_flagged(self):
+        self.assertTrue(self.only({"children": {"cap": 14, "visible": 11}}))

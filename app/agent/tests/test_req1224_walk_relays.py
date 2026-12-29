@@ -44,3 +44,10 @@ def test_req1384_1386_1390_rules_flagged_through_the_conduct_gate():
     for rid, text, rule in GATED:
         assert f"{rid}: {rule}" in conduct_check.text_gates(row(rid, text), "", None, TODAY)["walk_row_check"]
         assert f"{rid}: {rule}" not in conduct_check.text_gates(row(rid, "done and closed"), "", None, TODAY)["walk_row_check"]
+
+
+def test_req1224_ledger_has_a_row_for_req_c65_005_so_walks_can_check_it():
+    ledger = open(os.path.join(os.path.dirname(SCRIPTS), "docs", "requirements", "ledger.md"), encoding="utf-8").read()
+    assert any(line.startswith("| REQ-C65-005 |") for line in ledger.splitlines())
+    both = row("REQ-1224", RELAYS[2][1]) + "".join(l + "\n" for l in ledger.splitlines() if l.startswith("| REQ-C65-005 |"))
+    assert "relay-names-id-without-row" not in [n for _, n in check(both, TODAY)]

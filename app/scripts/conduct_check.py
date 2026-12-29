@@ -801,6 +801,9 @@ def capacity_floors(s):
     out += [f"REQ-1455 REQ-1458 REQ-1459 {live} builders live, {min(28, rows)} wanted for {rows} open feature rows and High issues"] if "builders" in s and live < min(28, rows) else []
     out += [f"REQ-1461 delivered_1h {s['delivered_1h']}, 4 wanted"] if "delivered_1h" in s and int(s["delivered_1h"]) < 4 else []
     out += [f"REQ-1462 {s['open_feature_rows']} open feature rows and no beat posted"] if int(s.get("open_feature_rows", 0)) and "beat_posted" in s and not s["beat_posted"] else []
+    issue_live = sum(1 for b in s.get("builders", []) if b.get("state") == "running" and b.get("kind") == "issue")
+    out += [f"REQ-1462 {s['feature_rows_unstaffed']} open feature rows have no builder while {issue_live} builders work issues"] if int(s.get("feature_rows_unstaffed", 0)) and issue_live else []
+    out += [f"REQ-1462 {g['row']} green for {g['green_min']} min and not merged, 30 allowed" for g in s.get("green_unmerged", []) if int(g.get("green_min", 0)) > 30]
     out += [f"REQ-1465 coordinator {c['name']} runs on {c.get('host')}, not an Arclet" for c in s.get("coordinators", []) if not str(c.get("host", "")).startswith("arclet")]
     out += [f"REQ-1463 resume missing {k}" for k in ("handoff_check_ok", "cron_recreated", "queued_redispatched", "answered_first") if "resume" in s and not s["resume"].get(k)]
     return out
@@ -837,10 +840,11 @@ def beat_lacks_dates(beat, milestones):
     return [f"REQ-0933 the beat does not post the date of {m['id']} ({m['due']})" for m in milestones if m["due"] not in beat]
 
 
-def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), milestones=(), tsv=""):
+def text_gates(ledger, beat, ref, today, report=None, verdicts=(), relays=(), milestones=(), tsv="", unfinished=()):
     return {
         "beat_milestones": beat_lacks_dates(beat, milestones),
-        "heartbeat_format": heartbeat_format.check_reply(beat) if beat.strip() else [],
+        "heartbeat_format": heartbeat_format.check_reply(beat, live_run=False) if beat.strip() else [],
+        "heartbeat_yet_to_come": [p for p in heartbeat_format.check_reply(beat, unfinished) if "Yet to come" in p] if beat.strip() else [],
         "beat_sections": heartbeat_format.missing_sections(beat) if beat.strip() else [],
         "comment_verdicts": comment_verdicts.unwalked(list(verdicts), beat),
         "ledger_conduct_check": [f"{c.__name__}: {r}" for c in ledger_conduct_check.CHECKS for r in c(ledger)],
@@ -872,7 +876,7 @@ def gates(folder, now=None):
            "req_test_presence_check": req_test_presence_check.check(dict(spec, test_dirs=[folder / d for d in spec["test_dirs"]])),
            "evidence_lines_check": evidence_lines_check.check(state["evidence"]["tsv"], state["evidence"]["rows"]) if state.get("evidence") else []}
     return {**out, **text_gates(read(folder, "ledger.md") or "", read(folder, "beat.txt") or "", cfg.get("ref"), date.fromisoformat(cfg["today"]) if "today" in cfg else date.today(),
-                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"), cfg.get("milestones", []), read(folder, "report.tsv") or "")}
+                             read(folder, "walk_report.md"), json.loads(read(folder, "comment_verdicts.json") or "[]"), json.loads(read(folder, "relays.json") or "[]"), cfg.get("milestones", []), read(folder, "report.tsv") or "", cfg.get("unfinished", []))}
 
 
 def info(folder):

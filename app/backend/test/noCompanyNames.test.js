@@ -361,3 +361,27 @@ test('REQ-1126: a report file under reports/ at the root or inside app is listed
     fs.rmSync(repo, { recursive: true, force: true });
   }
 });
+
+const GOVERNANCE_DOCS = ['CLAUDE.md', 'app/docs/requirements/ledger.md'];
+function governanceHits(repo, names = NAME_DIGESTS) {
+  return GOVERNANCE_DOCS.flatMap((rel) => {
+    const text = fs.readFileSync(path.join(repo, rel), 'utf8');
+    return denylistHits(withoutCountryNames(rel, text), names).map((index) => `${rel}:${lineOf(text, index)}`);
+  });
+}
+
+test('REQ-701: CLAUDE.md and the requirements ledger name no customer or company, and a name planted in either is caught', () => {
+  assert.deepEqual(governanceHits(REPO), []);
+  const os = require('node:os');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-names-701-'));
+  try {
+    for (const rel of GOVERNANCE_DOCS) {
+      fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
+      fs.writeFileSync(path.join(repo, rel), `rule text\nworked with ${PLANTED} last week\n`);
+    }
+    assert.deepEqual(governanceHits(repo, PLANTED_NAMES), GOVERNANCE_DOCS.map((rel) => `${rel}:2`));
+    assert.deepEqual(governanceHits(repo), []);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});

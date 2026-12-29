@@ -277,6 +277,11 @@ class PreflightTest(unittest.TestCase):
         self.assertIn("GRANT CREATE CATALOG ON METASTORE TO `someone@example.com`", error)
         self.assertNotIn("could not be read", error)
 
+    def test_req1564_readme_step_3_names_create_catalog_and_the_grant(self):
+        step = next(line for line in (pathlib.Path(__file__).resolve().parents[3] / "README.md").read_text().splitlines() if line.startswith("3. "))
+        self.assertIn("CREATE CATALOG", step)
+        self.assertIn("GRANT CREATE CATALOG ON METASTORE", step)
+
 
 class AppScopesTest(unittest.TestCase):
     # REQ-334: a fresh install never asks the workspace for a scope it refuses
