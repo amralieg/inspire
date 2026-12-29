@@ -830,7 +830,7 @@ function sections(m) {
   if (m.includeInfographic) out.push(infographicPage(m, b)); // the At a glance page comes before the closing page, as in the PPTX
   // Closing
   out.push({ kind: 'closing', bleed: true, room: H, used: 700, parts: [`<section class="closing">${artSvg('rings')}<div class="in"><div class="kick">${esc(T('doc_next_steps'))}</div>`
-    + `<h2>${esc(T('doc_closing_title'))}</h2><div class="gold">${b.html(m.businessName)}</div><div class="sum">${b.text(m.closingSummary)}</div>${wordmark('light big')}`
+    + `<h2>${esc(T('doc_closing_title'))}</h2><div class="gold">${b.html(m.businessName)}</div><div class="sum">${b.text(m.closingSummary)}</div>${nova(40)}${wordmark('light big')}`
     + `<div class="meta">${b.html(genBy(m))}</div></div></section>`] });
   return out;
 }
