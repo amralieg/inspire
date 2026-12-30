@@ -55,6 +55,12 @@ class RcStatus(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("A-1", r.stdout)
 
+    def test_scope_counts_only_req_table_rows(self):
+        ledger = ("- A-1 | RC2 | DEV | list row\n| X-9 | a | b | DEV | z |\n"
+                  "| REQ-1 | a | b | DEV | z |\n| REQ-2 | a | b | OUT | z |\n| REQ-3 | a | b |  | z |\n")
+        r, _ = self.run_it(ledger, HEAD)
+        self.assertIn("SCOPE: 1/2 open", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
