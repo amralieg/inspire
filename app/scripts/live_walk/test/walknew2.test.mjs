@@ -116,6 +116,15 @@ test('REQ-1589: 200 JSON with a run id passes; non-200, non-JSON, parse error te
   bad(W.judge1589, { ...f, seen: [{ status: 200, json: null }] }, 'not json'); bad(W.judge1589, { ...f, text: 'Unexpected token <' }, 'parse error'); bad(W.judge1589, { ...f, started: {} }, 'no run id');
 });
 
+test('REQ-1589: a 202 start counts as its followed launch answer: resolved 200 passes, unresolved or failed fails', () => {
+  const f = { text: '', started: { run_id: '7' } };
+  const run = (seen, launches) => W.judge1589({ ...f, seen: W.finalStarts(seen, launches) });
+  const slow = [{ status: 202, json: { launch_id: 'L1' }, launch: 'L1' }];
+  assert.deepEqual(run(slow, { L1: { status: 200, json: { run_id: '7' } } }), []);
+  assert.ok(run(slow, {}).length > 0, 'an unresolved 202 must fail');
+  assert.ok(run(slow, { L1: { status: 500, json: {} } }).length > 0, 'a failed launch must fail');
+});
+
 test('REQ-1591: a non-manager launcher reads the run and may cancel it; managers, 403s, refusals fail', () => {
   const f = { id: '5', manager: false, run: 200, out: 200, cancel: { allowed: true }, monitor: 'Run 5', controls: 2 };
   good(W.judge1591, f);
