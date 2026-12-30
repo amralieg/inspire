@@ -22,5 +22,6 @@ if git describe --exact-match --tags HEAD 2>/dev/null | grep -q rc; then python3
 python3 scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/index.html --dist frontend/dist
 [ -z "${REPORT_TSV:-}" ] || python3 scripts/blocked_tsv_check.py "$REPORT_TSV"
 [ -z "${RELAY_TEXT:-}" ] || python3 scripts/blocked_relay_check.py "$RELAY_TEXT"
+python3 scripts/rc_status.py --check
 python3 scripts/merge_decided_tests_guard.py --repo .. --rev HEAD
 (cd agent/agent && python3 app_shell/embed.py check && python3 gen_notebooks.py check)
