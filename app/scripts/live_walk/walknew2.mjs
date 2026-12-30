@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, mvpPage, runSteps } from './batchlib.mjs';
 import { dashFailures, alertFailures, genieFailures, BAD } from './walk634.mjs';
 import { EMPTY_STATE } from './openScreen.mjs';
+import { openValueWizard } from './walkpick.mjs';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -230,7 +231,7 @@ step('REQ-1533', async ({ page }) => {
   const uc = await useCase(page);
   const d = page.locator('[role=dialog]');
   await page.locator(`[data-row-key="${uc}"]`).first().click({ timeout: 15000 }).catch(() => {});
-  await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 }).catch(() => {});
+  await openValueWizard(page, page.locator(`[data-row-key="${uc}"]`).first()).catch(() => {});
   await d.first().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(8000);
   const f = { owner: a.owner, me, seen, dialogs: await d.count(), text: await d.first().innerText().catch(() => ''), alerts: await d.locator('[role=alert]').count() };
   return verdict({ failures: judge1533(f) }, `session owned by ${a.owner}, walk user ${me}: case-plan ${seen.join(', ')}, plan shown`);

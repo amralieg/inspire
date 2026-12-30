@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled, listedUc, valueButtonOfUc } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled, listedUc, valueButtonOfUc, openValueWizard } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -106,4 +106,23 @@ test('REQ-650-WALK must-fail: the page-wide first button is the other row', asyn
 test('REQ-650-WALK must-keep: valueButtonOfUc picks the named row button', async () => {
   assert.equal(await expectOn(spec((p) => valueButtonOfUc(p, 'Basket size').getAttribute('id')), twoRows), 'b');
   assert.equal(await expectOn(spec((p) => valueButtonOfUc(p, 'Churn model').getAttribute('id')), twoRows), 'a');
+});
+
+// REQ-1533 REQ-1541: the page holds a summary-strip "Calculate value" and a bulk "Calculate value for 2" that open no dialog, above the rows.
+const wizardPage = (rowControl) => `<div><button id="strip" onclick="document.title='bulk'">Calculate value</button><button id="bulk" onclick="document.title='bulk'">Calculate value for 2</button>
+<div data-use-case-row>${rowControl}</div></div><script>
+const wiz = () => { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.id = 'wizard'; document.body.append(d); };
+window.openEdit = () => { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.setAttribute('data-value-edit-panel', ''); d.innerHTML = '<button onclick="this.parentElement.remove(); wiz()">Recalculate</button>'; document.body.append(d); };
+window.wiz = wiz;</script>`;
+const calcRow = wizardPage('<button data-value-calculate onclick="wiz()">+ Calculate value at stake</button>');
+const editRow = wizardPage('<button data-value-edit aria-label="Edit value" onclick="openEdit()">Edit</button>');
+const opened = (html, open) => expectOn(spec(async (p) => { await open(p).catch(() => {}); return p.title().then(async (t) => `${t}|${await p.locator('#wizard').count()}`); }), html);
+test('REQ-1533 must-fail: the page-wide first Calculate value button is the summary strip and opens no wizard', async () => {
+  assert.equal(await opened(calcRow, (p) => p.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 2000 })), 'bulk|0');
+});
+test('REQ-1533 must-keep: openValueWizard opens the wizard from the row control, not the strip or the bulk bar', async () => {
+  assert.equal(await opened(calcRow, (p) => openValueWizard(p, p.locator('[data-use-case-row]'), 2000)), '|1');
+});
+test('REQ-1533 must-keep: a calculated row opens its Edit panel, then Recalculate opens the wizard', async () => {
+  assert.equal(await opened(editRow, (p) => openValueWizard(p, p.locator('[data-use-case-row]'), 2000)), '|1');
 });

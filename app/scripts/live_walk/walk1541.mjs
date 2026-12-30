@@ -1,12 +1,12 @@
 // REQ-1541: the value wizard shows little text per step and the calculation is unchanged.
-// Usage: --session <run id> [--max-words 25]. Opens the wizard from a use case, walks every step with Next, counts the words above the controls of each step.
+// Usage: --session <run id> [--max-words 25]. Opens the wizard from the first use case's own value control, walks every step with Next, counts the words above the controls of each step.
 import { checks, main } from './rowwalk.mjs';
+import { openValueWizard } from './walkpick.mjs';
 export const spec = {
   id: 'REQ-1541', title: 'Value wizard: at most 25 words of step copy, every step', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
-    await page.getByRole('checkbox', { name: 'Select all', exact: true }).first().check();
-    await page.getByRole('button', { name: /^Calculate value for \d+/ }).click();
+    await openValueWizard(page, page.locator('[data-use-case-row]').first());
     const dlg = page.locator('[role=dialog]');
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     a.steps = [];
