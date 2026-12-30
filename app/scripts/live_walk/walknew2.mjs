@@ -279,9 +279,16 @@ step('REQ-1573', async () => {
   return verdict({ failures: judge1573(f) }, `upgraded from rc.8, Discover started: ${r.state}, inspire_discover found`);
 }, API_ONLY);
 
+export const finalStarts = (seen, launches) => seen.map((x) => (x.launch && launches[x.launch]) || x);
+
 step('REQ-1589', async ({ page }) => {
-  const seen = []; let started = null;
-  page.on('response', async (r) => { if (/\/api\/demo-data\/start/.test(r.url())) { const t = await r.text().catch(() => ''); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } seen.push({ status: r.status(), json: j }); if (j) started = j; } });
+  const raw = []; const launches = {};
+  const read = async (r) => { const t = await r.text().catch(() => ''); try { return JSON.parse(t); } catch { return null; } };
+  page.on('response', async (r) => {
+    if (/\/api\/demo-data\/start/.test(r.url())) { const j = await read(r); raw.push({ status: r.status(), json: j, launch: r.status() === 202 ? j?.launch_id : undefined }); }
+    const m = /\/api\/run\/launch\/([^/?]+)/.exec(r.url());
+    if (m && r.status() !== 202) launches[m[1]] = { status: r.status(), json: await read(r) };
+  });
   await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
   await page.locator('[data-start-new]').first().click({ timeout: 20000 });
   await page.locator('[data-wiz-no-data]').first().click({ timeout: 20000 });
@@ -290,6 +297,8 @@ step('REQ-1589', async ({ page }) => {
   await page.getByPlaceholder(/demo for an airline/).first().fill('A small retailer: stores, products and daily sales.', { timeout: 20000 });
   await page.getByRole('button', { name: /Generate data/ }).first().click({ timeout: 20000 });
   await page.waitForTimeout(15000);
+  for (let n = 0; n < 24 && raw.some((x) => x.launch && !launches[x.launch]); n += 1) await page.waitForTimeout(5000);
+  const seen = finalStarts(raw, launches); const started = [...seen].reverse().find((x) => x.json)?.json || null;
   const out = judge1589({ seen, started, text: await body(page) });
   demo.run = String(started?.inspire_run_id || started?.run_id || demo.run || ''); demo.session = String(started?.session_id || '');
   return verdict({ failures: out }, `POST /api/demo-data/start 200 JSON, run ${demo.run} started`);

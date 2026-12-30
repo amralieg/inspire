@@ -122,4 +122,5 @@ test('D-C166-11: under the no-person-grants header the demo-data start creates n
   const held = await start({ 'X-Inspire-No-Person-Grants': '1' });
   assert.deepEqual([held.generators, held.writes], [[], []], held.done.text);
   assert.match(held.done.text, /not run: POST \/api\/2\.1\/jobs\/create \(a job whose code grants\)/);
+  assert.equal(held.done.status, 403, held.done.text);
 });
