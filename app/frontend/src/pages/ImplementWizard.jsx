@@ -1224,11 +1224,6 @@ export default function ImplementWizard({
     if (lastStep && appNameCheck?.ok === false && (!appNameCheck.suggested || appNameTyped.current)) setLastNameShown(true);
   }, [lastStep, appNameCheck]);
 
-  const recheckAccess = () => {
-    setPreflight(null);
-    setPreflightError('');
-    setGrantRound((n) => n + 1);
-  };
   const grantAppRead = async () => {
     if (!appUnreadable) return;
     setGranting(true);
@@ -1239,7 +1234,9 @@ export default function ImplementWizard({
       setContext(data);
       setAppGrant({ ...got, text: appGrantText(got) });
       setAppUnreadable(got.app_unreadable || null);
-      recheckAccess();
+      setPreflight(null);
+      setPreflightError('');
+      setGrantRound((n) => n + 1);
     } catch (e) {
       setAppGrant({ ran: [], failed: [], error: e.message });
       if (e.body?.app_unreadable) setAppUnreadable(e.body.app_unreadable);
@@ -1571,7 +1568,9 @@ export default function ImplementWizard({
     ...(buildStep ? [lastStep ? planError : '', lastStep ? '' : preflightError, ...deliveryChecks, ...earlierGaps] : []),
   ].filter(Boolean))];
   const checkAgain = async () => {
-    recheckAccess();
+    setPreflight(null);
+    setPreflightError('');
+    setGrantRound((n) => n + 1);
     try {
       const data = await apiFetch(`/api/inspire/implement/context?${contextQ}`);
       setContext(data);
