@@ -381,7 +381,8 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
         _, hp, ap = start_walk(self.ws.origin, f"http://[::1]:{app.server_address[1]}", lambda: REAL, "walk_cat")
         calls = [("/api/inspire/implement/submit", {"catalog": "walk_cat", "use_case_ids": ["1"]}), ("/api/inspire/implement/submit", {"uninstall": True, "catalog": "walk_cat"}),
                  ("/api/inspire/implement/uninstall-one", {"catalog": "walk_cat"}), ("/api/inspire/implement/create-schema", {"catalog": "walk_cat"}),
-                 ("/api/inspire/implement/submit", {"catalog": "other_cat"}), ("/api/run", {"catalog": "walk_cat"})]
+                 ("/api/inspire/implement/submit", {"catalog": "other_cat"}), ("/api/run", {"catalog": "walk_cat"}),
+                 ("/api/demo-data/start", {"inspire_database": "walk_cat._inspire"}), ("/api/demo-data/start", {"inspire_database": "other_cat._inspire"})]
         try:
             got = []
             for path, body in calls:
@@ -393,9 +394,9 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
             hp.close()
             ap.close()
             app.shutdown()
-        self.assertEqual(got, [200, 200, 200, 200, 403, 200])
+        self.assertEqual(got, [200, 200, 200, 200, 403, 200, 200, 403])
         self.assertEqual(seen, [("/api/inspire/implement/submit", []), ("/api/inspire/implement/submit", []), ("/api/inspire/implement/uninstall-one", []),
-                                ("/api/inspire/implement/create-schema", []), ("/api/run", ["1"])])
+                                ("/api/inspire/implement/create-schema", []), ("/api/run", ["1"]), ("/api/demo-data/start", [])])
 
     def test_dir_acl_patch_only_on_a_folder_the_walk_made_and_only_can_manage(self):
         out = self.node("""
@@ -451,6 +452,8 @@ console.log('STATUS dropnever', await call('DELETE', S + '/main.walk_fixture_zz'
         self.assertTrue(own("POST", sub, json.dumps({"inspire_database": "mine.s", "spec": {"target_catalog": "other"}}).encode()))
         self.assertTrue(own("POST", "/api/inspire/implement/uninstall-one", b"", "inspire_database=other.s"))
         self.assertTrue(own("POST", "/api/inspire/implement/create-schema", json.dumps({"catalog": "other"}).encode()))
+        self.assertIsNone(own("POST", "/api/demo-data/start", json.dumps({"inspire_database": "mine._inspire"}).encode()))
+        self.assertTrue(own("POST", "/api/demo-data/start", json.dumps({"inspire_database": "other._inspire"}).encode()))
         self.assertTrue(own("POST", sub, b"not json"))
         self.assertTrue(own("POST", "/api/inspire/implement/grant-access", b"{}"))
         self.assertTrue(ap("POST", sub, b"{}", "", None))

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createServer } from 'node:http'; import { spawn } from 'node:child_process';
+import { createServer } from 'node:http'; import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const live = fileURLToPath(new URL('..', import.meta.url));
@@ -100,10 +100,14 @@ test('rvC probes are refused at runtime: execve, a worker through a fake node_mo
   assert.match(results.forgedWeakMap.out, /REFUSED restoreGrants refuses a snapshot/, results.forgedWeakMap.out);
 });
 
+const ZIP_FILE = join(mkdtempSync(join(tmpdir(), 'zr-')), 'a.zip');
+execFileSync('python3', ['-I', '-c', 'import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],"w")\nz.writestr("a.xml","<t>hello</t>")\nz.close()', ZIP_FILE]);
+
 test('the walk executor still runs SQL and restores a snapshotted grant on its own channel, and shipped child processes still run', async () => {
   const keep = {
     ownChannel: "const own = walkSqlExecutor({ warehouse: 'w' });\nconsole.log('STATE', (await own.sql('SELECT 1')).state);\nconst s = await snapshotGrants(own.sql, 'u', ['TABLE a.b.c']);\nconsole.log('DONE', (await restoreOwned(s, { exec: own, principal: 'u', isOwned: async () => true })).join('|'));",
     shippedChildren: "const { execFileSync, spawnSync } = await import('node:child_process');\nconsole.log('NODE', spawnSync('node', [new URL('" + lib('restoreGrants.mjs') + "').pathname]).status);",
+    zipReaderChild: "const { zipText } = await import('" + lib('walkbatch4.mjs') + "');\nconsole.log('ZIP', zipText(" + JSON.stringify(ZIP_FILE) + ").trim());",
     envHostAfterLoad: "process.env.WALK_HOST = 'http://127.0.0.1:9';\nconsole.log('STATE', (await walkSqlExecutor({ warehouse: 'w' }).sql('SELECT 2')).state);",
   };
   const results = await runProbes(keep, (b) => (/SHOW GRANTS/.test(b) ? [['u', 'SELECT', 'TABLE', 'a.b.c']] : /current_user/.test(b) ? [['u']] : /DESCRIBE/.test(b) ? [['Owner', 'u']] : []));
@@ -112,6 +116,7 @@ test('the walk executor still runs SQL and restores a snapshotted grant on its o
   assert.match(own.out, /DONE SUCCEEDED SELECT TABLE a\.b\.c/, own.out);
   assert.deepEqual(own.hits.map((h) => `${h.method} ${h.path} ${JSON.parse(h.body).statement}`), ['POST /api/2.0/sql/statements SELECT 1', 'POST /api/2.0/sql/statements SHOW GRANTS `u` ON TABLE a.b.c', 'POST /api/2.0/sql/statements SELECT current_user()', 'POST /api/2.0/sql/statements DESCRIBE TABLE EXTENDED `a`.`b`.`c`', 'POST /api/2.0/sql/statements GRANT SELECT ON TABLE `a`.`b`.`c` TO `u`']);
   assert.match(results.shippedChildren.out, /NODE 0/, results.shippedChildren.out);
+  assert.match(results.zipReaderChild.out, /ZIP <t>hello<\/t>/, results.zipReaderChild.out);
   assert.match(results.envHostAfterLoad.out, /STATE SUCCEEDED/, results.envHostAfterLoad.out);
   assert.equal(results.envHostAfterLoad.hits.length, 1);
 });
