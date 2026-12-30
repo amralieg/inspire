@@ -8,7 +8,8 @@ python3 scripts/check_repo_root.py
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
-(cd scripts/test && python3 -m unittest test_conduct_check test_coord_conduct_check test_req_1158_1160_1206_gates)
+(cd scripts/test && python3 -m unittest test_conduct_check test_coord_conduct_check test_req_1158_1160_1206_gates test_frozen_tests_check)
+python3 scripts/frozen_tests_check.py
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/builder_host_probe.py "$CONDUCT_STATE"; fi
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1

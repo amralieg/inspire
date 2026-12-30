@@ -1,0 +1,72 @@
+1c2614b406caa5f7c1beb7fcbd9fc9297c4166a13ac4240615c4f8b5d4e31fa2  app/agent/agent/app_shell/web/test/entityMatching.test.mjs
+# limits app/agent/agent/app_shell/web/test/entityMatching.test.mjs skip=0 timeout=0 tolerance=0
+eafa6dedb9aad5944bbe9b74ed07b01b576c484c6c0f8aa700b49df6c36b88e0  app/agent/agent/app_shell/web/test/rc2_work_drawer_undo.test.mjs
+# limits app/agent/agent/app_shell/web/test/rc2_work_drawer_undo.test.mjs skip=0 timeout=20000 tolerance=0
+e84cec00cae4f138c6ee3b8f71fe9a5ca99ac997d759f033c588c19f82e474b1  app/agent/tests/test_req1547_strict_dedupe.py
+# limits app/agent/tests/test_req1547_strict_dedupe.py skip=0 timeout=0 tolerance=0
+0e5f47d207fb4fa7feea959f02e9c0720cc51b3b4608b8ed3972a7bf162bd9ec  app/agent/tests/test_req1547_strict_dedupe_c124.py
+# limits app/agent/tests/test_req1547_strict_dedupe_c124.py skip=0 timeout=0 tolerance=0
+c8a45520a192b28c6d5b634516a67001a2dfce61b55b1d9e6e2e03f301640646  app/agent/tests/test_req1548_strict_scoring.py
+# limits app/agent/tests/test_req1548_strict_scoring.py skip=0 timeout=0 tolerance=0
+07de9c29be933360db2b2ed23e7fc65a9899c63b8b5ab783366b3f290fe99b59  app/agent/tests/test_req1548_strict_scoring_c124.py
+# limits app/agent/tests/test_req1548_strict_scoring_c124.py skip=0 timeout=0 tolerance=0
+8cf2126a6dc4b6f4793af6c9a3df8d57d1c80b9b4e2428acfa8b1e9de5b7018b  app/agent/tests/test_req1549_strict_filters.py
+# limits app/agent/tests/test_req1549_strict_filters.py skip=0 timeout=0 tolerance=0
+f6fb823c23f6cd617d1616bc9922c50faa895e8a50d5c933a6505cdea52b5560  app/agent/tests/test_req1549_strict_filters_c124.py
+# limits app/agent/tests/test_req1549_strict_filters_c124.py skip=0 timeout=0 tolerance=0
+811cad8fe7bc6cad9b6bfbdecefe1fa6c316b530a96785647c03732daa5798f8  app/agent/tests/test_req1557_stage_once.py
+# limits app/agent/tests/test_req1557_stage_once.py skip=0 timeout=0 tolerance=0
+0efed9f589efc9933348a9540c070e31a99921dc023b9e29dc2a5d9aef40509f  app/agent/tests/test_req1558_deep_value_progress.py
+# limits app/agent/tests/test_req1558_deep_value_progress.py skip=0 timeout=0 tolerance=0
+defea63ef3d678472b2d6e8acd1f86a4942a61ef28d5ccfc385b25ff33a08d71  app/agent/tests/test_req294_merge_guard.py
+# limits app/agent/tests/test_req294_merge_guard.py skip=0 timeout=0 tolerance=0
+0163bf8502eb34f4b83da37766020da000a009102db753173c4bd8137cb75983  app/agent/tests/unit/f12_genie_answer_test.py
+# limits app/agent/tests/unit/f12_genie_answer_test.py skip=0 timeout=60 tolerance=0
+1269fc4ca7f5c4aee7b1956e119204722463de73dc576d999cd92f300f6b409d  app/agent/tests/unit/rc2_choice_guard_test.py
+# limits app/agent/tests/unit/rc2_choice_guard_test.py skip=0 timeout=0 tolerance=0
+4bba8f838f33aea4555e65545e19c072a6c7fde61eaad0aab2f26bc8600b2f58  app/agent/tests/unit/rc2_vibe_grouping_status_test.py
+# limits app/agent/tests/unit/rc2_vibe_grouping_status_test.py skip=0 timeout=0 tolerance=0
+89fc9561c370414b9f8e243597d83744eb66349fd93b1df48d7e313d38900f59  app/agent/tests/unit/rc2_vibe_scoreboard_test.py
+# limits app/agent/tests/unit/rc2_vibe_scoreboard_test.py skip=0 timeout=0 tolerance=0
+e075d7e35dee24465a20154fd210c278a44b6b22b5ab36e90c0345e094dbbff4  app/agent/tests/unit/rc2a_user_app_grant_test.py
+# limits app/agent/tests/unit/rc2a_user_app_grant_test.py skip=0 timeout=0 tolerance=0
+636531dcc4b2fa2ce135d96d09277d95f2ca52d09d07de805c38646e47a68b53  app/agent/tests/unit/req067_genie_total_matches_kpi_test.py
+# limits app/agent/tests/unit/req067_genie_total_matches_kpi_test.py skip=0 timeout=0 tolerance=0
+ef3ddc5721a06360cc7f71b77bb4c84f9034867ebc89a2815c8a0dec6d31e0f6  app/agent/tests/unit/req226_grantee_copy_test.py
+# limits app/agent/tests/unit/req226_grantee_copy_test.py skip=0 timeout=0 tolerance=0
+b0e1887420bbcee6753648ff4a393503421a5fa7fa060cfeff9766ce403af404  app/agent/tests/unit/req331_grouping_kept_test.py
+# limits app/agent/tests/unit/req331_grouping_kept_test.py skip=0 timeout=0 tolerance=0
+eba00c30a6772df1e792fd44307ad5bfe7e6298dd69a0229aebbeb439f861c3a  app/agent/tests/unit/v329_grouping_wins_test.py
+# limits app/agent/tests/unit/v329_grouping_wins_test.py skip=0 timeout=0 tolerance=0
+417b1a123c86d39a3d8196480f73fa3b3f3ef7b3f46ccc8365b2257b8a5886db  app/backend/test/c117b8CasePlanReader.test.js
+# limits app/backend/test/c117b8CasePlanReader.test.js skip=0 timeout=0 tolerance=0
+cf43c42e6acc30905dbe4879c294d3316929f8632d0e6f863c7271ec8bb3c066  app/backend/test/c51AgentPublish.test.js
+# limits app/backend/test/c51AgentPublish.test.js skip=0 timeout=0 tolerance=0
+c61b57bcf3ae126699ccbbeb8c1fa80671e386799123f969c560e238c78381e9  app/backend/test/demoDataLaunchReads.test.js
+# limits app/backend/test/demoDataLaunchReads.test.js skip=0 timeout=0 tolerance=0
+3441123146ecfffe9eece8a2b9d47a9c6837a98ebdf8cfd96da83bcbbe7df025  app/frontend/test/c38d02DataAccess.test.mjs
+# limits app/frontend/test/c38d02DataAccess.test.mjs skip=0 timeout=0 tolerance=0
+6b992e5038f934f89c1e4bbbdef8be96cdb45c873fdbda823c8918fd030f7f8c  app/frontend/test/req1538DiagramHalfPage.test.mjs
+# limits app/frontend/test/req1538DiagramHalfPage.test.mjs skip=0 timeout=0 tolerance=0
+6244b640a801a5ea76785a7cb9e995c72f530b67ceee8d869ef590cf10f1309e  app/frontend/test/req1539ExecSummaryDocs.test.mjs
+# limits app/frontend/test/req1539ExecSummaryDocs.test.mjs skip=0 timeout=0 tolerance=0
+1dc8a79db2042c387518e3d7a175d2360ae8df3a627cdb2cd6a2e764974ce396  app/frontend/test/req1541ValueWizardLessText.test.mjs
+# limits app/frontend/test/req1541ValueWizardLessText.test.mjs skip=0 timeout=0 tolerance=0
+290beaa2c539f9c72959f4a2a4cd8537c3876e4565f47f21b2ca298a374a4a3f  app/frontend/test/reviewedOf.test.mjs
+# limits app/frontend/test/reviewedOf.test.mjs skip=0 timeout=0 tolerance=0
+fd86dec215fb4006c7bd2999a169c185223a97f22476439bfd86dc905e4e11a5  app/frontend/test/ui/mvpUncalculated.ui.test.mjs
+# limits app/frontend/test/ui/mvpUncalculated.ui.test.mjs skip=0 timeout=15000 tolerance=0
+17dab1225282171c0f351275aedca220a21a18b2f93710cacde94b778f6c0313  app/frontend/test/ui/req1536ThemeToggle.ui.test.mjs
+# limits app/frontend/test/ui/req1536ThemeToggle.ui.test.mjs skip=0 timeout=20000 tolerance=0
+22e30e47ce3319c322220d3320f9a9f1d3a0f740ae0249247727ca2baf4025d1  app/frontend/test/ui/req1537_1539DocDiagramSummary.ui.test.mjs
+# limits app/frontend/test/ui/req1537_1539DocDiagramSummary.ui.test.mjs skip=0 timeout=0 tolerance=0
+a2d463639a98f339e870cc96e422a8649427bb44637224363aa757654aef841e  app/frontend/test/ui/req1540ValuePage.ui.test.mjs
+# limits app/frontend/test/ui/req1540ValuePage.ui.test.mjs skip=0 timeout=0 tolerance=0
+e42717532e3f6ecd62cdccffba91084b85a729b24110835ec414ab05c89df042  app/frontend/test/ui/req1540ValuePageText.ui.test.mjs
+# limits app/frontend/test/ui/req1540ValuePageText.ui.test.mjs skip=0 timeout=15000 tolerance=0
+b2e091b0306240d3458a85e186c82bebfc131d69cf289d4454e2e42a88e8f1e3  app/frontend/test/ui/req1552ValueCountsMatch.ui.test.mjs
+# limits app/frontend/test/ui/req1552ValueCountsMatch.ui.test.mjs skip=0 timeout=15000 tolerance=0
+825c4fc101749fcb6f2dc7ef6877b7aa8e1daf61bbfc8981614a315d6f689e99  app/frontend/test/ui/req1571Provisional.ui.test.mjs
+# limits app/frontend/test/ui/req1571Provisional.ui.test.mjs skip=0 timeout=0 tolerance=0
+5b7402a5d50f282a14cdb9f8aaf271f24f3bdea0bdc06113711a2a77704af2c9  app/frontend/test/ui/req1601RunDownloadResponse.test.mjs
+# limits app/frontend/test/ui/req1601RunDownloadResponse.test.mjs skip=0 timeout=0 tolerance=0
