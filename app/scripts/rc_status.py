@@ -111,7 +111,7 @@ def main(argv=None):
     states = [c[4].strip() for c in (ln.split("|") for ln in lines if ln.startswith("| REQ-")) if len(c) > 4]
     states = [x for x in states if x]
     total = len(states)
-    opened = sum(1 for x in states if x in OPEN)
+    opened = sum(1 for x in states if x.split()[0] in OPEN)
     sha = git(a.repo, "log", "-1", "--format=%h", "--", a.ledger).stdout.strip()
     now = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=2)).strftime("%Y-%m-%d %H:%M")
     print(f"SCOPE: {opened}/{total} open in app/docs/requirements/ledger.md@{sha}, counted {now} UTC+2")
