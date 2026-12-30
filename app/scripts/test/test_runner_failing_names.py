@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import unittest
 
@@ -20,3 +21,11 @@ class FailingNames(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LivewalkDeps(unittest.TestCase):
+    def test_livewalk_ships_the_deps_of_every_package_a_standing_scenario_test_lives_in(self):
+        src = open(os.path.join(os.path.dirname(__file__), "..", "live_walk", "standingScenarios.mjs")).read()
+        pkgs = {"/".join(t.split("/")[:2]) for t in re.findall(r"test: '([^']+)'", src)}
+        self.assertTrue(pkgs)
+        self.assertLessEqual(pkgs, set(r.DEPS_DIRS["livewalk"]))

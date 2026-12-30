@@ -33,7 +33,7 @@ SUITE_ROOT = {
     "appzip": ("app/scripts/test", ("*.test.mjs",)),
     "livewalk": ("app/scripts/live_walk/test", ("*.test.mjs",)),
 }
-DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend"), "livewalk": ("app/frontend",)}
+DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend"), "livewalk": ("app/frontend", "app/backend")}
 NODE_ONLY_SUITES = ("py",)
 BROWSER_FILE_CONCURRENCY = 3
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
