@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, vibeInPlace, uninstallSpec, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { recordSession } from './recordSession.mjs';
 import { ownRunFolder, fixtureSchema } from './fixture.mjs';
@@ -28,8 +28,8 @@ const fail = (...f) => ({ failures: f });
 
 const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, business: a.business || `Lifecycle check ${Date.now().toString(36)}`, version: 0 };
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
-const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
-  config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
+const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => vibeInPlace({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
+  config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } }, Boolean(ctx.version));
 const submit = async (spec, more = {}) => (ctx.appSubmitted = true, followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }), (p) => api('GET', p)));
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const lost = authLost(r); if (lost) throw new Error(lost); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
@@ -135,7 +135,7 @@ const handlers = {
     return { failures: [...(j.bad ? ['a job run failed'] : []), ...dashboardVerdict(u.json, ctx.uc)], asserted: ['dashboardBuilt', 'alertAsked', 'jobsSucceeded'], detail: `version ${s.ver}` };
   },
   async 'L07-uninstall'() {
-    const r = await submit({ ...specOf(), uninstall: true });
+    const r = await submit(uninstallSpec(specOf()));
     if (!r.ok) return fail(`uninstall submit ${r.status} ${r.text}`);
     const s = await until('uninstall', async () => { const x = await statusOf(); return /uninstalled/i.test(x.st) || x.st === 'failed' ? x : null; });
     const u = await api('GET', `/api/inspire/implement/usecase-assets?${dbq()}`);
@@ -146,7 +146,7 @@ const handlers = {
 
 // REQ-1479 (D-33): when a red step blocked L07, the App this walk built is still alive; uninstall it here so a failed walk leaves no App behind (the workspace App limit failed 7 runs in 3 h).
 const cleanup = async () => {
-  const r = await submit({ ...specOf(), uninstall: true });
+  const r = await submit(uninstallSpec(specOf()));
   if (!r.ok) throw new Error(`uninstall submit ${r.status} ${r.text}`);
   const s = await until('cleanup uninstall', async () => { const x = await statusOf(); return /uninstalled/i.test(x.st) || x.st === 'failed' ? x : null; }, 900000);
   if (!/uninstalled/i.test(s.st)) throw new Error(`status ${s.st}`);
