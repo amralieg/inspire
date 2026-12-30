@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, mvpPage, runSteps } from './batchlib.mjs';
 import { dashFailures, alertFailures, genieFailures, BAD } from './walk634.mjs';
 import { EMPTY_STATE } from './openScreen.mjs';
-import { openValueWizard } from './walkpick.mjs';
+import { openValueWizard, waitNextEnabled } from './walkpick.mjs';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -91,6 +91,7 @@ export const judge1485 = (f) => fails((c) => {
 
 export const judge1533 = (f) => fails((c) => {
   c.ok(f.owner && f.me && f.owner.toLowerCase() !== f.me.toLowerCase(), `the session is owned by the walk user (${f.me || 'unknown'}), so the 403 this row guards can never happen`);
+  c.ok(!f.openError, `the Value dialog flow stopped: ${f.openError}`);
   c.ok(f.dialogs > 0, 'the Value dialog did not open');
   c.ok(f.seen.some((x) => x === 'POST 200'), `POST value/case-plan did not answer 200: ${f.seen.join(', ') || 'no request'}`);
   c.ok(!f.seen.some((x) => /POST 40[13]/.test(x)), `case-plan refused: ${f.seen.join(', ')}`);
@@ -231,9 +232,17 @@ step('REQ-1533', async ({ page }) => {
   const uc = await useCase(page);
   const d = page.locator('[role=dialog]');
   await page.locator(`[data-row-key="${uc}"]`).first().click({ timeout: 15000 }).catch(() => {});
-  await openValueWizard(page, page.locator(`[data-row-key="${uc}"]`).first()).catch(() => {});
-  await d.first().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(8000);
-  const f = { owner: a.owner, me, seen, dialogs: await d.count(), text: await d.first().innerText().catch(() => ''), alerts: await d.locator('[role=alert]').count() };
+  let openError = '';
+  try {
+    await openValueWizard(page, page.locator(`[data-row-key="${uc}"]`).first());
+    await d.first().waitFor({ timeout: 20000 });
+    const next = d.getByRole('button', { name: /^(Next|Continue)$/ }).first();
+    await waitNextEnabled(page, next, 'data', 150000);
+    await next.click();
+    await page.waitForResponse((r) => /value\/case-plan/.test(r.url()) && r.request().method() === 'POST', { timeout: 90000 });
+  } catch (e) { openError = String(e.message).split('\n')[0].slice(0, 200); }
+  await page.waitForTimeout(3000);
+  const f = { openError, owner: a.owner, me, seen, dialogs: await d.count(), text: await d.first().innerText().catch(() => ''), alerts: await d.locator('[role=alert]').count() };
   return verdict({ failures: judge1533(f) }, `session owned by ${a.owner}, walk user ${me}: case-plan ${seen.join(', ')}, plan shown`);
 }, API_ONLY);
 
