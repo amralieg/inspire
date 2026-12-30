@@ -79,6 +79,10 @@ export function mvpStorageStep({ steps = [] }) {
 // B02: a bare --alert-email parses to true; never type "true" into the recipient box (invalid address, Next stays disabled).
 export function alertRecipient(v) { return typeof v === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : 'walk-alert@example.com'; }
 // B02: the wizard shows "Loading the steps" until its use case arrives (it retries by itself); that is a wait, not a missing Next button.
+export function startBlockedReason({ disabled = false, alerts = [] }) {
+  if (!disabled) return '';
+  return alerts.map((t) => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | ').slice(0, 400) || 'the build button stayed disabled and the wizard named no reason';
+}
 export function wizardLoading(text = '') { return /Loading the steps|Loading the use case/.test(text); }
 export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).

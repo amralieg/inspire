@@ -43,3 +43,13 @@ test('the walk picks a use case title, never the Select all header', () => {
   assert.equal(findUseCase(list, 'Store demand').id, 9);
   assert.equal(findUseCase(list, 'all'), undefined);
 });
+
+import { finishedSessions, useCaseList } from '../walk432.mjs';
+test('finishedSessions keeps only finished runs, newest first, capped; the session list carries no use case count', () => {
+  const body = { sessions: [{ session_id: '3', processing_status: 'running' }, { session_id: '2', processing_status: 'Done' }, { id: '1', processing_status: 'done' }, { processing_status: 'done' }] };
+  assert.deepEqual(finishedSessions(body), ['2', '1']);
+  assert.deepEqual(finishedSessions(body, 1), ['2']);
+  assert.deepEqual(finishedSessions([{ session_id: '9' }]), []);
+  assert.deepEqual(useCaseList({ usecases: [{ id: 1 }] }), [{ id: 1 }]);
+  assert.deepEqual(useCaseList(null), []);
+});

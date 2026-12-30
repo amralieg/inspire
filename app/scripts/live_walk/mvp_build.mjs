@@ -8,8 +8,8 @@ import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
 import { openBuildMvp } from './buildMvp.mjs';
-import { wizardLoading } from './mvpChecks.mjs';
-import { findSession } from './walk432.mjs';
+import { wizardLoading, startBlockedReason } from './mvpChecks.mjs';
+import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
 
 export const GLOBAL_VIBE = 'Use Global grouping: fit one model for all groups';
@@ -93,8 +93,7 @@ export async function run(argv = process.argv.slice(2)) {
     const d = (await appGet(APP, '/api/defaults')).json || {};
     const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(a.session)}`;
     const u = (await appGet(APP, `/api/inspire/usecases?${q}`)).json;
-    const list = Array.isArray(u) ? u : u?.usecases || u?.use_cases || [];
-    const hit = findUseCase(list, a.uc);
+    const hit = findUseCase(useCaseList(u), a.uc);
     if (!hit) throw new Error(`use case "${a.uc}" not found in session ${a.session}`);
     return `${q}&use_case_id=${encodeURIComponent(hit.id || hit.use_case_id)}`;
   }
@@ -151,6 +150,9 @@ export async function run(argv = process.argv.slice(2)) {
       if (await free.count()) await free.click().catch(() => {});
       await start.waitFor({ state: 'visible', timeout: 90000 });
       await shot('REQ-329_wizard');
+      for (let w = 0; w < 20 && (await start.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+      const blockedWhy = startBlockedReason({ disabled: await start.first().isDisabled().catch(() => false), alerts: await dlg.locator('[role=alert]').allInnerTexts().catch(() => []) });
+      if (blockedWhy) throw Object.assign(new Error(blockedWhy), { blocked: true });
       await start.first().click(); await page.waitForTimeout(5000);
     } else {
       await openBuildMvp(page, a.uc).catch(() => {});
@@ -181,7 +183,7 @@ export async function run(argv = process.argv.slice(2)) {
       }
     }
   } catch (e) {
-    rowLine(phase === 'build' ? 'REQ-329' : 'REQ-199', 'FAIL', `harness: ${String(e.message).split('\n')[0]}`);
+    rowLine(phase === 'build' ? 'REQ-329' : 'REQ-199', 'FAIL', `${e.blocked ? 'the App refused to start the build: ' : 'harness: '}${String(e.message).split('\n')[0]}`);
   }
   Object.assign(res, { since: since(log, m0) }); res.save();
   await browser.close();

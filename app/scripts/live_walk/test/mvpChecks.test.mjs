@@ -168,3 +168,11 @@ test('B05 REQ-355: the banner reading "queued" for another use case does not fai
   assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Match Duplicate Customer Records' }).rag, 'FAIL'); // names the opened use case itself
   assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
 });
+
+import { startBlockedReason } from '../mvpChecks.mjs';
+test('startBlockedReason names the wizard alert when the build button stays disabled, and is empty when it is enabled', () => {
+  const alerts = ['App reads the data: go/inspire cannot manage the warehouse\nApp cannot be built: Needs access go/inspire does not have on the SQL warehouse.'];
+  assert.match(startBlockedReason({ disabled: true, alerts }), /cannot manage the warehouse App cannot be built/);
+  assert.equal(startBlockedReason({ disabled: false, alerts }), '');
+  assert.match(startBlockedReason({ disabled: true, alerts: ['', ' '] }), /named no reason/);
+});
