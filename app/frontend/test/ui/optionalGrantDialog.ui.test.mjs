@@ -73,7 +73,6 @@ test('an optional Lakebase grant opens Permission Required labelled optional, wi
     const features = page.locator('[data-vibe-features-dialog]');
     await features.waitFor({ timeout: 15000 });
     await features.locator('[data-vibe-box="mvp"]').getByRole('textbox', { name: 'Vibes for the MVP', exact: true }).fill('Put the riskiest customers first');
-    await features.getByRole('button', { name: 'Add vibe', exact: true }).click();
     await features.locator('[data-rebuild]').click();
     await until(() => log.submits.length === 1, 'the rebuild submitted');
     assert.deepEqual(ui.pageErrors, []);

@@ -1,6 +1,6 @@
 // REQ-214: vibe "Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise" on a built MVP; the scoreboard must match what the published App serves.
 // Usage: walkreq_vibe.mjs <name> -- --session <id> --uc-id AI010UC001 --vp desktop|laptop --phase start|check
-// start: Add or change features, type the vibe, Add vibe, Rebuild (REQ-1088: never waits on the build). check (after the build job ends): read the scoreboard, open the App, compare.
+// start: Add or change features, type the vibe, Rebuild (REQ-1088: never waits on the build). check (after the build job ends): read the scoreboard, open the App, compare.
 import { vibeScoreboardVerdict } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
@@ -33,10 +33,6 @@ if ((a.phase || 'start') === 'start') {
     await page.getByRole('button', { name: /Add or change features/ }).first().click();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     await dlg.locator('textarea').first().fill(VIBE);
-    await dlg.getByRole('button', { name: /Add vibe/ }).click();
-    await settle(page, 1500);
-    const waiting = (await dlg.locator('[data-waiting=ask]').allInnerTexts()).join(' | ');
-    if (!/franchise/i.test(waiting)) return { rag: 'FAIL', cause: `vibe not listed under Changes waiting: ${waiting.slice(0, 200)}` };
     await dlg.locator('[data-rebuild]').click(); await page.waitForTimeout(6000);
     res.meta = { ...(res.meta || {}), afterStart: (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300) };
   });

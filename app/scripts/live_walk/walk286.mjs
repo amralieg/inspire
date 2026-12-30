@@ -7,7 +7,6 @@ export const spec = {
   async steps(page, a) {
     await openFeatures(page);
     await page.locator('[data-vibe-box="mvp"] textarea').last().fill(VIBE);
-    await page.getByRole('button', { name: 'Add vibe' }).first().click();
     await page.getByRole('button', { name: /^Rebuild with \d+ vibe/ }).first().click();
     await page.locator('[data-vibe-checklist]:not([data-checklist-live]) [data-requirement]').first().waitFor({ timeout: REBUILD_MS });
     a.kpiPage = await page.context().newPage();

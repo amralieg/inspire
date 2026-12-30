@@ -34,7 +34,7 @@ const JARGON = /AI Enhanced Discovery reads it|PERMISSION_DENIED|\bGRANT\b|snake
 const vibeStart = async (page, text) => {
   if (!(await buildWizard(page))) return NO_BUILD;
   await page.getByRole('button', { name: /Add or change features/ }).first().click({ timeout: 30000 }); const dlg = page.locator('[role=dialog]'); await dlg.waitFor({ state: 'visible', timeout: 30000 });
-  await dlg.locator('textarea').first().fill(text); await dlg.getByRole('button', { name: /Add vibe/ }).click(); await settle(page, 1500); await dlg.locator('[data-rebuild]').click(); await page.waitForTimeout(6000); return '';
+  await dlg.locator('textarea').first().fill(text); await dlg.locator('[data-rebuild]').click(); await page.waitForTimeout(6000); return '';
 };
 
 // ---- MVP App rows ---------------------------------------------------------------------------------------------------------------------------
