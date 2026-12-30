@@ -678,7 +678,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 
 Hand-off totals: 637 rows (66 HANDOFF, 571 RC2 not DONE).
 
-Ledger totals: features 219/484 done, issues 401/1060 done, open issues by severity: Critical 9, High 152, Medium 189, Low 115, Very Low 170, unlabelled 181.
+Ledger totals: features 219/484 done, issues 401/1061 done, open issues by severity: Critical 10, High 152, Medium 189, Low 115, Very Low 170, unlabelled 181.
 
 ## Ledger
 
@@ -2411,3 +2411,4 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-1637 | 2026-12-30 | (live walk L06 FAILED on v1.6.3-rc.2, lifecycle run on a scratch workspace) after a vibe rebuilt the MVP to version 2 the walk saw the App serve version 1. Root cause: walk-script bug, the product keeps the live App on the prior version by design (REQ-241 keep-previous default, side App -v2); the walk never chose vibe_previous and its uninstall spec carried the vibe (L07 400). Severity High. | DEV | fix/REQ-VIBE-SERVES | app/scripts/live_walk/test/vibeServes.test.mjs | live lifecycle walk L06 and L07 PASS |  |  | issue | High |
 | REQ-1638 | Urgent | Important | DEV | app | walk harness journey.mjs:242 reads only the first 200 chars of page text, so the W09 refusal footer is reported as "no monitor URL" (walks f8 and m8 on a scratch workspace) | coordinator | RC customer scope |  | issue | Low |
 | REQ-1639 | Urgent | Important | DEV | app | on a settings-free (schema-mode) install the App principal cannot write a non-installer user's own inspire_output, so Start refuses until an admin grants CAN_MANAGE (ucReads.js:612/634; walks f8 and m8 on a scratch workspace). Not fixed in the RC (D-C97-6 stands). | coordinator | RC customer scope |  | issue | High |
+| REQ-1640 | Urgent | Important | BUILDING | app | (Amr found, blocking) Build MVP wizard on rc.3: on step 3 Data & results the use case Details drawer opens by itself and asks for the goal sentence and decision owner, and the catalog/schema/result table picker is hidden in a collapsed Advanced section, so the person cannot proceed (ImplementWizard.jsx:977-981 auto setDetails). Fix on fix/REQ-1640. | coordinator | RC customer scope |  | issue | Critical |
