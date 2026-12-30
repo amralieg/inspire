@@ -1,5 +1,5 @@
 // REQ-329 / REQ-199 / REQ-330 / REQ-331 (Critical): MVP App build journey on one use case, one phase per run (a build takes minutes).
-// Usage: mvp_build.mjs <name> -- [--session ID] [--uc "<use case title>"] --phase build|rebuild [--grouping <column>] [--wait-min N]
+// Usage: mvp_build.mjs <name> -- [--session ID] [--uc "<use case title>"] --phase build|rebuild|check [--run <implement_run_id>] [--grouping <column>] [--wait-min N]
 //   build:   Build MVP with a Grouping other than the recommended one (or --grouping <column>), wait for a new finished build in the build record (spec_version or run id), read the built App's /api/filters grouping (REQ-329),
 //            ask Genie a table question through walkask330.mjs (REQ-330), scan the build page for a repair round (REQ-331).
 //   rebuild: Add or change features, vibe "Use Global grouping: fit one model for all groups", Rebuild, wait for a new finished build; PROVEN only when the App had column grouping before, has none after, and the build group_by setting is all (REQ-199).
@@ -104,7 +104,7 @@ export async function run(argv = process.argv.slice(2)) {
     const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000;
     while (Date.now() - t0 < limit) {
       const body = await status(); const now = buildMark(body);
-      if (isNewBuild(before, now)) return body;
+      if (isNewBuild(before, now) && (!a.run || now.run === String(a.run))) return body;
       if (now && (now.version > (before?.version ?? -1)) && /fail|vibe_not_met/.test(now.status)) return null;
       await new Promise((r) => setTimeout(r, 60000));
     }
@@ -134,7 +134,7 @@ export async function run(argv = process.argv.slice(2)) {
     }
     if (!a.uc) throw new Error(`no use case card in session ${a.session}`);
     dbq = await useCaseQuery();
-    const prior = await status(); const before = buildMark(prior);
+    const prior = await status(); const before = phase === 'check' ? null : buildMark(prior);
     const beforeLabels = groupLabels((await filtersOf(prior.latest?.app_url)).json);
     if (phase === 'build') {
       await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
@@ -163,7 +163,7 @@ export async function run(argv = process.argv.slice(2)) {
       const blockedWhy = startBlockedReason({ disabled: await start.first().isDisabled().catch(() => false), alerts: await dlg.locator('[role=alert]').allInnerTexts().catch(() => []) });
       if (blockedWhy) throw Object.assign(new Error(blockedWhy), { blocked: true });
       await start.first().click(); await page.waitForTimeout(5000);
-    } else {
+    } else if (phase === 'rebuild') {
       await openBuildMvp(page, a.uc).catch(() => {});
       await page.goto(`${APP}/#/build/${a.session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
       await page.getByRole('button', { name: /^Add or change features/ }).first().click();
@@ -179,17 +179,18 @@ export async function run(argv = process.argv.slice(2)) {
       rowLine('REQ-1635', v1635.ok ? 'PROVEN' : 'FAIL', `${v1635.evidence} shot=shots/REQ-1635_typed.png`);
     }
     const done = await waitNewBuild(before);
-    const req = phase === 'build' ? 'REQ-329' : 'REQ-199';
+    const req = phase !== 'rebuild' ? 'REQ-329' : 'REQ-199';
     const ui = done ? await (page.goto(buildUrl, { waitUntil: 'domcontentloaded' }).then(() => settle(page, 4000)).then(builtApp)).catch(() => ({ href: '', body: '' })) : { href: '', body: '' };
     const href = String(done?.latest?.app_url || ui.href || '').replace(/#.*$/, '').replace(/\/$/, ''); const body = ui.body;
     if (!done || !href) rowLine(req, 'FAIL', `no new finished build (before ${JSON.stringify(before)}, now ${JSON.stringify(buildMark(done || await status()))})${done ? ' with an App URL' : ''} in ${a['wait-min'] || 25} min`);
     else {
       const f = await filtersOf(href);
       const labels = groupLabels(f.json);
-      const v = phase === 'build' ? verdict329(labels, chosen.replace(/^@picked:/, '')) : verdict199({ before: beforeLabels, after: labels, setting: groupBySetting(done.latest) });
+      if (phase === 'check' && !chosen) chosen = groupBySetting(done.latest);
+      const v = phase !== 'rebuild' ? verdict329(labels, chosen.replace(/^@picked:/, '')) : verdict199({ before: beforeLabels, after: labels, setting: groupBySetting(done.latest) });
       await shot(`${req}_built`);
       rowLine(req, f.status === 200 && v.ok ? 'PROVEN' : 'FAIL', `HTTP ${f.status} build v${buildMark(done).version} ${v.evidence} shot=shots/${req}_built.png`);
-      if (phase === 'build') {
+      if (phase !== 'rebuild') {
         const rl = repairLine(body);
         rowLine('REQ-331', rl ? (labels.length && verdict329(labels, chosen.replace(/^@picked:/, '')).ok ? 'PROVEN' : 'FAIL') : 'NOT-TRIGGERED', rl || 'no repair round or GENIE-RULE-METHODS line on the build page');
         const ask = spawnSync('node', ['walkask330.mjs', '--mvp-url', href, '--out', a.out], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8', timeout: 600000, env: process.env });
@@ -199,7 +200,7 @@ export async function run(argv = process.argv.slice(2)) {
     }
   } catch (e) {
     await shot('failure');
-    rowLine(phase === 'build' ? 'REQ-329' : 'REQ-199', 'FAIL', `${e.blocked ? 'the App refused to start the build: ' : 'harness: '}${String(e.message).split('\n')[0]}`);
+    rowLine(phase !== 'rebuild' ? 'REQ-329' : 'REQ-199', 'FAIL', `${e.blocked ? 'the App refused to start the build: ' : 'harness: '}${String(e.message).split('\n')[0]}`);
   }
   Object.assign(res, { since: since(log, m0) }); res.save();
   await browser.close();
