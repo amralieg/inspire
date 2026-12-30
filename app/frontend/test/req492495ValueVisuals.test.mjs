@@ -2,19 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { plantCopy } from './support/mutatedCopy.cjs';
 
 const root = new URL('../', import.meta.url).pathname;
 const wizard = path.join(root, 'src/components/valueWizard');
 const real = (name) => readFileSync(path.join(wizard, name), 'utf8');
 const load = async (name, source) => {
   const dir = mkdtempSync(path.join(root, 'node_modules', '.r492-'));
-  const copy = path.join(wizard, `.r492-${path.basename(dir)}.jsx`);
-  writeFileSync(copy, source);
+  const copy = plantCopy(path.join(wizard, name), source);
   try {
-    await build({ entryPoints: [copy], bundle: true, platform: 'node', format: 'cjs', outfile: path.join(dir, 'b.cjs'), logLevel: 'silent', jsx: 'automatic', loader: { '.css': 'empty', '.js': 'jsx' }, packages: 'external' });
-  } finally { rmSync(copy, { force: true }); }
+    await build({ entryPoints: [copy.file], bundle: true, platform: 'node', format: 'cjs', outfile: path.join(dir, 'b.cjs'), logLevel: 'silent', jsx: 'automatic', loader: { '.css': 'empty', '.js': 'jsx' }, packages: 'external' });
+  } finally { copy.dispose(); }
   return createRequire(import.meta.url)(path.join(dir, 'b.cjs')).default;
 };
 const { createElement: h } = createRequire(import.meta.url)('react');

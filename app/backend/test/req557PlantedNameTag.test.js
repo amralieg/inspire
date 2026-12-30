@@ -2,15 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { requireCopy } = require('../../frontend/test/support/mutatedCopy.cjs');
 
 const lib = path.resolve(__dirname, '..', 'lib');
 const load = (mutate) => {
   const src = fs.readFileSync(path.join(lib, 'inspireJobParams.js'), 'utf8');
   const out = mutate ? mutate(src) : src;
   if (mutate) assert.notEqual(out, src, 'the plant changed the copy');
-  const copy = path.join(lib, `.mutated${process.pid}${Math.random().toString(36).slice(2)}.js`);
-  fs.writeFileSync(copy, out);
-  try { return require(copy); } finally { fs.rmSync(copy, { force: true }); }
+  return requireCopy(path.join(lib, 'inspireJobParams.js'), out);
 };
 
 function check(m) {

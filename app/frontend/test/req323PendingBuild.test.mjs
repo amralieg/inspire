@@ -4,16 +4,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { importCopy } from './support/mutatedCopy.cjs';
 
 const SRC = path.resolve(import.meta.dirname, '..', 'src', 'lib', 'implementControl.js');
-let n = 0;
 const load = async (from, to) => {
   const src = fs.readFileSync(SRC, 'utf8');
   if (from) assert.ok(src.includes(from), `mutation site exists: ${from}`);
-  const copy = path.join(path.dirname(SRC), `__req323_${n++}_implementControl.js`);
-  fs.writeFileSync(copy, from ? src.replace(from, to) : src);
-  try { return await import(pathToFileURL(copy).href); } finally { fs.rmSync(copy, { force: true }); }
+  return importCopy(SRC, from ? src.replace(from, to) : src);
 };
 const withStorage = async (fn) => {
   const store = new Map();
