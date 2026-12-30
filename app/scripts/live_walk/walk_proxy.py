@@ -4,6 +4,7 @@ PLACEHOLDER_TOKEN = "walk-proxy"
 NO_PERSON_GRANTS = "X-Inspire-No-Person-Grants"
 GRANTISH = re.compile(r"\b(?:GRANT|REVOKE|DENY|IMMEDIATE)\b|\bALTER\b[\s\S]*\bOWNER\b", re.I)
 SECRET_READS = re.compile(r"^/api/2\.[01]/(?:secrets|token|token-management|preview/scim/v2/ServicePrincipals/[^/]+/credentials|accounts)(?:/|$)|^/oidc/", re.I)
+DEMO_START = re.compile(r"^/api/demo-data/start/*$", re.I)
 APP_GRANT_PATHS = re.compile(r"grant|permission", re.I)
 APP_CATALOG_ROUTES = re.compile(r"^/api/inspire/implement/(?:create-schema|submit|uninstall-one)/*$", re.I)
 TYPES = ("CATALOG", "SCHEMA", "DATABASE", "TABLE", "VIEW", "VOLUME", "FUNCTION")
@@ -378,7 +379,7 @@ def app_policy(method, path, body, query="", catalog=None):
 def start_walk(host, app, token, catalog=None):
     up = Upstream(host, token)
     ledger = GrantLedger(up)
-    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token), lambda m, p, b, q="": app_policy(m, p, b, q, catalog), {NO_PERSON_GRANTS: "1"}, APP_CATALOG_ROUTES.match)
+    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token), lambda m, p, b, q="": app_policy(m, p, b, q, catalog), {NO_PERSON_GRANTS: "1"}, lambda p: bool(APP_CATALOG_ROUTES.match(p) or DEMO_START.match(p)))
 
 
 def child_env(base, host_proxy, app_proxy, **extra):
