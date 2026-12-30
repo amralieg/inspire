@@ -286,7 +286,8 @@ step('REQ-1589', async ({ page }) => {
   await page.locator('[data-start-new]').first().click({ timeout: 20000 });
   await page.locator('[data-wiz-no-data]').first().click({ timeout: 20000 });
   await settle(page, 1500);
-  const name = page.getByPlaceholder(/Contoso|Acme/).first(); if (await name.count()) await name.fill('Walk Sample');
+  await page.getByPlaceholder(/Regional Airline/).first().fill('Walk Sample', { timeout: 20000 });
+  await page.getByPlaceholder(/demo for an airline/).first().fill('A small retailer: stores, products and daily sales.', { timeout: 20000 });
   await page.getByRole('button', { name: /Generate data/ }).first().click({ timeout: 20000 });
   await page.waitForTimeout(15000);
   const out = judge1589({ seen, started, text: await body(page) });
