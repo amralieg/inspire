@@ -21,6 +21,13 @@ export function watchApi(page, pattern) {
   return seen;
 }
 
+async function includeLeftOut(page) {
+  if (!(await page.locator('[data-wiz-step=tree]').count()) || !(await page.getByText(/^Excluded \([1-9]/).count())) return;
+  await page.getByRole('button', { name: 'Select all' }).nth(1).click();
+  await page.getByRole('button', { name: 'Include selected' }).click();
+  await page.waitForTimeout(1000);
+}
+
 export async function wizardTo(page, a, target = 'data', { schemaOnly = false } = {}) {
   const settle = (ms) => page.waitForTimeout(ms);
   const next = async () => { const b = page.getByRole('button', { name: /^Next/ }).first(); for (let k = 0; k < 90 && (await b.isDisabled()); k++) await settle(1000); await b.click(); await settle(2500); };
@@ -40,7 +47,7 @@ export async function wizardTo(page, a, target = 'data', { schemaOnly = false } 
   for (const s of schemas) { await page.getByRole('button', { name: expandSchemaName(s) }).first().click(); await settle(4000); }
   if (target === 'data' || schemaOnly) return;
   await tickTables(page, tables, a.unreadable);
-  for (let i = 0; i < 12 && !(await page.locator(`[data-wiz-step=${target}]`).count()); i++) await next();
+  for (let i = 0; i < 12 && !(await page.locator(`[data-wiz-step=${target}]`).count()); i++) { await includeLeftOut(page); await next(); }
   await page.locator(`[data-wiz-step=${target}]`).waitFor({ timeout: 120000 });
 }
 
