@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { reducedMotion } from './motion';
 
 export const FOLLOW_SLACK_PX = 40;
@@ -17,7 +17,7 @@ export function useFollowEnd(count, enabled) {
     watch.observe(end);
     return () => watch.disconnect();
   }, [end]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!end) return;
     const first = seen.current === 0 && count > 0;
     if (enabled && (first || atEnd.current)) end.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
