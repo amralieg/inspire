@@ -1365,7 +1365,8 @@ def _complete_with_chat_model(host, token, prompt, preferred="", http=None, slee
     if not models:
         raise RuntimeError("No chat model is served to this run: the workspace lists no ready serving endpoint for chat "
                            f"({CHAT_TASK}). Ask a workspace admin to enable a Foundation Model API chat model, or name a "
-                           "chat endpoint in the chat_model widget.")
+                           "chat endpoint in the chat_model widget. On a workspace that enforces Unity Gateway, grant this run's identity EXECUTE "
+                           "on a system.ai model service (with USE CATALOG on system and USE SCHEMA on system.ai).")
     url = f"{host}/serving-endpoints/chat/completions"
     gateway_url = f"{host}{GATEWAY_CHAT_PATH}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
