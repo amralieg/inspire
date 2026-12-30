@@ -18,7 +18,7 @@ export default function MonitorHero({ state, title = 'Monitor', subtitle, primar
             </a>
           )}
           {menuItems.map((item) => (
-            <Button key={item.label} variant="secondary" data-variant="secondary" data-monitor-action="" onClick={item.onSelect}>{item.label}</Button>
+            <Button key={item.label} variant="secondary" data-variant="secondary" data-monitor-action="" aria-busy={item.busy || undefined} disabled={item.busy || undefined} onClick={item.onSelect}>{item.label}</Button>
           ))}
           {secondary && <Button variant="danger" data-variant="danger" onClick={secondary.onClick}>{secondary.label}</Button>}
           {primary && (
