@@ -69,6 +69,30 @@ class RcStatus(unittest.TestCase):
         r, _ = self.run_it("- Z-1 | RC2 | DONE | outside\n", HEAD, "--check")
         self.assertEqual(r.returncode, 0)
 
+    def test_snapshot_keeps_history_and_tags_so_proofs_verify(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import serverless_ci
+        import serverless_ci_runner
+        (pathlib.Path(self.d) / "f.txt").write_text("x")
+        git(self.d, "add", "f.txt")
+        git(self.d, "commit", "-q", "-m", "n")
+        head = git(self.d, "rev-parse", "HEAD")
+        with tempfile.TemporaryDirectory() as out:
+            tgz = pathlib.Path(out) / "s.tgz"
+            root = pathlib.Path(out) / "root"
+            root.mkdir()
+            serverless_ci.archive(self.d, head, str(tgz))
+            subprocess.run(["tar", "-xzf", str(tgz), "-C", str(root)], check=True)
+            self.assertTrue(serverless_ci_runner.init_git(str(root)))
+            self.assertFalse((root / ".ci_git").exists())
+            self.assertEqual(git(str(root), "rev-parse", "HEAD"), head)
+            self.assertEqual(git(str(root), "ls-files"), "f.txt")
+            proof = {"merged_sha": self.sha, "ci_run_id": "1", "walk_run_id": "2", "tag": "v1"}
+            sys.path.insert(0, str(SCRIPT.parent))
+            import rc_status
+            self.assertTrue(rc_status.proven(proof, str(root), "HEAD"))
+            self.assertFalse(rc_status.proven(dict(proof, tag="v2"), str(root), "HEAD"))
+
     def test_repo_ledger_has_no_unproven_done(self):
         sys.path.insert(0, str(SCRIPT.parent))
         import rc_status
