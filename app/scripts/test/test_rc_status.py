@@ -61,6 +61,11 @@ class RcStatus(unittest.TestCase):
         r, _ = self.run_it(ledger, HEAD)
         self.assertIn("SCOPE: 1/2 open", r.stdout)
 
+    def test_repo_ledger_has_no_unproven_done(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import rc_status
+        self.assertEqual(rc_status.main(["--check", "--dev-ref", "HEAD"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
