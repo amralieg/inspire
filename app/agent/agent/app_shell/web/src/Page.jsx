@@ -164,7 +164,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
   const [queued, setQueued] = useState(null);
   const [place, setPlace] = useState(null);
   const [openRow, setOpenRow] = useState('');
-  useEffect(() => { if (focusSpec && !worked && queued != null) setWorked(modeOf(mine, queued)); }, [queued]);
+  useEffect(() => { if (focusSpec && queued != null) setWorked((w) => w || modeOf(mine, queued)); }, [queued]);
   const workMode = focusSpec ? worked || modeOf(mine, queued ?? 0) : 'all';
   const switchTo = (to, key = null) => { setWorked(to); setOpenRow(to === 'all' && key ? String(key) : ''); };
   useEffect(() => {

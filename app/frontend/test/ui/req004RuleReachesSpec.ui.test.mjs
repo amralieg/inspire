@@ -24,6 +24,7 @@ test('closed periods and statuses typed in the wizard travel in the spec the bui
     await page.locator('[data-money-statuses]').fill('closed, paid');
     await page.locator('[data-money-status-column]').fill('status');
     await startMvp(page);
+    for (let i = 0; i < 150 && !ui.made.sqlCalls.some((c) => String(c.sql).includes('INSERT INTO') && (c.parameters || []).some((p) => p.name === 'spec')); i += 1) await page.waitForTimeout(100);
     const money = submittedSpec(ui.made).money;
     assert.equal(money.window.periods, 3, 'the closed periods typed are in the spec');
     assert.deepEqual(money.statuses, ['closed', 'paid'], 'the statuses typed are in the spec');

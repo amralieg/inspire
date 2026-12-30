@@ -21,12 +21,20 @@ export function axisTicks(plot, width, gap = 40) {
 
 // REQ-806: a grid of boxes so a label tests only the boxes in its own cells, not every earlier label and bubble (600 bubbles took seconds). Same answer as scanning them all.
 const CELL = 48;
-const cellsOf = (b) => { const out = []; for (let i = Math.floor(b[0] / CELL); i <= Math.floor(b[2] / CELL); i++) for (let j = Math.floor(b[1] / CELL); j <= Math.floor(b[3] / CELL); j++) out.push(`${i},${j}`); return out; };
+const LEADER_RINGS = [20, 32, 46, 62, 80], PLAIN_RINGS = [26, 42, 58, 76];
 function boxGrid() {
   const cells = new Map();
+  const key = (i, j) => i * 100003 + j;
   return {
-    add(b) { for (const k of cellsOf(b)) { const l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); } },
-    hits(b) { for (const k of cellsOf(b)) { const l = cells.get(k); if (l && l.some((o) => hit(b, o))) return true; } return false; },
+    add(b) {
+      const i1 = Math.floor(b[2] / CELL), j1 = Math.floor(b[3] / CELL);
+      for (let i = Math.floor(b[0] / CELL); i <= i1; i++) for (let j = Math.floor(b[1] / CELL); j <= j1; j++) { const k = key(i, j), l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); }
+    },
+    hits(b) {
+      const i1 = Math.floor(b[2] / CELL), j1 = Math.floor(b[3] / CELL);
+      for (let i = Math.floor(b[0] / CELL); i <= i1; i++) for (let j = Math.floor(b[1] / CELL); j <= j1; j++) { const l = cells.get(key(i, j)); if (l) for (let n = 0; n < l.length; n++) if (hit(b, l[n])) { const o = l[n]; l[n] = l[0]; l[0] = o; return true; } }
+      return false;
+    },
   };
 }
 
@@ -41,16 +49,14 @@ export function placeTags(circles, W, H, { leaders = false, measure = estimateWi
   return circles.map((c) => {
     const w = measure(c.t) + 4;
     const box = (cx, cy) => [cx - w / 2, cy - height / 2, cx + w / 2, cy + height / 2];
-    const near = [[c.cx, c.cy - c.r - height / 2 - 2], [c.cx, c.cy + c.r + height / 2 + 2], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
-    const far = [];
-    for (const d of leaders ? [20, 32, 46, 62, 80] : [26, 42, 58, 76]) {
-      for (let k = 0; k < 12; k++) {
-        const a = (k * Math.PI) / 6;
-        far.push({ b: box(c.cx + Math.cos(a) * (c.r + d), c.cy + Math.sin(a) * (c.r + d)), far: true });
-      }
-    }
-    const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !grid.hits(b);
-    const pick = (leaders ? far.find(free) : near.find(free) || far.find(free)) || (leaders ? far[0] : near[0]); // leaders: every label stands off its bubble on a line
+    const ring = leaders ? LEADER_RINGS : PLAIN_RINGS;
+    const farAt = (n) => { const a = ((n % 12) * Math.PI) / 6, d = c.r + ring[Math.floor(n / 12)]; return { b: box(c.cx + Math.cos(a) * d, c.cy + Math.sin(a) * d), far: true }; };
+    const free = (b) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !grid.hits(b);
+    const nearBoxes = leaders ? [] : [[c.cx, c.cy - c.r - height / 2 - 2], [c.cx, c.cy + c.r + height / 2 + 2], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => box(p[0], p[1]));
+    let pick = null;
+    for (const b of nearBoxes) if (free(b)) { pick = { b, far: false }; break; }
+    for (let n = 0, m = pick ? 0 : ring.length * 12; n < m; n++) { const f = farAt(n); if (free(f.b)) { pick = f; break; } }
+    if (!pick) pick = leaders ? farAt(0) : { b: nearBoxes[0], far: false };
     grid.add(pick.b);
     const x = (pick.b[0] + pick.b[2]) / 2, y = (pick.b[1] + pick.b[3]) / 2 + 5;
     let line = null;
