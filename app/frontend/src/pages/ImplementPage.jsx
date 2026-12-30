@@ -1287,16 +1287,18 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   };
   const rebuild = async (typed = '', replaces = []) => {
     setRebuildError('');
-    const list = String(typed).trim() ? addFeature(typed, replaces) : vibes;
-    if (!list.length) {
+    return rebuildAsks(String(typed).trim() ? addFeature(typed, replaces) : vibes);
+  };
+  const rebuildAsks = async (vibes) => {
+    if (!vibes.length) {
       if (await sendAgain()) setFeatures(null);
       return;
     }
-    const sent = list;
+    const sent = vibes;
     keepCollected([]);
     // RC6-VIB-01: the submit answer can take about a minute, so the dialog closes on the click; a refused submit brings it back with its error.
     setFeatures(null);
-    if (!(await submitChecked(rebuildSpec(latest, list, builtOn, previous)))) {
+    if (!(await submitChecked(rebuildSpec(latest, vibes, builtOn, previous)))) {
       keepCollected(sent);
       setFeatures((prev) => prev || { at: 1, seed: null });
       return;
