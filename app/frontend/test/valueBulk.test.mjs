@@ -229,3 +229,17 @@ test('REQ-449: a saved value with no origin mark is never re-queued, a discover 
   assert.equal(needsAutoValue(row({ plan: { review: { approved: true, model: 'm' } } })), false);
   assert.equal(needsAutoValue(row({ origin: 'discover', plan: { review: { approved: true, model: 'm' } } })), true);
 });
+
+test('REQ-441a: use cases that join a running run share its four workers, never four more', async () => {
+  let now = 0; let peak = 0; const held = [];
+  const worker = () => { now += 1; peak = Math.max(peak, now); return new Promise((r) => held.push(() => { now -= 1; r(1); })); };
+  const pool = { inFlight: 0, pumps: new Set() };
+  const first = runBulk({ items: Array.from({ length: 6 }, (_, i) => ({ id: `a${i}` })), worker, pool });
+  const joined = runBulk({ items: Array.from({ length: 6 }, (_, i) => ({ id: `b${i}` })), worker, pool });
+  let settled = false;
+  const all = Promise.all([first, joined]).then((r) => { settled = true; return r.flat(); });
+  for (let i = 0; i < 40 && !settled; i += 1) { await tick(); held.splice(0).forEach((f) => f()); }
+  const rows = await all;
+  assert.equal(peak, VALUE_BULK_WORKERS);
+  assert.equal(rows.filter((r) => r.state === 'done').length, 12);
+});

@@ -37,7 +37,7 @@ export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, sh
 export function ValueBulkRunProvider({ children }) {
   const [run, setRun] = useState(null);
   const [shown, setShown] = useState(false);
-  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [], flushers: new Set() });
+  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [], flushers: new Set(), pool: { inFlight: 0, pumps: new Set() } });
 
   const track = useCallback((token, items, onlyRows) => {
     const L = live.current;
@@ -61,7 +61,7 @@ export function ValueBulkRunProvider({ children }) {
     const now = () => { if (!last || L.token !== token) return; clearTimeout(timer); timer = 0; latest = null; flushedAt = Date.now(); publish(last); };
     L.flushers.add(now);
     const merge = (next) => { latest = next; last = next; timer ||= setTimeout(flush, Math.max(0, 150 - (Date.now() - flushedAt))); };
-    runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
+    runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null, pool: L.pool }).then(() => {
       L.active -= 1;
       L.flushers.delete(now);
       flush();
@@ -74,6 +74,7 @@ export function ValueBulkRunProvider({ children }) {
     L.token += 1;
     L.ctl = new AbortController();
     L.active = 0;
+    L.pool = { inFlight: 0, pumps: new Set() };
     L.gots = {};
     L.worker = worker;
     L.items = items;
