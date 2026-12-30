@@ -24,6 +24,12 @@ class JobSpec(unittest.TestCase):
         self.assertEqual(t["max_retries"], 0)
         self.assertEqual(t["spark_python_task"]["parameters"][-2:], ["--row", "genie"])
 
+    def test_shared_scripts_folder_is_used_when_given(self):
+        t = job_spec("n", "/Workspace/walk1", "https://app", "s.mjs", [], scripts="/Workspace/_scripts_1")["tasks"][0]["spark_python_task"]
+        self.assertEqual(t["python_file"], "/Workspace/_scripts_1/walk_job.py")
+        self.assertEqual(t["parameters"][:3], ["/Workspace/_scripts_1", "s.mjs", "/Workspace/walk1"])
+        self.assertEqual(job_spec("n", "/Workspace/walk1", "https://app", "s.mjs", [])["tasks"][0]["spark_python_task"]["python_file"], "/Workspace/walk1/_scripts/walk_job.py")
+
     # REQ-1427 (wkx2r5): a bare App name as --app made the walker throw "Invalid URL" after a 90 s environment setup; refuse it at submit.
     def test_app_must_be_a_full_url(self):
         with self.assertRaises(ValueError):

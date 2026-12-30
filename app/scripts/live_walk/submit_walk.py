@@ -48,7 +48,8 @@ def outside_imports(here):
     return sorted(os.path.relpath(t, app) for t in found)
 
 
-def job_spec(name, ws, app, script, extra, classic=None):
+def job_spec(name, ws, app, script, extra, classic=None, scripts=None):
+    scripts = scripts or ws + "/_scripts"
     # REQ-435: --app is the App URL; an App name reached the walker as WALK_APP and every walk died at once with TypeError Invalid URL.
     if not str(app).startswith(("https://", "http://")):
         raise ValueError(f"--app must be the App URL (https://...), got {app!r}")
@@ -58,7 +59,7 @@ def job_spec(name, ws, app, script, extra, classic=None):
     if not str(app).startswith(("https://", "http://")):
         raise ValueError(f"--app must be the full App URL (https://...), got {app!r}: the walker fails with Invalid URL on a bare App name")
     task = {"task_key": "walk", "max_retries": 0, "spark_python_task": {
-        "python_file": ws + "/_scripts/walk_job.py", "parameters": [ws + "/_scripts", script, ws, app, *extra]}}
+        "python_file": scripts + "/walk_job.py", "parameters": [scripts, script, ws, app, *extra]}}
     spec = {"run_name": f"live walk {name}", "tasks": [task]}
     if classic:
         task["new_cluster"] = {"spark_version": classic["spark_version"], "node_type_id": classic["node_type_id"],
@@ -101,6 +102,21 @@ def walk_extra(extra, app_sp):
     return list(extra) + (["--app-sp", app_sp] if app_sp and "--app-sp" not in extra else [])
 
 
+def upload_scripts(profile, dest):
+    here = os.path.dirname(os.path.abspath(__file__))
+    subprocess.run(["databricks", "workspace", "import-dir", here, dest, "--overwrite", "--profile", profile], check=True, stdout=subprocess.DEVNULL)
+    with tempfile.TemporaryDirectory() as pol:
+        shutil.copy(os.path.join(here, "..", "walk_policy.py"), pol)
+        subprocess.run(["databricks", "workspace", "import-dir", pol, dest, "--overwrite", "--profile", profile], check=True, stdout=subprocess.DEVNULL)
+    shared = outside_imports(here)
+    if shared:  # laid out under _shared/ as they sit under app/; walk_task.sh copies them next to the job's walk folder, where the import resolves
+        with tempfile.TemporaryDirectory() as tmp:
+            for rel in shared:
+                os.makedirs(os.path.join(tmp, os.path.dirname(rel)), exist_ok=True)
+                shutil.copy(os.path.join(here, "..", "..", rel), os.path.join(tmp, rel))
+            subprocess.run(["databricks", "workspace", "import-dir", tmp, dest + "/_shared", "--overwrite", "--profile", profile], check=True, stdout=subprocess.DEVNULL)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", required=True)
@@ -111,6 +127,8 @@ if __name__ == "__main__":
     ap.add_argument("--grant-app-sp", help="App service principal client id that gets CAN MANAGE on the results folder before the walk starts")
     ap.add_argument("--app-name", help="App name: the walk principal gets CAN MANAGE on it so the walk can uninstall what it built")
     ap.add_argument("--also-profile", action="append", default=[], help="another profile whose running walks count toward the cap")
+    ap.add_argument("--upload-only", action="store_true", help="upload the walk scripts once to <base>/_scripts_<stamp>, print SCRIPTS <path> and stop")
+    ap.add_argument("--scripts-dir", help="workspace folder of an earlier --upload-only: skips the per-walk upload, which took 30-90 s")
     ap.add_argument("--max-live-walks", type=int, default=MAX_LIVE_WALKS)
     ap.add_argument("--redispatch-from", help="walk report of a walk BLOCKED off the serverless runner; submits its next letter on serverless")
     ap.add_argument("script")
@@ -127,22 +145,15 @@ if __name__ == "__main__":
     refused = over_cap(listings, a.max_live_walks)
     if refused:
         raise SystemExit(refused)
-    ws = f"{a.base}/{a.name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
-    here = os.path.dirname(os.path.abspath(__file__))
-    subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
-                   check=True, stdout=subprocess.DEVNULL)
-    with tempfile.TemporaryDirectory() as pol:
-        shutil.copy(os.path.join(here, "..", "walk_policy.py"), pol)
-        subprocess.run(["databricks", "workspace", "import-dir", pol, ws + "/_scripts", "--overwrite", "--profile", a.profile],
-                       check=True, stdout=subprocess.DEVNULL)
-    shared = outside_imports(here)
-    if shared:  # laid out under _shared/ as they sit under app/; walk_task.sh copies them next to the job's walk folder, where the import resolves
-        with tempfile.TemporaryDirectory() as tmp:
-            for rel in shared:
-                os.makedirs(os.path.join(tmp, os.path.dirname(rel)), exist_ok=True)
-                shutil.copy(os.path.join(here, "..", "..", rel), os.path.join(tmp, rel))
-            subprocess.run(["databricks", "workspace", "import-dir", tmp, ws + "/_scripts/_shared", "--overwrite", "--profile", a.profile],
-                           check=True, stdout=subprocess.DEVNULL)
+    stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
+    if a.upload_only:
+        dest = f"{a.base}/_scripts_{stamp}"
+        upload_scripts(a.profile, dest)
+        print("SCRIPTS", dest)
+        raise SystemExit(0)
+    ws = f"{a.base}/{a.name}_{stamp}"
+    if not a.scripts_dir:
+        upload_scripts(a.profile, ws + "/_scripts")
     if a.grant_app_sp:
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
@@ -155,7 +166,7 @@ if __name__ == "__main__":
         subprocess.run(["databricks", "apps", "update-permissions", a.app_name, "--json", json.dumps(app_grant_body(walk_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
     classic = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version} if a.classic_node_type else None
-    spec = job_spec(a.name, ws, a.app, a.script, walk_extra(a.extra, a.grant_app_sp), classic)
+    spec = job_spec(a.name, ws, a.app, a.script, walk_extra(a.extra, a.grant_app_sp), classic, a.scripts_dir)
     f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); json.dump(spec, f); f.close()
     out = subprocess.run(["databricks", "jobs", "submit", "--no-wait", "--json", "@" + f.name, "--profile", a.profile, "-o", "json"],
                          capture_output=True, text=True)
