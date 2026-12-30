@@ -25,8 +25,8 @@ async function includeLeftOut(page) {
   if (!(await page.locator('[data-wiz-step=tree]').count())) return;
   await page.getByText(/^Excluded \(\d+ /).waitFor({ timeout: 120000 }).catch(() => {});
   if (!(await page.getByText(/^Excluded \([1-9]/).count())) return;
-  await page.getByRole('button', { name: 'Select all' }).nth(1).click();
-  await page.getByRole('button', { name: 'Include selected' }).click();
+  await page.getByRole('button', { name: 'Select all', exact: true }).nth(1).click();
+  await page.getByRole('button', { name: 'Include selected', exact: true }).click();
   await page.waitForTimeout(1000);
 }
 
