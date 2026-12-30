@@ -397,7 +397,6 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
       .then(() => { record.firstPaintMs = Date.now() - paint; }, () => null);
     await page.goto(`${origin}/test/ui/implement.html?open=${open}${query}`);
     await firstData;
-    await page.locator('[data-route-view]').first().evaluate(motionDone, SETTLE_MS, { timeout: 1000 }).catch(() => null);
     return { made, page, pageErrors, origin, close, id };
   } catch (e) {
     await close().catch(() => null);
