@@ -469,7 +469,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const menuItems = [];
   if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
   if (!showcase && (session?.session_id || sessionId)) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
-  if (totalCount > 0 || !loaded || isRunning || isPending) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true), busy: totalCount === 0 });
+  if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
   if (isFailed && canRunAgain && !heroPrimary) menuItems.push({ label: 'Run again', onSelect: () => { if (!again.busy) runAgain(); } });
   if (isComplete && canRunAgain) menuItems.push({ label: 'Start a new run', onSelect: () => { if (!again.busy) runAgain(); } });
 
