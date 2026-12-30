@@ -57,6 +57,26 @@ test('the Build page shows a submitted build as queued at once, before the histo
   }
 });
 
+test('right after Build it now the summary counts 1 Building and never says No MVP started yet (REQ-323)', async () => {
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, columns: DATED });
+  const { page } = ui;
+  try {
+    await page.route(/\/api\/inspire\/implement\/history/, async (route) => {
+      await sleep(4000);
+      await route.continue();
+    });
+    await startMvp(page);
+    await page.waitForFunction(() => !document.querySelector('[data-wizard-body]'), null, { timeout: 20000 });
+    const summary = page.getByRole('region', { name: 'Build summary' });
+    await summary.getByText(/MVP queued/).waitFor({ timeout: 2000 });
+    assert.equal(await summary.getByText('No MVP started yet', { exact: true }).count(), 0);
+    const building = summary.locator('div.text-center', { hasText: /^\d+Building$/i });
+    assert.equal((await building.locator('div').first().textContent()).trim(), '1');
+  } finally {
+    await ui.close();
+  }
+});
+
 test('the Review step names the checks that run together while access is checked (REQ-324)', async () => {
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, columns: DATED });
   const { page } = ui;

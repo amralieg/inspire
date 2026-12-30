@@ -40,3 +40,16 @@ test('a sibling with no estimate keeps the existing Value at stake line', () => 
   assert.match(html, /data-value-estimate="not-calculated"/);
   assert.match(html, /Value at stake: Not calculated/);
 });
+
+test('REQ-105: the Start page and every other page render no Build next panel', async () => {
+  const fsm = await import('node:fs');
+  const pathm = await import('node:path');
+  const src = pathm.resolve(import.meta.dirname, '../../src');
+  const files = [];
+  const walk = (dir) => fsm.readdirSync(dir, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(pathm.join(dir, e.name)) : /\.jsx?$/.test(e.name) && files.push(pathm.join(dir, e.name))));
+  walk(src);
+  const users = files.filter((f) => !f.endsWith(pathm.join('components', 'BuildNext.jsx')) && /<BuildNextPanel\b/.test(fsm.readFileSync(f, 'utf8')));
+  assert.deepEqual(users, [], 'no page mounts BuildNextPanel');
+  const choose = fsm.readFileSync(pathm.join(src, 'pages', 'ChoosePage.jsx'), 'utf8');
+  assert.doesNotMatch(choose, /BuildNext|data-build-next|Build next/);
+});

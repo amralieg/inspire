@@ -69,6 +69,8 @@ export function runTitle(runInfo, businessName) {
   return started ? `${business}, started ${started}` : business;
 }
 
+export const runHeading = (runInfo) => String(runInfo?.run_name || '').replace(/\s*-\s*\d{4}-\d{2}-\d{2}T[\d:.]+Z?\s*$/, '').trim() || 'Monitor';
+
 export { stageProgressOf, stepCategory };
 
 const stepEnded = (step) => Object.hasOwn(ENDED_CATEGORY, String(step?.status || ''));
@@ -150,8 +152,12 @@ export const RUN_RECORD_WAIT_MS = 120000;
 
 // The policy refusal 'recorded' (the run is not in Inspire's own launch record), as the route answers it.
 export function isUnrecordedRefusal(error) {
-  return error?.status === 403 && error?.body?.policy?.rule === 'recorded';
+  if (error?.status !== 403) return false;
+  const rule = error?.body?.policy?.rule;
+  return rule === 'recorded' || (!rule && /credential was not sent/i.test(String(error?.message || '')));
 }
+
+export const recordWaitMsFor = (launchedHere) => (launchedHere ? RUN_RECORD_WAIT_MS : 0);
 
 export function unrecordedWaitOver(firstRefusedAt, now, waitMs = RUN_RECORD_WAIT_MS) {
   return firstRefusedAt != null && now - firstRefusedAt >= waitMs;

@@ -220,3 +220,40 @@ test('Run again on a cancelled demo run whose value cannot be read still gives t
   assert.match(again.data.error, /never resolved/);
   assert.equal(creates().length, before);
 });
+
+test('REQ-184: Run again succeeds when only the person is denied the old run, and a missing run is refused in plain words with no API body', async () => {
+  const { runId, before } = await failedLaunch();
+  S.state.runViewDenied = { tokens: [S.PERSON_TOKEN], jobId: '5' };
+  const ok = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7210' } });
+  assert.equal(ok.status, 200, ok.text.slice(0, 300));
+  assert.deepEqual(readsOf().slice(-1), [S.APP_TOKEN]);
+  assert.equal(creates().length, before + 1);
+
+  S.state.runViewDenied = { tokens: [S.APP_TOKEN], jobId: '5', status: 404 };
+  const missing = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7211' } });
+  assert.equal(missing.status, 404, missing.text.slice(0, 300));
+  assert.doesNotMatch(missing.data.error, /error_code|RESOURCE_DOES_NOT_EXIST|[{}]/);
+  assert.equal(creates().length, before + 1);
+});
+
+test('a read of the old run that is not JSON (a gateway page) says so in plain words, with no fragment of the page (REQ-184)', async () => {
+  const { runId, before } = await failedLaunch();
+  S.state.respond = (u) => (u.pathname === '/api/2.1/jobs/runs/get' ? { status: 200, raw: '<html><body>Bad gateway page</body></html>' } : null);
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  S.state.respond = null;
+  assert.equal(again.status, 502, again.text.slice(0, 300));
+  assert.equal(again.data.error, `go/inspire could not read run ${runId} to run it again: Databricks did not answer with a run. Try again, and tell an App manager if it repeats.`);
+  assert.doesNotMatch(again.text, /html|Unexpected token|JSON/);
+  assert.equal(creates().length, before);
+});
+
+test('a Run again the App cannot view answers 403 with one plain sentence: no JSON, no platform wording, no raw request id (REQ-184)', async () => {
+  const { runId, before } = await failedLaunch();
+  S.state.runViewDenied = { tokens: [S.APP_TOKEN], jobId: '5' };
+  const again = await S.request('POST', `/api/run/${runId}/again`, { person: ME, body: { session_id: '7200' } });
+  assert.equal(again.status, 403, again.text.slice(0, 300));
+  assert.equal(typeof again.data.error, 'string');
+  assert.doesNotMatch(again.data.error, /[{}"]|error_code|request_id|View or Admin|Manage Run or Owner/);
+  assert.match(again.data.error, /CAN VIEW/);
+  assert.equal(creates().length, before, 'no job starts');
+});

@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { PlainMessage } from '../TechnicalDetails';
 import { moneyText } from '../../lib/valueWizard.js';
-import { addAdjustment, setAdjustment, removeAdjustment, MAX_ADJUSTMENTS } from '../../lib/valueAdjustments.js';
+import { addAdjustment, addStarterAdjustment, ADJUSTMENT_STARTERS, setAdjustment, removeAdjustment, MAX_ADJUSTMENTS } from '../../lib/valueAdjustments.js';
 
 // REQ-782 "Your adjustments": factors the person knows and Inspire did not consider. Every amount shown is the server's echo; nothing is computed here.
 const symbolOf = (currency) => {
@@ -50,16 +50,16 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
           })}
         </tbody>
       </table>
-      <p><button type="button" data-adj-add="" disabled={rows.length >= MAX_ADJUSTMENTS} onClick={() => onAdjustments(addAdjustment(rows))}>+ Add a factor</button></p>
+      <p><button type="button" data-adj-add="" disabled={rows.length >= MAX_ADJUSTMENTS} onClick={() => onAdjustments(addAdjustment(rows))}>+ Add a factor</button>{ADJUSTMENT_STARTERS.map((x) => <button key={x.key} type="button" data-adj-starter={x.key} disabled={rows.length >= MAX_ADJUSTMENTS || rows.some((r) => r.name === x.name)} onClick={() => onAdjustments(addStarterAdjustment(rows, x.key))} className="ms-2">+ {x.name}</button>)}</p>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-border px-3 py-2">
           <h4 className="text-sm font-bold text-text-primary">Value per year</h4>
           {!stale && yearly?.before_adjustments != null && <div data-adj-summary="" className="text-sm">Before your adjustments <b>{moneyText(currency, yearly.before_adjustments)}</b> → after <b>{moneyText(currency, yearly.total?.amount)}</b></div>}
         </div>
-        <div className="rounded-lg border border-border px-3 py-2">
-          <h4 className="text-sm font-bold text-text-primary">How the two options work</h4>
+        <details className="rounded-lg border border-border px-3 py-2">
+          <summary className="cursor-pointer text-sm font-bold text-text-primary">How the two options work</summary>
           <p className="text-sm text-text-secondary"><b>Adds an amount</b>: a sum each year, in your currency (a contract worth 40K a year). <b>Changes by a percent</b>: scales the value up or down (branch closures cut reach by 5%). A percent always multiplies and an amount always adds, so there is no "percent that adds" to guess about. Percents apply before amounts, on a kind first and then on the whole value, so the order of the rows never changes the result.</p>
-        </div>
+        </details>
       </div>
     </div>
   );

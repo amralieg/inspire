@@ -1,12 +1,11 @@
 import ast
 import json
 import os
-import shutil
 import subprocess
 
 import pytest
 
-from _agentload import method_node
+from _agentload import method_node, node_runs
 from v120_artifacts_support import make_inspire
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -113,7 +112,7 @@ def test_the_build_refuses_the_key_before_the_source_checks_and_any_build_step()
     assert source.index("if spec.get('uninstall'):") < source.index(guard)
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not node_runs(), reason="node is not installed or cannot run")
 def test_the_agent_and_the_app_share_one_personal_data_rule(agent_ns):
     script = (f"import * as P from {json.dumps(PERSONAL_JS)};"
               "console.log(JSON.stringify({name: P.PERSONAL_NAME_RE.source, tag: P.PERSONAL_TAG_RE.source, "

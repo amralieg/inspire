@@ -136,12 +136,20 @@ export function splitTechnical(text, { securable = '' } = {}) {
     .replace(/\s{2,}/g, ' ')
     .replace(/[\s;,:]+$/, '')
     .trim();
+  const sentences = plain.split(/(?<=\.)\s+(?=[A-Z])/);
+  const ask = sentences.findIndex((s) => s.startsWith(asked.slice(0, 30)));
+  if (sentences.length > 1 && ask >= 0 && details.some((d) => /^INSUFFICIENT_PERMISSIONS$/.test(d))) {
+    const lead = sentences[0].match(/^.*?\bcould not load:\s+/)?.[0] ?? '';
+    details.unshift(...sentences.filter((_, i) => i !== ask).map((s) => s.replace(/\.$/, '')).map((s, i) => (i === 0 ? s.slice(lead.length) : s)));
+    plain = `${ask > 0 ? lead : ''}${sentences[ask]}`;
+  }
   return { plain, details };
 }
 
 // The owner of an App-owned view is Inspire itself, so its page names no person to ask: the App owner presses Check again after a
 // rebuild, or Inspire grants it on the next build. A service principal id is never named.
 export const INSPIRE_OWNER = 'go/inspire';
+export const accessPrimary = (access) => (access?.you_can_grant ? 'grant' : access?.sql ? 'copy' : 'check');
 export const WAITING_INSPIRE_ACTION = 'Its owner can press Check again after a rebuild, or go/inspire grants it on the next build.';
 const PRINCIPAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

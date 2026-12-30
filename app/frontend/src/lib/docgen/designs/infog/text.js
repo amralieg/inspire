@@ -1,13 +1,19 @@
 // REQ-574 / REQ-571: text for the infographic library. Every size is clamped to 20 px (the floor at a 1240 px canvas).
 export const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 export const MIN_PX = 20;
+export const SQUEEZE = 1.2;
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// Width of a string in px, a conservative estimate for Helvetica (wide glyphs counted wider).
+const ADV = {
+  400: [318, 401, 460, 838, 636, 950, 780, 275, 390, 390, 500, 838, 318, 361, 318, 337, 636, 636, 636, 636, 636, 636, 636, 636, 636, 636, 337, 337, 838, 838, 838, 556, 1015, 684, 686, 722, 770, 667, 611, 778, 752, 295, 500, 667, 557, 863, 748, 787, 667, 787, 722, 667, 611, 732, 684, 989, 685, 667, 685, 390, 337, 390, 838, 556, 500, 613, 635, 550, 635, 615, 352, 635, 634, 278, 278, 579, 278, 974, 634, 612, 635, 635, 411, 521, 392, 634, 592, 818, 592, 592, 525, 636, 337, 636, 838],
+  700: [348, 456, 521, 838, 696, 1002, 872, 306, 457, 457, 523, 838, 380, 415, 380, 365, 696, 696, 696, 696, 696, 696, 696, 696, 696, 696, 400, 400, 838, 838, 838, 611, 1000, 774, 762, 734, 830, 683, 683, 821, 837, 372, 556, 775, 637, 995, 837, 850, 733, 850, 770, 720, 682, 812, 774, 1103, 771, 724, 725, 457, 365, 457, 838, 556, 500, 675, 716, 593, 716, 678, 435, 716, 712, 343, 343, 665, 343, 1042, 712, 687, 716, 716, 493, 595, 478, 712, 652, 924, 645, 652, 582, 712, 365, 712, 838],
+};
+// Width of a string in px: per glyph the wider of Helvetica/Arial and DejaVu Sans, the sans-serif a viewer without Helvetica falls back to.
+export const glyphWidth = (ch, weight = 400) => { const c = ch.codePointAt(0); return c >= 32 && c < 127 ? ADV[weight >= 600 ? 700 : 400][c - 32] / 1000 : null; };
 export function measure(s, size, weight = 400) {
   let u = 0;
-  for (const ch of String(s)) u += /[MW@%]/.test(ch) ? 0.86 : /[A-Z0-9$]/.test(ch) ? 0.66 : /[mw]/.test(ch) ? 0.84 : /[ilj.,:;'|!]/.test(ch) ? 0.27 : ch === ' ' ? 0.28 : /[ftr()-]/.test(ch) ? 0.36 : 0.56;
-  return u * size * (weight >= 600 ? 1.06 : 1);
+  for (const ch of String(s)) u += glyphWidth(ch, weight) ?? (/\p{Lu}|\p{N}/u.test(ch) ? 0.78 : 0.66);
+  return u * size;
 }
 
 export function wrap(s, width, size, weight = 400) {
@@ -63,6 +69,7 @@ export function clip(s, fits) {
 export const phrase = (s, max) => { const r = clip(s, (x) => x.length <= max); return clip.none ? String(s ?? '').replace(/\s+/g, ' ').trim() : r; };
 
 // A wrapped block. Returns { svg, h, lines, w }. y is the top of the block; anchor start|middle|end.
+const fitAttr = (s, size, weight, fit) => (fit && measure(s, size, weight) > fit ? ` textLength="${Math.floor(fit)}" lengthAdjust="spacing"` : '');
 export function textBlock(x, y, width, s, o = {}) {
   const size = Math.max(MIN_PX, o.size || MIN_PX); const weight = o.weight || 400; const lh = o.lh || 1.22;
   let lines = wrap(s, width, size, weight); let sz = size;
@@ -80,7 +87,7 @@ export function textBlock(x, y, width, s, o = {}) {
     }
   }
   const anchor = o.anchor || 'start'; const fill = o.color || '#14263A';
-  const tsp = lines.map((l, i) => `<tspan x="${x}" y="${(y + sz * 0.92 + i * sz * lh).toFixed(1)}">${esc(l)}</tspan>`).join('');
+  const tsp = lines.map((l, i) => `<tspan x="${x}" y="${(y + sz * 0.92 + i * sz * lh).toFixed(1)}"${fitAttr(l, sz, weight, o.fit)}>${esc(l)}</tspan>`).join('');
   const ls = o.spacing ? ` letter-spacing="${o.spacing}"` : '';
   const svg = lines.length ? `<text x="${x}" font-family="${FONT}" font-size="${sz}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${ls}>${tsp}</text>` : '';
   const w = Math.max(0, ...lines.map((l) => measure(l, sz, weight)));
@@ -107,8 +114,8 @@ export function keepShown(items, ok, max = Infinity) {
 
 // One line of text at a baseline.
 export function label(x, y, s, o = {}) {
-  const size = Math.max(MIN_PX, o.size || MIN_PX);
-  return `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${o.weight || 400}" fill="${o.color || '#14263A'}" text-anchor="${o.anchor || 'start'}"${o.spacing ? ` letter-spacing="${o.spacing}"` : ''}>${esc(s)}</text>`;
+  const size = Math.max(MIN_PX, o.size || MIN_PX); const fit = fitAttr(s, size, o.weight || 400, o.fit);
+  return `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${o.weight || 400}" fill="${o.color || '#14263A'}" text-anchor="${o.anchor || 'start'}"${o.spacing ? ` letter-spacing="${o.spacing}"` : ''}${fit}>${esc(s)}</text>`;
 }
 
 // C30 (REQ-574): an icon (or a card, a disc, a heading) and its label are one slot: the slot is drawn only when its label draws a text, so a

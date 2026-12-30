@@ -5,7 +5,7 @@ const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]))
 
 test('must keep: the shipped plan is complete and covers install, discovery, goals, jobs, vibe change, app works, uninstall', () => {
   assert.deepEqual(planProblems(STEPS), []);
-  assert.equal(REQUIRED.length, 7);
+  assert.equal(REQUIRED.length, 11);
 });
 for (const id of REQUIRED) {
   test(`must fail: a plan missing ${id} is caught`, () => {
@@ -26,16 +26,16 @@ test('runPlan: all green is PASS on every step', async () => {
 });
 test('runPlan: a red step blocks every later step; a throw and a missing handler are FAIL', async () => {
   const rows = await runPlan(STEPS, { ...handlers, 'L03-goals': async () => ({ failures: ['no use cases'] }) });
-  assert.deepEqual(rows.map((r) => r.rag), ['PASS', 'PASS', 'FAIL', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED']);
+  assert.deepEqual(rows.map((r) => r.rag), ['PASS', 'PASS', 'FAIL', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED', 'BLOCKED']);
   const thrown = await runPlan(STEPS, { ...handlers, 'L02-discovery': async () => { throw new Error('boom'); } });
   assert.match(thrown[1].failures[0], /threw: boom/);
   const { 'L05-vibe': _gone, ...rest } = handlers;
-  assert.match((await runPlan(STEPS, rest))[4].failures[0], /no handler for L05-vibe/);
+  assert.match((await runPlan(STEPS, rest))[5].failures[0], /no handler for L05-vibe/);
 });
 test('runPlan: an assertion the handler did not check is a FAIL (a step cannot pass by checking less)', async () => {
   const rows = await runPlan(STEPS, { ...handlers, 'L05-vibe': async () => ({ asserted: ['versionAdvanced'] }) });
-  assert.equal(rows[4].rag, 'FAIL');
-  assert.match(rows[4].failures[0], /assertion jobsSucceeded was not checked/);
+  assert.equal(rows[5].rag, 'FAIL');
+  assert.match(rows[5].failures[0], /assertion jobsSucceeded was not checked/);
 });
 test('every plan step has a live handler in lifecycle.mjs (a step added to the plan without a handler is caught)', async () => {
   const { readFileSync } = await import('node:fs');
@@ -198,4 +198,31 @@ test('REQ-189 must fix: buildFailureDetail names the failure messages, never the
   assert.match(d, /cluster quota/);
   assert.doesNotMatch(d, /ai_endpoint/);
   assert.equal(buildFailureDetail({ status: 'failed' }), 'no failure message in the status body (status failed)');
+});
+
+test('REQ-231 must fail: a cancelled build is caught by the walk; a running or ready build is not', async () => {
+  const { buildCancelled } = await import('../lifecyclePlan.mjs');
+  assert.equal(buildCancelled({ status: 'failed', latest: { state: { result_state: 'CANCELED', state_message: 'Run cancelled by user' } } }), true);
+  assert.equal(buildCancelled({ status: 'cancelled' }), true);
+  assert.equal(buildCancelled({ status: 'filling', state_message: 'Run canceled' }), true);
+  assert.equal(buildCancelled({ status: 'ready' }), false);
+  assert.equal(buildCancelled({ status: 'building', latest: { state: { result_state: 'SUCCESS' } } }), false);
+  assert.equal(buildCancelled(null), false);
+});
+
+import { TABLES_STEP, tablesVerdict, finalCutVerdict } from '../lifecyclePlan.mjs';
+test('REQ-AUD-09: an install that lists no table fails the tables step and one that lists tables passes', () => {
+  assert.equal(TABLES_STEP.id, 'L00-tables');
+  assert.equal(tablesVerdict({ tables: [] }).rag, 'FAIL');
+  assert.equal(tablesVerdict({}).rag, 'FAIL');
+  assert.equal(tablesVerdict({ tables: [{ name: 'a' }] }).rag, 'PASS');
+  assert.equal(tablesVerdict([{ name: 'a' }]).rag, 'PASS');
+});
+test('REQ-AUD-09: the final cut passes only when tables and every plan step passed', () => {
+  const pass = REQUIRED.map((id) => ({ id, rag: 'PASS' }));
+  const tables = [{ id: 'L00-tables', rag: 'PASS' }];
+  assert.equal(finalCutVerdict(pass, tables).rag, 'PASS');
+  assert.deepEqual(finalCutVerdict(pass.slice(1), tables).failures, [`${REQUIRED[0]} did not run`]);
+  assert.match(finalCutVerdict(pass.map((r, i) => (i === 3 ? { ...r, rag: 'BLOCKED' } : r)), tables).failures.join(), /is BLOCKED/);
+  assert.match(finalCutVerdict(pass, [{ id: 'L00-tables', rag: 'FAIL' }]).failures.join(), /L00-tables is FAIL/);
 });

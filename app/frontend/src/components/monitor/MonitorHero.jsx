@@ -10,7 +10,7 @@ export default function MonitorHero({ state, title = 'Monitor', subtitle, primar
       {/* PageHeader renders a <header>, which the REQ-510 probes treat as chrome, so the primary and More sit beside it, not inside it. REQ-1543: the title is the run name. */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         <PageHeader title={title} icon={Activity} subtitle={subtitle} className="min-w-[calc(100%-22rem)] flex-1" />
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           {jobRunUrl && (
             <a data-variant="secondary" href={jobRunUrl} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-md border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-subtle glow-focus">
@@ -18,7 +18,7 @@ export default function MonitorHero({ state, title = 'Monitor', subtitle, primar
             </a>
           )}
           {menuItems.map((item) => (
-            <Button key={item.label} variant="secondary" data-variant="secondary" data-monitor-action="" onClick={item.onSelect}>{item.label}</Button>
+            <Button key={item.label} variant="secondary" data-variant="secondary" data-monitor-action="" aria-busy={item.busy || undefined} disabled={item.busy || undefined} onClick={item.onSelect}>{item.label}</Button>
           ))}
           {secondary && <Button variant="danger" data-variant="danger" onClick={secondary.onClick}>{secondary.label}</Button>}
           {primary && (

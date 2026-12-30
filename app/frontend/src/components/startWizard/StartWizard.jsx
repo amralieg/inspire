@@ -1,9 +1,10 @@
 // REQ-577, REQ-578: the Start New Discovery wizard shell. A modal with step pills, Next and Back, and the steps of lib/startWizard.js stepsOf().
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HardDrive, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
+import WizardStepper from '../WizardStepper';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
@@ -14,10 +15,9 @@ import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
 import { askRunCheck } from '../../lib/runCheckAsk';
-import { raisePermissions } from '../../lib/permissionBus';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, usableChosen, leaveOut,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, linksMounted, stepsOf, tablesIn, usableChosen, leaveOut,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
@@ -66,14 +66,8 @@ const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; ret
 
 function Pills({ steps, index }) {
   return (
-    <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
-      {steps.map((item, i) => (
-        <li key={item.id} aria-current={i === index ? 'step' : undefined}
-          className={`shrink-0 whitespace-nowrap rounded-full ${i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
-          <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span>
-        </li>
-      ))}
-    </ol>
+    <WizardStepper index={index} items={steps.map((item, i) => ({ key: item.id,
+      content: <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span> }))} />
   );
 }
 
@@ -130,14 +124,20 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
   const [pending, setPending] = useState([]); // REQ-C47-WALK-B4: the backend answers 200 with `pending` when the check outlasts its bound; that is not "ready"
   const [again, setAgain] = useState(0);
   const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
+  const lastBody = useRef(body);
+  const lastAgain = useRef(again);
   useEffect(() => {
     let live = true;
-    setLines([]);
-    setUnreadable([]);
+    // D-C138-AUD04: the first scan's answer stays on every step; entering a step asks again (the fallback) and replaces it, but never blanks it while it waits.
+    // Only a changed pick (a new body) or a retry clears the answer.
+    const keep = lastBody.current === body && again === lastAgain.current;
+    lastBody.current = body;
+    lastAgain.current = again;
+    if (!keep) { setLines([]); setUnreadable([]); }
     setPending([]);
     const ctl = new AbortController(); // REQ-803: a burst of ticks asks once (debounced) and a newer ask or leaving the step aborts the one in flight
     const show = (c, msg) => { if (live) { setPending(Array.isArray(c?.pending) ? c.pending : []); setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
-    const timer = body ? setTimeout(() => askRunCheck(apiFetch, body, { signal: ctl.signal, onPending: (c) => show(c) }).then((c) => show(c)).catch((e) => { if (e?.name === 'AbortError') return; if (live) raisePermissions(e?.body?.permissions); show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw; ISS-C85-02 REQ-406: its grants open the Permission Required dialog, as the launch's own check does (LaunchPage)
+    const timer = body ? setTimeout(() => askRunCheck(apiFetch, body, { raise: true, signal: ctl.signal, onPending: (c) => show(c) }).then((c) => show(c)).catch((e) => { if (e?.name === 'AbortError') return; show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw; ISS-C85-02 REQ-406: its grants open the Permission Required dialog, as the launch's own check does (LaunchPage)
     return () => { live = false; clearTimeout(timer); ctl.abort(); };
   }, [apiFetch, body, entry, again]); // REQ-AUD-04: asked again on entering each step
   return { lines, unreadable, pending, retry: () => setAgain((n) => n + 1) };
@@ -208,7 +208,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     const key = (user) => { KNOWN_USERS.set(settings.databricksHost, user); setDraftKey(wizDraftKey({ host: settings.databricksHost, user })); };
     apiFetch('/api/me', { raise: false }).then((me) => key(me?.person?.username || '')).catch(() => key(''));
   }, [apiFetch, settings.databricksHost]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!draftKey) return;
     if (!restored.current) {
       restored.current = true;
@@ -276,6 +276,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       setDraft({ currency: s.currency });
     }
     setDraft((d) => (d.profileId === s.profileId ? {} : { profileId: s.profileId }));
+    // REQ-369: the columns left out (Read unticked) are part of the picks the draft keeps, so a reload brings them back.
+    if (s.tableScopes) setDraft((d) => (JSON.stringify(d.tableScopes || {}) === JSON.stringify(s.tableScopes) ? {} : { tableScopes: s.tableScopes }));
   }, [setDraft]);
   useEffect(() => {
     if (draft.businessName !== lpBusiness.current) api.current.setBusinessName?.(draft.businessName);
@@ -288,7 +290,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
   const found = useMemo(() => (draft.dataChoice !== DATA_CHOOSE && Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : undefined), [draft.dataChoice, draft.tables]);
   const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined,
-    found, catalogCache };
+    found, catalogCache, tableScopes: draft.tableScopes };
   const lpStep = step.id === 'start' ? 'business' : step.id === 'filters' ? 'filters' : step.id === 'review' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals') : 'hold';
 
   const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? usableChosen(draft.chosen, locked) : []);
@@ -368,7 +370,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         </AdvancedStep>
       );
       case 'filters': return <section data-wiz-step="filters" className="space-y-4"><div ref={setSlot} /></section>;
-      case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} locked={locked} onLocked={setLocked} checks={dataChecks} unreadable={checked.unreadable} />;
+      case 'data': return <DataStep {...stepProps} tableScope={lp.summary?.tableScope} onReady={readyFor('data')} count={count} locked={locked} onLocked={setLocked} checks={dataChecks} unreadable={checked.unreadable} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
@@ -418,7 +420,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
             {step.id !== 'data' && late.length > 0 && <AccessNote tables={late} count={count} onLeave={() => setDraft(leaveOut(draft, late))} />}
             {body}
             {/* REQ-603: the Links read starts when Classify finishes, so the one Links step stays mounted (hidden) from then on. */}
-            {(step.id === 'links' || (Array.isArray(draft.tables) && draft.tables.length > 1)) && (
+            {linksMounted(step.id, draft.tables) && (
               <div hidden={step.id !== 'links'}><GuidedStep id="links" props={{ ...stepProps, draft: linksDraft, onReady: readyFor('links') }} /></div>
             )}
           </div>

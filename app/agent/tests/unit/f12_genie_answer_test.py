@@ -193,3 +193,18 @@ def test_a_raw_tab_separated_dump_of_the_genie_rows_is_never_shown_after_the_tab
 def test_a_tab_separated_block_stays_when_there_are_no_genie_rows_to_show():
     text = f"Copy this.\n\n{TAB_DUMP}"
     assert shell_agent.drop_tables(text, []) == text and shell_agent.drop_tables(text) == text
+
+
+def test_a_model_reply_that_echoes_the_relay_wording_never_opens_the_answer(tmp_path):
+    asked = "For franchises in the east, what is the gap to the peer median?"
+    echo = f"Asked Genie: {asked}\n\nEast lost the most."
+    llm = FakeLLM([tool_call("ask_genie", {"question": asked}), said(echo)], related=topic_of)
+    s, _ws, _made = agent_shell(tmp_path, ws=AgentWorkspace(llm=llm))
+    turn = ask(s, asked)
+    assert "Asked Genie" not in turn["answer"] and turn["answer"].startswith("East lost the most."), turn["answer"]
+    assert shell_agent.finish_text("**Asked Genie:** which region?\nLooked at 5 records of 12\nEast lost the most.") == "East lost the most."
+
+
+def test_prose_that_names_genie_mid_sentence_stays():
+    text = "East lost the most, as Genie asked of the whole table."
+    assert shell_agent.finish_text(text) == text

@@ -37,3 +37,51 @@ def test_check_exit_code(tmp_path, monkeypatch, capsys):
     assert lp.main(["--check"]) == 1
     out.write_text(row("Walk GREEN w1 2026-12-02"), encoding="utf-8")
     assert lp.main(["--check"]) == 0
+
+
+import re
+
+LEDGER = APP / "docs" / "requirements" / "ledger.md"
+WALK_GAP = re.compile(r"walk[\s-]+(?:is[\s-]+|still[\s-]+)?(?:owed|pending|needed)|NEEDS-WALK|NOT-WALKABLE|not[\s-]+(?:yet[\s-]+)?(?:live[\s-]*)?walked|owes?[\s-]+an?[\s-]+(?:live[\s-]+)?walk|unwalked", re.I)
+CHECKED = re.compile(r'walk-checked: "([^"]+)"')
+
+
+def ledger_rows():
+    return [line[2:-2].split(" | ") for line in LEDGER.read_text(encoding="utf-8").splitlines() if re.match(r"^\| (REQ|D)-", line)]
+
+
+def test_no_done_row_says_walk_owed():
+    bad = []
+    for c in ledger_rows():
+        if not c[3].upper().startswith("DONE"):
+            continue
+        text = " / ".join(c[4:7])
+        checked = CHECKED.search(text)
+        before = text[:checked.start()] if checked else text
+        if not WALK_GAP.search(before):
+            continue
+        ok = checked and checked.group(1) in before and re.search(r"PASS|SUCCESS|live walk", checked.group(1))
+        if not ok:
+            bad.append(c[0])
+    assert bad == []
+
+
+def test_handoff_section_matches_publish_rule():
+    rows = ledger_rows()
+    want = [c for c in rows if c[7] == lp.RELEASE_HANDOFF or (c[7] == lp.RELEASE_RC2 and not c[3].upper().startswith("DONE"))]
+    text = LEDGER.read_text(encoding="utf-8")
+    section = text[text.index("## Hand-off"):text.index("## Ledger")]
+    listed = re.findall(r"^- (.+?) \| (RC2|HANDOFF) \| (.*?) \| ", section, re.M)
+    assert sorted(listed) == sorted((c[0], c[7], c[3] or "no state") for c in want)
+    for area, _ in lp.AREAS + (("Other", ""),):
+        n = sum(1 for c in want if lp.area_of(c[2], c[4]) == area)
+        assert (f"### {area} ({n})" in section) == (n > 0)
+    assert (f"Hand-off totals: {len(want)} rows ({sum(c[7] == lp.RELEASE_HANDOFF for c in want)} HANDOFF, "
+            f"{sum(c[7] == lp.RELEASE_RC2 for c in want)} RC2 not DONE).") in section
+
+
+def test_ledger_totals_line_matches_table():
+    text = LEDGER.read_text(encoding="utf-8")
+    section = text[text.index("## Hand-off"):text.index("\n## Ledger\n")]
+    assert lp.table_totals(text).strip() in section.splitlines()
+    assert len(re.findall(r"^Ledger totals: ", section, re.M)) == 1

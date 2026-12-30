@@ -19,8 +19,8 @@ import { formatDuration } from '../lib/formatWhen';
 import { counted } from '../lib/plural';
 import { aiSeesAggregates, discoveryTypeOf } from '../lib/discoveryType';
 import {
-  mergeSteps, monitorFailureChoices, runEnded, monitorSendText, pollFailure, quietLine, runElapsedMs, runEndedBadly, runFailureText, runStopped, viewerLine,
-  sessionFailed, sessionFinished, sessionQuietSince, sessionSucceeded, stepCategory, isUnrecordedRefusal, unrecordedWaitOver,
+  mergeSteps, monitorFailureChoices, runEnded, monitorSendText, pollFailure, quietLine, runElapsedMs, runEndedBadly, runFailureText, runStopped, runHeading, runTitle, viewerLine,
+  sessionFailed, sessionFinished, sessionQuietSince, sessionSucceeded, stepCategory, isUnrecordedRefusal, recordWaitMsFor, unrecordedWaitOver,
 } from '../lib/monitorState';
 import ChoiceList from '../components/ChoiceList';
 import { copyText } from '../lib/clipboard';
@@ -31,7 +31,7 @@ import { useCalculatedValues } from '../lib/calculatedValue';
 import StopRunControl from '../components/StopRunControl';
 import RunLogPanel from '../components/RunLogPanel';
 import RunStepper from '../components/RunStepper';
-import { runPhasesOf, runPhasePercent, runReadoutDone, stageLabel } from '../lib/runPhases';
+import { runPhasesOf, runPhasePercent, runReadoutDone, stageLabel, createPercentFloor } from '../lib/runPhases';
 import MonitorHero from '../components/monitor/MonitorHero';
 import ArrivingNow from '../components/monitor/ArrivingNow';
 import ActivityFeed from '../components/monitor/ActivityFeed';
@@ -65,7 +65,7 @@ const PHASE_TERMINATED = 'TERMINATED';
 const MONITOR_NO_PROGRESS = 'go/inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.';
 const MONITOR_NO_RUN_OPEN = 'No run is open here. Start a run or open one from Start to see it here.';
 
-export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], onComplete, onGenerateData, onOpenRuns, onRunAgain = null }) {
+export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], launchedHere = false, onComplete, onGenerateData, onOpenRuns, onRunAgain = null }) {
   const { databricksHost, token, warehouseId, inspireDatabase, showcase = '' } = settings;
 
   // Run-level state
@@ -186,7 +186,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
             // Not a refusal of access: the run is not in the launch record yet. Starting until the record or the session shows.
             if (unrecordedSinceRef.current == null) unrecordedSinceRef.current = Date.now();
             setRecordWaiting(true);
-            if (unrecordedWaitOver(unrecordedSinceRef.current, Date.now())) {
+            if (unrecordedWaitOver(unrecordedSinceRef.current, Date.now(), recordWaitMsFor(launchedHere))) {
               setRunUnrecorded(true);
               setRunReadError(e.message);
               stopWhenNoSession = true;
@@ -276,7 +276,10 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const noRunOpen = !sessionId && !runId;
   const isStaleSession = !sessionOnly && session?.completed_on && runPhase !== PHASE_TERMINATED;
   const phases = useMemo(() => runPhasesOf(isStaleSession ? [] : steps), [steps, isStaleSession]);
-  const percent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases))); // C38-01: the session percent lags while other plans of the session run
+  const percentFloor = useRef(null);
+  if (!percentFloor.current) percentFloor.current = createPercentFloor();
+  const rawPercent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases)));
+  const percent = isStaleSession ? 0 : percentFloor.current(String(runId || sessionId || ''), rawPercent); // C38-01: the session percent lags while other plans of the session run
   // REQ-165: the count is the server's run figures, the one Review shows; the page shows no count while they load, and the stored quality bar stands in only if they fail.
   const figures = useValueRead(apiFetch, session && inspireDatabase && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}` : '', figuresKeyOf(session));
   const liveBar = liveCountsOf(figures);
@@ -466,13 +469,13 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const menuItems = [];
   if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
   if (!showcase && (session?.session_id || sessionId)) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
-  if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
+  if (totalCount > 0 || !loaded || isRunning || isPending) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true), busy: totalCount === 0 });
   if (isFailed && canRunAgain && !heroPrimary) menuItems.push({ label: 'Run again', onSelect: () => { if (!again.busy) runAgain(); } });
   if (isComplete && canRunAgain) menuItems.push({ label: 'Start a new run', onSelect: () => { if (!again.busy) runAgain(); } });
 
   return (
     <div className="w-full">
-      <MonitorHero state={heroState} title={String(runInfo?.run_name || '').trim() || 'Monitor'} subtitle="Follow go/inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
+      <MonitorHero state={heroState} title={runHeading(runInfo)} subtitle="Follow go/inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
       {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What go/inspire changed to start this run" data-testid="launch-notes"
@@ -599,6 +602,9 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         {!showcase && <RunLogPanel inspireDatabase={inspireDatabase} warehouseId={warehouseId} sessionId={session?.session_id || sessionId} planId={planId} apiFetch={apiFetch} open={logOpen} onOpenChange={setLogOpen}
           fallbackText={(steps || []).map((r) => [r.last_updated, aiWording(r.stage_name), aiWording(r.message)].filter(Boolean).join('  ')).join('\n')} />}
 
+        {runInfo?.run_name && !(latestStep && isRunning) && (
+          <p className="text-caption text-text-tertiary mt-3" title={runInfo.run_name}>{runTitle(runInfo, session?.business_name)}</p>
+        )}
         {viewerLine(runInfo) && (
           <p className="text-xs text-warning-fg mt-3" role="status" data-viewer-note>{viewerLine(runInfo)}</p>
         )}
@@ -683,7 +689,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           searchQuery={searchQuery} setSearchQuery={setSearchQuery} autoScroll={autoScroll} setAutoScroll={setAutoScroll}
           collapsedStages={collapsedStages} toggleStage={toggleStage} hasActiveFilters={hasActiveFilters} follow={follow} />
       )}
-      {durationsOpen && <StageDurationsDialog steps={isStaleSession ? [] : steps} elapsed={elapsed} onClose={() => setDurationsOpen(false)} />}
+      {durationsOpen && <StageDurationsDialog query={new URLSearchParams({ inspire_database: inspireDatabase || '', warehouse_id: warehouseId || '', session_id: isStaleSession ? '0' : String(sessionId) }).toString()} apiFetch={apiFetch} elapsed={elapsed} onClose={() => setDurationsOpen(false)} />}
     </div>
   );
 }

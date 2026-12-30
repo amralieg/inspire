@@ -46,9 +46,29 @@ def test_shortlist_leaves_discovery_with_deep_value(agent_ns):
 def test_discovery_run_calls_the_shortlist_deep_value():
     """REQ-753: the value call is wired into the discover run, after the candidate gates, so a use case the AI has never seen still leaves with a formula."""
     import ast
-    from tests._agentload import agent_ast
+    from _agentload import agent_ast
     run_core = next(f for c in ast.walk(agent_ast()) if isinstance(c, ast.ClassDef) and c.name == "DatabricksInspire"
                     for f in c.body if isinstance(f, ast.FunctionDef) and f.name == "_run_core")
     calls = [n.func.attr for n in ast.walk(run_core) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
     assert "_deep_value_shortlist" in calls, "_run_core never runs the deep value for the shortlist"
     assert calls.index("_run_candidate_stages") < calls.index("_deep_value_shortlist")
+
+
+def test_deep_value_prompt_asks_for_plain_sentences_written_to_20_words(agent_ns):
+    """REQ-1540: the formula is written for a business reader, in complete sentences of at most 20 words, never cut."""
+    seen = []
+
+    def call(**kw):
+        seen.append(kw["prompt"])
+        return json.dumps(DEEP)
+    agent_ns["inspire_deep_value"](dict(ODD), call)
+    assert seen and "at most 20 words" in seen[0] and "plain" in seen[0] and "NPV" in seen[0]
+
+
+def test_deep_value_prompt_is_a_shipped_template_every_registry_can_name(agent_ns):
+    templates = agent_ns["PROMPT_TEMPLATES"]
+    assert "deep_value" in templates and "deep_value" not in agent_ns["INLINE_PROMPT_NAMES"]
+    assert "deep_value" in agent_ns["PROMPT_STORY_TITLES"] and "deep_value" in agent_ns["PROMPT_STORY_STARTED_MESSAGES"]
+    seen = {}
+    agent_ns["inspire_deep_value"](dict(ODD), lambda **kw: seen.update(kw) or DEEP)
+    assert seen["prompt_name"] == "deep_value" and seen["prompt"].startswith(templates["deep_value"])

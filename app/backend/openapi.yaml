@@ -1571,6 +1571,52 @@ paths:
           description: A parameter is missing or malformed
         '401':
           $ref: '#/components/responses/PersonSignInRequired'
+  /api/inspire/value/estimates:
+    get:
+      tags: [Monitor]
+      summary: Estimated value of the runs or one run
+      description: Without session_id the answer covers the runs the Start list shows; with it, that one run. Every answer carries the value disclaimer.
+      parameters:
+        - $ref: '#/components/parameters/DatabricksHost'
+        - $ref: '#/components/parameters/InspireDatabase'
+        - $ref: '#/components/parameters/WarehouseId'
+        - { name: session_id, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Value figures
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  disclaimer: { type: string, description: The full value disclaimer text, shown wherever a value is shown. }
+        '400':
+          description: A parameter is missing or malformed
+        '401':
+          $ref: '#/components/responses/PersonSignInRequired'
+  /api/inspire/value/totals:
+    get:
+      tags: [Monitor]
+      summary: Value totals of the runs or one run
+      description: Without session_id the answer covers the runs the Start list shows; with it, that one run. Every answer carries the value disclaimer.
+      parameters:
+        - $ref: '#/components/parameters/DatabricksHost'
+        - $ref: '#/components/parameters/InspireDatabase'
+        - $ref: '#/components/parameters/WarehouseId'
+        - { name: session_id, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Value figures
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  disclaimer: { type: string, description: The full value disclaimer text, shown wherever a value is shown. }
+        '400':
+          description: A parameter is missing or malformed
+        '401':
+          $ref: '#/components/responses/PersonSignInRequired'
   /api/inspire/value/yearly:
     get:
       tags: [Monitor]

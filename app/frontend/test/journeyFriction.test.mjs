@@ -32,6 +32,12 @@ test('the access wait names the checks running together and the seconds so far (
   assert.equal(accessCheckingText(7), "Checking the source tables, where results go and the App's access, 7 s so far");
 });
 
+test('the Review footer renders the access progress line from a ticking seconds counter while the checks run (REQ-324)', () => {
+  const page = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.match(page, /data-access-progress[^>]*>\{accessCheckingText\(checksBusy \? checkSeconds : 0\)\}/);
+  assert.match(page, /setCheckSeconds\(/);
+});
+
 // REQ-323: a queued build survives a reload of the tab (a full page load empties module memory, so the store is in sessionStorage too).
 test('a queued build survives a reload of the tab (REQ-323)', async () => {
   const store = new Map();
@@ -90,4 +96,11 @@ test('the early Build button names the steps it keeps as defaults (REQ-344)', ()
 // REQ-345: the data check names what it reads and the seconds so far.
 test('the data check names what it reads and the seconds so far (REQ-345)', () => {
   assert.equal(dataCheckingText(3), 'Counting the rows the use case reads and checking its columns and filters, 3 s so far');
+});
+
+test('the wizard shows the data check progress line only while the count runs and clears it after (REQ-345)', () => {
+  const src = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.match(src, /setDataCheckAt\(Date\.now\(\)\);\s*try \{ setReadiness\(await countScope\(scope\)\); \} finally \{ setDataCheckAt\(0\); \}/);
+  assert.match(src, /\{dataCheckAt > 0 && \(\s*<p data-data-progress=""[^>]*>\{dataCheckingText\(dataCheckSeconds\)\}<\/p>/);
+  assert.equal(dataCheckingText(), 'Counting the rows the use case reads and checking its columns and filters, 0 s so far');
 });

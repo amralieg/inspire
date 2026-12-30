@@ -1,4 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
+import { apiSql } from './apiSql.mjs';
 import { dryRunSuite, expectOn } from './dryRun.mjs'; import { spec } from '../walk634.mjs';
 const text = '<h1>Signals to decide</h1><p>Open the next record, review the figures, and decide what to do with each item in the list below today.</p>';
 const rows = '<ul><li>a</li><li>b</li><li>c</li><li>d</li></ul>';
@@ -21,7 +22,7 @@ const mkApi = ({ dash = 200, state = 'SUCCEEDED', rowsN = 1, alert = 200, sched 
   if (path.includes('/sql/statements')) return { status: 200, j: { status: { state }, result: { data_array: Array(rowsN).fill([1]) } } };
   return { status: alert, j: { schedule: sched } };
 };
-const dashArgs = (api, extra = {}) => ({ genapp: 'https://x', dash: 'http://fixture.test/dashboardsv3/abc123/published', warehouse: 'w1', dashWait: 10, api, ...extra });
+const dashArgs = (api, extra = {}) => ({ genapp: 'https://x', dash: 'http://fixture.test/dashboardsv3/abc123/published', warehouse: 'w1', dashWait: 10, api, sql: apiSql(api), ...extra });
 const withDash = async (html, a) => expectOn(spec, html, a);
 test('REQ-634 T-DASH-01: healthy dashboard passes', async () => { assert.deepEqual(await withDash(good, dashArgs(mkApi())), []); });
 test('REQ-634 T-DASH-01: a dataset returning no rows fails', async () => { assert.match((await withDash(good, dashArgs(mkApi({ rowsN: 0 }))))[0], /T-DASH-01: dataset "d1"/); });

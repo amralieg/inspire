@@ -129,7 +129,38 @@ export function restoredRelationshipList(value) {
 }
 
 // A link side as the person reads it: table.column; the full catalog.schema.table.column stays in the title.
-export const linkLabel = (side) => `${String(side.table).split('.').pop()}.${side.column}`;
+export const linkLabel = (side, clashes) => {
+  const parts = String(side.table).split('.');
+  const short = parts.pop();
+  const shown = clashes?.has(short.toLowerCase()) && parts.length ? `${parts.slice(-1)[0]}.${short}` : short;
+  return `${shown}.${side.column}`;
+};
+
+export function linkClashes(links) {
+  const seen = new Map();
+  for (const l of links) for (const s of [l.from, l.to]) {
+    const short = String(s.table).split('.').pop().toLowerCase();
+    if (!seen.has(short)) seen.set(short, new Set());
+    seen.get(short).add(String(s.table).toLowerCase());
+  }
+  return new Set([...seen].filter(([, tables]) => tables.size > 1).map(([short]) => short));
+}
 
 // A scope of thousands of tables can propose tens of thousands of name matches; drawing them all freezes the page.
 export const MAX_LINK_ROWS = 200;
+
+/** The links to draw: the person's own first, so a link just added shows at once even when the cap hides later suggestions. */
+export const linkRows = (all, max = MAX_LINK_ROWS) => {
+  const own = (l) => l.source === 'person' || l.source === 'user';
+  return [...all.filter(own), ...all.filter((l) => !own(l))].slice(0, max);
+};
+
+/** One click on Link adds the pair at once: a pair already in the list (either direction) is not added twice, and the list keeps every other entry as it is. */
+export function addLink(all, link) {
+  const i = all.findIndex((x) => sameLink(x, link));
+  if (i < 0) return [...all, link];
+  return all[i].removed ? all.map((x, j) => (j === i ? { ...link } : x)) : all;
+}
+
+/** The list to save after the dialog adds links, or null when nothing changed (a link taken out and added back is a change). */
+export const linksToSave = (all, links) => { const next = links.reduce(addLink, all); return next === all ? null : next; };

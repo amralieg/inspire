@@ -9,16 +9,21 @@ function tablesText(names, max = 3) {
   return list.length <= max ? list.join(', ') : `${list.length} tables`;
 }
 
-function permissionRequired({ statements, instructions, steps, principal = '', why = '', wholeCatalogs = [], exact = false } = {}) {
-  const named = (Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean);
-  const list = [...new Set(named)];
+const TO_GRANTEE = /\bTO\s+(`[^`]*`|\S+)\s*;?\s*$/i;
+const granteeOf = (statement) => String((TO_GRANTEE.exec(statement) || [])[1] || '').replace(/`/g, '').trim();
+
+function permissionRequired({ statements, instructions, steps, principal = '', grantee = '', name = '', why = '', wholeCatalogs = [], exact = false } = {}) {
+  const named = [...new Set((Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean))];
+  const only = String(grantee || '').trim().toLowerCase();
+  const who = String(principal || '').trim();
+  const list = named.filter((s) => !only || !granteeOf(s) || granteeOf(s).toLowerCase() === only);
   const lines = [...new Set((Array.isArray(instructions) ? instructions : []).map((s) => String(s || '').trim()).filter(Boolean))];
   const copy = [...new Set((Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim()).filter(Boolean))];
   if (!list.length && !lines.length && !copy.length) return null;
-  const who = String(principal || '');
   const app = String(process.env.DATABRICKS_APP_NAME || '').trim();
-  const appName = who && who === String(process.env.DATABRICKS_CLIENT_ID || '').trim() && app ? { principal_name: `the go/inspire App (${app})` } : {};
-  return { statements: list, instructions: lines, steps: copy, principal: who, why: String(why || ''), ...appName };
+  const label = who && String(name || '').trim() ? { principal_name: String(name).trim() }
+    : who && who === String(process.env.DATABRICKS_CLIENT_ID || '').trim() && app ? { principal_name: `the go/inspire App (${app})` } : {};
+  return { statements: list, instructions: lines, steps: copy, principal: who, why: String(why || ''), ...label };
 }
 
 function folderPermission(folder, principal) {
@@ -41,7 +46,7 @@ function folderPermission(folder, principal) {
 function readStatements(name, principal, needs = IMPLEMENT_READ_NEEDS) {
   const who = String(principal || '').trim();
   const parts = String(name || '').replace(/`/g, '').split('.');
-  if (!who || parts.length < 1 || parts.length > 3 || parts.some((p) => !p)) return [];
+  if (!who || parts.length < 1 || parts.length > 3 || parts.some((p) => !p || /[\/:]/.test(p))) return [];
   const [catalog, schema, table] = parts;
   const objects = { catalog: [catalog], schema: schema && [catalog, schema], table: table && [catalog, schema, table] };
   // PERMISSION_DIALOG: these statements go to the Permission Required dialog, which copies them (REQ-131, REQ-260)
@@ -65,7 +70,9 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     const names = tablesText(offer.tables.map((t) => t.table || t));
     const principal = offer.app.id || appId;
     // The grants the App's plan still lacks (the same plan its check and the Grant button run on), refusal included: one list, no second one.
-    const permission = permissionRequired({ statements: offer.grants, principal: offer.app.name || principal,
+    // REQ-226: every read the App lacks is granted to the App's own identity, whatever principal the offer's statement named.
+    const own = (Array.isArray(offer.grants) ? offer.grants : []).map((g) => String(g || '').replace(TO_GRANTEE, `TO \`${principal}\``));
+    const permission = permissionRequired({ statements: own, principal: offer.app.name || principal, grantee: principal, name: offer.app.name,
       why: `Discover reads ${names} as the go/inspire App${offer.app.name ? ` (${offer.app.name})` : ''}, which cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
     if (permission) permissions.push(permission);
     else warnings.push(require('./inspireImplement').discoverUnreadText(offer)); // lazy: inspireImplement requires this module at load

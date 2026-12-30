@@ -72,7 +72,7 @@ export function Bar({ parts, label }) {
 
 export function TotalBox({ label, totals, sub }) {
   return (
-    <div data-value-total="" data-metric="value" className="flex min-w-[9rem] flex-col items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 text-center">
+    <div data-value-total="" data-metric="value" className={`flex min-w-[9rem] flex-col items-center justify-center rounded-xl border ${metricStyle('value').box} px-4 py-3 text-center`}>
       <span className="text-caption tracking-wide text-text-primary">{label}{totals.length > 0 && <ValueInfo />}</span>
       {totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{moneyText(t.currency, t.amount)}</span>)
         : <span data-total-amount="" className="text-[22px] font-extrabold text-text-tertiary">None yet</span>}
@@ -250,7 +250,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
 }
 
 // REQ-488, REQ-631: the run's total in the value-red box (metricStyle, a light red tint; the amount stays dark ink). The green/amber dot and word say calculated or estimated.
-export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', compact = false, plain = false, mvpsLive, useCases }) {
+export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', compact = false, mvpsLive, useCases }) {
   const totals = value?.totals || [];
   // F18: a caller that knows the run's live MVPs passes mvpsLive; without it the value's own MVP build count is the fallback.
   const counts = consultantCounts({ useCases: useCases ?? value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvpsLive: mvpsLive ?? value?.n_mvps, docs: value?.n_docs }); // REQ-594k: n_docs is the run's documents from the portfolio
@@ -280,7 +280,7 @@ export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', c
         <RunValueTotal value={value} />
       )}
       <RunValueKinds value={value} className="mt-1" />
-      {totals.length > 0 && <ConsultantSavedBox counts={plain ? undefined : counts} got={consultantSaved(counts, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
+      {totals.length > 0 && <ConsultantSavedBox counts={counts} got={consultantSaved(counts, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
     </div>
   );
 }

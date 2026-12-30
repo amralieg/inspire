@@ -164,3 +164,14 @@ test('A8: openapi lists the three new paths and every new route uses requireToke
     assert.ok(source.includes(`app.${verb}('${route}', requireToken,`), `${verb} ${route} uses requireToken`);
   }
 });
+
+// unt43 REQ-435: a value can be edited at any time: every save is a new INSERT version row (never an UPDATE of an old one), values are bound, the latest version wins on read.
+test('unt43 REQ-435: insertSql only appends, binds every value, and latestSql reads the highest version first', () => {
+  const VA = require('../lib/valueAnswers');
+  const ins = VA.insertSql('main.s.t', { sessionId: '42', useCaseId: 'U1', version: 3, answers: { secret: SECRET }, yearly: { total: 1 }, savedBy: 'p@example.com', note: '' });
+  assert.match(ins.sql, /^INSERT INTO main\.s\.t /);
+  assert.ok(!/UPDATE|DELETE|MERGE/i.test(ins.sql));
+  assert.ok(!ins.sql.includes(String(SECRET)) && !ins.sql.includes('p@example.com'), 'no value sits in the SQL text');
+  assert.ok(ins.parameters.some((p) => String(p.value).includes(String(SECRET))));
+  assert.match(VA.latestSql('main.s.t', '42').sql, /PARTITION BY use_case_id ORDER BY version DESC/);
+});

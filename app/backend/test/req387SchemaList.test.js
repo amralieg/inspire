@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fakeWorkspace, startInspire } = require('./support/serverProcess');
-const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
+const { isInspireOwnSchema, isInspireOwnName } = require('../../frontend/src/lib/inspireOwnObjects.js');
 
 const SP_TOKEN = 'sp-token';
 const PERSON = 'person-token';
@@ -45,5 +45,44 @@ test('GET /api/catalogs/:catalog/schemas hides use case result schemas from REST
   } finally {
     if (inspire) await inspire.stop();
     await workspace.close();
+  }
+});
+
+const TABLE_NAMES = ['orders', '__inspire_usecases', '_ailogs', '_inspire_acme_n01_u01_results', 'orders__implement_scope', 'orders__implement_scope__candidate__v3', 'customers'];
+
+function tableAnswer(call) {
+  const url = new URL(`http://x${call.path}`);
+  if (url.pathname === '/api/2.1/unity-catalog/tables') {
+    return [200, { tables: TABLE_NAMES.map((name) => ({ name, catalog_name: 'main', schema_name: 'sales', full_name: `main.sales.${name}`, table_type: 'MANAGED', data_source_format: 'DELTA', columns: [{ name: 'id' }] })) }];
+  }
+  return answer(call);
+}
+
+test('GET /api/tables/:catalog/:schema lists the person tables and never Inspire tables, views or result tables (REQ-387)', async () => {
+  const workspace = await fakeWorkspace(tableAnswer);
+  let inspire = null;
+  try {
+    inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV });
+    const resp = await fetch(`${inspire.url}/api/tables/main/sales?warehouse_id=wh`,
+      { headers: { 'x-forwarded-access-token': PERSON, 'x-forwarded-email': PERSON_EMAIL } });
+    const data = await resp.json();
+    assert.equal(resp.status, 200, JSON.stringify(data));
+    const names = data.tables.map((t) => t.full_name);
+    assert.ok(names.includes('main.sales.orders') && names.includes('main.sales.customers'), JSON.stringify(names));
+    assert.deepEqual(names.filter((n) => isInspireOwnName(n)), []);
+    assert.equal(names.length, 2, JSON.stringify(names));
+  } finally {
+    if (inspire) await inspire.stop();
+    await workspace.close();
+  }
+});
+
+test('the Data filter column search and the Relationships reads carry the same Inspire-own predicate (REQ-387)', () => {
+  const DM = require('../lib/dataManagement');
+  const R = require('../lib/relationships');
+  const [search] = DM.columnSearchStatements({ schemas: ['main.sales'] }, 'customer');
+  for (const sql of [search.statement.sql, R.scopeColumnsStatement('main', ['main.sales.orders']).sql, R.scopeKeysStatement('main', ['main.sales.orders']).sql]) {
+    assert.match(sql, /RLIKE '\^__\?inspire_\|\^_ailogs\$\|__implement_scope/);
+    assert.match(sql, /RLIKE '\^_inspire_'/);
   }
 });

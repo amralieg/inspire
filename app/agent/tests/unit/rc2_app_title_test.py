@@ -32,7 +32,7 @@ class _Runner:
         return {"exit": 0}
 
 
-def _deployed_title(agent_ns, tmp_path, use_case, genie_title=GENIE_TITLE):
+def _deployed_title(agent_ns, tmp_path, use_case, genie_title=GENIE_TITLE, vibes=""):
     page = _churn_page(agent_ns, id="n02_u01", use_case_id="N02-U01", title=genie_title)
     inst = _inspire(agent_ns, FakeSpark(), local_log_output_dir=str(tmp_path))
     inst.updates = []
@@ -42,7 +42,7 @@ def _deployed_title(agent_ns, tmp_path, use_case, genie_title=GENIE_TITLE):
     inst._implement_page_file = lambda context, name, work, shell_sql, event_date, fresh=False: (
         json.load(open(os.path.join(work, "page.json"), encoding="utf-8")), [])
     context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": use_case,
-               "spec": {"outputs": {"app": True, "app_access": "sp"}, "retry_asks": {}}, "asset_status": {}, "vibes_split": {}, "vibes_asks": {}}
+               "spec": {"outputs": dict({"app": True, "app_access": "sp"}, **({"app_vibes": vibes} if vibes else {})), "retry_asks": {}}, "asset_status": {}, "vibes_split": {}, "vibes_asks": {}}
     deployed = []
 
     def deploy(work, page, gate=lambda: None):
@@ -133,3 +133,80 @@ def test_req_291_a_stale_rename_suffix_genie_wrote_never_reaches_the_page_title(
     built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=GENIE_TITLE + " (rc0 rename)")
     assert built["title"] == NAME
     assert "(rc0 rename)" not in built["title"]
+
+
+def test_a_vibe_on_the_app_keeps_a_title_that_extends_the_use_case_name(agent_ns, tmp_path):
+    """REQ-189: a vibe such as "add a word to the title of the App" was lost for ever, because the title was reset to the name."""
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=f"{NAME} ZEBRAQ",
+                            vibes="Add the word ZEBRAQ to the title of the App")
+    assert built["title"] == f"{NAME} ZEBRAQ"
+
+
+def test_a_vibe_does_not_keep_a_title_that_drops_the_use_case_name(agent_ns, tmp_path):
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, vibes="Make the App easier to read")
+    assert built["title"] == NAME, "a vibe that does not name the title cannot replace the use case name with Genie's own title"
+
+
+def test_the_title_helper_and_the_restyle_keep_the_extended_title_only_with_a_vibe(agent_ns):
+    title, renamed = agent_ns["implement_app_title"], agent_ns["implement_app_renamed"]
+    assert title(f"{NAME} ZEBRAQ", NAME, True) == f"{NAME} ZEBRAQ" and title(f"{NAME} ZEBRAQ", NAME, False) == NAME
+    pages = [{"id": "p1", "title": f"{NAME} ZEBRAQ"}]
+    assert renamed({}, pages, "p1", NAME, True)[0]["title"] == f"{NAME} ZEBRAQ"
+    assert renamed({}, pages, "p1", NAME)[1][0]["title"] == NAME
+
+
+def test_req_063_the_app_settings_title_follows_the_typed_name_and_equals_the_page_title(agent_ns, tmp_path):
+    inst = _inspire(agent_ns, FakeSpark(), local_log_output_dir=str(tmp_path))
+    inst.business_name = ""
+    inst._implement_builder = lambda: "builder@example.com"
+    use_case = {"No": "N02-U01", "Name": NAME, "user_use_case_name": TYPED}
+    context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": use_case, "job_id": 77,
+               "spec": {"outputs": {"app_access": "sp"}}, "urls": {}}
+    core = type("Core", (), {"SETTINGS_VERSION": 1})
+    written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": NO_SIBLINGS}, {"id": "n02_u01"}, None, "off", context["spec"]["outputs"])
+    assert written["title"] == TYPED == _deployed_title(agent_ns, tmp_path, use_case)["title"]
+
+
+ASK = "Add the word QUOKKA to the title of the App"
+
+
+def test_req_189_an_asked_title_word_stays_when_genie_wrote_a_title_without_the_use_case_name(agent_ns, tmp_path):
+    """fix189t: v6 ran the fix189q helper, which kept only a title holding the whole use case name, so Genie's "QUOKKA board" fell back
+    to the plain name and the asked word never reached the App (0 of 2 asks done)."""
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title="QUOKKA board", vibes=ASK)
+    assert built["title"] == "QUOKKA board"
+
+
+def test_req_189_an_asked_title_word_is_added_after_the_name_when_genie_wrote_none(agent_ns, tmp_path):
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=GENIE_TITLE, vibes=ASK)
+    assert built["title"] == f"{NAME} QUOKKA"
+
+
+def test_req_189_the_app_settings_title_carries_the_asked_word(agent_ns, tmp_path):
+    inst = _inspire(agent_ns, FakeSpark(), local_log_output_dir=str(tmp_path))
+    inst.business_name = ""
+    inst._implement_builder = lambda: "builder@example.com"
+    outputs = {"app_access": "sp", "app_vibes": ASK}
+    context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": {"No": "N02-U01", "Name": NAME}, "job_id": 77,
+               "spec": {"outputs": outputs}, "urls": {}}
+    core = type("Core", (), {"SETTINGS_VERSION": 1})
+    written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": NO_SIBLINGS}, {"id": "n02_u01", "title": "QUOKKA board"}, None, "off", outputs)
+    assert written["title"] == "QUOKKA board"
+
+
+def test_req_189_the_asked_words_are_read_from_the_vibe(agent_ns):
+    words, title = agent_ns["implement_asked_title_words"], agent_ns["implement_app_title"]
+    assert words(ASK) == ["QUOKKA"] and words('Put the word "ZEBRAQ" in the App title') == ["ZEBRAQ"] and words("Make it easier to read") == []
+    assert title("Other", NAME, ASK) == f"{NAME} QUOKKA" and title("Other", NAME, "Make it easier to read") == NAME
+
+
+def test_req_189_a_quoted_asked_word_reaches_the_page_title_without_escape_debris(agent_ns, tmp_path):
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=GENIE_TITLE, vibes='Add the word "QUOKKA" to the title of the App')
+    assert built["title"] == f"{NAME} QUOKKA"
+
+
+def test_req_189_a_quoted_asked_word_in_the_json_vibes_text_has_no_escape_debris(agent_ns):
+    words, title = agent_ns["implement_asked_title_words"], agent_ns["implement_app_title"]
+    vibes = json.dumps({"app": 'Add the word "QUOKKA" to the title'}, sort_keys=True, ensure_ascii=False)
+    assert words(vibes) == ["QUOKKA"]
+    assert title(GENIE_TITLE, NAME, vibes) == f"{NAME} QUOKKA"

@@ -1322,6 +1322,20 @@ def test_genie_space_smoke_requires_a_query_answer(agent_ns):
     answers[:] = [{"conversation_id": "c", "message_id": "m"}, {"status": "FAILED", "error": {"error": "no warehouse"}}]
     with pytest.raises(RuntimeError, match="no warehouse"):
         inst._implement_genie_smoke("s1", "q", poll_s=0)
+    denied = "Permission to use the space's delegated credentials was denied. Ask a space manager to check the space's credentials"
+    answers[:] = [{"conversation_id": "c", "message_id": "m"}, {"status": "FAILED", "error": {"error": denied}}]
+    with pytest.raises(agent_ns["ImplementBlocked"], match="space manager"):
+        inst._implement_genie_smoke("s1", "q", poll_s=0)
+
+
+def test_a_genie_space_credentials_denial_is_a_refusal_with_no_second_genie_round(agent_ns):
+    inst = _flow_inspire(agent_ns, [])
+    runner = _FakeRunner([{"exit": 0}] * 3)
+    denial = agent_ns["ImplementBlocked"]("the Genie Agent cannot answer because its credentials were refused")
+    with pytest.raises(agent_ns["ImplementBlocked"]):
+        inst._implement_genie_loop({"uc_id": "N01-U01", "key": (5150, "N01-U01", 1)}, runner, "Genie Agent", "write it",
+                                   lambda w: (_ for _ in ()).throw(denial))
+    assert len(runner.prompts) == 1
 
 
 def test_one_failure_marks_the_spec_failed_and_always_releases_the_lock(agent_ns):
@@ -5463,7 +5477,7 @@ def test_the_app_is_built_from_genie_page_json_checked_at_its_defaults_then_depl
     settings, page = json.loads(files["inspire_app.json"]), json.loads(files["pages/n01_u01.json"])
     assert (name, page["id"], page["use_case_id"], settings["pages"]) == ("churn-desk", "n01_u01", "N01-U01", ["n01_u01"])
     assert settings["genie"]["space_id"] == "g1" and space_id == "g1" and settings["title"] == "Predict churn"
-    assert reads == ["main.s.orders", "main.inspire.churn_out"]
+    assert reads == ["main.inspire.churn_out"] and not any("main.s.orders" in r for r in reads)
     assert seen["checked"] == [(_without_requirements(files), "wh1")], "the App's own query path runs once, on the files that deploy"
     assert files["requirements.txt"] == "fastapi\nuvicorn\n", "an App on Delta tables deploys a requirements.txt that names fastapi and uvicorn, which the shell's app.yaml needs to run"
     assert {"app.py", "shell_core.py", "static/index.html"} <= set(files)
@@ -5482,7 +5496,7 @@ def test_an_app_without_a_ready_genie_agent_deploys_with_ask_genie_off_and_a_war
     _name, files, reads, space_id = seen["deployed"][0]
     settings = json.loads(files["inspire_app.json"])
     assert settings["genie"] is None and settings["genie_note"] == note and space_id == ""
-    assert reads == ["main.s.orders", "main.inspire.churn_out"]
+    assert reads == ["main.inspire.churn_out"] and not any("main.s.orders" in r for r in reads)
 
 
 def _app_deploy_raising(ns, tmp_path, error, **stubs):
@@ -5886,6 +5900,7 @@ def test_every_app_source_written_to_the_workspace_installs_the_packages_its_com
     calls = []
     inst.w_client = type("Client", (), {"workspace": type("Ws", (), {"mkdirs": staticmethod(lambda path: None)})()})()
     inst._implement_api = lambda method, path, body=None, **_kw: calls.append(body) or {}
+    inst._implement_require_current_shell = lambda *a, **k: None
     for held in ("", "psycopg[binary]==3.2.1\nfastapi>=0.100\n"):
         calls.clear()
         inst._implement_write_app_files("/W/app", {"app.py": "x", "requirements.txt": held})

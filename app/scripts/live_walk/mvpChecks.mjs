@@ -12,8 +12,8 @@ export function mvpPageData({ summary = '', alerts = [], body = '', uc = '' }) {
   const bad = ALERT_BAD.exec(alerts.join(' / '));
   if (bad) return { rag: 'FAIL', cause: `page alert shows "${bad[0]}"` };
   const ready = SUMMARY_READY.exec(summary);
-  // REQ-1170: the Build summary is session-wide; a banner naming only OTHER use cases building does not make the opened, built use case an empty shell.
-  if (uc && !ready && /building now/i.test(summary) && !summary.toLowerCase().includes(uc.toLowerCase()) && body.includes(uc) && /Open App/.test(body)) return { rag: 'PASS' };
+  // REQ-1170: the Build summary is session-wide; a banner naming only OTHER use cases building or queued (REQ-355 title "N MVP queued") does not make the opened, built use case an empty shell.
+  if (uc && !ready && /(?:building now|queued)/i.test(summary) && !summary.toLowerCase().includes(uc.toLowerCase()) && body.includes(uc) && /Open App/.test(body)) return { rag: 'PASS' };
   if (SUMMARY_EMPTY.test(summary) || !ready) return { rag: 'FAIL', cause: `empty shell: Build summary reads "${summary.replace(/\s+/g, ' ').slice(0, 80)}"` };
   if (!Number(ready[1])) return { rag: 'FAIL', cause: `no MVP ready: "${ready[0]}"` };
   return { rag: 'PASS' };
@@ -40,6 +40,16 @@ export function mvpAssetsGreen({ body = '' }) {
   const seen = (n) => { const i = text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };
   if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}`, seen: missing.map((n) => `${n} seen: ${seen(n)}`).join('; ') };
   return { rag: 'PASS' };
+}
+
+// REQ-1398: R01 passes on the Open App link; with no link, only on a ready MVP whose header delivers no App and whose delivered assets are all green (REQ-1197).
+export function mvpOffered({ body = '', href = '' }) {
+  if (href) return { rag: 'PASS' };
+  const text = body.replace(/\s+/g, ' ');
+  if (!/MVP READY/.test(text) && !/\b[1-9]\d* of \d+ MVPs? ready/i.test(text)) return { rag: 'FAIL', cause: 'no Open App link and the MVP is not ready' };
+  const asked = deliveredAssets(text);
+  if (!asked || !asked.size || asked.has('App')) return { rag: 'FAIL', cause: `no Open App link though the MVP delivers ${asked && asked.size ? [...asked].join(', ') : 'an App (no delivered line)'}` };
+  return mvpAssetsGreen({ body });
 }
 
 // B01 (REQ-E2E-01): the Review list offers Build MVP (or Rebuild MVP) on a fresh use case. A named use case walked with --no-start may already be built or building, so its row offers Open MVP or Building.

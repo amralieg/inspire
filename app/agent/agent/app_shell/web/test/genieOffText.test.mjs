@@ -27,3 +27,9 @@ test('every Genie-off text site goes through plainOffNote', () => {
   assert.match(src('AskMode.jsx'), /plainOffNote\(genieOf\(app, page\.id\)\.note\)/);
   assert.doesNotMatch(genie, /\{(info|mode)\??\.note\}/);
 });
+
+test('REQ-044: a dashless id, a relative or home path and an inline traceback are dropped too', () => {
+  const out = plainOffNote('Genie off: space 01ef2c3a4b5d6e7f8091a2b3c4d5e6f7 failed in .venv/lib/python3.10/x.py and ~/envs/app/bin/python. Traceback (most recent call last): boom');
+  assert.equal(out, 'Genie off: space failed in and');
+  assert.equal(plainOffNote('Use and/or the other mode.'), 'Use and/or the other mode.');
+});

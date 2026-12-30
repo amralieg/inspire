@@ -95,3 +95,9 @@ def test_group_config_must_name_a_column_a_choice_and_its_words(ns):
     assert shell_sql._records_problems(dict(records, group=dict(good, choice="")), True)
     assert shell_sql._records_problems(dict(records, group=dict(good, column="")), True)
     assert shell_sql._records_problems(dict(records, group="community"), True)
+
+
+def test_entity_matching_kind_text_has_no_fraud_words(ns):
+    text = json.dumps(_kinds()["entity_matching"]["choices"])
+    for word in FRAUD_WORDS:
+        assert word.lower() not in text.lower(), word

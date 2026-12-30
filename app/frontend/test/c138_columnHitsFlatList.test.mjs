@@ -43,3 +43,43 @@ test('REQ-363: the same column in two tables marks one first row and lists both 
   assert.deepEqual([...hits[0].sameTables].sort(), ['c.s.items', 'c.s.orders']);
   assert.equal(hitRowsOf(rows, 'segment').find((h) => h.column === 'segment_code').sameTables.length, 1);
 });
+
+import * as H383 from '../src/lib/columnHits.js';
+test('REQ-122 (D-C165-8): the column search lists only columns, a table-only or schema-only row is never a hit', () => {
+  const hits = H383.hitRowsOf([{ table: 'c.s.orders', column: 'segment' }, { table: 'c.s.segments' }, { schema: 'segment' }, { table: 'c.s.t', column: '' }], 'segment');
+  assert.deepEqual(hits.map((h) => h.column), ['segment']);
+});
+
+import * as H384 from '../src/lib/columnHits.js';
+test('REQ-384: columns that do not contain the search text are not listed', () => {
+  const hits = H384.hitRowsOf([{ table: 'c.s.t', column: 'segment' }, { table: 'c.s.t', column: 'order_id' }, { table: 'c.s.t', column: 'amount' }], 'segment');
+  assert.deepEqual(hits.map((h) => h.column), ['segment']);
+});
+
+import * as H380 from '../src/lib/columnHits.js';
+test('REQ-380: loaded groups keep their value and count, a blank value is dropped and a missing count is 0', () => {
+  assert.deepEqual(H380.groupRows([{ value: 'a', records: '12' }, { value: '', records: 3 }, { value: null }, { value: 'b' }]), [{ value: 'a', records: 12 }, { value: 'b', records: 0 }]);
+  assert.deepEqual(H380.groupRows(undefined), []);
+});
+
+import * as H372 from '../src/lib/columnHits.js';
+test('REQ-372: every listed column offers Row filter, text columns also offer Load groups', () => {
+  const hits = H372.hitRowsOf([{ table: 'c.s.t', column: 'segment', data_type: 'string' }, { table: 'c.s.t', column: 'segment_id', data_type: 'int' }], '');
+  assert.deepEqual(hits.map((h) => h.actions), [['Row filter', 'Load groups'], ['Row filter']]);
+});
+
+import * as H377 from '../src/lib/columnHits.js';
+test('REQ-377: Filters in use lists only real filters, an empty or column-less entry never counts', () => {
+  const store = { 'c.s.a': [{ column: 'segment', op: '=' }, {}], 'c.s.b': [] };
+  const used = H377.filtersInUse(['c.s.a', 'c.s.b'], (t) => store[t]);
+  assert.deepEqual(used.map((u) => [u.table, u.index]), [['c.s.a', 0]]);
+  assert.deepEqual(H377.filtersInUse(['c.s.b'], (t) => store[t]), []);
+});
+
+test('REQ-1611: a star in the middle of the search text stays as typed, so it ranks and highlights the same text the search route looked for', () => {
+  const starred = [{ table: 'c.s.t', column: 'a*b', data_type: 'string' }, { table: 'c.s.t', column: 'ab', data_type: 'string' }];
+  assert.equal(termOf('a*b'), 'a*b');
+  assert.equal(termOf('*a*b*'), 'a*b');
+  assert.deepEqual(hitRowsOf(starred, 'a*b').map((h) => h.column), ['a*b']);
+  assert.deepEqual(hitRowsOf(starred, '*a*b').map((h) => h.column), ['a*b']);
+});

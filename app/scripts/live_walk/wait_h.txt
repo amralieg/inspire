@@ -1,0 +1,6 @@
+
+for r in 602786438075435 828392288685444
+/tmp/kp.bMbyP0: line 63: return: can only `return' from a function or sourced script
+
+for r in 602786438075435 828392288685444
+/tmp/kp.bMbyP0: line 63: return: can only `return' from a function or sourced script

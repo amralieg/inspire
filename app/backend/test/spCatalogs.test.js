@@ -82,3 +82,29 @@ test('a run is refused with a plain message when its scope names a catalog the A
     assert.equal(JOBS(workspace).length, 2, 'a readable catalog still starts the run (must-keep)');
   });
 });
+
+// ---- unt40: unit pins on the catalog read and the dropped-catalog check (REQ-417, REQ-420) ----
+const { spGrantedCatalogs, droppedCatalogs } = require('../lib/spCatalogs');
+
+const effectiveFetch = (heldByCatalog) => async (host, token, path) => {
+  const eff = /effective-permissions\/catalog\/([^?]+)/.exec(path);
+  if (eff) {
+    const held = heldByCatalog[decodeURIComponent(eff[1])] || [];
+    return { ok: true, status: 200, text: async () => JSON.stringify({ privilege_assignments: [{ principal: SP_ID, privileges: held.map((privilege) => ({ privilege })) }] }) };
+  }
+  return { ok: true, status: 200, text: async () => JSON.stringify({ catalogs: Object.keys(heldByCatalog).map((name) => ({ name })) }) };
+};
+
+test('REQ-417: a catalog the App holds USE CATALOG, USE SCHEMA, SELECT and READ METADATA on is readable with no grant asked; MANAGE alone is not READ METADATA', async () => {
+  const dbFetch = effectiveFetch({ full: ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'READ_METADATA'], manage: ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'MANAGE'] });
+  const got = await spGrantedCatalogs(dbFetch, 'https://ws.example', SP_TOKEN, SP_ID, { items: [{ name: 'full' }, { name: 'manage' }] });
+  assert.deepEqual(got.names.get('full').missing, [], 'nothing is asked of an App that holds every read privilege');
+  assert.equal(got.names.get('full').inspireReadable, true);
+  assert.deepEqual(got.names.get('manage').missing, [`GRANT READ METADATA ON CATALOG \`manage\` TO \`${SP_ID}\``], 'MANAGE is not READ METADATA: that one line is asked');
+});
+
+test('REQ-420: a scope catalog the App no longer lists is dropped once, whatever its case, and a cut listing drops none', () => {
+  const granted = { names: new Map([['main', { name: 'main' }]]), truncated: false };
+  assert.deepEqual(droppedCatalogs(['MAIN', 'Gone', 'gone', 'main'], granted).map((n) => n.toLowerCase()), ['gone']);
+  assert.deepEqual(droppedCatalogs(['Gone'], { ...granted, truncated: true }), [], 'a cut listing proves nothing about a catalog it does not name');
+});

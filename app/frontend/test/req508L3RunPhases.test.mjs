@@ -135,3 +135,10 @@ test('C38-01: the run progress follows its own phases and the run is over once t
   assert.equal(runReadoutDone(mid), false);
   assert.equal(runReadoutDone(runPhasesOf(FULL.map((s) => row(s, 'ended_success')))), true);
 });
+
+test('REQ-1556: the stages the agent saves under both generation spellings list as one stage in the Monitor', async () => {
+  const { stageLabel } = await load();
+  const listed = new Set(['Setup', 'Use Cases Generation', 'Use Case Generation', 'Review'].map((name) => stageLabel(name)));
+  assert.deepEqual([...listed], ['Setup', 'Use Case Generation', 'Review']);
+  assert.equal(stageLabel(''), '');
+});

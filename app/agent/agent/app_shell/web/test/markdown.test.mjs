@@ -105,3 +105,16 @@ test('a shaped answer with bold labels in its bullets reads as one paragraph and
     'Its **main sales driver is Volume**.', 'It is tagged **Action tier: Monitor**.']);
   assert.deepEqual(inlineParts(blocks[1].items[2]), [{ kind: 'text', text: 'It is tagged ' }, { kind: 'strong', text: 'Action tier: Monitor' }, { kind: 'text', text: '.' }]);
 });
+
+// REQ-401: the shapes Genie writes an explanation in. No raw pipe or dashed row reaches a paragraph.
+test('REQ-401: a table straight after a prose line, without outer pipes, or still streaming, is a table and never a pipe paragraph', () => {
+  const after = markdownBlocks('Compared to the rest:\n| Day | Score |\n|:--|--:|\n| May 11 | 4.79 |');
+  assert.deepEqual(after.map((b) => b.type), ['p', 'table'], 'prose, then the table');
+  assert.deepEqual(after[1].rows, [['May 11', '4.79']]);
+  const bare = markdownBlocks('Day | Score\n--- | ---\nMay 11 | 4.79');
+  assert.deepEqual(bare.map((b) => b.type), ['table']);
+  assert.deepEqual([bare[0].head, bare[0].rows], [['Day', 'Score'], [['May 11', '4.79']]]);
+  const streaming = markdownBlocks('| Day | Score |\n|---|---|');
+  assert.deepEqual(streaming.map((b) => [b.type, b.rows.length]), [['table', 0]], 'a header and dashed row with no rows yet is an empty table');
+  for (const block of [...after, ...bare, ...streaming]) if (block.type === 'p') assert.ok(!/\|\s*:?-+/.test(block.text), `no dashed row in a paragraph: ${block.text}`);
+});

@@ -2351,6 +2351,7 @@ VIEWER_TTL_S = 60
 
 
 MVP_ACK_FILE = "inspire_mvp_ack.json"
+MVP_ACK_ROWS = 100000
 
 
 def mvp_person(headers: dict) -> str:
@@ -2435,6 +2436,7 @@ class Shell:
         self.job_locks, self.job_locks_guard = {}, threading.Lock()
         self.reports, self.reports_lock = {}, threading.Lock()
         self.started = {}
+        self.mvp_known, self.mvp_lock = None, threading.RLock()
         self.alerts = shell_alerts.Alerts(self)
         self.agent = shell_agent.Agent(self, clock=clock)
 
@@ -2504,30 +2506,45 @@ class Shell:
             self._sp = self.sp_factory()
         return self._sp
 
-    def mvp_store(self, headers: dict):
+    def mvp_page(self):
         page = next((p for p in self.pages if p.get("result_table")), None)
         if page is None or not self.warehouse or self.settings_blocked() or not (self.env.get("DATABRICKS_CLIENT_ID") or self.inside):
+            return None
+        return page
+
+    def mvp_store(self, headers: dict):
+        page = self.mvp_page()
+        if page is None:
             return None
         try:
             return page, self.decision_writer(self.workspace(headers)[0])
         except Exception:
             return None
 
+    def mvp_load(self):
+        with self.mvp_lock:
+            if self.mvp_known is None:
+                page = self.mvp_page()
+                if page is not None:
+                    try:
+                        sql, params = shell_sql.mvp_ack_all(page)
+                        try:
+                            rows = self.execute(self.decision_writer(self.service()), sql, params, MVP_ACK_ROWS, delta=True).get("rows") or []
+                        except QueryError as error:
+                            if not NO_TABLE.search(str(error)):
+                                raise
+                            rows = []
+                        self.mvp_known = {str((row.get("person") if isinstance(row, dict) else row[0]) or "").lower() for row in rows}
+                    except Exception:
+                        pass
+            return self.mvp_known
+
     def mvp_has(self, headers: dict) -> bool:
         person = mvp_person(headers)
+        known = self.mvp_load()
         if not person:
             return False
-        store = self.mvp_store(headers)
-        if store is not None:
-            sql, params = shell_sql.mvp_ack_query(store[0], person)
-            try:
-                return bool(self.execute(store[1], sql, params, 1, delta=True).get("rows"))
-            except QueryError as error:
-                if NO_TABLE.search(str(error)):
-                    return self.mvp_acks.has(person)
-            except Exception:
-                pass
-        return self.mvp_acks.has(person)
+        return self.mvp_acks.has(person) if known is None else person in known
 
     def mvp_add(self, headers: dict) -> bool:
         person = mvp_person(headers)
@@ -2545,6 +2562,9 @@ class Shell:
                         raise
                     self.execute(writer, shell_sql.mvp_acks_create_sql(page), [], 1, delta=True)
                     self.execute(writer, sql, params, 1, delta=True)
+                with self.mvp_lock:
+                    if self.mvp_known is not None:
+                        self.mvp_known.add(person)
                 return True
             except Exception:
                 pass
@@ -2623,6 +2643,13 @@ class Shell:
             return page
         rule, note = self.checked_money_rule(ws, who, page, (shell_sql.saved_money_rule(self.assumption_rows(ws, who, page)) or page.get("money")))
         return self.with_money_note(shell_sql.page_with_money(page, rule), note)
+
+    def money_or_page(self, page: dict) -> dict:
+        try:
+            return self.with_saved_money(page)
+        except Exception as error:
+            print(f"[APP-INFO] the saved money rule of {page.get('id')} could not be read ({shell_sql.error_text(error)[:200]}), so the page is listed without it", file=sys.stderr, flush=True)
+            return shell_sql.page_with_money(page, None)
 
     def with_saved_money(self, page: dict) -> dict:
         """The one injection point: a page with money reads the owner's saved money rule, loaded once per request."""
@@ -2989,9 +3016,11 @@ class Shell:
         token = REQUEST.set({"headers": headers, "rules": {}, "money": money, "use_case_scope": True})
         use_case = shell_db.QUERY_USE_CASE.set("")
         use_case_name = shell_db.QUERY_USE_CASE_NAME.set("")
+        held = shell_db.NO_PERSON_GRANTS.set(bool(str((headers or {}).get(shell_db.NO_PERSON_GRANTS_HEADER) or "").strip()))
         try:
             return self.answer_request(method, path, query, headers, body)
         finally:
+            shell_db.NO_PERSON_GRANTS.reset(held)
             shell_db.QUERY_USE_CASE.reset(use_case)
             shell_db.QUERY_USE_CASE_NAME.reset(use_case_name)
             REQUEST.reset(token)
@@ -3217,7 +3246,7 @@ class Shell:
         agent = bool(self.agent.known_model(headers))
         pages = [dict(public_page(p, self.tour_gaps(p)), genie=self.genie_info(p, host, agent), is_owner=bool(self.signed_in(headers) & self.page_editors(p)),
                       reports=reports_view(p, self.settings.get("feedback_table", "")))
-                 for p in (self.with_saved_money(page) for page in self.pages)]
+                 for p in (self.money_or_page(page) for page in self.pages)]
         order = {str(ident): i for i, ident in enumerate(s.get("pages") or [])}
         pages = sorted(pages + [set_aside_view(page, self.set_aside[str(page.get("id"))]) for page, _problems in self.aside],
                        key=lambda p: order.get(str(p.get("id")), len(order)))
@@ -3319,7 +3348,8 @@ class Shell:
             sources = listed
         if not sources:
             # SEC-02 F1: an App that names no source tables cannot be checked, so it serves no data (fail closed).
-            raise HttpError(403, "This App does not list the tables it reads, so it cannot check that you may see its data. "
+            said = ("No page of this App reads the tables it lists" if listed else "This App does not list the tables it reads")
+            raise HttpError(403, f"{said}, so it cannot check that you may see its data. "
                             f"Ask its owner to {shell_sql.rebuild_action('the App')} so it lists them.")
         token = headers.get("x-forwarded-access-token")
         if not token:
@@ -5292,7 +5322,7 @@ class Shell:
         if out.get("state") == "done" and out.get("text"):
             rows = out.get("rows") or []
             scope = self.genie_scope(ws, who, page)
-            out = dict(out, text=shell_agent.finish_text(out["text"], genie=[{"sql": out.get("sql") or "", "rows": rows, "scope": scope,
+            out = dict(out, text=shell_agent.finish_text(out["text"], out.get("question") or "", genie=[{"sql": out.get("sql") or "", "rows": rows, "scope": scope,
                                                                              "columns": out.get("columns") or []}],
                                                          rows=len(rows)))
         return out

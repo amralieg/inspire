@@ -17,3 +17,13 @@ test('REQ-1601: the run Download reads and makes the file for the run it is give
   for (const p of posts) assert.equal(p.body.session_id, '111', p.url);
   assert.ok(saved.length >= 1, 'a file was handed to the browser');
 });
+
+test('REQ-1601: a Download with no run id reads nothing, because the server answers an empty session_id with the newest run', async () => {
+  const urls = [];
+  const apiFetch = async (url) => { urls.push(url); return { results: { use_cases: [{ No: 'P01-U01', Name: 'x', Domain: 'd', Type: 't' }] } }; };
+  const { runDownload } = await import('../../src/lib/docgen/runDownload.js');
+  for (const sessionId of ['', undefined, null, ' ', 'latest']) {
+    await assert.rejects(runDownload({ kind: 'xlsx', sessionId, session: {}, settings: { inspireDatabase: 'main.x', warehouseId: 'w1' }, apiFetch, apiPostJson: async () => ({}) }), /Pick the run/);
+  }
+  assert.deepEqual(urls, []);
+});

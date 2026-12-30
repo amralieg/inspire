@@ -4,6 +4,10 @@ export const UC_SELECT = /^Select (?!all$)/;
 // REQ-492: the smallest element holding both one use case's checkbox and its row buttons. A page-wide button match after opening the use case
 // detail drawer hits a row the drawer covers (click timeout), so a walk that clicks a row button scopes it with this.
 export const rowOfUc = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
+// REQ-650-WALK: a walk that names a use case (--uc) must press THAT row's Calculate value / Edit value button. Clicking the title opens the detail drawer, which covers the list,
+// so the page-wide `.first()` button hit a covered row and timed out (run 542469798365060). Scope the button to the smallest element holding the row's checkbox and its button.
+export const VALUE_BTN = /^(Calculate value|Edit value)/;
+export const valueButtonOfUc = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: VALUE_BTN }) }).last().getByRole('button', { name: VALUE_BTN }).first();
 // REQ-1170: the catalog grid labels a schema "Expand <catalog>.<schema>"; a bare `.*<schema>$` also matched a schema that merely ends with it (c_fx vs fx) and tripped strict mode.
 export const expandSchemaName = (schema) => new RegExp(`^Expand (?:.*\\.)?${String(schema).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 export const expandSchema = (page, schema) => page.getByRole('button', { name: expandSchemaName(schema) });
@@ -99,3 +103,15 @@ export const discoverEnd = (jobLine, session) => {
   if (!session || !(session.completed_on || Number(session.completed_percent) >= 100)) return '';
   return String(session.processing_status || '').toLowerCase() === 'failed' ? 'Failed (session finished as failed)' : 'Succeeded (session finished)';
 };
+
+export async function secondsToFirstCard(page, text, selector, { steps = 400, stepMs = 3000, now = Date.now } = {}) {
+  const t0 = now(); const snaps = [];
+  let first = null;
+  for (let k = 0; k < steps && first === null; k++) {
+    const n = await page.locator(selector).count().catch(() => 0); const t = await text(page);
+    if (n > 0) first = (now() - t0) / 1000;
+    if (k % 20 === 0) snaps.push(`${Math.round((now() - t0) / 1000)}s cards=${n} :: ${t.replace(/\n+/g, ' / ').slice(0, 300)}`);
+    if (first === null) await page.waitForTimeout(stepMs);
+  }
+  return { first, snaps };
+}

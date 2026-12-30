@@ -3,6 +3,7 @@
 // --dash runs every dataset query through the API (needs --warehouse; WALK_HOST + WALK_TOKEN) and opens the published page; --genie opens the space page; --alert reads the alert and its schedule through the API.
 import { checks, main } from './rowwalk.mjs';
 import { openScreen, EMPTY_STATE } from './openScreen.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 export const BAD = /(Traceback|Something went wrong|Internal Server Error|Application error|undefined|NaN|\[object Object\])/;
 const HOST = () => (process.env.WALK_HOST || '').replace(/\/$/, '');
 const defaultApi = async (path, init = {}) => { const r = await fetch(HOST() + path, { ...init, headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}`, 'Content-Type': 'application/json' } }); let j = null; try { j = await r.json(); } catch { /* not json */ } return { status: r.status, j }; };
@@ -32,9 +33,10 @@ export async function dashFailures(page, a, api = a.api || defaultApi) {
   const d = await api(`/api/2.0/lakeview/dashboards/${id}`); const ds = JSON.parse(d.j?.serialized_dashboard || '{}').datasets || [];
   if (d.status !== 200) f.push(`T-DASH-01: dashboard read http ${d.status}`);
   if (d.status === 200 && !ds.length) f.push('T-DASH-01: dashboard has no datasets');
+  const sql = a.sql || walkSqlExecutor({ warehouse: a.warehouse }).sql;
   if (a.warehouse) for (const s of ds) { const q = boundSql(s);
-    const r = await api('/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ warehouse_id: a.warehouse, statement: `SELECT * FROM (${q.replace(/;\s*$/, '')}) LIMIT 5`, wait_timeout: '50s' }) });
-    const n = (r.j?.result?.data_array || []).length; if (r.j?.status?.state !== 'SUCCEEDED' || !n) f.push(`T-DASH-01: dataset "${s.displayName || s.name}" ${r.j?.status?.state || 'no state'}, ${n} rows ${r.j?.status?.error?.message?.slice(0, 120) || ''}`.trim()); }
+    const r = await sql(`SELECT * FROM (${q.replace(/;\s*$/, '')}) LIMIT 5`);
+    const n = r.rows.length; if (r.state !== 'SUCCEEDED' || !n) f.push(`T-DASH-01: dataset "${s.displayName || s.name}" ${r.state}, ${n} rows ${r.error.slice(0, 120)}`.trim()); }
   const url = /^https?:/.test(a.dash) ? a.dash : `${HOST()}/dashboardsv3/${id}/published`;
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await page.waitForTimeout(Number(a.dashWait) || 20000);
   const e = ERR_TILE.exec(await page.locator('body').innerText()); if (e) f.push(`T-DASH-01: dashboard page shows error tile text "${e[0]}"`);
@@ -52,6 +54,7 @@ export async function genieFailures(page, a) {
   const t = (await page.locator('body').innerText()).trim(); const m = BAD.exec(t) || ERR_TILE.exec(t);
   return [...(t.length < 40 ? ['GENIE: space page is (nearly) empty'] : []), ...(m ? [`GENIE: space page shows "${m[0]}"`] : [])];
 }
+export const ROWS = { R03: 'dash', R04: 'dash', R05: 'genie', R06: 'alert' };
 export const spec = {
   id: 'REQ-634', title: 'Generated App loads with data, no defect', needs: ['genapp'],
   route: () => '/#/home',
@@ -76,6 +79,7 @@ export const spec = {
     if (a.dash) c.failures.push(...await dashFailures(page, a));
     if (a.alert) c.failures.push(...await alertFailures(a));
     if (a.genie) c.failures.push(...await genieFailures(page, a));
+    for (const [r, k] of Object.entries(ROWS)) if (a[k]) console.log(`WALK ${r} ${k} ${c.failures.length ? 'checked, see failures' : 'PASS'}`);
     return c.failures;
   },
 };

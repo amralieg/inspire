@@ -65,7 +65,7 @@ async function startRun(ctx) {
     const [c, s] = [CAT, SCH];
     await page.getByRole('button', { name: `Expand ${c}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${c}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${s}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: `Expand ${c}.${s}`, exact: true }).click(); await settle(page, 3000);
     await tickTables(page, TABLES, a.unreadable); await settle(page, 2000);
     await reachStep(page, LAST_STEP, next);
     await awaitReviewCount(() => text(page), (t) => reviewUseCaseCount(t), CASES.length);

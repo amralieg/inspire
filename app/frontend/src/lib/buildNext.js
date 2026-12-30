@@ -1,4 +1,4 @@
-import { IMPLEMENT_DONE_STATUSES, IMPLEMENT_UNINSTALLED } from './implementWizard.js';
+import { IMPLEMENT_DONE_STATUSES, IMPLEMENT_UNINSTALLED, tablesOf as namedTablesOf } from './implementWizard.js';
 import { fieldOf, inspireScoreFromUc, nameOfUseCase, trackingIdOf } from './useCaseFields.js';
 import { parseJson, v130View } from './v130UseCase.js';
 
@@ -20,7 +20,8 @@ export function estimateOf(uc) {
 
 function tablesOf(uc) {
   const tables = v130View(uc).dataEvidence?.tables || {};
-  return Object.keys(tables).map(normalTable).filter(Boolean);
+  const evidenced = Object.keys(tables).map(normalTable).filter(Boolean);
+  return evidenced.length ? evidenced : namedTablesOf(uc).map(normalTable).filter(Boolean);
 }
 
 export function buildItems(useCases, statusById = {}) {
@@ -93,6 +94,7 @@ export function nextSharingTables(rows, focusId, count = NEXT_STEP_COUNT) {
 }
 
 export function moneyText({ currency, amount }) {
+  if (!Number.isFinite(Number(amount))) return '';
   const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(amount);
   return currency ? `${currency} ${short}` : short;
 }

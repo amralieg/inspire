@@ -8,6 +8,8 @@ import json
 import pathlib
 import re
 
+import pytest
+
 APP = pathlib.Path(__file__).resolve().parents[2]
 PIN = re.compile(r'INSPIRE_LIB_SHA256\s*=\s*"([0-9a-f]{64})"')
 LIBS = (APP / "inspire_lib.py", APP / "agent" / "agent" / "inspire_lib.py")
@@ -27,3 +29,22 @@ def test_every_thin_notebook_pin_equals_shipped_lib_sha256():
     want = hashlib.sha256(LIBS[0].read_bytes()).hexdigest()
     got = {str(p.relative_to(APP)): _pins(p) for p in NOTEBOOKS}
     assert got == {k: [want] for k in got}, f"expected pin {want}, found {got}"
+
+
+REPO = APP.parent
+BYTE_COPIES = (
+    ("app/agent/agent/app_shell/web/src/valueDisclaimer.json", "app/backend/lib/valueDisclaimer.json"),
+    ("app/agent/agent/app_shell/web/src/aiWording.js", "app/frontend/src/lib/aiWording.js"),
+    ("app/agent/agent/app_shell/web/src/placeholders.js", "app/frontend/src/lib/placeholderWords.js"),
+    ("app/frontend/public/inspire-agent.jpg", "app/frontend/dist/inspire-agent.jpg"),
+    ("app/frontend/public/hero-vision.jpg", "app/frontend/dist/hero-vision.jpg"),
+    ("app/frontend/public/databricks-logo.png", "app/frontend/dist/databricks-logo.png"),
+    ("app/frontend/public/favicon.svg", "app/frontend/dist/favicon.svg"),
+    ("app/frontend/public/THIRD_PARTY_NOTICES.txt", "app/frontend/dist/THIRD_PARTY_NOTICES.txt"),
+)
+
+
+@pytest.mark.parametrize("source,copy", BYTE_COPIES)
+def test_every_byte_copy_equals_its_source(source, copy):
+    assert (REPO / copy).read_bytes() == (REPO / source).read_bytes(), f"{copy} drifted from {source}"
+

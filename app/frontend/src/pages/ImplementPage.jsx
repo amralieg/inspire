@@ -12,11 +12,11 @@ import {
 import {
   statusChip, statusReason, statusDetails, nextSpecFrom, retryableOutputs, lostTables, lostTablesText, genieQuestions, appStatusRows, editedNotebook,
   runProfileText, runStopped, cancelledByUser, versionActive, historyStatus, implementGroups, notebookRunEnded, notebookStatus, START_MVP_LABEL, IMPLEMENT_ACTIVE_STATUSES, IMPLEMENT_UNINSTALLED,
-  vibesPreview, canBuildAgain, buildAgainChanges, buildAgainHint, resultTableMoveNote, IMPLEMENT_DONE_STATUSES, builtVersion, vibePreviousChoices, liveVersionForVibes, appVersionLines,
+  vibesPreview, canBuildAgain, buildAgainChanges, buildAgainHint, resultTableMoveNote, IMPLEMENT_DONE_STATUSES, builtVersion, vibePreviousChoices, liveVersionForVibes, liveAppVersion, appVersionLines,
   vibesProblems, VIBE_FEATURES_LABEL, CHANGE_CHOICES_LABEL, DATA_STOP_HINT, dataStopped, shownStatusMessage,
   swapParts,
-  failureChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
-  unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_UNKNOWN, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
+  failureCardChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
+  unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsPrimaryId, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_UNKNOWN, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
 } from '../lib/implementWizard';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson } from '../lib/apiClient';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -83,7 +83,7 @@ import CalculateValueDialog from '../components/CalculateValueDialog';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { linkedUseCase, trackingIdOf } from '../lib/useCaseFields';
 import { valuedLine } from '../lib/buildNext';
-import { raisePermissions } from '../lib/permissionBus';
+import { raisePermissions, permissionNoteHeading } from '../lib/permissionBus';
 import BusyNote from '../components/BusyNote';
 import { useMvpGate } from '../components/MvpAgreementDialog';
 
@@ -1094,6 +1094,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const scope = useMemo(() => mvpScope(stepsNow, latest), [stepsNow, latest]);
   const sorted = useMemo(() => sortedTo(stepsNow, latest), [stepsNow, latest]);
   const progress = mvpProgressSummary(stages, latest, { now, stalled, repair });
+  const question = String(item.uc?.Statement ?? item.uc?.statement ?? '').trim();
   const row = useMemo(() => (item.uc ? catalogRow(item.uc, 0, { statusOf: () => item.state }) : null), [item.uc, item.state]);
   const { percent: shownPercent, step: shownStep } = railProgress(chip, progress);
   useEffect(() => {
@@ -1260,7 +1261,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const builtBefore = uninstalled ? ([...history].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0)).find((r) => IMPLEMENT_DONE_STATUSES.includes(String(r?.status)))?.spec_version ?? null) : null;
   const nextSpec = built && latest ? rebuildSpec(latest, vibes) : null;
   const choices = builtOn != null && String(nextSpec?.vibes ?? '').trim()
-    ? vibePreviousChoices(liveVersionForVibes(history), (latest?.spec_version ?? 0) + 1, Boolean(nextSpec.outputs?.alert)) : [];
+    ? vibePreviousChoices(liveVersionForVibes(history), (latest?.spec_version ?? 0) + 1, Boolean(nextSpec.outputs?.alert), liveAppVersion(history) != null) : [];
   const versionLines = appVersionLines(history);
   const buildAgain = canBuildAgain(latest, { edited, missing });
   const sendsAgain = buildAgain && !IMPLEMENT_DONE_STATUSES.includes(String(latest?.status || ''));
@@ -1376,7 +1377,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const choicesNow = protection ? protectionChoices(protection)
     : buildAgain && !dataStop && latest?.status === 'failed' && !userCancel ? (stopped
       ? stoppedChoices({ notebookUrl: notebook?.href || '' })
-      : failureChoices(latest, { technique: fieldOf(item.uc || {}, 'Analytics Technique', 'analytics_technique'), notebookUrl: notebook?.href || '' })) : [];
+      : failureCardChoices(latest, { technique: fieldOf(item.uc || {}, 'Analytics Technique', 'analytics_technique'), notebookUrl: notebook?.href || '' })) : [];
   const writeNotebook = async () => {
     setWritingNotebook(true);
     setError('');
@@ -1580,7 +1581,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       <div className="flex items-start gap-2.5">
         <AlertTriangle size={16} className="mt-px shrink-0 text-warning-fg" aria-hidden />
         <div className="min-w-0 space-y-1 text-warning-fg">
-          <p className="text-[13px] font-semibold">Permission needed</p>
+          <p className="text-[13px] font-semibold">{permissionNoteHeading(noteGrants)}</p>
           {[...new Set(noteGrants.map((g) => g?.why).filter(Boolean))].map((why) => <p key={why}>{why}</p>)}
         </div>
       </div>
@@ -1635,7 +1636,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       {readsLeft.tables.length > 0 && (() => {
         // REQ-082: one primary action that fits the person's rights (Grant access, else See the grant in Permission Required); Check again stays quiet.
         const choices = appReadsChoices(readsLeft);
-        const primary = choices.find((c) => c.id === (readsLeft.canGrant === true ? 'grant' : 'copy'));
+        const primary = choices.find((c) => c.id === appReadsPrimaryId(readsLeft));
         const check = choices.find((c) => c.id === 'check');
         return (
           <div className="flex flex-wrap items-center gap-3">
@@ -1898,7 +1899,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         return (
           <AssetTile key={id} id={id} label={label} {...tileProps} building={building.has(id)} tile={tile} reason={tile.error || failedOne?.error || tile.note || ''}
             failed={failedOne} uninstall={readOnly ? null : assetUninstall(id, latest, live, tile.row?.name || '')}
-            onAdd={readOnly ? null : id === 'alert' ? () => openDrawer(id) : onEdit ? () => onEdit({ step: 'delivery' }, live) : null} onVersions={() => openDrawer(id)} />
+            onAdd={readOnly ? null : id === 'alert' ? () => openDrawer(id) : onEdit ? () => onEdit({ step: 'delivery', add: id }, live) : null} onVersions={() => openDrawer(id)} />
         );
       })}
     </ul>
@@ -1973,6 +1974,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="line-clamp-2 break-words text-lg font-bold text-text-primary" title={item.name}>{item.name}</h2>
+            {question && <p data-use-case-question="" dir="auto" className="mt-0.5 line-clamp-2 break-words text-sm text-text-secondary">{question}</p>}
             <div data-use-case-meta="" className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary">
               {row?.domain && <span className="whitespace-nowrap"><bdi>{row.domain}</bdi>{row.subdomain && <> › <bdi>{row.subdomain}</bdi></>}</span>}
               {latest?.spec_version != null && <span className="whitespace-nowrap font-mono">· v{latest.spec_version}</span>}

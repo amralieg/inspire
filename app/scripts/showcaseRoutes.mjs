@@ -63,6 +63,7 @@ export const NOT_IN_DEMO = {
   'GET /api/run/:p/output': 'the run status panel reads the output of a job run it started; the demo starts none',
   'GET /api/run/:p/cancel': 'Monitor asks whether you may stop a job run only while it follows one; the demo hands Monitor no run, so it offers no Stop',
   'GET /api/inspire/log': 'Monitor reads the live run log only outside the demo; the demo Monitor page offers no run log',
+  'GET /api/inspire/stage-durations': 'Monitor reads the stage times of a live run only outside the demo; the demo Monitor page offers no stage durations',
   'GET /api/run/pages': 'the demo Run tab lists the MVP Apps the demo carries, never the deployed pages of this workspace',
   'GET /api/inspire/implement/feedback': 'the Build page lists the issues people reported from a deployed use case’s App outside the demo only; the demo is read only and hides the Reported issues panel',
   'GET /api/inspire/implement/diagnostics': 'the Build page offers Report issue only outside the demo; the demo hides them because it is read only and has no build to report',

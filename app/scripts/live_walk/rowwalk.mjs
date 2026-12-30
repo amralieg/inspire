@@ -15,6 +15,12 @@ export function checks() {
   };
 }
 
+// Open a spec's route. A spec's optional prepare(page, a) runs first (route fixtures that must exist before the page loads).
+export async function visit(page, spec, a, app) {
+  await spec.prepare?.(page, a);
+  await page.goto(app + spec.route(a), { waitUntil: 'domcontentloaded', timeout: 60000 });
+}
+
 // Run steps then expectations of one spec on one page. Returns { failures }.
 export async function checkSpec(page, spec, a = {}) {
   const failures = [];
@@ -52,12 +58,38 @@ export async function servedAssets(page) {
   return page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
 }
 
+export const buildRoute = (a) => `/#/build/${a.session}${a.uc ? `/${a.uc}` : ''}`;
+export async function openFeatures(page) {
+  await page.getByRole('button', { name: /^Add or change features/ }).first().click();
+  await page.locator('[data-vibe-features-dialog]').waitFor({ timeout: 20000 });
+}
+
+export const rag = (failures, log) => (!failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL');
+
+export const discoverEnded = (state) => ['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'].includes(String((state || {}).life_cycle_state || ''));
+export async function waitDiscoverEnd({ runId, getState, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), pollMs = 15000, timeoutMs = 3600000, extendMs = timeoutMs, log = console.log }) {
+  let decided = false;
+  for (let waited = 0; waited <= timeoutMs + (decided ? extendMs : 0); waited += pollMs) {
+    const st = await getState(runId);
+    if (discoverEnded(st)) return st;
+    if (!decided && waited + pollMs > timeoutMs && ['PENDING', 'RUNNING', 'QUEUED'].includes(String((st || {}).life_cycle_state || ''))) {
+      decided = true;
+      log(`WAIT decided: continue (default, no coordinator needed); Discover run ${runId} still ${st.life_cycle_state} at ${Math.round(timeoutMs / 60000)} minutes, waiting ${Math.round(extendMs / 60000)} more`);
+    }
+    await sleep(pollMs);
+  }
+  throw new Error(`Discover run ${runId} did not end within ${Math.round((timeoutMs + (decided ? extendMs : 0)) / 60000)} minutes; the wizard rows were not walked`);
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
+  const a = (await import('./walklib.mjs')).args(argv);
+  if (a['app-url']) process.env.WALK_APP = a['app-url'];
+  if (a.vp) a.viewport = a.vp;
   const lib = await import('./walklib.mjs');
-  const a = lib.args(argv);
-  const out = a.out;
+  const out = a.out || process.env.WALK_OUT || '.';
   for (const k of spec.needs || []) if (!a[k]) throw new Error(`--${k} required`);
+  if (a['wait-discover']) await waitDiscoverEnd({ runId: a['wait-discover'], getState: async (id) => { const r = await fetch(`${lib.APP}/api/run/${id}`, { headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}` } }); return r.ok ? r.json() : {}; } });
   const res = lib.results(out, { walk: spec.id, title: spec.title });
   const browser = await lib.launch();
   let red = 0;
@@ -67,7 +99,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     const id = `${spec.id}_${viewport}`;
     const row = { id, viewport, title: spec.title };
     try {
-      await page.goto(lib.APP + spec.route(a), { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await visit(page, spec, a, lib.APP);
       await lib.settle(page, 3000);
       row.failures = (await checkSpec(page, spec, a)).failures;
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
@@ -77,9 +109,10 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
     const seen = applyExpected(log, spec.expectedBad);
     Object.assign(row, seen);
-    row.rag = !row.failures.length && !seen.consoleErrors.length && !seen.pageErrors.length && !seen.badResponses.length ? 'PASS' : 'FAIL';
+    row.rag = rag(row.failures, seen);
     if (row.rag !== 'PASS') red++;
     console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${seen.consoleErrors.length} page=${seen.pageErrors.length} bad=${seen.badResponses.join(',')}`);
+    console.log(`${spec.id} ${row.rag} ${viewport}: ${row.failures.join(' | ') || spec.title}`);
     res.rows.push(row);
     await context.close();
   }
@@ -91,4 +124,15 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
 // A spec file calls this at its bottom: runs only when it is the node entry point (a test importing the spec does not launch a browser).
 export function main(spec, metaUrl) {
   if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(metaUrl)) return runSpec(spec);
+}
+
+// The session may still be discovering: reload the Review page until its first use case row shows (up to 25 min).
+export async function untilFinished(page, session, ms = 1500000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    await page.goto(page.url().split('#')[0] + `#/review/${session}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+    if (await page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 }).then(() => true, () => false)) return true;
+    if (Date.now() > end) return false;
+    await page.waitForTimeout(30000);
+  }
 }

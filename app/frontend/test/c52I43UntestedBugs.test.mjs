@@ -17,6 +17,15 @@ test('REQ-051: entity matching offers Merge and Keep separate, never the fraud w
   }
 });
 
+test('REQ-051: no text of an entity-matching kind (question, labels, alerts, undo) uses the fraud words', () => {
+  for (const id of ['entity_matching', 'entity_matching_ai']) {
+    const { choices, ...rest } = KINDS.kinds.find((k) => k.id === id);
+    const text = JSON.stringify({ ...rest, choices: choices.map((c) => [c.label, c.help, c.description]) });
+    assert.doesNotMatch(text, /\b(?:Block|Investigate|Not a ring|fraud ring)\b/i, `${id} uses a fraud word`);
+    assert.ok(rest.undo_label, `${id} names its undo`);
+  }
+});
+
 test('REQ-140: a picked table is the whole scope: its schema and catalog chips never widen it to the schema', () => {
   const one = pickedScope(['main'], ['main.s'], ['main.s.orders']);
   assert.deepEqual(one.entries, ['main.s.orders']);

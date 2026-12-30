@@ -3,21 +3,24 @@
 // Hook mode (ISS-C85-02, access lost after the picker loaded): add --revoke-app-sp <App SP client id> --warehouse <sql warehouse id>. The tables are then readable by both identities,
 // the walk SP must own the fixture catalog. After the picker shows each table pickable, the hook revokes SELECT from the App SP by SQL (REVOKE, then SHOW GRANTS as proof) and only then ticks the table.
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
+import { snapshotGrants, restoreOwned, ownerCheck } from './restoreGrants.mjs';
 const a = args(); const out = a.out;
 const TABLES = String(a.tables || '').split(',').filter(Boolean);
 const [CAT, SCH] = TABLES[0].split('.');
 const REVOKE_SP = a['revoke-app-sp'] || ''; const WAREHOUSE = a.warehouse || '';
 const res = results(out, { walk: 'walk300_408', tables: TABLES, hook: !!REVOKE_SP });
 // SQL as the walk identity (WALK_TOKEN, WALK_HOST from the job); returns { state, rows, error }.
-async function sql(statement) {
-  const host = (process.env.WALK_HOST || '').replace(/\/$/, '');
-  const r = await fetch(`${host}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ warehouse_id: WAREHOUSE, statement, wait_timeout: '50s' }) });
-  const j = await r.json().catch(() => ({}));
-  return { state: j.status?.state || `http ${r.status}`, rows: j.result?.data_array || [], error: (j.status?.error?.message || j.message || '').slice(0, 300) };
-}
+const exec = walkSqlExecutor({ warehouse: WAREHOUSE });
+const { sql } = exec;
 // Restore the access the installer gave the App SP, so each viewport starts with a pickable table.
-async function regrant() { const r = await sql(`GRANT USE SCHEMA, SELECT ON SCHEMA ${CAT}.${SCH} TO \`${REVOKE_SP}\``); return `${r.state} ${r.error}`.trim(); }
+let SNAP = null;
+async function regrant() {
+  if (!REVOKE_SP) return 'no hook';
+  const isOwned = ownerCheck(sql);
+  SNAP ??= await snapshotGrants(sql, REVOKE_SP, [...TABLES.map((t) => `TABLE ${t}`), `SCHEMA ${CAT}.${SCH}`]);
+  return (await restoreOwned(SNAP, { exec, principal: REVOKE_SP, isOwned })).join(' | ');
+}
 async function revokeHook(facts) {
   const sch = `${CAT}.${SCH}`;
   const q = '`' + REVOKE_SP + '`';
@@ -38,12 +41,13 @@ const sleep = (p, ms) => p.waitForTimeout(ms);
 const PICK = TABLES.slice(0, 2); // two of three tables: more than half of the schema
 const COPY_LINE = 'Copy the text below and pass it on to your Databricks admin.';
 let red = 0;
+try {
 for (const viewport of ['desktop', 'laptop']) {
   const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP }).catch(() => {});
   const facts = { viewport };
   const seen = [];
-  page.on('response', async (r) => { if (r.url().includes('/api/access-request') || r.url().includes('/api/run/check')) { const b = await r.text().catch(() => ''); seen.push({ method: r.request().method(), url: r.url().split('/api/')[1], status: r.status(), body: b.slice(0, 1500) }); } });
+  page.on('response', async (r) => { if (r.url().includes('/api/access-request') || r.url().includes('/api/run/check')) { const b = await r.text().catch(() => ''); seen.push({ method: r.request().method(), url: r.url().split('/api/')[1], status: r.status(), body: b.slice(0, 1500), req: (r.request().postData() || '').slice(0, 1500) }); } });
   facts.regrant = await regrant();
   let err = '';
   try {
@@ -61,7 +65,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    await page.getByRole('button', { name: `Expand ${CAT}.${SCH}`, exact: true }).click(); await settle(page, 3000);
     facts.pickableBefore = [];
     for (const t of TABLES) facts.pickableBefore.push(await page.getByRole('checkbox', { name: t, exact: true }).isEnabled({ timeout: 20000 }).catch(() => false));
     await revokeHook(facts);
@@ -85,7 +89,8 @@ for (const viewport of ['desktop', 'laptop']) {
       await page.screenshot({ path: `${out}/shots/REQ-300_${viewport}.png` });
       await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
       await sleep(page, 800);
-      facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count();
+      for (let i = 0; i < 6 && !(facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count()); i++) await sleep(page, 500);
+      facts.afterCopy = await dlg.evaluate((e) => ({ buttons: [...e.querySelectorAll('button')].map((x) => x.innerText.trim()), advancedOpen: !!e.querySelector('[data-permission-advanced]')?.open, dialogs: document.querySelectorAll('[data-permission-dialog]').length })).catch(() => null);
       facts.copied = (await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))).slice(0, 1200);
       const lines = facts.copied.split('\n').filter(Boolean);
       facts.copiedLines = lines.length;
@@ -111,7 +116,7 @@ for (const viewport of ['desktop', 'laptop']) {
       const p = await popup; facts.popupUrl = p ? p.url() : ''; if (p) await p.close().catch(() => {});
     }
     const post = seen.find((s) => s.method === 'POST' && s.url === 'access-request');
-    facts.postBody = post ? post.body.slice(0, 1200) : '';
+    facts.postBody = post ? post.req.slice(0, 1200) : ''; facts.postResponse = post ? post.body.slice(0, 300) : '';
     facts.schemaRequest = /"type":"SCHEMA"/.test(facts.postBody) || new RegExp(`explore/data/${CAT}/${SCH}(?!/)`).test(facts.postBody + ' ' + (facts.popupUrl || ''));
     facts.tableUrls = (facts.postBody.match(new RegExp(`explore/data/${CAT}/${SCH}/\\w+`, 'g')) || []).length;
     await page.screenshot({ path: `${out}/shots/REQ-408_${viewport}.png` });
@@ -129,5 +134,8 @@ for (const viewport of ['desktop', 'laptop']) {
   }
   console.log('FACTS', JSON.stringify(facts));
   await context.close();
+}
+} finally {
+  if (REVOKE_SP) console.log('FINAL regrant', await regrant());
 }
 await browser.close(); res.save(); process.exit(red ? 1 : 0);

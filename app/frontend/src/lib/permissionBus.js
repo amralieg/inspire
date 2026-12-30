@@ -44,7 +44,17 @@ export function grantListKey(permissions) {
 // It never gates a build: the submit does not depend on the dialog being open or closed.
 export function grantAsk(p) {
   if (p?.optional) return 'Optional: pages load faster once your admin runs this.';
-  return p?.principal ? `For ${p.principal_name || p.principal}` : 'For your admin';
+  return p?.principal ? `For ${appIdentityLabel(p.principal_name || p.principal)}` : 'For your admin';
+}
+
+export function permissionNoteHeading(grants) {
+  return Array.isArray(grants) && grants.length > 0 && grants.every((g) => g?.optional) ? 'Optional permission' : 'Permission needed';
+}
+
+// REQ-478: an App's service principal is named "app-<hash> <app name>"; a business user reads "the App <app name>", never the raw identity.
+export function appIdentityLabel(name) {
+  const m = /^app-[a-z0-9]{4,}(?:\s+(\S.*))?$/i.exec(String(name || '').trim());
+  return m ? (m[1] ? `the App ${m[1]}` : 'the App') : String(name || '');
 }
 
 // RC5-SEC-01: GRANT statements grouped by schema for display: the catalog and schema grants once, then one line per table. The SQL is unchanged.
@@ -79,7 +89,8 @@ export function copyStepsText(permissions) {
 }
 
 export function copyText(permissions) {
-  return (permissions || []).flatMap((p) => (p?.statements || []).map((s) => (String(s).endsWith(';') ? s : `${s};`))).join('\n');
+  // Two entries can name the same grant (the App plan and the scope probe): each statement is copied once.
+  return [...new Set((permissions || []).flatMap((p) => (p?.statements || []).map((s) => (String(s).endsWith(';') ? s : `${s};`))))].join('\n');
 }
 
 // RC6-B-10: the missing grant of one catalog is its own statements only, never the statements of the other partial catalogs.

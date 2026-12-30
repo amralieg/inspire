@@ -1,6 +1,20 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import job_spec, grant_body, walk_extra, outside_imports, CLASSIC_MAX_WORKERS
+from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS
+
+
+class LiveWalkCap(unittest.TestCase):
+    # REQ-0866 (Governor: at most 6 concurrent walks across all profiles, 14 were live): a submit past the cap is refused.
+    def test_seventh_walk_across_profiles_is_refused(self):
+        a = [{"run_name": f"live walk w{i}"} for i in range(4)]
+        b = {"runs": [{"run_name": f"live walk x{i}"} for i in range(2)]}
+        self.assertEqual(MAX_LIVE_WALKS, 6)
+        self.assertIn("6 live walks are running, the cap is 6", over_cap([a, b]))
+
+    # must keep: five walks plus other jobs, or no walks at all, still submit.
+    def test_under_the_cap_and_other_jobs_do_not_block(self):
+        a = [{"run_name": f"live walk w{i}"} for i in range(5)] + [{"run_name": "ci run"}] * 9
+        self.assertEqual(over_cap([a, {"runs": []}, []]), "")
 
 
 class JobSpec(unittest.TestCase):
@@ -67,6 +81,15 @@ class JobSpec(unittest.TestCase):
 
     def test_submitter_grants_the_app_sp_manage_on_the_results_folder(self):
         self.assertEqual(grant_body("sp1"), {"access_control_list": [{"service_principal_name": "sp1", "permission_level": "CAN_MANAGE"}]})
+
+    # REQ-515 (run 644130057920765): the walk principal needs CAN MANAGE on the App or its uninstall is refused 403.
+    def test_walk_principal_gets_manage_on_the_app(self):
+        self.assertEqual(app_grant_body("w1"), {"access_control_list": [{"service_principal_name": "w1", "permission_level": "CAN_MANAGE"}]})
+
+    def test_walk_principal_manages_the_app_named_by_its_url_when_no_app_name_is_passed(self):
+        self.assertEqual(app_name_of("https://inspire-c178-walkb-8259555029405006.gcp.databricksapps.com"), "inspire-c178-walkb")
+        self.assertEqual(app_name_of("https://scratch-app-12.aws.databricksapps.com/"), "scratch-app")
+        self.assertEqual(app_name_of("https://scratch-app-12.aws.databricksapps.com", "given"), "given")
 
     # REQ-515 (run 615658122329238): walk_job.py ran under a notebook wrapper and died with NameError on __file__ before any step.
     def test_walk_job_does_not_use_dunder_file(self):
@@ -208,6 +231,25 @@ class OutsideImports(unittest.TestCase):
             here = os.path.join(tmp, "a", "b"); os.makedirs(here)
             open(os.path.join(here, "w.mjs"), "w").write("import { x } from './walklib.mjs';\n")
             self.assertEqual(outside_imports(here), [])
+
+    def test_transitive_relative_imports_are_shipped(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            here = os.path.join(tmp, "app", "scripts", "live_walk"); os.makedirs(here)
+            os.makedirs(os.path.join(tmp, "app", "backend", "lib")); os.makedirs(os.path.join(tmp, "app", "shared"))
+            open(os.path.join(here, "w.mjs"), "w").write("import x from '../../backend/lib/x.js';\n")
+            open(os.path.join(tmp, "app", "backend", "lib", "x.js"), "w").write("const { y } = require('../../shared/y.mjs');\nconst z = require('./z');\n")
+            open(os.path.join(tmp, "app", "backend", "lib", "z.js"), "w").write("module.exports = {};\n")
+            open(os.path.join(tmp, "app", "shared", "y.mjs"), "w").write("export const y = 1;\n")
+            self.assertEqual(outside_imports(here), [os.path.join("backend", "lib", "x.js"), os.path.join("backend", "lib", "z.js"), os.path.join("shared", "y.mjs")])
+
+    def test_url_file_reads_outside_the_folder_are_shipped(self):
+        found = outside_imports(self.HERE)
+        self.assertIn("inspire_lib.py", found)
+        self.assertIn(os.path.join("agent", "tests", "fixtures", "customer_jargon_terms.json"), found)
+
+    def test_real_walks_ship_use_case_id(self):
+        self.assertIn(os.path.join("shared", "useCaseId.mjs"), outside_imports(self.HERE))
 
 
 if __name__ == "__main__":

@@ -8,7 +8,9 @@ import { ACCESS_CHECKED, NoAccessScope, PlainNote, RetryProvider, ToastProvider,
 import Page, { readKey, readSorts } from './Page.jsx';
 import WaitingForAccess from './WaitingForAccess.jsx';
 import { isQueue, pageSections } from './Layouts.jsx';
-import { hasPlan, pageMode, performanceOn, sectionTitle } from './modes.js';
+import { hasPlan, pageMode, performanceOn, sectionTitle, shownSections } from './modes.js';
+import { genieLanding } from './landing.js';
+import { genieClosed, holdGenie } from './genieHold.js';
 import ModeView from './ModeView.jsx';
 import { asideNotice } from './setAside.js';
 import SetAside from './SetAside.jsx';
@@ -29,7 +31,7 @@ import { shellDirection } from './direction.js';
 import { markTourSeen, tourDue, tourKey } from './tourStart.js';
 import Onboarding from './Onboarding.jsx';
 import { MvpBadge, MvpDialog } from './MvpNotice.jsx';
-import { helpAllowsTour, onboardDue } from './onboarding.js';
+import { autoTourOpens, onboardDue } from './onboarding.js';
 import { HelpContext } from './SectionHelp.jsx';
 import { styleOfPage } from './kinds.js';
 import './styles/mission.css';
@@ -80,9 +82,11 @@ function useHub(pages, asked) {
 }
 
 // REQ-506: no side rail. The sections a person can reach by link or from the avatar menu; Work is home and Genie is its own screen.
-const railOf = (app, page) => [...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie'];
+const railOf = (app, page) => {
+  const ids = [...pageSections(app, page), ...(performanceOn(app) ? ['performance'] : []), 'genie'];
+  return shownSections(ids);
+};
 // REQ-092: the App opens in Genie mode; a session with the closed flag (the test harness sets it) lands on Screen. Screen goes to the page's Work queue, or its dashboard when it has none.
-const genieClosed = () => { try { return window.sessionStorage.getItem('inspire-genie-closed') === '1'; } catch { return false; } };
 const screenSection = (app, page) => (railOf(app, page).includes('work') ? 'work' : 'dashboard');
 const HOME_ROUTES = ['', 'home', 'overview'];
 const OLD_SECTION = /^(#\/[^/?]+)\/(?:inbox|agent)(?=[?]|$)/;
@@ -102,7 +106,7 @@ function Shell({ app, onRefreshSiblings }) {
     const before = window.location.hash.replace(OLD_SECTION, '$1');
     if (unknownRoute(parseHash(before).route, known.current.pages)) missed.current = UNKNOWN_PAGE;
     const canon = (hash) => canonicalHash(hash, { pages: known.current.pages, last: known.current.last, sectionsOf: (p) => railOf(app, p), queueOf: (p) => pageMode(p).queue,
-      landingOf: (p) => (genieClosed() ? (pageMode(p).queue && railOf(app, p).includes('work') ? 'work' : '') : 'genie') });
+      landingOf: (p) => genieLanding(genieClosed(), pageMode(p).queue && railOf(app, p).includes('work')) });
     let next = canon(before);
     if (HOME_ROUTES.includes(parseHash(before).route) && next) next = canon(`#/${encodeURIComponent(parseHash(next).route)}`) || next;
     if (!next && before !== window.location.hash) next = before;
@@ -155,7 +159,7 @@ function Shell({ app, onRefreshSiblings }) {
   const mode = pageMode(page);
   const fullChat = !admin && section === 'work' && !!page && mode.id === 'ask';
   const genieFull = !admin && section === 'genie' && !!page;
-  const openGenie = () => { if (page && !fullChat && !genieFull) window.location.hash = sectionHash(page.id, 'genie'); };
+  const openGenie = () => { if (page && !fullChat && !genieFull) { holdGenie(false); window.location.hash = sectionHash(page.id, 'genie'); } };
   const genie = useGenie(app, page ? page.id : '', openGenie, agentView);
   const genieState = useMemo(() => ({ app, busy: genie.busy }), [app, genie.busy]);
   const { hub, error: hubError, summaries, load: loadHub, summarize } = useHub(pages, JSON.stringify(windowParams(prefs)));
@@ -185,7 +189,7 @@ function Shell({ app, onRefreshSiblings }) {
   const onboarding = onboardDue(prefs);
   const tourAt = page && !admin && page.tour ? tourKey(person, page.id, page.tour.version) : '';
   useEffect(() => {
-    if (!tourAt || touring || onboarding || !tourDue(tourAt, undefined, undefined, helpAllowsTour(prefs))) return;
+    if (!autoTourOpens({ tourAt, touring, prefs, due: (autoOpen) => tourDue(tourAt, undefined, undefined, autoOpen) })) return;
     markTourSeen(tourAt);
     setTouring(page.id);
   }, [tourAt, onboarding]);
@@ -260,8 +264,8 @@ function Shell({ app, onRefreshSiblings }) {
   const setPageLook = (id) => (change) => setLooks((l) => ({ ...l, [id]: change(l[id] || EMPTY_LOOK) }));
   const themeKey = `${palette}:${theme}:${app.style}`;
   const chrome = { palette, built: app.palette, theme, onPalette: choosePalette, onTheme: toggleTheme, onMvp: () => setMvp('read') };
-  const showGenie = () => { if (page) window.location.hash = sectionHash(page.id, 'genie'); };
-  const showScreen = () => { if (page) window.location.hash = sectionHash(page.id, screenSection(app, page)); };
+  const showGenie = () => { holdGenie(false); if (page) window.location.hash = sectionHash(page.id, 'genie'); };
+  const showScreen = () => { holdGenie(true); if (page) window.location.hash = sectionHash(page.id, screenSection(app, page)); };
   const welcomed = !!page && !!prefs.welcomed[page.id];
   const welcome = (choice) => { update((p) => ({ ...p, welcomed: { ...p.welcomed, [page.id]: true } })); if (choice === 'genie') showGenie(); else showScreen(); };
   const genieProps = { app, genie, page, pages: shown, onPick: go, themeKey, fact: page ? topFact(page, tourFacts[page.id]) : '' };

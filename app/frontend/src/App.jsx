@@ -5,9 +5,10 @@ import { useBuildRows } from './components/BuildNext';
 import { buildNextOf } from './lib/buildNext';
 import LandingPage from './pages/LandingPage';
 import SetupWizard from './pages/SetupWizard';
+import { ROUTE_ENTER, ROUTE_EXIT } from './theme';
 import ChoosePage from './pages/ChoosePage';
 import {
-  BUILD_TAB, HOME_PAGE, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
+  BUILD_TAB, HOME_PAGE, showsBuildNext, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
 } from './lib/runPages';
 import ScrollProgressRing from './components/ScrollProgressRing';
 import ParticleField from './components/ParticleField';
@@ -17,10 +18,12 @@ import { BOOT_TIMEOUT_TEXT, bootRead, makeApiFetch } from './lib/apiClient';
 import { sessionSucceeded } from './lib/monitorState';
 import { runBusiness } from './lib/reviewFigures';
 import { PlainMessage } from './components/TechnicalDetails';
+import BareBuildPage from './pages/BareBuildPage';
 import { showcaseSettings, showcasesFrom, staysInShowcase } from './lib/showcase';
 import PermissionHost from './components/PermissionHost';
 import BuildStarting from './components/BuildStarting';
 import { ValueBulkRunProvider } from './lib/valueBulkRun';
+import { scanPermissionsAtLoad } from './lib/loadPermissionScan';
 import { DocsRunProvider } from './lib/docsRun.jsx';
 
 const noop = () => {};
@@ -32,7 +35,6 @@ const LATER_PAGES = {
   results: () => import('./pages/ResultsPage'),
   implement: () => import('./pages/ImplementPage'),
   run: () => import('./pages/RunPage'),
-  build: () => import('./pages/BareBuildPage'), // FX-94: #/build shows its own spinner within 1 s, not the chunk-load fallback
   runs: () => import('./pages/RunsPage'),
 };
 const LaunchPage = lazy(LATER_PAGES.launch);
@@ -40,7 +42,6 @@ const GenerateDataPage = lazy(LATER_PAGES.generate);
 const MonitorPage = lazy(LATER_PAGES.monitor);
 const ResultsPage = lazy(LATER_PAGES.results);
 const ImplementPage = lazy(LATER_PAGES.implement);
-const BareBuildPage = lazy(LATER_PAGES.build);
 const RunPage = lazy(LATER_PAGES.run);
 const RunsPage = lazy(LATER_PAGES.runs);
 
@@ -530,6 +531,10 @@ export default function App() {
   }, [inDemo, apiToken, apiHost, apiDb, apiWh, page]);
   const booting = page === 'loading' || page === 'setup';
   useEffect(() => {
+    if (inDemo || booting || !apiDb || !apiWh) return;
+    scanPermissionsAtLoad(makeApiFetch({ token: apiToken, databricksHost: apiHost })).catch(() => {});
+  }, [inDemo, booting, apiToken, apiHost, apiDb, apiWh]);
+  useEffect(() => {
     if (inDemo || booting) return undefined;
     let cancelled = false;
     makeApiFetch({ token: apiToken, databricksHost: apiHost })('/api/me', { raise: false })
@@ -541,8 +546,8 @@ export default function App() {
   // REQ-553: once a build is live on the open run, the header nudges to the next best unbuilt use case.
   const [builtTick, setBuiltTick] = useState(0);
   const nudgeApi = useMemo(() => makeApiFetch({ token: apiToken, databricksHost: apiHost }), [apiToken, apiHost]);
-  const { rows: nudgeRows } = useBuildRows(nudgeApi, apiDb, apiWh, !inDemo && page === BUILD_TAB ? implementSessionId : '', false, null, builtTick);
-  const nudgePlan = useMemo(() => (nudgeRows && page === BUILD_TAB ? buildNextOf(nudgeRows) : null), [nudgeRows, page]);
+  const { rows: nudgeRows } = useBuildRows(nudgeApi, apiDb, apiWh, !inDemo && showsBuildNext(page) ? implementSessionId : '', false, null, builtTick);
+  const nudgePlan = useMemo(() => (nudgeRows && showsBuildNext(page) ? buildNextOf(nudgeRows) : null), [nudgeRows, page]);
   const nextBuild = nudgePlan?.live && nudgePlan.next[0] ? nudgePlan.next[0] : null;
   const headerRunId = page === REVIEW_TAB ? reviewSid || sessionId : page === BUILD_TAB ? implementSessionId : null;
   const runName = headerRunId ? runBusiness(runs.find((r) => String(r.session_id) === String(headerRunId))) : '';
@@ -581,7 +586,7 @@ export default function App() {
         <ShowcaseBar showcase={demo.showcase} showcases={showcases} onSwitch={openDemo} onGetStarted={() => nav('choose', { leaveDemo: true })} onLeave={() => nav('landing')} />
       )}
 
-      <main className={transitioning ? 'page-exit' : 'page-enter'} key={page}>
+      <main className={transitioning ? ROUTE_EXIT : ROUTE_ENTER} data-route-view={page} key={page}>
         <ErrorBoundary key={page}>
         <Suspense fallback={<PageSpinner text="Opening the page..." />}>
         {page === 'loading' && (bootError
@@ -661,6 +666,7 @@ export default function App() {
               runId={inDemo ? null : runId}
               launchNotes={!inDemo && runId != null && launchNotes.runId === runId ? launchNotes.notes : []}
               launchDetails={!inDemo && runId != null && launchNotes.runId === runId ? launchNotes.details || [] : []}
+              launchedHere={!inDemo && runId != null && launchNotes.runId === runId}
               onComplete={() => nav('results')}
               onResultsSession={inDemo ? noop : onResultsSession}
               onOpenImplement={openImplement}

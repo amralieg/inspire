@@ -20,6 +20,7 @@ function backend(steps) {
     app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: ago(70 * MINUTE),
       completed_percent: 50, completed_on: null, last_updated: ago(MINUTE), processing_status: 'processing' } }));
     app.get('/api/inspire/steps', (req, res) => res.json({ steps: req.query.since ? [] : steps }));
+    app.get('/api/inspire/stage-durations', (_req, res) => res.json({ stages: [{ name: 'Setup', ms: 40000 }, { name: 'Use Cases Generation', ms: 30000 }, { name: 'Use Case Generation', ms: 20000 }, { name: 'Review', ms: 45000 }] }));
     app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
     app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: RUN_NAME, run_page_url: 'https://workspace.example.com/#job/1/run/777', ...LIVE }));

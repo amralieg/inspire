@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const NAME_TEXT_CLASS = 'text-lg sm:text-xl font-bold text-text-primary leading-snug';
-const tidy = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
+export const NAME_MAX = 200;
+export const tidy = (value) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
 const USE_CASE_NAME_EMPTY = 'A use case needs a name. Type one, or press Esc to keep the current name.';
 
 export function useUseCaseRename(value, onSave, onReadOnly) {

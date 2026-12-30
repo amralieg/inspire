@@ -1,6 +1,6 @@
 import { ChevronRight, Eye, Lock, MessageSquareText } from 'lucide-react';
 import {
-  FEEDBACK_EMPTY_TEXT, FEEDBACK_OFF_TEXT, KPI_TRACKING_NOT_MEASURED, dataAccessSummary, excludedFeedbackText, signalColumnGaps,
+  FEEDBACK_EMPTY_TEXT, FEEDBACK_OFF_TEXT, KPI_TRACKING_NOT_MEASURED, dataAccessSummary, excludedFeedbackText, signalColumnGaps, tableCoverageUnused,
   feedbackLabel, formatBaseline, trackedKpiNote, trackedKpiValue,
 } from '../lib/v130UseCase';
 import { plural } from '../lib/plural';
@@ -113,6 +113,22 @@ export function SignalColumnGapsNote({ results }) {
       <ul className="mt-1 space-y-0.5">
         {gaps.map(({ table, columns }) => (
           <li key={table}><span className="font-mono">{table}</span>: {columns.join(', ')}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function TableCoverageNote({ results }) {
+  const coverage = tableCoverageUnused(results);
+  if (!coverage) return null;
+  return (
+    <div className="mb-4 rounded-xl border border-border bg-surface px-3 py-2.5 text-caption text-text-secondary shadow-sm" data-table-coverage>
+      <span className="font-semibold text-text-primary">Tables no use case uses:</span>{' '}
+      {coverage.used} of {plural(coverage.business, 'business table')} appear in a use case; each table below states why not, after its targeted retries.
+      <ul className="mt-1 space-y-0.5">
+        {coverage.unused.map(({ table, kind, reason }) => (
+          <li key={table}><span className="font-mono">{table}</span> ({kind}): {reason}</li>
         ))}
       </ul>
     </div>

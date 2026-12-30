@@ -121,7 +121,7 @@ export function RowControls({ row, active, actionBusy, submitBusy, readOnly = fa
 function StripRow({ row, controls }) {
   return (
     <li data-control={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[12px]">
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+      <div className="flex items-center gap-3 min-w-0 flex-1 basis-64">
         <IconChip icon={ASSET_ICONS[row.id] || Briefcase} tone={TONE_CHIP[row.state.tone] || 'idle'} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -212,6 +212,7 @@ export function AssetTile({
   const failing = kind === 'failed' || Boolean(failed);
   const settled = failed || tile?.kind === 'failed' ? TILE_LOOK.failed : tile ? tileState(tile) : state || TILE_LOOK.off;
   const shown = building && !failing ? TILE_LOOK.building : settled.label !== TILE_LOOK.checking.label ? settled : checkingOf === null ? TILE_LOOK.unchecked : checkingOf ? { ...settled, label: `Checking ${checkingOf}` /* busy-ok: the tile spinner below spins while checking */ } : settled;
+  const stateSpinner = (building || shown.label === TILE_LOOK.checking.label || shown.label.startsWith('Checking ')) && <Loader2 data-tile-spinner="" size={14} aria-hidden className="shrink-0 text-db-red-fg motion-safe:animate-spin" />;
   const live = tile ? tile.row || null : row;
   const controls = useAssetControls({ output, row: live, uninstall, useCaseId, submitBusy, actionBusy, onAction, onRemove });
   const Icon = icon || ASSET_ICONS[id];
@@ -225,12 +226,12 @@ export function AssetTile({
   const head = (
     <>
       <IconChip icon={Icon} tone={off ? 'idle' : TONE_CHIP[shown.tone] || 'idle'} size="sm" />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-64">
         <span className="flex items-center gap-1 text-[13px] font-semibold text-text-primary">
           <span data-tile-label="" title={label} className="min-w-0 truncate">{label}</span>{link && <ExternalLink size={14} aria-hidden className="shrink-0 text-text-secondary" />}
         </span>
         <span data-tile-state="" title={shown.label} className={`flex items-center gap-1 min-w-0 text-caption font-medium ${off ? 'text-text-secondary' : shown.tone === 'error' ? 'text-error-fg' : 'text-text-secondary'}`}>
-          {building && <Loader2 data-tile-spinner="" size={14} aria-hidden className="shrink-0 text-db-red-fg motion-safe:animate-spin" />}
+          {stateSpinner}
           <span className="min-w-0 break-words">{shown.label}</span>
         </span>
         {off && tile?.note && <span data-asset-note="" className="mt-0.5 block line-clamp-3 text-caption text-text-secondary">{tile.note}</span>}
@@ -321,7 +322,7 @@ export function AssetPanel({
       className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-[12px] shadow-sm">
       <div className="flex items-start gap-3">
         <IconChip icon={Icon} tone={tone} size="md" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[13px] font-semibold text-text-primary">{output.label}</span>
             {row && <ImplementStatusBadge state={row.state} />}

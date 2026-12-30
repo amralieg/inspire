@@ -24,6 +24,19 @@ test('B-05: a profile link that never answers does not hold the launch answer; t
   assert.match((answer.data.warnings || []).join(' '), /business profile/i);
 });
 
+test('REQ-1217: a stuck profile link answers the launch inside the 2.5 s start bound', async () => {
+  S.reset({ notebookPresent: true, runStates: { 904: 'PENDING' } });
+  const saved = await S.request('POST', '/api/inspire/profiles', { person: 'launcher@example.com', body: { name: 'Acme retail', spec: SETTINGS } });
+  assert.equal(saved.status, 200, saved.text);
+  S.state.nextRunId = 904;
+  S.state.holdFetch = () => /__inspire_profile/.test(S.state.calls[S.state.calls.length - 1].statement);
+  const started = Date.now();
+  const answer = await S.request('POST', '/api/run', { person: 'launcher@example.com', body: { ...runParams('9004'), profile_id: saved.data.profile.profile_id } });
+  const held = Date.now() - started;
+  assert.equal(answer.status, 200, answer.text);
+  assert.ok(held < 2500, `the launch answer was held ${held} ms`);
+});
+
 test('B-05: the run read carries started_by, the person the launch record names (must-fail)', async () => {
   S.reset({ notebookPresent: true, runStates: { 902: 'RUNNING' } });
   S.state.nextRunId = 902;
@@ -43,4 +56,29 @@ test('T-DIS-11: a launch record holding the raw proxy user id never shows as "St
   const read = await S.request('GET', '/api/run/903', { person: uuid });
   assert.equal(read.status, 200, read.text);
   assert.doesNotMatch(String(read.data.started_by || ''), /[0-9a-f]{8}-[0-9a-f]{4}-/);
+});
+
+test('REQ-0860: a second press of Start while the first launch is in flight joins it: one run, the same run id for both answers', async () => {
+  S.reset({ notebookPresent: true, runStates: { 951: 'PENDING', 952: 'PENDING' } });
+  S.state.nextRunId = 951;
+  S.state.delayFetch = (u) => (u.pathname === '/api/2.1/jobs/run-now' ? 300 : 0);
+  const press = (sid) => S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams(sid) });
+  const [first, second] = await Promise.all([press('9051'), press('9052')]);
+  assert.equal(first.status, 200, first.text);
+  assert.equal(second.status, 200, second.text);
+  assert.equal(String(first.data.run_id), '951');
+  assert.equal(String(second.data.run_id), '951', 'the second press is the first run, not a new one');
+  assert.equal(S.state.nextRunId, 952, 'exactly one job run was started');
+  assert.equal(first.data.session_id, '9051');
+  assert.equal(second.data.session_id, '9051', 'the joined press follows the first press session, not the new id its own page made');
+});
+
+test('REQ-0860: a press after the first launch has answered starts a new run (must-exclude: no stale join)', async () => {
+  S.reset({ notebookPresent: true, runStates: { 961: 'PENDING', 962: 'PENDING' } });
+  S.state.nextRunId = 961;
+  const press = (sid) => S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams(sid) });
+  const first = await press('9061');
+  const second = await press('9062');
+  assert.equal(String(first.data.run_id), '961');
+  assert.equal(String(second.data.run_id), '962');
 });

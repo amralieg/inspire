@@ -1,9 +1,12 @@
 const I = require('./inspireImplement');
+const { copyAction } = require('../../frontend/src/lib/copyTarget.js');
 const P = require('./requestPerson');
 const { readableListing, listingsOf } = require('./ucReads');
 const { parseExactJson } = require('./exactJson');
 const { redactSecrets } = require('./redact');
 const { permissionRequired } = require('./permissions');
+const { majorityGrants, schemasOfGrants } = require('./grantScope');
+const { tablesInSchema } = require('./accessRequest');
 
 // REQ-418: the ABAC policy read (the same read REQ-417 checks READ METADATA with) says whether a table has a row filter or a column mask.
 // Documented shape (Unity Catalog, "List policies"): { policies: [{ policy_type, row_filter, column_mask, ... }], next_page_token }, with
@@ -95,11 +98,11 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
     });
 
-  async function probeTables(req, reader, warehouseId, tables) {
+  async function probeChunks(req, reader, warehouseId, tables, joined) {
     const chunks = [];
     for (let i = 0; i < tables.length; i += PROBE_CHUNK) chunks.push(tables.slice(i, i + PROBE_CHUNK));
     const done = await inPool(chunks, 4, async (chunk) => {
-      if (chunk.length > POLICY_PARALLEL) {
+      if (joined && chunk.length > 1) {
         const sql = chunk.map((t) => `(SELECT 1 FROM ${I.quoteTable(t)} LIMIT 0)`).join(' UNION ALL ');
         if (await sqlRows(req.dbHost, reader, warehouseId, { sql, parameters: null }).then(() => true, () => false)) {
           chunk.forEach((t) => provenReadable(req, reader, warehouseId).add(t));
@@ -112,10 +115,10 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   }
 
   // REQ-418, REQ-803: whether the table carries a native row filter or column mask, read as the App. The schema listing the check already made
-  // (the same per-request cache the scope listing and the read plan share, one listing per schema) carries each table's row_filter and column
-  // masks, so a launch costs no read per table. A table that listing does not carry (no person token, a failed or partial listing) reads its own info.
+  // (the per-request cache, one listing per schema) carries each table's row_filter and column masks, so a launch costs no read per table. The check
+  // asks it only for tables the App reads: a denied table stops the launch on its grant offer first. A table the listing does not carry reads its own info.
   async function listedInfo(req, table) {
-    const token = P.forwardedTokenOf(req);
+    const token = await appTokenOf(req);
     const [catalog, schema, ...rest] = String(table).replace(/`/g, '').split('.');
     if (!token || !catalog || !schema || !rest.length || typeof req !== 'object') return null;
     try {
@@ -158,7 +161,9 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
         token = String(body.next_page_token || '');
         if (!token) break;
       }
-      return { unreadable: false, policied: policied || await nativePolicied(req, app, table) };
+      const probed = req.appProbe && req.appProbe.tables.indexOf(table);
+      const appReads = !(probed >= 0) || !(await req.appProbe.done)[probed];
+      return { unreadable: false, policied: policied || (appReads && await nativePolicied(req, app, table)) };
     } catch (error) {
       logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table}: ${redactSecrets(String((error && error.message) || error)).slice(0, 300)}`);
       return { unreadable: true, policied: false };
@@ -182,7 +187,12 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // App's own; a person's grants are never asked. The person's sign-in is used only to run a grant (grantSourceAccess, appReads).
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   // REQ-1260: `scope` may be a function; it runs only when an offer is built, so a check whose sources all read never pays its SQL.
-  async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}) {
+  async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}, perTable = false) {
+    const probeTables = (r, reader, wh, list) => {
+      const done = probeChunks(r, reader, wh, list, !perTable);
+      r.appProbe = { tables: list, done: done.catch(() => []) };
+      return done;
+    };
     const app = await appTokenOf(req);
     const reader = app;
     if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };
@@ -220,7 +230,18 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       refused: policyLost.includes(t) ? I.IMPLEMENT_ABAC_READ_NEEDS.map(([privilege]) => privilege) : [] })), who);
     const message = I.appUnreadableMessage(offer, job);
     // REQ-131, REQ-260: the exact GRANT statements travel as the Permission Required entry the App raises; the prose names the dialog
-    const permissions = offer.grants.length ? [permissionRequired({ statements: offer.grants, principal: who.id, wholeCatalogs: ((typeof scope === 'function' ? await scope() : scope) || {}).wholeCatalogs || [],
+    const lister = P.forwardedTokenOf(req) || app;
+    const call = async (path) => {
+      try {
+        const resp = await dbFetch(req.dbHost, lister, path);
+        return { ok: resp.ok, data: resp.ok ? parseExactJson((await resp.text()) || '{}') : null };
+      } catch {
+        return { ok: false, data: null };
+      }
+    };
+    const schemas = offer.grants.length ? schemasOfGrants(offer.grants) : [];
+    const totals = Object.fromEntries(await Promise.all(schemas.map(async (s) => [s.toLowerCase(), await tablesInSchema(call, s)])));
+    const permissions = offer.grants.length ? [permissionRequired({ statements: majorityGrants(offer.grants, totals), principal: who.id, wholeCatalogs: ((typeof scope === 'function' ? await scope() : scope) || {}).wholeCatalogs || [],
       why: 'go/inspire reads these source tables as the go/inspire App, the same for every person.' })] : [];
     const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
     const text = opener + (builtIn.length ? `. ${I.builtInSampleMessage(builtIn)}` : '');
@@ -239,15 +260,23 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const unread = await Promise.all(picks.map((p) => sqlRows(req.dbHost, app, warehouseId, I.tableProbeStatement(p.chosen)).then(() => false, () => true)));
     const todo = picks.filter((_p, i) => unread[i]);
     if (!todo.length) return spec;
+    const collision = I.sampleCopyCollision(resultTable, todo.map((t) => t.chosen));
+    if (collision) throw I.badRequest(collision);
     const who = await appIdentity(req, app);
     const tables = { ...((spec.data && spec.data.tables) || {}) };
     for (const { original, chosen } of todo) {
       const copy = I.sampleCopyTarget(resultTable, chosen);
       const schema = I.quoteTable(copy).split('.').slice(0, 2).join('.');
-      await executeSql(req.dbHost, person, warehouseId, `CREATE SCHEMA IF NOT EXISTS ${schema}`).catch(() => {
+      const [catalog, schemaName, copyName] = copy.split('.');
+      const listed = (statement, name) => sqlRows(req.dbHost, person, warehouseId, { sql: statement }).then((rows) => rows.some((r) => Object.values(r).some((v) => String(v).toLowerCase() === name.toLowerCase())), () => false);
+      const schemaExists = await listed(`SHOW SCHEMAS IN \`${catalog.replace(/`/g, '')}\` LIKE '${schemaName.replace(/'/g, "''")}'`, schemaName);
+      const copyExists = schemaExists && await listed(`SHOW TABLES IN ${schema} LIKE '${copyName.replace(/'/g, "''")}'`, copyName);
+      const canCreateSchema = schemaExists || await executeSql(req.dbHost, person, warehouseId, `CREATE SCHEMA IF NOT EXISTS ${schema}`).then(() => true, () => false);
+      const action = copyAction({ copyExists, schemaExists, canCreateSchema });
+      if (action === 'plain-message') {
         throw new Error(`go/inspire could not create the schema ${schema.replace(/`/g, '')} to copy ${chosen} into. Ask your data owner to let you create it, or pick another results location.`);
-      });
-      await executeSql(req.dbHost, person, warehouseId, `CREATE TABLE IF NOT EXISTS ${I.quoteTable(copy)} AS SELECT * FROM ${I.quoteTable(chosen)}`);
+      }
+      if (action !== 'reuse-existing') await executeSql(req.dbHost, person, warehouseId, `CREATE TABLE IF NOT EXISTS ${I.quoteTable(copy)} AS SELECT * FROM ${I.quoteTable(chosen)}`);
       if (who.id) await executeSql(req.dbHost, person, warehouseId, `GRANT SELECT ON TABLE ${I.quoteTable(copy)} TO \`${who.id}\``); // PERMISSION_DIALOG: SQL run for the person, never shown
       tables[original] = copy;
     }
@@ -318,7 +347,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       err.audienceUnknown = resp.status === 403;
       throw err;
     }
-    return I.appGrantees(I.appAudience(parseExactJson((await resp.text()) || '{}')));
+    const acl = parseExactJson((await resp.text()) || '{}');
+    return I.appGrantees(I.appAudience(acl), I.appOwnerGroups(acl));
   }
 
   // The one derivation the card, Check again and Grant share for the service principal: the live plan of each table for the

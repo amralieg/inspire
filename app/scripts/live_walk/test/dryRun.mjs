@@ -4,7 +4,12 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(new URL('../../../frontend/package.json', import.meta.url))('playwright');
 let browser;
 export async function expectOn(spec, html, a = {}, viewport = { width: 1440, height: 900 }) {
-  browser ||= await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  if (!browser) {
+    browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const warm = await (await browser.newContext({ viewport })).newPage();
+    await warm.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await warm.close();
+  }
   const page = await (await browser.newContext({ viewport })).newPage();
   page.setDefaultTimeout(1500);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24"/></svg>';
@@ -21,4 +26,16 @@ export function dryRunSuite(test, assert, spec, good, bads, a = {}) {
   test(`${spec.id}: must-pass at 1280x800`, async () => { assert.deepEqual(await expectOn(spec, good, { ...a }, { width: 1280, height: 800 }), []); });
   for (const [name, html, extra] of bads) test(`${spec.id}: must-fail when ${name}`, async () => { assert.ok((await expectOn(spec, html, { ...a, ...(extra || {}) })).length > 0); });
   test(`${spec.id}: declares route and required args`, () => { assert.equal(typeof spec.route(a), 'string'); assert.ok(Array.isArray(spec.needs)); });
+}
+// Console errors and page errors a fixture page raises, in the shape walklib's openContext records them.
+export async function logOn(html) {
+  browser ||= await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const page = await (await browser.newContext()).newPage();
+  const log = { consoleErrors: [], pageErrors: [], badResponses: [] };
+  page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(m.text()); });
+  page.on('pageerror', (e) => log.pageErrors.push(e.message));
+  await page.setContent(html);
+  await page.waitForTimeout(100);
+  await page.close();
+  return log;
 }

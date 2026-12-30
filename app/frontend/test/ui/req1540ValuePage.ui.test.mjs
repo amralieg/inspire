@@ -5,24 +5,30 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
 const root = new URL('../../', import.meta.url).pathname;
 const src = (f) => readFileSync(new URL(`../../src/components/${f}`, import.meta.url), 'utf8');
-const dir = mkdtempSync(path.join(os.tmpdir(), 'r1540-'));
-async function load(file, name) {
-  const outfile = path.join(dir, `${name}.cjs`);
-  await build({ stdin: { contents: `export { createElement } from 'react'; export { renderToStaticMarkup } from 'react-dom/server'; export { default as ${name} } from '${file}';`, resolveDir: root, loader: 'jsx', sourcefile: 'x.jsx' },
-    bundle: true, platform: 'node', format: 'cjs', outfile, logLevel: 'silent', jsx: 'automatic', loader: { '.css': 'empty' } });
-  const b = createRequire(import.meta.url)(outfile);
-  return (props) => b.renderToStaticMarkup(b.createElement(b[name], props));
+const base = createRequire(import.meta.url);
+const icons = new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : () => null) });
+const req = (id) => (id === 'lucide-react' ? icons : base(id));
+const loaded = new Map();
+function load(file, name) {
+  const key = `${file}#${name}`;
+  if (!loaded.has(key)) loaded.set(key, build({ stdin: { contents: `export { default as ${name} } from '${file}';`, resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx' },
+    bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic', packages: 'external', tsconfigRaw: '{}', loader: { '.css': 'empty' } }).then((r) => {
+    const m = { exports: {} };
+    new Function('require', 'module', 'exports', r.outputFiles[0].text)(req, m, m.exports);
+    const { createElement } = req('react'); const { renderToStaticMarkup } = req('react-dom/server');
+    return (props) => renderToStaticMarkup(createElement(m.exports[name], props));
+  }));
+  return loaded.get(key);
 }
 
 // Words a person reads at the top of each step: the StepQuestion question, explainer and example, with its "For example:" lead.
 // BASE is the same count on origin/dev (feb9e7a59..ea16226b7) for each page; a literal is counted, a dynamic sentence from the server is not.
 const BASE = { data: 50, kinds: 42, kind: 26, market: 43, outside: 43, adjustments: 46, economics: 51, story: 42, save: 39 };
+const foldWords = (id, intro = '') => src('value/StepStory.jsx').match(new RegExp(`<Fold id="${id}" title="([^"]*)"`))[1].split(/\s+/).length + intro.split(/\s+/).filter(Boolean).length;
+const rampIntro = () => src('value/StepEconomics.jsx').match(/<p className="text-sm text-text-secondary">([^<]*)<\/p>/)[1];
 const questions = () => {
   const out = {};
   const pick = (file, key, i) => {
@@ -32,8 +38,9 @@ const questions = () => {
       return n + (mm ? (mm[1] ?? mm[2]).replace(/\$\{[^}]*\}/g, 'x').split(/\s+/).filter(Boolean).length : 0);
     }, 0);
   };
-  // order in the files: Dialog = data, market, outside, adjustments, economics, story; Steps = kinds, kind; Save = save
-  ['data', 'market', 'outside', 'adjustments', 'economics', 'story'].forEach((k, i) => pick('CalculateValueDialog.jsx', k, i));
+  // order in the files: Dialog = data, market, adjustments, story; Steps = kinds, kind; Save = save; outside and economics are the story folds Market data and Ramp and cost
+  ['data', 'market', 'adjustments', 'story'].forEach((k, i) => pick('CalculateValueDialog.jsx', k, i));
+  out.outside = foldWords('market-data'); out.economics = foldWords('ramp-cost', rampIntro());
   pick('valueWizard/Steps.jsx', 'kinds', 0); pick('valueWizard/Steps.jsx', 'kind', 1); pick('valueWizard/StepSave.jsx', 'save', 0);
   return out;
 };
@@ -41,9 +48,10 @@ test('REQ-1540 every wizard step opens with at most half the words it had on ori
   const now = questions();
   for (const [k, base] of Object.entries(BASE)) assert.ok(now[k] * 2 <= base, `${k}: ${now[k]} words now, ${base} before`);
 });
-test('REQ-1540 the wizard has seven steps in option A order and no sentence in a step question runs over 20 words', () => {
+test('REQ-1540 the wizard has five steps in option A order and no sentence in a step question runs over 20 words', () => {
   const s = src('CalculateValueDialog.jsx');
-  assert.match(s, /const STEPS = \['Your data', 'What it is worth', 'Market factors', 'Outside data', 'Your own items', 'Timing and costs', 'Check and save'\]/);
+  assert.match(readFileSync(new URL('../../src/lib/valueSteps.js', import.meta.url), 'utf8'), /VALUE_STEPS = \['Your data', 'What it is worth', 'Market factors', 'Your own items', 'Check and save'\]/);
+  assert.match(s, /const STEPS = VALUE_STEPS/);
   for (const m of s.matchAll(/(?:question|explainer|example)="([^"]*)"/g)) for (const sentence of m[1].split(/(?<=[.?!])\s+/)) assert.ok(sentence.split(/\s+/).length <= 20, sentence);
 });
 test('REQ-1540 the formula bar uses plain labels', () => {

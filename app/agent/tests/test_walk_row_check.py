@@ -1,0 +1,78 @@
+import datetime, os, sys, unittest
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts"))
+from walk_row_check import check
+
+TODAY = datetime.date(2026, 12, 20)
+
+
+def ledger(rid, text, state="BUILDING", date="2026-12-16"):
+    return f"| {rid} | {date} | {text} | {state} | In Progress |\n"
+
+
+class WalkRowCheck(unittest.TestCase):
+    def names(self, text):
+        return [n for _, n in check(text, TODAY)]
+
+    def test_waiting_walk_past_age_is_flagged(self):
+        self.assertIn("walk-waiting-past-age", self.names(ledger("REQ-1382", "fixwiz3 WAITING fix walk on the run")))
+
+    def test_fresh_or_done_waiting_walk_is_kept(self):
+        self.assertEqual(self.names(ledger("REQ-1382", "fixwiz3 WAITING fix walk", date="2026-12-20")), [])
+        self.assertEqual(self.names(ledger("REQ-1382", "fixwiz3 WAITING fix walk", state="DONE")), [])
+
+    def test_gated_dispatch_flagged_and_kept(self):
+        self.assertIn("dispatch-gated-on-runs", self.names(ledger("REQ-1384", "relay dispatched walk445j gated on runs")))
+        self.assertNotIn("dispatch-gated-on-runs", self.names(ledger("REQ-1384", "relay dispatched all")))
+
+    def test_cleanup_owed_flagged_and_kept(self):
+        self.assertIn("cleanup-owed", self.names(ledger("REQ-1386", "walkguard WAITING R06 not run; cleanup owed")))
+        self.assertNotIn("cleanup-owed", self.names(ledger("REQ-1386", "cleanup finished")))
+
+    def test_stuck_run_flagged_and_kept(self):
+        self.assertIn("stuck-run-not-cancelled", self.names(ledger("REQ-1390", "Cancel stuck walk runs")))
+        self.assertNotIn("stuck-run-not-cancelled", self.names(ledger("REQ-1390", "Cancelled walk runs")))
+
+    def test_teardown_pending_flagged_and_kept(self):
+        self.assertIn("walk-teardown-pending", self.names(ledger("REQ-1409", "next journey rows, then D-33 cleanup")))
+        self.assertNotIn("walk-teardown-pending", self.names(ledger("REQ-1409", "cleanup done")))
+
+    def test_rows_not_walked_flagged_and_kept(self):
+        self.assertIn("walk-rows-not-walked", self.names(ledger("REQ-1393", "R03 generated App not walked; next review walk")))
+        self.assertNotIn("walk-rows-not-walked", self.names(ledger("REQ-1393", "R03 walked")))
+
+
+    def test_installer_wait_open_flagged_and_kept(self):
+        self.assertIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b WAITING: installer for a new scratch App')))
+        self.assertNotIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b installer finished')))
+        self.assertNotIn("installer-wait-open", self.names(ledger("REQ-1188", 'walk072b WAITING: installer for a new scratch App', state="DONE")))
+
+
+    def test_no_row_walked_flagged_and_kept(self):
+        self.assertIn("no-row-walked", self.names(ledger("REQ-1194", 'walk078 WAITING: installer SUCCESS, no REQ-078 row walked')))
+        self.assertNotIn("no-row-walked", self.names(ledger("REQ-1194", 'walk078 REQ-078 row walked')))
+        self.assertNotIn("no-row-walked", self.names(ledger("REQ-1194", 'no REQ-078 row walked', state="DONE")))
+
+    def test_discover_run_waiting_flagged_and_kept(self):
+        self.assertIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi WAITING Discover run 123')))
+        self.assertNotIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi Discover run finished')))
+        self.assertNotIn("discover-run-waiting", self.names(ledger("REQ-1195", 'walkdevhi WAITING Discover run 123', state="DONE")))
+
+    def test_failed_run_compute_starting_flagged_and_kept(self):
+        self.assertIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'walk072b WAITING installer (first run failed, compute STARTING)')))
+        self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'installer first run failed, compute RUNNING')))
+        self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'a test failed; STARTING the next step')))
+        self.assertNotIn("failed-run-compute-starting", self.names(ledger("REQ-1196", 'walk072b WAITING installer (first run failed, compute STARTING)', state="DONE")))
+
+
+
+
+    def test_viewport_pending_flagged_and_kept(self):
+        self.assertIn("walk-viewport-pending", self.names(ledger("REQ-1409", "R02 PASS; next infographic rows at 1440x900 and 1280x800")))
+        self.assertNotIn("walk-viewport-pending", self.names(ledger("REQ-1409", "rows walked at 1440x900 and 1280x800")))
+
+    def test_rows_pending_flagged_and_kept(self):
+        self.assertIn("walk-rows-pending", self.names(ledger("REQ-1409", "install SUCCESS; R07 genie and R08 implement pending")))
+        self.assertNotIn("walk-rows-pending", self.names(ledger("REQ-1409", "R07 genie PASS, R08 implement PASS")))
+
+if __name__ == "__main__":
+    unittest.main()

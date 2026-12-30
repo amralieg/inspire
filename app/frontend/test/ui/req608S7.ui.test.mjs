@@ -34,7 +34,8 @@ test('runs#12 B5 D3: a running run shows an outlined destructive "Stop this run"
     const stop = hero(ui.page).getByRole('button', { name: 'Stop this run' });
     await stop.waitFor({ timeout: 15000 });
     assert.equal(await stop.getAttribute('data-variant'), 'danger');
-    await ui.page.getByRole('button', { name: /^More$/ }).click();
+    const more = ui.page.getByRole('button', { name: /^More$/ });
+    if (await more.count()) await more.first().click();
     assert.equal(await ui.page.getByRole('menuitem', { name: 'Stop this run' }).count(), 0, 'not duplicated in More');
   } finally { await ui.close(); }
 });
@@ -111,6 +112,19 @@ test('value#14: while the live status is not read yet, the tiles say how many ar
     const checking = states.filter((s) => s.startsWith('Checking'));
     assert.ok(checking.length > 0, JSON.stringify(states));
     for (const s of checking) assert.equal(s, `Checking ${checking.length} of 6`, JSON.stringify(states));
+  } finally { await ui.close(); }
+});
+
+test('REQ-482: every tile that is still checking its live status shows a spinner, not static text', async () => {
+  const mount = (app) => app.get('/api/inspire/implement/live', () => {});
+  const ui = await openUi('implement', STUDIO_STATE, '', { mount });
+  try {
+    const tiles = ui.page.locator('[data-asset-tiles]');
+    await tiles.waitFor({ timeout: 15000 });
+    await ui.page.waitForFunction(() => /^Checking/.test(document.querySelector('[data-asset-tiles] [data-tile-state]')?.textContent || ''), null, { timeout: 15000 });
+    const rows = await tiles.locator('[data-tile-state]').evaluateAll((els) => els.filter((e) => e.textContent.startsWith('Checking')).map((e) => !!e.querySelector('[data-tile-spinner]')));
+    assert.ok(rows.length > 0, 'at least one tile is checking');
+    assert.ok(rows.every(Boolean), JSON.stringify(rows));
   } finally { await ui.close(); }
 });
 

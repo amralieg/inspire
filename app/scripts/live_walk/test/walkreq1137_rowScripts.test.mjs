@@ -1,0 +1,12 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { dryRunSuite } from './dryRun.mjs';
+import { spec as s057 } from '../walkreq057.mjs'; import { spec as s058 } from '../walkreq058.mjs'; import { spec as s064 } from '../walkreq064.mjs'; import { spec as s069 } from '../walkreq069.mjs';
+const A = { page: 'p' };
+const closed = (extra = '') => `<table><tbody><tr><td>R1</td><td><button aria-label="Reopen R1">Reopen</button>${extra}</td></tr></tbody></table>`;
+dryRunSuite(test, assert, s057, closed(), [['the closed row also offers Edit', closed('<button aria-label="Edit R1">E</button>')], ['no row offers Reopen', '<table><tbody><tr><td>R1</td></tr></tbody></table>']], A);
+const od = (dates, tab = '<button role=tab data-tab="overdue">Overdue</button>') => `${tab}<table><thead><tr><th>Name</th><th>Due date</th></tr></thead><tbody>${dates.map((d) => `<tr><td>x</td><td>${d}</td></tr>`).join('')}</tbody></table>`;
+dryRunSuite(test, assert, s058, od(['2026-01-02', '2026-01-05', '2026-02-01']), [['the rows run latest-first', od(['2026-02-01', '2026-01-05'])], ['there is no Overdue tab', od(['2026-01-02', '2026-01-05'], '')], ['there is no Due column', '<button data-tab="overdue"></button><table><thead><tr><th>Name</th></tr></thead></table>']], A);
+const flt = (agree) => `<section class=fbar><label>Owner<select onchange="document.getElementById('cf').setAttribute('aria-label','Filter Owner'+(${agree}?', '+this.selectedOptions[0].text:''))"><option>All</option><option>Ana</option></select></label></section><button id=cf aria-label="Filter Owner">f</button>`;
+dryRunSuite(test, assert, s064, flt(true), [['the column filter ignores the top bar', flt(false)], ['the column filter does not exist', '<section class=fbar><label>Owner<select><option>All</option><option>Ana</option></select></label></section>']], A);
+const hub = (txt = 'Fix this', tabs = 'open,mine,all') => `<div role=tablist aria-label="Records by status">${tabs.split(',').map((t) => `<button data-tab="${t}">${t}</button>`).join('')}</div><button data-fix="fix" onclick="location.hash='#/p/work'">${txt}</button>`;
+dryRunSuite(test, assert, s069, hub(), [['a Work tab is missing', hub('Fix this', 'open,all')], ['the link reads differently', hub('Go')], ['no Fix this link', '<div role=tablist aria-label="Records by status"><button data-tab="open"></button><button data-tab="mine"></button><button data-tab="all"></button></div>']], A);

@@ -1152,6 +1152,29 @@ function withInspireUrl(raw, base) {
   return { ...raw, outputs: linked && base ? { ...outputs, inspire_url: base } : outputs };
 }
 
+function withMvpApp(raw) {
+  if (!isPlainObject(raw) || !isPlainObject(raw.outputs) || raw.outputs[IMPLEMENT_NOTEBOOK]) return raw;
+  const has = (k) => Object.prototype.hasOwnProperty.call(raw.outputs, k);
+  if (has('app') || has('genie_space')) return raw;
+  const named = has('app_name') ? {} : { app_name: mvpAppName(raw.use_case_name, raw.use_case_id) };
+  const access = has('app_access') ? {} : { app_access: 'sp' };
+  return { ...raw, outputs: { ...raw.outputs, ...named, ...access, app: true, genie_space: true } };
+}
+
+function mvpAppName(...sources) {
+  for (const source of sources) {
+    let text = String(source || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (text && !/^[a-z]/.test(text)) text = `uc-${text}`;
+    if (text.length > 30) {
+      const boundary = text.slice(0, 31).lastIndexOf('-');
+      text = boundary >= 3 ? text.slice(0, boundary) : text.slice(0, 30);
+    }
+    text = text.replace(/-+$/, '');
+    if (IMPLEMENT_APP_NAME_RE.test(text)) return text;
+  }
+  return '';
+}
+
 function inspireUrlOf(outputs, needed, errors) {
   if (!needed) return '';
   const text = (textValue(outputs.inspire_url) || '').toLowerCase();
@@ -1533,6 +1556,22 @@ function mergeTargetPath(name, id) {
   return { app: `/api/2.0/apps/${enc}`, dashboard: `/api/2.0/lakeview/dashboards/${enc}`, genie_space: `/api/2.0/genie/spaces/${enc}` }[name];
 }
 
+// REQ-1233: the build adds its page to an asset another go/inspire principal made, which it changes only with CAN_MANAGE on it.
+function mergeManagePath(name, id) {
+  const enc = encodeURIComponent(id);
+  return { app: `/api/2.0/permissions/apps/${enc}`, dashboard: `/api/2.0/permissions/dashboards/${enc}`, genie_space: `/api/2.0/permissions/genie/${enc}` }[name];
+}
+
+function mergeManageGrants(spec, builder) {
+  const merge = (spec && spec.outputs && isPlainObject(spec.outputs.merge)) ? spec.outputs.merge : {};
+  const who = builder && builder.applicationId ? { service_principal_name: builder.applicationId } : builder && builder.userName ? { user_name: builder.userName } : null;
+  if (!who) return [];
+  return IMPLEMENT_MERGE_OUTPUTS.filter((name) => spec.outputs[name] && str(merge[name])).map((name) => ({
+    name, id: str(merge[name]), path: mergeManagePath(name, str(merge[name])),
+    body: { access_control_list: [{ ...who, permission_level: 'CAN_MANAGE' }] },
+  }));
+}
+
 function appMergeBlock(target, access) {
   return access === 'user' && target && target.access === 'sp'
     ? `${target.name} shows everyone the same rows, so a per-user (sensitive) use case cannot join it: `
@@ -1557,7 +1596,8 @@ const IMPLEMENT_PRINCIPAL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 function appOfOtherInstall(app, installId) {
   const creator = str(app && app.creator).toLowerCase();
   const mine = str(installId).toLowerCase();
-  return !!mine && IMPLEMENT_PRINCIPAL_ID_RE.test(creator) && creator !== mine;
+  // A creator the workspace reports as "unknown" is a deleted principal: another install's App whose source folder may be gone too.
+  return !!mine && (creator === 'unknown' || (IMPLEMENT_PRINCIPAL_ID_RE.test(creator) && creator !== mine));
 }
 
 function mergeTarget(name, entry, got, host = '', settings = null, installId = '') {
@@ -1651,9 +1691,11 @@ function mergeProblems(spec, targets, held = {}) {
 }
 
 function implementHistoryStatement(table, sessionId, useCaseId, existing = null, lean = false) {
-  const where = useCaseId ? 'session_id = :sid AND use_case_id = :uc' : 'session_id = :sid';
+  const forms = Array.isArray(useCaseId) ? useCaseId : null;
+  const where = forms ? `session_id = :sid AND use_case_id IN (${forms.map((_, i) => `:uc${i}`).join(', ')})` : useCaseId ? 'session_id = :sid AND use_case_id = :uc' : 'session_id = :sid';
   const parameters = [{ name: 'sid', value: String(sessionId), type: 'BIGINT' }];
-  if (useCaseId) parameters.push({ name: 'uc', value: String(useCaseId), type: 'STRING' });
+  if (forms) forms.forEach((value, i) => parameters.push({ name: `uc${i}`, value: String(value), type: 'STRING' }));
+  else if (useCaseId) parameters.push({ name: 'uc', value: String(useCaseId), type: 'STRING' });
   return {
     sql: `SELECT ${implementSelectColumns(existing, null, lean ? IMPLEMENT_LIST_SKIPPED : [])} FROM ${table} WHERE ${where} ORDER BY use_case_id, spec_version DESC LIMIT 2000`,
     parameters,
@@ -2921,7 +2963,7 @@ function tableAccessReason(table, message) {
   const text = str(message);
   const catalog = plainTable(table).split('.')[0].toLowerCase();
   if (!catalog || !text.replace(/[`'"]/g, '').toLowerCase().includes(catalog)) return '';
-  if (isMissingObjectError(text) || /was not found/i.test(text)) return 'not found';
+  if (isMissingObjectError(text) || /was not found|not found|does not exist/i.test(text)) return 'not found';
   if (isReadDenied(text)) return 'no read access';
   return '';
 }
@@ -3479,7 +3521,20 @@ function builtInSampleTable(name) {
 function sampleCopyTarget(resultTable, sample) {
   const out = tableParts(resultTable);
   const from = tableParts(sample);
-  return `${out.catalog}.${out.schema}.${from.schema}_${from.table}`;
+  return `${out.catalog}.${out.schema}.${from.schema}__${from.table}`;
+}
+
+function sampleCopyCollision(resultTable, samples) {
+  const seen = new Map();
+  for (const sample of samples || []) {
+    const target = sampleCopyTarget(resultTable, sample);
+    const key = target.toLowerCase();
+    if (seen.has(key) && seen.get(key).toLowerCase() !== String(sample).toLowerCase()) {
+      return `${seen.get(key)} and ${sample} would both be copied to ${target}, so go/inspire cannot copy both. Pick only one of them, or pick another results location.`;
+    }
+    seen.set(key, sample);
+  }
+  return '';
 }
 
 function builtInSampleMessage(tables) {
@@ -3603,7 +3658,7 @@ function appIdentityReadPermission(left, appId, appName, wholeCatalogs = []) {
   const statements = [...new Set((left || []).flatMap((t) => t.grants || []))].filter((g) => appReadGrantFor(g, appId));
   const name = str(appName).trim();
   const tables = (left || []).filter((t) => (t.grants || []).some((g) => appReadGrantFor(g, appId))).map((t) => t.table);
-  return require('./permissions').permissionRequired({ statements, principal: name || str(appId), wholeCatalogs,
+  return require('./permissions').permissionRequired({ statements, principal: name || str(appId), grantee: str(appId), name, wholeCatalogs,
     why: `The App${name ? ` ${name}` : ''} (its own App identity, not a group) cannot read ${require('./permissions').tablesText(tables)}, so the build cannot show that data. `
       + 'The data owner or a workspace admin runs the grant.' });
 }
@@ -3616,22 +3671,33 @@ function appReadsGrantable(left, app) {
 // Who may open an App: the users and groups the App is shared with at CAN_USE or higher. Its service principal is never one.
 const PERMISSION_RANK = ['CAN_VIEW', 'CAN_READ', 'CAN_USE', 'CAN_RUN', 'CAN_MONITOR', 'CAN_MANAGE_RUN', 'CAN_EDIT', 'CAN_MANAGE', 'IS_OWNER'];
 
-function appAudience(acl) {
+function aclLevels(acl) {
   const people = new Map();
   for (const entry of Array.isArray(acl && acl.access_control_list) ? acl.access_control_list : []) {
     const name = str(entry && (entry.user_name || entry.group_name)).trim();
     if (!name || (!entry.user_name && !entry.group_name)) continue;
-    const shared = (entry.all_permissions || []).some((p) => PERMISSION_RANK.indexOf(str(p && p.permission_level).toUpperCase()) >= PERMISSION_RANK.indexOf('CAN_USE'));
-    if (shared) people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name });
+    const levels = (entry.all_permissions || []).map((p) => [PERMISSION_RANK.indexOf(str(p && p.permission_level).toUpperCase()), Boolean(p && p.inherited)]);
+    const seen = people.get(name.toLowerCase()) || { rank: -1, direct: -1 };
+    people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name, rank: Math.max(seen.rank, ...levels.map(([r]) => r)),
+      direct: Math.max(seen.direct, ...levels.filter(([, inherited]) => !inherited).map(([r]) => r)) });
   }
   return [...people.values()];
 }
 
+function appAudience(acl) {
+  return aclLevels(acl).filter((p) => p.rank >= PERMISSION_RANK.indexOf('CAN_USE')).map(({ type, name }) => ({ type, name }));
+}
+
+function appOwnerGroups(acl) {
+  return aclLevels(acl).filter((p) => p.type === 'group' && p.rank >= 0 && p.direct < 0).map((p) => p.name);
+}
+
 // The grantees Unity Catalog knows among the people an App is shared with. users is every account user, and admins is a workspace group
-// no grant can name: a new App is always shared with it (CAN_MANAGE), so asking for grants for it left every non-admin person reading
-// "the App cannot read part of its data" (REQ-483). The notebook reads the audience the same way (implement_app_audience).
-function appGrantees(audience) {
-  const names = (audience || []).filter((p) => !(p.type === 'group' && str(p.name).toLowerCase() === 'admins'))
+// no grant can name: a new App is always shared with it (CAN_MANAGE). A group that holds the App only through inheritance (appOwnerGroups)
+// was never shared on it and is no grantee either (REQ-226). The notebook reads the audience the same way (implement_app_audience).
+function appGrantees(audience, owners = []) {
+  const owner = new Set((owners || []).map((n) => str(n).trim().toLowerCase()));
+  const names = (audience || []).filter((p) => !(p.type === 'group' && (str(p.name).toLowerCase() === 'admins' || owner.has(str(p.name).trim().toLowerCase()))))
     .map((p) => (p.type === 'group' && str(p.name).toLowerCase() === 'users' ? IMPLEMENT_ALL_USERS : p.name));
   return [...new Set(names)];
 }
@@ -4184,6 +4250,7 @@ function implementJobName(useCaseId, useCaseName, specVersion) {
 function opensAppSentence(principal, appName = '') {
   const p = str(principal).trim();
   const app = appName ? ` ${appName}` : '';
+  if (!p) return `People who open the App${app} read its data with their own access, so they need these grants.`;
   return /@/.test(p)
     ? `${p} opens the App${app} and reads its data with their own access, so they need these grants.`
     : `People in ${p} open the App${app} and read its data with their own access, so they need these grants.`;
@@ -4219,7 +4286,13 @@ async function settleUninstallRunJob({ row, run, remove, cache }) {
   return cache.get(jobId);
 }
 
+function builderLabel(me) {
+  const name = String((me && me.displayName) || '').replace(/^app-[a-z0-9]{4,}(?:\s+|$)/i, '').trim();
+  return name || (me && me.applicationId ? 'go/inspire' : '');
+}
+
 module.exports = {
+  builderLabel,
   IMPLEMENT_METADATA_ONLY_PRIVILEGES,
   opensAppSentence,
   appIdentityReadPermission,
@@ -4347,6 +4420,7 @@ module.exports = {
   IMPLEMENT_SOURCE_NEEDS,
   builtInSampleTable,
   builtInSampleMessage,
+  sampleCopyCollision,
   sampleCopyTarget,
   abacUnreadableSentence,
   ownerLabel,
@@ -4378,6 +4452,7 @@ module.exports = {
   runPagesServed,
   inspireBaseUrl,
   withInspireUrl,
+  withMvpApp,
   IMPLEMENT_SCOPE_SESSION_CAP,
   legacyAppAccess,
   implementRegistryStatement,
@@ -4391,6 +4466,8 @@ module.exports = {
   useCaseUserNamesStatement,
   withUseCaseScope,
   mergeTargetPath,
+  mergeManagePath,
+  mergeManageGrants,
   appSettingsPath,
   mergeTarget,
   appOfOtherInstall,
@@ -4556,6 +4633,7 @@ module.exports = {
   appReadsLeft,
   appReadsGrantable,
   appAudience,
+  appOwnerGroups,
   appGrantees,
   appReadsLeftFor,
   appReadsGrantableFor,

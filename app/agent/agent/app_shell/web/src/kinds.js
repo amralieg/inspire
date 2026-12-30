@@ -9,9 +9,18 @@ export const kindOf = (id) => byId(REGISTRY.kinds, id);
 export const familyOf = (id) => byId(REGISTRY.families, id);
 export const contractOf = (id) => (id && REGISTRY.contracts?.[id]) || null;
 
+let techniqueIndex = null;
+const techniqueNames = () => {
+  if (!techniqueIndex) {
+    techniqueIndex = new Map();
+    for (const name of Object.keys(REGISTRY.technique_kind)) if (!techniqueIndex.has(name.toLowerCase())) techniqueIndex.set(name.toLowerCase(), name);
+  }
+  return techniqueIndex;
+};
+
 export function kindForTechnique(technique) {
   const label = techniqueKey(technique);
-  const key = Object.keys(REGISTRY.technique_kind).find((name) => name.toLowerCase() === label);
+  const key = techniqueNames().get(label);
   return key ? kindOf(REGISTRY.technique_kind[key]) : null;
 }
 
@@ -35,6 +44,12 @@ export function styleOfPage(page) {
   if (style?.needs?.coordinates && !hasCoordinates(page)) return styleById(style.fallback);
   return style;
 }
+
+const HEAD_OF_THEME = { paper: 'masthead', dark: 'band', dense: 'compact', sheet: 'compact', board: 'compact' };
+export const headOfPage = (page) => {
+  const style = styleOfPage(page);
+  return style ? HEAD_OF_THEME[style.theme] || 'plain' : '';
+};
 
 // Moves the sections a style leads with to the top of the first screen, in the style's order. The rest keep the layout's order.
 export function leadSections(style, sections, holds = {}) {

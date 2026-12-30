@@ -44,8 +44,8 @@ try {
       await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
       await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
       await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-      await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 4000);
-      if (a.noapp) { const ns = String(a.noapp).split('.')[1]; await page.getByRole('button', { name: new RegExp(`Expand .*${ns}$`) }).click(); await settle(page, 4000); }
+      await page.getByRole('button', { name: `Expand ${CAT}.${SCH}`, exact: true }).click(); await settle(page, 4000);
+      if (a.noapp) { await page.getByRole('button', { name: `Expand ${String(a.noapp).split('.').slice(0, 2).join('.')}`, exact: true }).click(); await settle(page, 4000); }
       if (a.noapp) { // REQ-522: a table the person can read but the App cannot
         const rows = await page.locator('[data-grid-row]').evaluateAll((es) => es.map((e) => `${e.getAttribute('data-grid-row')}|${e.getAttribute('data-grid-state') || ''}|${e.innerText.replace(/\s+/g, ' ').slice(0, 160)}`));
         evidence.noappRows = rows.filter((r) => r.startsWith(String(a.noapp)) || /cannot read|Request access/i.test(r)).slice(0, 6);

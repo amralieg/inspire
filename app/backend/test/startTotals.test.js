@@ -131,7 +131,8 @@ test('the totals live on Start alone: Review renders no portfolio cards and Star
     .filter((file) => /<PortfolioCards\b/.test(read(file)));
   assert.deepEqual(users, ['pages/ChoosePage.jsx']);
   assert.doesNotMatch(read('components/ResultsInsights.jsx'), /PortfolioCards|Across all runs/);
-  assert.match(read('pages/ChoosePage.jsx'), /all: '1'/);
+  assert.match(read('lib/sessionsRead.js'), /all: '1'/);
+  assert.match(read('pages/ChoosePage.jsx'), /\breadSessionsShortThenFull\b.*lib\/sessionsRead/s);
   // W16 D15 (FX-35): Change run on Review lists every run, so its count matches Start; the totals above still render on Start alone.
   assert.match(read('pages/ResultsPage.jsx'), /all: '1'/, 'Change run on Review lists every run, as Start does');
 });

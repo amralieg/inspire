@@ -52,6 +52,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
       await dialog.waitFor();
       const seen = [];
+      const storyOpen = [];
       for (let i = 0; i < 24; i += 1) {
         await dialog.locator('[data-wizard-page]').first().waitFor();
         const at = await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page');
@@ -60,6 +61,24 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
         let got = null;
         await until(async () => { got = await measure(page).catch(() => null); return got?.pg === at; }, `step ${at} drawn before it is measured`, 15000);
         seen.push(got);
+        if (at === 'story:draft') {
+          const folds = dialog.locator('[data-story-fold]');
+          for (let f = 0; f < await folds.count(); f += 1) {
+            const fold = folds.nth(f);
+            await fold.locator('summary').click();
+            await until(async () => fold.evaluate((d) => d.open), 'fold opened', 15000);
+            const fit = await page.evaluate((idx) => {
+              const dlg = document.querySelector('[role=dialog]');
+              const body = dlg.querySelector('[data-wizard-body]').getBoundingClientRect();
+              const d = dlg.querySelectorAll('[data-story-fold]')[idx];
+              const sum = d.querySelector('summary').getBoundingClientRect();
+              const ctl = d.querySelector('input, button, [role=radio]')?.getBoundingClientRect() || sum;
+              return { id: d.getAttribute('data-story-fold'), top: sum.top >= body.top, bottom: ctl.bottom <= body.bottom, wide: dlg.scrollWidth <= dlg.clientWidth };
+            }, f);
+            storyOpen.push(fit);
+            await fold.locator('summary').click();
+          }
+        }
         if (at === 'terms') break;
         await next(dialog);
         // The next step is measured only once the dialog has left this one, so a click still being handled is never measured as a step of its own.
@@ -68,9 +87,11 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       await saveFrom(dialog); // T-VAL-04: the dialog closes on save, so the saved page is not a step
       for (const s of seen) console.log(`step ${s.pg} ${width}x${height}: scrollHeight ${s.scroll} clientHeight ${s.client}${s.pg === 'terms' ? ` tick ${s.tick} approve ${s.approve}` : ''}`);
       const pages = seen.map((s) => s.pg);
-      assert.deepEqual(pages.filter((p) => !p.startsWith('driver:')), ['data', 'kinds', 'factors', 'macro:offer', 'adjustments', 'economics:ramp', 'story:draft', 'terms'], `every step reached: ${pages}`);
+      assert.deepEqual(pages.filter((p) => !p.startsWith('driver:')), ['data', 'kinds', 'factors', 'adjustments', 'story:draft', 'terms'], `every step reached: ${pages}`);
       assert.equal(pages.filter((p) => p.startsWith('driver:')).length, 5, `5 driver pages: ${pages}`);
       assert.equal(pages[pages.length - 1], 'terms');
+      assert.equal(storyOpen.length, 5, 'every story fold opened alone');
+      assert.deepEqual(storyOpen.filter((o) => !o.top || !o.bottom || !o.wide), [], 'a fold opened alone keeps its summary and first control in view without sideways scroll');
       const bad = seen.filter((s) => s.scroll > s.client + 1).map((s) => `${s.pg}: ${s.scroll} > ${s.client}`);
       assert.deepEqual(bad, [], `steps that scroll at ${width}x${height}`);
       const approval = seen.find((s) => s.pg === 'terms');

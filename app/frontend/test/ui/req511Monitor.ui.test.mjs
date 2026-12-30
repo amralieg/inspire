@@ -65,7 +65,7 @@ async function heroIn(page, state) {
 const finalRegion = (page) => page.getByRole('region', { name: 'Use cases', exact: true });
 const arriving = (page) => page.getByRole('region', { name: 'Arriving now', exact: true });
 
-test('Monitor C running: the hero holds the h1, the 7-phase stepper and More, and shows no primary button', async () => {
+test('Monitor C running: the hero holds the h1, the 7-phase stepper and its actions as buttons with no More (REQ-1546), and shows no primary button', async () => {
   const ui = await openMonitor(liveSteps(), LIVE);
   const { page } = ui;
   try {
@@ -79,30 +79,27 @@ test('Monitor C running: the hero holds the h1, the 7-phase stepper and More, an
     assert.equal(await hero(page).getByRole('progressbar').count(), 1, 'one progress bar in the hero');
     const facts = await screenFacts(page);
     assert.equal(facts.primaries.length, 0, `no primary while running: ${describe(facts)}`);
-    assert.equal(facts.moreCount, 1, `one More menu on the screen: ${describe(facts)}`);
+    assert.equal(facts.moreCount, 0, `no More menu on the screen (REQ-1546): ${describe(facts)}`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
   }
 });
 
-test('Monitor C running: Stop this run and Run log live in More; Stop still asks before it stops', async () => {
+test('Monitor C running: Stop this run and Run log are header buttons with no More (REQ-1546); Stop still asks before it stops', async () => {
   const ui = await openMonitor(liveSteps(), LIVE);
   const { page } = ui;
   try {
     await heroIn(page, 'running');
     assert.equal(await hero(page).getByRole('button', { name: 'Stop this run' }).count(), 1, 'Stop is a visible header button (REQ-608 runs#12)');
     assert.equal(await shownOutsideMenus(page.getByRole('button', { name: /^Show the run log$/ })), 0, 'the run log toggle is not a standalone button');
-    const items = await itemsOf(page, hero(page));
-    assert.ok(items, 'the hero has a More menu');
-    assert.ok(!items.includes('Stop this run'), 'Stop is no longer in More (REQ-608 runs#12)');
-    assert.ok(items.some((t) => /^Run log$/.test(t)), `More holds Run log: [${items}]`);
+    assert.equal(await hero(page).getByRole('button', { name: /^More$/ }).count(), 0, 'the hero has no More menu (REQ-1546)');
+    assert.equal(await hero(page).getByRole('button', { name: /^Run log$/ }).count(), 1, 'Run log is a header button (REQ-1546)');
     await hero(page).getByRole('button', { name: 'Stop this run' }).click();
     await page.getByRole('button', { name: 'Stop the run' }).waitFor({ timeout: 5000 });
     assert.equal(await page.getByRole('button', { name: 'Keep it running' }).count(), 1, 'the confirm keeps its way out');
     await page.getByRole('button', { name: 'Keep it running' }).click();
-    await hero(page).getByRole('button', { name: /^More$/ }).click();
-    await page.getByRole('menuitem', { name: 'Run log' }).click();
+    await hero(page).getByRole('button', { name: /^Run log$/ }).click();
     await page.locator('pre[aria-label="Run log"]').waitFor({ timeout: 10000 });
   } finally {
     await ui.close();
@@ -159,7 +156,7 @@ test('Monitor C: full width at 1440, no 1200px cap on the hero or Arriving now',
   }
 });
 
-test('Monitor C done: one primary, Open in Review, in the hero; More keeps Run log and loses Stop; the cards stay', async () => {
+test('Monitor C done: one primary, Open in Review, in the hero; Run log stays a header button and Stop is gone (REQ-1546); the cards stay', async () => {
   const ui = await openMonitor(doneSteps(), ENDED);
   const { page } = ui;
   try {
@@ -167,9 +164,8 @@ test('Monitor C done: one primary, Open in Review, in the hero; More keeps Run l
     const facts = await screenFacts(page);
     assert.deepEqual(facts.primaries, ['Open in Review'], `one primary when done: ${describe(facts)}`);
     assert.equal(await hero(page).getByRole('button', { name: 'Open in Review' }).count(), 1, 'the primary sits in the hero');
-    const items = await itemsOf(page, hero(page));
-    assert.ok(items && items.some((t) => /^Run log$/.test(t)), `More holds Run log: [${items}]`);
-    assert.ok(!items.includes('Stop this run'), 'no Stop once the run ended');
+    assert.equal(await hero(page).getByRole('button', { name: /^Run log$/ }).count(), 1, 'Run log stays a header button (REQ-1546)');
+    assert.equal(await page.getByRole('button', { name: 'Stop this run' }).count() + await page.getByRole('menuitem', { name: 'Stop this run' }).count(), 0, 'no Stop once the run ended');
     assert.equal(await finalRegion(page).locator('[data-live-use-case]').count(), 5, 'the use cases stay on screen when done');
     assert.equal(await hero(page).locator('[data-run-step][data-state="done"]').count(), 8);
   } finally {
@@ -251,17 +247,17 @@ test('Monitor C: Every step opens a sheet with search and a status filter, in pl
 // NoFunctionLost (req509 coverage, monitor index F065, F171-F196, F451-F453): every Monitor function the C layout moves stays one click away.
 const RUNNING_CHECKLIST = [
   ['F185 F193 Stop this run', { role: 'button', name: 'Stop this run' }, 'main'],
-  ['F190 Run log', { role: 'menuitem', name: /^Run log$/ }, 'more'],
-  ['F186 Stage durations', { role: 'menuitem', name: 'Stage durations' }, 'more'],
+  ['F190 Run log', { role: 'button', name: /^Run log$/ }, 'main'],
+  ['F186 Stage durations', { role: 'button', name: 'Stage durations' }, 'main'],
   ['F187 Open Job Run', { role: 'link', name: 'Open Job Run' }, 'main'],
   ['F171 Every step', { role: 'button', name: /^Every step/ }, 'main'],
   ['F194 Jump to latest', { role: 'button', name: 'Jump to latest' }, 'main'],
 ];
 const DONE_CHECKLIST = [
   ['F183 Open in Review', { role: 'button', name: 'Open in Review' }, 'main'],
-  ['F189 Start a new run', { role: 'menuitem', name: 'Start a new run' }, 'more'],
-  ['F190 Run log', { role: 'menuitem', name: /^Run log$/ }, 'more'],
-  ['F186 Stage durations', { role: 'menuitem', name: 'Stage durations' }, 'more'],
+  ['F189 Start a new run', { role: 'button', name: 'Start a new run' }, 'main'],
+  ['F190 Run log', { role: 'button', name: /^Run log$/ }, 'main'],
+  ['F186 Stage durations', { role: 'button', name: 'Stage durations' }, 'main'],
   ['F171 Every step', { role: 'button', name: /^Every step/ }, 'main'],
 ];
 

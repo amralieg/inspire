@@ -46,7 +46,7 @@ const {
 const { SNAPSHOT_FAILED_MESSAGE, snapshotForLaunch } = require('./lib/metadataSnapshot');
 const JC = require('./lib/jobCurrency');
 const { notebookParamsFromSessionForGenerateRun } = require('./lib/inspireSessionParams');
-const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, queryStepRows } = require('./lib/sqlInputs');
+const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, queryStepRows, stageBusyStatement, stageBusyOf } = require('./lib/sqlInputs');
 const { valueLedgerTable, valueSessionSql, valueOfSession, qualified: qualifiedInspireTable } = require('./lib/inspireValue');
 const VE = require('./lib/valueEstimate');
 const VT = require('./lib/valueTotals');
@@ -68,7 +68,7 @@ const { answerMs, fetchWithin } = require('./lib/answerWithin');
 const { plural } = require('./lib/plural');
 const { jsonOf, registerImplementRoutes } = require('./implementRoutes');
 const {
-  APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, meResponse, personTokenOf, requestPerson,
+  APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, grantNotRun, noteJobCreated, meResponse, personTokenOf, requestPerson, withoutGrantsWhenAsked,
 } = require('./lib/requestPerson');
 const {
   APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, listingsOf, outputPlan, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
@@ -91,7 +91,7 @@ const { createLabelProgress, registerLabelProgressRoute } = require('./lib/label
 const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
-const { executiveSummaryOf, firstUseCaseAt, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
+const { executiveSummaryOf, firstUseCaseAt, ttfucSeconds, runStartStatement, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { tablesText, appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
@@ -100,6 +100,7 @@ const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
 const { jobCreateWho, runProbe } = require('./lib/capabilityCheck');
+const { createJobWithRunAsFallback } = require('./lib/jobCreate');
 const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable, plainTable } = require('./lib/inspireImplement');
 const { keepLongInteger, parseExactJson } = require('./lib/exactJson');
 const { int64Id, isInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
@@ -108,6 +109,7 @@ const {
   FEEDBACK_NOT_AVAILABLE,
   isMissingTableError,
   isMissingObjectError,
+  firstRunList,
   validateFeedbackBody,
   feedbackInsertStatement,
   sessionBusinessStatement,
@@ -129,7 +131,9 @@ const { generationFolder } = require('../frontend/src/lib/workspaceLinks.js');
 const { createPlaceSql, quotedIdent } = require('../frontend/src/lib/tableName.js');
 
 const app = express();
+app.use(PM_ERROR.plainErrors);
 app.use(crossSiteGuard);
+app.use(require('./lib/serverTiming').serverTiming);
 const routePolicy = RP.createRoutePolicy({
   enforce: () => policyEnforced(),
   appName: () => String(process.env.DATABRICKS_APP_NAME || '').trim(),
@@ -150,6 +154,7 @@ app.all('/run/:id/{*rest}', hostedRun.viewerGate, (req, res, next) => requireTok
 app.get('/run/:id', hostedRun.redirect);
 app.use(showcaseWriteGuard);
 app.use(express.json({ limit: '50mb', reviver: keepLongInteger }));
+app.use(withoutGrantsWhenAsked);
 
 // SEC-07 (c23): the Inspire database (tracking tables) is the App's own. A request that names another one (query, body or launch params) gets the
 // default instead, unless the caller manages the App. This runs before every route and its policy gate, so no route reads a caller's choice.
@@ -382,6 +387,8 @@ function resolveHost(req) {
 
 async function dbFetch(host, token, apiPath, options = {}) {
   if (!host) throw new Error('Databricks host not configured.');
+  const notRun = grantNotRun(apiPath, options);
+  if (notRun) return new Response(JSON.stringify({ error_code: 'PERMISSION_DENIED', message: notRun }), { status: 403, headers: { 'Content-Type': 'application/json' } });
   const url = `${host}${apiPath}`;
   const { idempotent = false, attempts, ...init } = options;
   const method = init.method || 'GET';
@@ -400,6 +407,7 @@ async function dbFetch(host, token, apiPath, options = {}) {
     if (e && e.timedOut) throw e;
     throw new Error(unreachableMessage(host, e, policyEnforced()));
   }
+  await noteJobCreated(apiPath, resp);
   return resp;
 }
 
@@ -1192,10 +1200,8 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
 
   let job_id;
   console.log(`📋 Creating job: ${resolvedPath}`);
-  const createResp = await dbFetch(host, token, '/api/2.1/jobs/create', {
-    method: 'POST',
-    body: JSON.stringify(createPayload),
-  });
+  const sendJobCreate = (body) => dbFetch(host, token, '/api/2.1/jobs/create', { method: 'POST', body: JSON.stringify(body) });
+  const createResp = await createJobWithRunAsFallback(sendJobCreate, createPayload);
 
   if (!createResp.ok) {
     const refusalBody = await createResp.text();
@@ -2527,7 +2533,13 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const run = parseExactJson(await response.text());
+    let run;
+    try {
+      run = parseExactJson(await response.text());
+    } catch (parseErr) {
+      console.error(`run again: the read of run ${req.params.runId} was not JSON: ${String(parseErr.message).slice(0, 300)}`);
+      return PM_ERROR.sendFailure(res, 502, `go/inspire could not read run ${req.params.runId} to run it again: Databricks did not answer with a run. Try again, and tell an App manager if it repeats.`);
+    }
     const again = LC.runAgainOf(run, req.params.runId, sessionId, await taskValuesOfRun(req, run));
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
     again.params = await readSpilledParams(again.params, (sql, parameters) => executeSql(req.dbHost, req.dbToken, DEFAULT_WAREHOUSE_ID, sql, parameters));
@@ -2821,7 +2833,7 @@ const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
-  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
+  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.unprobed ? 'unprobed|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
   if (key && !hidden && forwardedTokenOf(req)) {
@@ -2831,7 +2843,7 @@ async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   return hidden;
 }
 
-async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession, withinScope } = {}) {
+async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession, unprobed, withinScope } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
@@ -2839,7 +2851,7 @@ async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: 
   const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
-  if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
+  if (!unprobed && (!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // REQ-1419: a scope only the person's read called missing was never read by the App: no manager pass. UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
   // REQ-1533: a table the person picked stands in for the run scope only when it is in that scope (the table, its schema or its catalog); any other table is no way into this session.
   if (withinScope && !(Array.isArray(tables) ? tables : []).every((t) => tableInScope(t, scope))) return { status: 403, request: 'person', permissions: [], unreadable: [] };
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
@@ -2950,6 +2962,7 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
   const sid = String(sessionId == null ? '' : sessionId).trim();
   let scope = null;
   let noSession = false;
+  let unprobed = false;
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
   if (isInt64Id(sid) && parsed && warehouseId) {
@@ -2962,9 +2975,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
       try {
         scope = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId, statement))[0] || null;
         failure = null;
+        if (scope) { noSession = false; unprobed = false; }
         break;
       } catch (err) {
-        if (isMissingTableError(err)) { failure = null; noSession = isApp; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
+        if (isMissingTableError(err)) { failure = null; if (isApp) { noSession = true; continue; } unprobed = !noSession; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure. Only the App's own read may say the session has no table (fail closed): a person's "not found" can also mean they cannot see the schema, and an App read that failed otherwise (403, 500, timeout) is never "no session"
         failure = err;
       }
     }
@@ -2972,7 +2986,7 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
   }
-  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, unprobed, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.
@@ -3014,7 +3028,8 @@ async function visibleSessionListUncached(req, warehouse_id, parsedDb, cap) {
     const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, cap);
     return { rows: await visibleSessionsOf(req, sessions), truncated };
   } catch (err) {
-    if (isMissingTableError(err)) return { rows: [], truncated: false, first_run: true };  // a fresh database has no runs yet: the normal first-run state
+    const firstRun = firstRunList(err);
+    if (firstRun) return firstRun;  // a fresh database has no runs yet: the normal first-run state
     throw err;
   }
 }
@@ -3132,7 +3147,7 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
   })(), preview ? previewCheckMs(process.env, RCJ.WORK_MS) : launchCheckMs());
 }
 
-const PROFILE_LINK_WAIT_MS = 3000;
+const PROFILE_LINK_WAIT_MS = 1500;
 // The value of `work` if it settles within `ms`, else `late` (the work goes on; `work` must handle its own failures).
 function answeredWithin(work, ms, late) {
   let timer;
@@ -3598,7 +3613,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
   } catch (err) {
     // Table might not exist yet — return null session
     if (isMissingTableError(err)) {
-      return res.json({ session: null, message: 'go/inspire is getting ready...' });
+      return res.json({ session: null, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3617,7 +3632,8 @@ function killedRunOutcome(run, status) {
   const unwritten = life === 'TERMINATED' && /^SUCCESS/.test(result) && String(status || '').trim().toLowerCase() !== 'ready';
   const ended = life === 'INTERNAL_ERROR' || life === 'SKIPPED' || (life === 'TERMINATED' && !/^SUCCESS/.test(result)) || unwritten;
   if (!ended) return null;
-  const message = String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
+  // REQ-231: the platform words every cancel "cancelled by user", which names no person; a cancel says only that it was cancelled.
+  const message = result === 'CANCELED' ? 'The run was cancelled' : String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
   return { message, canceled: result === 'CANCELED' };
 }
 async function overlayKilledRun(req, session) {
@@ -3750,8 +3766,10 @@ app.get('/api/inspire/run-figures', requireToken, async (req, res) => {
     const { inspire_database, warehouse_id, session_id } = req.query;
     const parsedDb = splitInspireDatabase(inspire_database);
     if (!parsedDb || !warehouse_id || invalidSessionId(session_id)) return res.status(400).json({ error: 'inspire_database, warehouse_id and a numeric session_id required.' });
+    const figures = runFigures((statement) => readValueRows(req, warehouse_id, statement.sql, statement.parameters), qualifiedInspireTable(parsedDb, '__inspire_usecases'), String(session_id).trim());
+    figures.catch(() => {});
     if (await refuseHiddenSession(req, res, session_id)) return;
-    res.json(await runFigures((statement) => readValueRows(req, warehouse_id, statement.sql, statement.parameters), qualifiedInspireTable(parsedDb, '__inspire_usecases'), String(session_id).trim()));
+    res.json(await figures);
   } catch (err) {
     PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), err.message);
   }
@@ -3890,8 +3908,24 @@ app.get('/api/inspire/steps', requireToken, async (req, res) => {
     res.json({ steps, count: steps.length });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ steps: [], count: 0, message: 'Step table not yet created.' });
+      return res.json({ steps: [], count: 0, first_run: true });
     }
+    PM_ERROR.sendFailure(res, 500, err.message);
+  }
+});
+
+app.get('/api/inspire/stage-durations', requireToken, async (req, res) => {
+  try {
+    const { inspire_database, warehouse_id, session_id } = req.query;
+    if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
+    const parsedDb = splitInspireDatabase(inspire_database);
+    if (!parsedDb || !warehouse_id) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
+    if (await refuseHiddenSession(req, res, session_id)) return;
+    const statement = stageBusyStatement(`\`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_step_ledger\``, session_id);
+    const rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters));
+    res.json({ stages: stageBusyOf(rows) });
+  } catch (err) {
+    if (isMissingTableError(err)) return res.json({ stages: [] });
     PM_ERROR.sendFailure(res, 500, err.message);
   }
 });
@@ -3923,6 +3957,8 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
       executeSql(req.dbHost, req.dbToken, warehouse_id, runResults.sql, runResults.parameters).then(sqlResultToObjects),
     ]);
     const steps = sqlResultToObjects(result);
+    const runStart = runStartStatement(`\`${catalog}\`.\`${schema}\`.\`__inspire_step_ledger\``, session_id);
+    const runStartedAt = await executeSql(req.dbHost, req.dbToken, warehouse_id, runStart.sql, runStart.parameters).then((r) => sqlResultToObjects(r)[0]?.run_started_at ?? null).catch(() => null);
     const executiveSummary = executiveSummaryOf(parseResultsJson(sessionRows[0]?.results_json));
 
     // Parse result_json for each step
@@ -3946,6 +3982,7 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
       _progressive: true,
       _use_case_count: allUcs.length,
       _step_count: steps.length,
+      ttfuc_s: ttfucSeconds(steps, runStartedAt),
       first_use_case_at: firstUseCaseAt(steps), // REQ-590: when the first use case landed on the board (null until one has)
     };
 
@@ -3953,7 +3990,7 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
     res.json({ results: progressiveResults, session_id });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ results: null, message: 'Step table not yet created.' });
+      return res.json({ results: null, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -4113,7 +4150,7 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
     res.json({ usecases: rows, count: rows.length, all_sessions: listAll });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ usecases: [], count: 0, message: 'Usecases table not found.' });
+      return res.json({ usecases: [], count: 0, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -4464,7 +4501,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     } else {
       // Get the latest completed session this person may see (SEC-02 F4): the newest ones are checked in order.
       const latest = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id,
-        `SELECT session_id FROM ${table} WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') <> 'failed' ORDER BY completed_on DESC LIMIT 20`));
+        `SELECT session_id FROM ${table} WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') NOT IN ('failed', 'cancelled') ORDER BY completed_on DESC LIMIT 20`));
       const visible = await visibleSessionsOf(req, latest);
       if (!visible.length) return res.json({ results: null, found: false, message: 'No completed session found.' });
       sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${String(visible[0].session_id).replace(/\D/g, '')} LIMIT 1`;
@@ -4613,12 +4650,12 @@ async function linkProfileToRun(req, { profileId, sessionId, inspireDatabase }) 
   }
 }
 
-async function attachSessionProfiles(req, inspireDatabase, sessions) {
+async function attachSessionProfiles(req, inspireDatabase, sessions, present = null) {
   const names = profileTableNames();
   const statement = names ? BP.linksOfSessionsStatement(names.links, names.profiles, inspireDatabase, sessions.map((s) => s.session_id)) : null;
   if (!statement) return;
   try {
-    if (!(await profileTablesPresent(req))) return;
+    if (!(await (present || profileTablesPresent(req)))) return;
     BP.withProfiles(sessions, await launchSql(req.dbHost, statement, req.dbToken));
   } catch (err) {
     if (!isMissingTableError(err)) console.warn(`[sessions] the business profiles of the runs could not be read: ${err.message}`);
@@ -4654,11 +4691,14 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     // Full results load per session via GET /api/inspire/results.
     // c128b1 (REQ-1389): the App's ACL (who manages it) is asked by the visibility checks, the pin and the edit rights below; it is read now, beside the session list, and once.
     isManager(req).catch(() => {});
+    // REQ-1389 (c178r31): whether the profile tables exist does not depend on the listed runs, so it is asked in the first round and the links wait one round less.
+    const profilesPresent = profileTableNames() ? profileTablesPresent(req) : null;
+    if (profilesPresent) profilesPresent.catch(() => {});
     const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, sessionListCap(req.query.all === '1'));
     // RC6-SET-01: the use case figures are read while the starting runs and the visibility checks run; attach never rejects.
     const figures = attachSessionUsecaseOverviews(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sessions.slice());
     // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
-    const profiles = attachSessionProfiles(req, inspire_database, sessions.slice());
+    const profiles = attachSessionProfiles(req, inspire_database, sessions.slice(), profilesPresent);
     // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed. RC11K-K16-02: the listed runs are checked while the starting runs are read.
     // REQ-1389: the run currencies of the listed runs are read in the same round as the starting runs and the visibility checks (rows are shared, so a hidden run's field is never sent); only the starting runs are read after.
     const listedCurrencies = attachRunCurrencies(req, inspire_database, sessions.slice());
@@ -4679,7 +4719,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
       s.completed_percent = parseFloat(s.completed_percent) || 0;
     }
 
-    await Promise.all([figures, profiles, starting.length ? attachSessionProfiles(req, inspire_database, starting) : null]);
+    await Promise.all([figures, profiles, starting.length ? attachSessionProfiles(req, inspire_database, starting, profilesPresent) : null]);
 
     // D00-5b (RC7W-W2-03, RC7W-W5-06): mayEdit is the answer of the run-wide save rule (launcher or App manager), so a reader's Review page makes no owners-only call.
     const managerMemo = req.managerMemo || (req.managerMemo = new Map()); // the ACL the visibility checks read is not read again
@@ -4868,7 +4908,7 @@ if (fs.existsSync(STATIC_DIR)) {
 // Pre-warm SP token BEFORE listening so the first request already has a valid token.
 const PORT = process.env.PORT || 8080;
 
-module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
+module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, selfCheckModelAccess, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
 
 if (require.main === module) (async () => {
   redactCrashes();

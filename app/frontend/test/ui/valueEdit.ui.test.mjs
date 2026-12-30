@@ -43,6 +43,7 @@ test('B6: History lists the versions and Undo restores the earlier one on the ca
     const dialog = await openDialog(page);
     await goTo(dialog, 'terms');
     await calcNowFrom(dialog); // T-VAL-04: Accept and save closes the dialog, so the Save page (with History) is reached by Calculate now
+    await dialog.getByText('History and notes', { exact: true }).click();
     const rows = dialog.locator('[data-history-row]');
     await rows.first().waitFor({ timeout: 15000 });
     assert.equal(await rows.count(), 2);

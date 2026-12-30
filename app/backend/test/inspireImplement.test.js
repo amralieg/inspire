@@ -1236,6 +1236,10 @@ test('a probe error counts as a lost table only when it says so and names that t
   assert.equal(I.tableAccessReason(t, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `main`.`s`.`returns` cannot be found.'), 'not found');
   assert.equal(I.tableAccessReason(t, '[SCHEMA_NOT_FOUND] The schema `main`.`s` cannot be found.'), 'not found');
   assert.equal(I.tableAccessReason(t, "[NO_SUCH_CATALOG_EXCEPTION] Catalog 'main' was not found."), 'not found');
+  // REQ-240: a catalog that does not exist is "not found" in every wording the workspace uses, so the preview offers the table picker.
+  assert.equal(I.tableAccessReason(t, '[CATALOG_DOES_NOT_EXIST] Catalog `main` does not exist.'), 'not found');
+  assert.equal(I.tableAccessReason(t, "Catalog 'main' does not exist"), 'not found');
+  assert.equal(I.tableAccessReason(t, "Catalog 'main' not found"), 'not found');
   assert.equal(I.tableAccessReason(t, "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table 'main.s.returns'."), 'no read access');
   assert.equal(I.tableAccessReason(t, "PERMISSION_DENIED: User does not have USE SCHEMA on Schema 'main.s'"), 'no read access');
   assert.equal(I.tableAccessReason(t, 'Statement timed out after 50 seconds'), '');
@@ -1355,4 +1359,17 @@ test('C94-REVIEW-CONSOLE-ERRS: a DELTA_TABLE_NOT_FOUND probe counts as a lost ta
   assert.match(err.message, /TABLE_OR_VIEW_NOT_FOUND.*`returns`/);
   const other = new Error('[UNRESOLVED_COLUMN] information_schema.columns column x not found');
   assert.equal(I.pickedTableError(other, 'main.s.returns'), other);
+});
+
+test('REQ-478: the Build step names the App by its name, never the raw app-<hex> identity or an application id', () => {
+  assert.equal(I.builderLabel({ displayName: 'app-3f9a1c Inspire Showcase', applicationId: '1234' }), 'Inspire Showcase');
+  assert.equal(I.builderLabel({ displayName: 'Ada Lovelace' }), 'Ada Lovelace');
+  assert.equal(I.builderLabel({ applicationId: '0b1c-22' }), 'go/inspire');
+  assert.equal(I.builderLabel({}), '');
+});
+
+test('REQ-478: a non-hex app id is stripped from the Build step name, and a bare id never shows', () => {
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9 Inspire Showcase' }), 'Inspire Showcase');
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9', applicationId: '1234' }), 'go/inspire');
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9' }), '');
 });

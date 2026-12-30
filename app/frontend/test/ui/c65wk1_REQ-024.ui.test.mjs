@@ -33,6 +33,12 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
         assert.ok(f.size >= 18, `${name} is large (${f.size}px)`);
         assert.ok(f.w > 0 && f.h > 0 && f.right <= width, `${name} is on screen and inside the window`);
       }
+      for (const side of ['at stake', 'saved']) {
+        const text = (await badge.locator(`[data-value-headline="${side}"]`).innerText()).trim();
+        assert.match(text, /\d/, `${side} shows the published figure, not a placeholder ("${text}")`);
+        assert.doesNotMatch(text, /none/i, `${side} is not empty`);
+      }
+      assert.equal(await reader.locator('[data-value-state="not-measured"]').count(), 0, 'a measured use case never reads Not measured yet');
       assert.notEqual(stake.x, saved.x, 'the two figures sit apart, not on top of each other');
       const card = await badge.boundingBox();
       assert.ok(card.width > 120 && card.x + card.width <= width, 'the badge fits the window');

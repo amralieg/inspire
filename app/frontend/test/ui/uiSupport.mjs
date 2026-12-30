@@ -19,7 +19,9 @@ export { expandBuild };
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { makeApp } = createRequire(import.meta.url)('../../../backend/test/support/implementApp.js');
 const VCP = createRequire(import.meta.url)('../../../backend/lib/valueCasePlan.js');
-export const CURRENT_BUILD =createRequire(import.meta.url)('../../../backend/lib/appShell.js').bundledBuildStamp();
+const appShell = createRequire(import.meta.url)('../../../backend/lib/appShell.js');
+const { appShellCatalog } = appShell;
+export const CURRENT_BUILD = appShell.bundledBuildStamp();
 const UNKNOWN_BUILD = { version: '', shell: '' };
 
 export const TEST_HOST = process.env.INSPIRE_TEST_HOST || '127.0.0.1'; // sync Q-C22-5
@@ -114,6 +116,16 @@ export async function freePort() {
   return port;
 }
 
+function plantPlugins() {
+  if (!process.env.INSPIRE_UI_PLANT) return [];
+  const { file, from, to } = JSON.parse(process.env.INSPIRE_UI_PLANT);
+  return [{ name: 'inspire-ui-plant', enforce: 'pre', transform(code, id) {
+    if (!id.split('?')[0].endsWith(file)) return null;
+    if (!code.includes(from)) throw new Error(`plant: ${from} not found in ${file}`);
+    return code.replace(from, to);
+  } }];
+}
+
 async function startServers() {
   const backend = http.createServer(dispatch);
   await new Promise((resolve) => backend.listen(0, TEST_HOST, resolve));
@@ -121,6 +133,7 @@ async function startServers() {
   try {
     const vite = await createServer({
       ...viteOptions(VITE_CACHE_DIR),
+      plugins: plantPlugins(),
       customLogger: optimizerLogger(),
       server: { host: TEST_HOST, port: await freePort(), proxy: { '/api': url, '/showcase': url, '/run': url }, hmr: false },
     });
@@ -167,11 +180,51 @@ export async function closeBrowser() {
 
 const ASKING = new WeakMap();
 
+const SENT = new WeakMap();
+
+export async function domQuiet(page, { quietMs = 150, capMs = 3000 } = {}) {
+  await page.evaluate(([ms, cap]) => new Promise((done) => {
+    let quiet = 0;
+    const finish = () => { observer.disconnect(); clearTimeout(quiet); clearTimeout(end); done(); };
+    const observer = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, ms); });
+    const end = setTimeout(finish, cap);
+    observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    quiet = setTimeout(finish, ms);
+  }), [quietMs, capMs]);
+}
+
+const SETTLE_MS = 1000;
+const motionDone = (node, cap = 1000) => {
+  const finite = (a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime);
+  const nodes = [];
+  for (let n = node; n; n = n.parentElement) nodes.push(n);
+  const anims = nodes.flatMap((n) => n.getAnimations());
+  return Promise.race([Promise.all(anims.filter(finite).map((a) => a.finished.catch(() => null))), new Promise((done) => { setTimeout(done, cap); })]).then(() => undefined);
+};
+let settledBoxes = false;
+function settleBoxes(page) {
+  if (settledBoxes) return;
+  settledBoxes = true;
+  const proto = Object.getPrototypeOf(page.locator('body'));
+  const box = proto.boundingBox;
+  proto.boundingBox = async function boundingBox(options) {
+    await this.evaluate(motionDone, SETTLE_MS, { timeout: options?.timeout ?? 5000 }).catch(() => null);
+    return box.call(this, options);
+  };
+}
+
 export async function idle(page, { held = () => false, timeout = 15000 } = {}) {
-  await page.evaluate(() => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(() => undefined));
   const asking = ASKING.get(page);
-  if (asking) await until(() => [...asking].every(held), 'every ask the page sent is answered', timeout).catch(async (e) => { await dumpFor(page, 'idle: asks not answered'); throw e; });
-  await painted(page);
+  const sent = () => SENT.get(page)?.n ?? 0;
+  for (let round = 0; round < 5; round += 1) {
+    await page.evaluate(() => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(() => undefined));
+    const before = sent();
+    if (asking) await until(() => [...asking].every(held), 'every ask the page sent is answered', timeout).catch(async (e) => { await dumpFor(page, 'idle: asks not answered'); throw e; });
+    await painted(page);
+    if (!asking || ![...asking].some(held)) await page.waitForFunction(() => !document.querySelector('[data-value-run-progress][aria-busy="true"]'), null, { timeout, polling: 50 }).catch(() => null);
+    await domQuiet(page);
+    if (sent() === before) return;
+  }
 }
 
 // Writes one diagnostic JSON for the UI behind this page: DOM state, page errors, in-flight asks, the last responses, dispatch 503s, vite errors.
@@ -231,6 +284,9 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     // REQ-585 9: a launch polls the labelling progress; a test that does not mount it gets none.
     // RC3-W2b-04: the wizard's Review step asks for the catalog table counts; a test that does not mount them gets none (its own mount wins, it runs first).
     app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [] }));
+    // The wizard's App look lists and the Lakebase catalog check; a test that does not mount them gets none, so the walk never logs a failed request.
+    app.get('/api/inspire/implement/app-look', (_req, res) => res.json(appShellCatalog()));
+    app.get('/api/inspire/implement/lakebase', (_req, res, next) => (overrides.responses?.['GET /api/2.0/postgres/projects'] ? next() : res.json({ state: 'unknown', detail: '' })));
     app.get('/api/inspire/labels/progress', (_req, res) => res.json({ done: 0, total: 0, state: 'none' }));
     // REQ-587: the Monitor page reads the run plans of its session; a test that does not mount them gets none (its own mount wins, it runs first).
     app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: [] }));
@@ -278,6 +334,7 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
       opened.push(async () => { await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => null); await cdp.detach().catch(() => null); });
     }
     recordByPage.set(page, record);
+    settleBoxes(page);
     // Watchdog: while the page is alive, a request pending for 8 s dumps the page state once (the post-close dump loses in-flight requests).
     const pendingSince = new Map();
     const watchdog = setInterval(() => {
@@ -311,7 +368,9 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     opened.push(async () => { await page.unrouteAll({ behavior: 'ignoreErrors' }); await page.close(); });
     const asking = new Set();
     ASKING.set(page, asking);
-    page.on('request', (r) => { asking.add(r); pendingSince.set(r, Date.now()); });
+    const sent = { n: 0 };
+    SENT.set(page, sent);
+    page.on('request', (r) => { sent.n += 1; asking.add(r); pendingSince.set(r, Date.now()); });
     for (const done of ['requestfinished', 'requestfailed']) page.on(done, (r) => { asking.delete(r); pendingSince.delete(r); });
     page.on('framenavigated', (frame) => {
       if (frame !== page.mainFrame()) return;

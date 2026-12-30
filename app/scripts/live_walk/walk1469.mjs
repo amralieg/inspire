@@ -18,7 +18,7 @@ async function api(method, path, body) {
   return { status: r.status, ok: r.ok, json, text };
 }
 const dbq = () => q({ session_id: a.session, inspire_database: a.database, warehouse_id: a.warehouse, use_case_id: a.uc });
-const spec = (extra = {}) => ({ use_case_id: a.uc, use_case_name: 'Row 1469 check', vibes: 'Show the top accounts by risk', config: { warehouse_id: a.warehouse }, outputs: { app: false, dashboard: false, genie_space: false, ...extra } });
+const spec = (extra = {}) => ({ use_case_id: a.uc, use_case_name: 'Row 1469 check', vibes: 'Show the top accounts by risk', config: { warehouse_id: a.warehouse }, removed_outputs: { dashboard: 'keep', genie_space: 'keep', app: 'keep', alert: 'keep' }, outputs: { app: false, dashboard: false, genie_space: false, ...extra } });
 const BAD = [['no step reads params', 'REQ-1469'], ['InspireOutcomeMissing', 'REQ-1470'], ['VALUE_AT_STAKE_FORMULA', 'REQ-1470'], ['UNRESOLVED_COLUMN', 'REQ-1469'], ['INSUFFICIENT_PERMISSIONS', 'REQ-1469']];
 const res = results(out, { walk: 'walk1469', session: a.session, uc: a.uc });
 const row = (id, title, failures, detail) => { const r = { id, title, rag: failures.length ? 'FAIL' : 'PASS', failures, detail }; res.rows.push(r); note(`${r.rag} ${id} ${failures.join(' | ')} ${detail || ''}`); };
@@ -29,7 +29,9 @@ let finished = null;
 let readOnly = Boolean(a['read-only']);
 if (readOnly) { const first = await statusOf(); if (statusRefused(first.r)) { row('R00_refused', 'the session is readable by the walk', [`status ${first.r.status} ${first.r.text.slice(0, 300)}`], noVersionDetail(first.r)); res.save(); process.exit(1); } if (noVersion(first.r)) { row('R00_noversion', 'a version exists to read', [], noVersionDetail(first.r)); readOnly = false; } }
 if (!readOnly) {
-  const s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() });
+  // c113wb6r3: a 409 "spec v2 is still filling" means an earlier build of this session is still running; the submit is retried until it clears (harness defect, run 386683401992984).
+  let s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() });
+  for (let i = 0; s.status === 409 && i < 12; i++) { await sleep(20000); s = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec() }); }
   row('R00_submit', 'implement/submit without an App is accepted', s.ok ? [] : [`submit ${s.status} ${s.text.slice(0, 300)}`], `status ${s.status}`);
   if (!s.ok) { res.save(); process.exit(1); }
 }

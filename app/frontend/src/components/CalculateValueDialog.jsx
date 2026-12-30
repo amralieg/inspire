@@ -1,10 +1,10 @@
-import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Loader2, Rows3, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { labelOf as currencyLabel } from './CurrencySelect.jsx';
 import { runCurrencyOf } from '../lib/runCurrency';
 import DrawerShell from './DrawerShell';
+import { canAcceptAndSave } from '../lib/valueFooter';
 import BusyNote from './BusyNote';
 import ValueHistory from './ValueHistory';
 import { moneyText } from './ValueBox';
@@ -21,7 +21,7 @@ import StepFilter from './value/StepFilter.jsx';
 import StepMacro from './value/StepMacro.jsx';
 import StepEconomics from './value/StepEconomics.jsx';
 import StepAdjustments from './value/StepAdjustments.jsx';
-import StepStory from './value/StepStory.jsx';
+import StepStory, { Fold } from './value/StepStory.jsx';
 import usePreview from './valueWizard/usePreview.js';
 import { nameOfUseCase, trackingIdOf } from '../lib/useCaseFields';
 import { measureOfSaved } from '../lib/measureSettings.js';
@@ -29,11 +29,16 @@ import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
-import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors, wizardPagesOf } from '../lib/valueWizard.js';
+import { singleFlight } from '../lib/singleFlight.js';
+import { VALUE_STEPS } from '../lib/valueSteps.js';
+const STEPS = VALUE_STEPS;
+import WizardStepper from './WizardStepper';
 
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 // REQ-1540 (option A, D-C123-1): seven plain steps. Kinds and each kind are one step; the story and the terms are one step.
-const STEPS = ['Your data', 'What it is worth', 'Market factors', 'Outside data', 'Your own items', 'Timing and costs', 'Check and save'];
+const STEP_ICONS = [Rows3, Coins, TrendingUp, Globe, SlidersHorizontal, Clock, ClipboardCheck];
+const StepIcon = ({ index }) => { const Icon = STEP_ICONS[index]; return <Icon size={14} aria-hidden="true" className="shrink-0" />; };
 const btn = 'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
 const primary = 'rounded-md bg-primary-solid hover:bg-primary-solid-hover px-3 py-1.5 text-sm font-semibold text-primary-fg disabled:opacity-50';
 // RC6-B-04: the story's data line counts the rows read, so it says records; the use case's own noun (unusual transaction) counts something else.
@@ -41,7 +46,7 @@ const STORY_NOUN = 'record';
 const withoutChoice = ({ choice, ...rest }) => rest; // eslint-disable-line no-unused-vars
 // A reopened value keeps the scope it was saved with; which card it was is read back from its structure.
 const scopeFromSaved = (s) => (s ? { ...s, choice: s.filters?.length ? 'filter' : s.window ? 'last_12' : 'all' } : null);
-const STEP_OF = { data: STEPS[0], kinds: STEPS[1], market: STEPS[2], outside: STEPS[3], adjustments: STEPS[4], economics: STEPS[5], story: STEPS[6], terms: STEPS[6] };
+const STEP_OF = { data: STEPS[0], kinds: STEPS[1], market: STEPS[2], adjustments: STEPS[3], story: STEPS[4], terms: STEPS[4] };
 const mainStepOf = (page) => (page.startsWith('driver:') ? STEPS[1] : STEP_OF[page]);
 // The Formula bar names a kind page `kind:<id>`; the dialog names it `driver:<id>`.
 // REQ-782-02: the bar shows on every step, so before the plan arrives (the Data step) it shows its boxes empty.
@@ -76,7 +81,6 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const [include, setInclude] = useState(null);
   const [calcWaiting, setCalcWaiting] = useState(false);
   const [error, setError] = useState('');
-  const [rail, setRail] = useState(null); // REQ-1542 option A: the side column that holds the step list
   const [history, setHistory] = useState([]);
   const askedFacts = useRef({ key: '', promise: null });
   const asked = useRef({ key: '', promise: null });
@@ -106,7 +110,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     let live = true;
     setPlanState({ status: 'loading', plan: null, error: '' });
     // REQ-544/REQ-435: a calculated value reopens with the plan it was saved with (the model would write a new one and move the total); the first ask only, so a changed scope still asks.
-    const kept = ask.id === 1 && saved?.calculated && saved.plan?.drivers?.length && saved.plan.groups ? saved.plan : null;
+    const kept = ask.id === 1 ? keptPlanOf(saved) : null;
     if (asked.current.key !== ask.id) asked.current = { key: ask.id, promise: kept ? Promise.resolve({ plan: kept }) : apiPostJson(CASE_PLAN_ROUTE, { ...base, scope: ask.scope, currency: ask.currency }) };
     asked.current.promise
       .then((first) => {
@@ -135,9 +139,9 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   useEffect(() => { if (version) loadHistory(); }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ready = Boolean(plan && answers);
-  const hasMacro = ready && (plan.economic_factors || []).length > 0;
+  const hasMacro = ready && factorsOf(plan).length > 0;
   const factorsOn = ready && showsFactors(plan, answers);
-  const pages = useMemo(() => ['data', 'kinds', ...(ready ? [...driversOn(plan, answers).map((d) => `driver:${d.id}`), ...(factorsOn ? ['market'] : []), ...(hasMacro ? ['outside'] : []), 'adjustments', 'economics', 'story', 'terms'] : [])], [plan, answers, ready, hasMacro, factorsOn]);
+  const pages = useMemo(() => wizardPagesOf(plan, answers), [plan, answers]);
   // Edit on a formula box: the first input of the page that made it takes the focus (a slider first, as the page's own control).
   useEffect(() => {
     if (!focusTick) return;
@@ -165,6 +169,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const edit = (fn) => { setError(''); setAnswers((a) => fn(a)); };
   const setInput = (id, askId, v) => edit((a) => ({ ...a, drivers: { ...a.drivers, [id]: { ...a.drivers[id], inputs: { ...a.drivers[id].inputs, [askId]: v } } } }));
   const toggleDriver = (id) => edit((a) => ({ ...a, drivers: { ...a.drivers, [id]: { ...a.drivers[id], on: !a.drivers[id].on } } }));
+  const skipFactors = () => { edit((a) => ({ ...a, economic_factors: Object.fromEntries(factorsOf(plan).map((f) => [f.id, { ...a.economic_factors?.[f.id], on: false }])) })); go(pages[pages.indexOf(page) + 1]); };
   const setFactor = (id, patch) => edit((a) => ({ ...a, economic_factors: { ...a.economic_factors, [id]: { ...a.economic_factors?.[id], ...patch } } }));
   const setCredit = (v) => edit((a) => ({ ...a, attribution_pct: v }));
   const setEconomics = (e) => edit((a) => ({ ...a, economics: e }));
@@ -189,7 +194,10 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
 
   // The one save: Accept and save. REQ-472 (c): a plan the model review did not approve is saved as an estimate, as its review line says.
   // REQ-442/497: Calculate now is the same save with calculated false (a Provisional estimate), from any page before the Terms step.
-  const save = async (final, accepted = true) => {
+  const saveFlight = useRef(null);
+  if (!saveFlight.current) saveFlight.current = singleFlight((run) => run());
+  const save = (final, accepted = true) => saveFlight.current(() => saveOnce(final, accepted));
+  const saveOnce = async (final, accepted) => {
     setBusy(true); setError('');
     try {
       // RC7W-W4-20: a review that failed (no model) says nothing of a value saved calculated: it keeps its own review (an older save has none).
@@ -308,10 +316,11 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     if (anyOn) save(answers, false); else if (pageRef.current !== 'kinds') go('kinds');
   }, [calcWaiting, planState.status, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const ticked = ready ? driversOn(plan, answers) : [];
+  const driverPages = ready ? driversOn(plan, answers).map((d) => `driver:${d.id}`) : [];
   const story = ready ? storyOf({ useCase: nameOfUseCase(uc), noun: STORY_NOUN, currency: answers.currency, scope: answers.scope, drivers: ticked, projection: yearly?.projection, economics: answers.economics, tuned: yearly?.tuned_from_data === true, adjustments: yearly?.adjustments }) : null;
   const params = ready ? paramsOf(plan, answers, yearly) : null;
   const includeDocs = include ?? answers?.story?.include_in_docs !== false;
-  const acceptAndSave = () => { const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
+  const acceptAndSave = () => { if (!canAcceptAndSave({ accepted, busy })) return; const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
   const body = () => {
     if (page === 'data') {
       if (factsState.status === 'error') {
@@ -326,14 +335,14 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       const counted = Number.isFinite(Number(scope?.rows_after)) && scope?.choice !== 'all';
       return (
         <div data-wizard-page="data" className="flex flex-1 flex-col space-y-5">
-          <StepQuestion question="Which records should we count?" explainer="Pick the rows that still look like today." example="all records, or the last 12 months." />
+          <StepQuestion question="Which records should we count?" explainer="Pick the rows to count." example="all records." />
           {['scope:facts', 'scope:choice'].map((p) => (
             <StepScope key={p} page={p} facts={facts} scope={scope} useCase={{ noun }} post={post}
               onScope={(s) => { setError(''); setScope(s); }} onFacts={(f) => { setFactsState({ status: 'ready', facts: f, error: '' }); setScope(null); }} />
           ))}
           {plan?.likely_value && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likelyLineOf(plan.likely_value, answers?.attribution_pct)}</p>}
           <TuneFromDataOption onChange={(on) => edit((a) => ({ ...a, tune_from_data: on }))} />
-          <p data-run-currency="" className="text-sm font-semibold text-text-primary">Currency of the amounts: {currencyLabel(currency)}</p>
+          <p data-run-currency="" className="text-sm font-semibold text-text-primary">Currency: {currencyLabel(currency)}</p>
           {scope?.choice === 'filter' && <StepFilter facts={facts} scope={scope} post={post} onScope={(s) => setScope(s)} />}
           {counted && <p data-scope-count="" className="rounded-md border border-border bg-bg-subtle px-3 py-2 text-sm font-semibold text-text-primary">{`After the filter: ${Number(scope.rows_after).toLocaleString('en-US')} of ${Number(scope.rows_before ?? facts.rows).toLocaleString('en-US')} ${noun}s`}</p>}
           {errorBox}
@@ -349,7 +358,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       );
     }
     if (!ready) return <BusyNote data-wizard-loading="" className="flex flex-col items-center py-8 text-center text-sm text-text-secondary" text="Reading your data to plan the value." />;
-    const kindAt = driver ? ticked.findIndex((d) => d.id === driver.id) + 1 : 0;
+    const kindAt = driverPages.indexOf(page) + 1;
     return (
       <>
         {!plan.model && <p role="note" data-fallback-notice="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{plan.model_reason ? noModelNotice(plan.model_reason) : FALLBACK_NOTICE}</p>}
@@ -359,46 +368,36 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {driver && (
           <>
             {rangeWarn}
-            <StepKind useCase={nameOfUseCase(uc)} plan={plan} driver={driver} kindAt={kindAt} kindOf={ticked.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
+            <StepKind useCase={nameOfUseCase(uc)} plan={plan} driver={driver} kindAt={kindAt} kindOf={driverPages.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'market' && (
           <>
-            <StepQuestion question="Does the market change this value?" explainer="Tick the trends you believe in." example="a price index" />
-            <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} status={preview.status} error={preview.error} />
-          </>
-        )}
-        {page === 'outside' && (
-          <>
-            <StepQuestion question="Should we compare with outside data?" explainer="You can skip this." example="a public growth rate" />
-            <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />
+            <StepQuestion question="Does the market change this value?" explainer="Optional; skip if unsure." example="a price index" />
+            <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} onSkip={skipFactors} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'adjustments' && <StepQuestion question="Is there anything else we should know?" explainer="Add what our data cannot show." example="a signed contract: 50,000 a year" />}
         {page === 'adjustments' && <StepAdjustments plan={plan} answers={answers} yearly={yearly} onAdjustments={setAdjustments} status={preview.status} error={preview.error} />}
-        {page === 'economics' && (
-          <>
-            <StepQuestion question="How fast will it pay off?" explainer="Share you win each year, and your costs." example="30%, then 60%, then 100%" />
-            <StepEconomics page="ramp" answers={answers} currency={answers.currency} projection={yearly?.projection} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
-            <StepEconomics page="cost" answers={answers} currency={answers.currency} projection={yearly?.projection} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
-          </>
-        )}
         {page === 'story' && (
           <>
-            <StepQuestion question="Does this story sound right?" explainer="Change any number until it reads right." example="records x worth each" />
-            <ValueCharts useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
-            <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} />
+            <StepQuestion question="Does this story sound right?" explainer="Fix any wrong number." example="records x worth each" />
+            <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} projection={yearly?.projection} />
+            <Fold id="charts" title="3-year charts">
+              <ValueCharts useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
+            </Fold>
+            <StepStory page="folds" story={story} params={params} currency={answers.currency} plan={plan} answers={answers} yearly={yearly} onPlan={setPlan} get={get} post={post}
+              inspireDatabase={inspireDatabase} warehouseId={warehouseId} macroPage={macroPage} onMacroPage={onMacroPage} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
             <details data-story-numbers="" className={fold}>
-              <summary className={foldTitle}>{`Every number behind the story (${params.length})`}</summary>
+              <summary className={foldTitle}>{`All numbers (${params.length})`}</summary>
               <div className="mt-2"><StepStory page="params" story={story} polish={null} params={params} currency={answers.currency} onValue={setParam} onOwner={setOwner} /></div>
             </details>
           </>
         )}
         {last && (
           <StepSave useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} calculated={calculated} saved={done}
-            accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}>
-            {rangeWarn}
-            {preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}
+            accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}
+            notice={<>{rangeWarn}{preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}</>}>
             {done && <ValueHistory history={history} busy={busy} onUndo={undo} undoWhy={mayEdit ? '' : 'Only an owner of the use case, or an App manager, can go back to an earlier version.'} />}
           </StepSave>
         )}
@@ -407,22 +406,17 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     );
   };
 
-  const stepsOn = STEPS.filter((n) => (n !== STEPS[2] || factorsOn) && (n !== STEPS[3] || hasMacro));
+  const stepsOn = STEPS.filter((n) => (n !== STEPS[2] || factorsOn));
   const step = stepsOn.indexOf(mainStepOf(page));
   const liveTotal = money && ready && anyOn && yearly?.total && Number.isFinite(Number(yearly.total.amount)) ? moneyText(yearly.total.unit, yearly.total.amount) : '';
   return (
     <DrawerShell fixed label={dialogTitleFor(nameOfUseCase(uc))} title={<h2 id="calculate-value-title" className="text-base font-bold text-text-primary">{dialogTitleFor(nameOfUseCase(uc))}</h2>} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} closeButtonLabel={done ? 'Dismiss' : 'Close'}
-      bodyProps={{ 'data-wizard-body': '', className: 'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1' }} railRef={setRail}
+      bodyProps={{ 'data-wizard-body': '', className: 'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1' }}
       below={(
         <>
         <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
-        {rail && createPortal(<ol aria-label="Steps" className="flex flex-wrap gap-x-3 gap-y-1 text-sm md:flex-col md:flex-nowrap md:gap-y-1.5">
-          {stepsOn.map((name, k) => (
-            <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap rounded-md border-s-4 px-2 py-1 ${k === step ? 'border-primary-solid bg-bg-subtle font-semibold text-text-primary' : k < step ? 'border-ok text-text-secondary' : 'border-transparent text-text-secondary'}`}>
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span>{name}
-            </li>
-          ))}
-        </ol>, rail)}
+        <WizardStepper className="mt-2 justify-between" index={step} items={stepsOn.map((name, k) => ({ key: name,
+          content: <span className="flex items-center gap-1.5 px-2 py-1 text-sm"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-primary-fg' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? <Check size={14} aria-hidden="true" /> : k + 1}</span><StepIcon index={STEPS.indexOf(name)} />{name}</span> }))} />
         </>
       )}
       footer={(
@@ -431,7 +425,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           {trail.length > 0 && !(last && busy) && <button data-variant="secondary" type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
             done ? <button data-variant="secondary" type="button" onClick={onClose} className={primary}>Close</button>
-              : <button data-variant="secondary" type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
+              : <button data-variant="secondary" type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}{busy && <Loader2 size={14} className="ms-1.5 inline animate-spin" aria-hidden />}</button>
           ) : (
             <>
               <button data-variant="secondary" type="button" disabled={calcOff} title={calcWhy} onClick={calculateNow} className={btn}>Calculate now</button>
@@ -447,7 +441,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
       </div>
       <aside data-value-side-box="" aria-label="Value so far" className="h-fit shrink-0 rounded-lg border border-border bg-surface px-4 py-3 text-center lg:sticky lg:top-0 lg:w-48">
-        <p className="text-caption uppercase tracking-wide text-text-secondary">Value so far</p>
+        <p className="text-sm uppercase tracking-wide text-text-secondary">Value so far</p>
         {liveTotal ? <p data-live-amount="" className="text-2xl font-bold text-text-primary">{liveTotal}</p> : <p data-live-amount="" className="text-sm text-text-secondary">{money ? 'No value yet' : 'Pick the records first'}</p>}
         {liveTotal && <p className="text-sm text-text-secondary">per year</p>}
         <div role="progressbar" aria-label="Step progress" aria-valuemin={1} aria-valuemax={stepsOn.length} aria-valuenow={step + 1} className="mt-2 h-2 overflow-hidden rounded bg-bg-subtle"><i className="block h-full bg-primary-solid" style={{ width: `${((step + 1) / stepsOn.length) * 100}%` }} /></div>

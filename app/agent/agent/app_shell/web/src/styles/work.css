@@ -18,7 +18,7 @@
 .money--folded h2{margin:0}
 .toast{display:flex;align-items:center;gap:12px;max-width:min(680px,calc(100vw - 24px));width:max-content}
 .toast:not(.is-on){pointer-events:none}
-.toast-t{min-width:0;overflow-wrap:anywhere}
+.toast-t{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .toast-a{display:inline-flex;flex-wrap:wrap;gap:6px;flex:none}
 .toast-a button{height:30px;padding:0 10px;border-radius:7px;border:1px solid currentColor;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .toast-a button:hover{background:rgba(255,255,255,.12)}

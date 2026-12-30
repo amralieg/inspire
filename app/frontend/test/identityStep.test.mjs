@@ -39,3 +39,15 @@ test('with no scope given, the identity step is hidden: the App reads with its s
   assert.equal(appAccessShown(undefined), false);
   assert.equal(where(undefined).panels.includes('app_access'), false);
 });
+
+// unt40 (REQ-418): the section list and the Advanced list follow the same rule as the panel list, so no code path can open the identity choice.
+test('the identity choice is in the step sections only where it is asked, and under Advanced only when the App is being changed', () => {
+  const plain = where({ ...NONE, policied: false, editing: false });
+  assert.equal(plain.sections.includes('app_access'), false, 'a source with no policies does not list the identity section');
+  assert.equal((plain.advanced || []).includes('app_access'), false);
+  const policied = where({ ...NONE, policied: true, editing: false });
+  assert.equal(policied.sections.includes('app_access'), true);
+  assert.equal((policied.advanced || []).includes('app_access'), false, 'a first build asks it up front, not under Advanced');
+  const editing = where({ ...NONE, policied: false, editing: true });
+  assert.deepEqual(editing.advanced, ['app_access'], 'Add/Remove/Vibe keeps it under Advanced settings');
+});

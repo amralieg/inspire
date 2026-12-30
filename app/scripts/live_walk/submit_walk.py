@@ -1,22 +1,51 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
-# Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--classic-node-type NT] SCRIPT NAME [script args...]
+# Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--app-name APP] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, re, shutil, subprocess, tempfile, time
+import argparse, json, os, re, shutil, subprocess, tempfile, time, urllib.parse
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
+MAX_LIVE_WALKS = 6
+
+
+def live_walks(listed):
+    runs = listed.get("runs", []) if isinstance(listed, dict) else (listed or [])
+    return sum(1 for r in runs if str(r.get("run_name", "")).startswith("live walk"))
+
+
+def over_cap(profile_listings, cap=MAX_LIVE_WALKS):
+    count = sum(live_walks(x) for x in profile_listings)
+    return f"{count} live walks are running, the cap is {cap}: wait for one to end before submitting another" if count >= cap else ""
+
+
+IMPORT_SPEC = re.compile(r"""(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+|new\s+URL\(\s*)['"](\.{1,2}/[^'"]+)['"]""")
+
+
+def resolve_import(base_dir, spec):
+    path = os.path.normpath(os.path.join(base_dir, spec))
+    for cand in (path, *(path + e for e in (".js", ".mjs", ".cjs", ".json")), *(os.path.join(path, "index" + e) for e in (".js", ".mjs", ".cjs"))):
+        if os.path.isfile(cand):
+            return cand
+    return None
 
 
 def outside_imports(here):
     """C134W1 (REQ-199, REQ-067 walks): a walk script that imports a file outside this folder (walkbatch1.mjs imports ../../frontend/src/lib/tabs.js)
-    died on the serverless job with ERR_MODULE_NOT_FOUND, because only this folder is uploaded. Returns those files as paths relative to app/."""
+    died on the serverless job with ERR_MODULE_NOT_FOUND, because only this folder is uploaded. C186W1: the imported files' own relative imports are followed
+    too (inspireImplement.js requires ../../shared/useCaseId.mjs). Returns those files as paths relative to app/."""
     app = os.path.normpath(os.path.join(here, "..", ".."))
-    found = set()
-    for name in sorted(os.listdir(here)):
-        if not name.endswith(".mjs"):
+    here = os.path.normpath(here)
+    inside = lambda p: p == here or p.startswith(here + os.sep)
+    found, queue = set(), [os.path.join(here, n) for n in sorted(os.listdir(here)) if n.endswith(".mjs")]
+    while queue:
+        src = queue.pop()
+        if not src.endswith((".js", ".mjs", ".cjs")):
             continue
-        for rel in re.findall(r"""from\s+['"](\.\./\.\./[^'"]+)['"]""", open(os.path.join(here, name), encoding="utf-8").read()):
-            found.add(os.path.relpath(os.path.normpath(os.path.join(here, rel)), app))
-    return sorted(found)
+        for spec in IMPORT_SPEC.findall(open(src, encoding="utf-8").read()):
+            target = resolve_import(os.path.dirname(src), spec)
+            if target and not inside(target) and target.startswith(app + os.sep) and target not in found:
+                found.add(target)
+                queue.append(target)
+    return sorted(os.path.relpath(t, app) for t in found)
 
 
 def job_spec(name, ws, app, script, extra, classic=None):
@@ -40,10 +69,30 @@ def job_spec(name, ws, app, script, extra, classic=None):
     return spec
 
 
+OFF_RUNNER = re.compile(r"Arclet browser|no renderer|PAT bearer", re.I)
+
+
+def redispatch_name(report):
+    m = re.search(r"\b(walk\w*?)([a-y])\b[^\n]*\bBLOCKED\b", report)
+    if not m or not OFF_RUNNER.search(report):
+        return None
+    return m.group(1) + chr(ord(m.group(2)) + 1)
+
+
 def grant_body(app_sp):
     # The results folder belongs to the submitter; the walk principal cannot read or change its permissions (HTTP 403 at L02, run 754266005338011),
     # so the submitter gives the App service principal CAN MANAGE (the App writes the run's files there with its own token, REQ-620).
     return {"access_control_list": [{"service_principal_name": app_sp, "permission_level": "CAN_MANAGE"}]}
+
+
+def app_grant_body(walk_sp):
+    # REQ-515 (run 644130057920765): the lifecycle walk's uninstall was refused 403 "Only an App manager can uninstall an MVP": the walk principal
+    # (secret inspire_walk/client_id) had no CAN MANAGE on the scratch App, so a red walk left its App behind. The submitter grants it before the walk starts.
+    return {"access_control_list": [{"service_principal_name": walk_sp, "permission_level": "CAN_MANAGE"}]}
+
+
+def app_name_of(app, named=None):
+    return named or re.sub(r"-\d+$", "", urllib.parse.urlsplit(app if "//" in app else "//" + app).hostname.split(".")[0])
 
 
 def walk_extra(extra, app_sp):
@@ -60,14 +109,32 @@ if __name__ == "__main__":
     ap.add_argument("--classic-node-type", help="run on an ephemeral job cluster of this node type instead of serverless")
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     ap.add_argument("--grant-app-sp", help="App service principal client id that gets CAN MANAGE on the results folder before the walk starts")
+    ap.add_argument("--app-name", help="App name: the walk principal gets CAN MANAGE on it so the walk can uninstall what it built")
+    ap.add_argument("--also-profile", action="append", default=[], help="another profile whose running walks count toward the cap")
+    ap.add_argument("--max-live-walks", type=int, default=MAX_LIVE_WALKS)
+    ap.add_argument("--redispatch-from", help="walk report of a walk BLOCKED off the serverless runner; submits its next letter on serverless")
     ap.add_argument("script")
-    ap.add_argument("name")
+    ap.add_argument("name", nargs="?")
     ap.add_argument("extra", nargs="*", default=[])
     a, rest = ap.parse_known_args(); a.extra += rest
+    if a.redispatch_from:
+        a.name = redispatch_name(open(a.redispatch_from, encoding="utf-8").read())
+        if not a.name:
+            raise SystemExit("the report names no walk BLOCKED off the serverless walk runner")
+        a.classic_node_type = None
+    listings = [json.loads(subprocess.run(["databricks", "jobs", "list-runs", "--active-only", "-o", "json", "--profile", p], check=True, capture_output=True, text=True).stdout or "[]")
+                for p in [a.profile, *a.also_profile]]
+    refused = over_cap(listings, a.max_live_walks)
+    if refused:
+        raise SystemExit(refused)
     ws = f"{a.base}/{a.name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
                    check=True, stdout=subprocess.DEVNULL)
+    with tempfile.TemporaryDirectory() as pol:
+        shutil.copy(os.path.join(here, "..", "walk_policy.py"), pol)
+        subprocess.run(["databricks", "workspace", "import-dir", pol, ws + "/_scripts", "--overwrite", "--profile", a.profile],
+                       check=True, stdout=subprocess.DEVNULL)
     shared = outside_imports(here)
     if shared:  # laid out under _shared/ as they sit under app/; walk_task.sh copies them next to the job's walk folder, where the import resolves
         with tempfile.TemporaryDirectory() as tmp:
@@ -79,6 +146,13 @@ if __name__ == "__main__":
     if a.grant_app_sp:
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
+                       check=True, stdout=subprocess.DEVNULL)
+    a.app_name = app_name_of(a.app, a.app_name)
+    if a.app_name:
+        import base64
+        sec = json.loads(subprocess.run(["databricks", "secrets", "get-secret", "inspire_walk", "client_id", "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
+        walk_sp = base64.b64decode(sec["value"]).decode()
+        subprocess.run(["databricks", "apps", "update-permissions", a.app_name, "--json", json.dumps(app_grant_body(walk_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
     classic = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version} if a.classic_node_type else None
     spec = job_spec(a.name, ws, a.app, a.script, walk_extra(a.extra, a.grant_app_sp), classic)

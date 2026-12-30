@@ -2,6 +2,7 @@
 // rows: [{ name, comment }]; actions(row) draws the last cell. `label` names the search box.
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
+import UcIcon from '../UcIcon';
 
 const COLUMNS = [['Table', (r) => r.name], ['Description', (r) => r.comment || '']];
 
@@ -40,7 +41,7 @@ export default function RunTables({ rows, label, rowAttr, actions }) {
           <tbody className="divide-y divide-border">
             {shown.map((r) => (
               <tr key={r.name} {...{ [rowAttr]: r.name }}>
-                <td className="px-3 py-1.5 text-text-primary">{r.name}</td>
+                <td className="px-3 py-1.5 text-text-primary"><span className="inline-flex items-center gap-1.5"><UcIcon kind="table" size={14} />{r.name}</span></td>
                 {columns.length > 1 && <td className="px-3 py-1.5 text-text-secondary">{r.comment}</td>}
                 <td className="px-3 py-1.5"><div className="flex flex-wrap items-center gap-2">{actions(r)}</div></td>
               </tr>

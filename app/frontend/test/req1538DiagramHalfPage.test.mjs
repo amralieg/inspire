@@ -16,9 +16,17 @@ test('REQ-1538 must-keep: the PDF draws the diagram once, at least 45% of the pa
   assert.equal(b.length, 1);
   assert.ok(fits(b[0]), `diagram ${b[0]} of ${TEXT_W}x${PAGE_H}`);
 });
-test('REQ-1538 must-fail: a diagram under 45% or narrower than the text is caught', () => {
-  assert.equal(fits([680, 400]), false);
-  assert.equal(fits([500, 560]), false);
+test('REQ-1538 must-fail: the 45% check judges the product box, so a single-use-case run is held to the same size and a short box is rejected', () => {
+  const b = boxes(agentPdfPages({ ...ARGS, useCases: ARGS.useCases.slice(0, 1) }));
+  assert.equal(b.length, 1);
+  assert.ok(fits(b[0]), `diagram ${b[0]}`);
+  assert.equal(fits([b[0][0], Math.round(0.4 * PAGE_H)]), false, 'the same width at 40% of the page is rejected');
+});
+test('REQ-1538 must-keep: a long run (many use cases) still draws one full-width half-page diagram', () => {
+  const many = Array.from({ length: 30 }, (_, i) => uc(`N${i}-U01`, `D${i % 5}`, `Case ${i}`, 5 + (i % 5), 2 + (i % 3)));
+  const b = boxes(agentPdfPages({ ...ARGS, useCases: many }));
+  assert.equal(b.length, 1);
+  assert.ok(fits(b[0]), `diagram ${b[0]}`);
 });
 test('REQ-1538 must-keep: a non-English run without translated purpose text still gets the diagram', () => {
   assert.equal(boxes(agentPdfPages({ ...ARGS, language: 'French' })).filter(fits).length, 1);

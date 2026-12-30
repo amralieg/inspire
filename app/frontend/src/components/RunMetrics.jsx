@@ -79,7 +79,7 @@ export function OverallBand({ runs, valueKnown, all, hideValue = false }) {
       <div className={`${RUN_COLS} !gap-4`}>
         <StatBox metric="score" size="lg" label="Overall score" value={score == null ? null : score.toFixed(1)} context={score == null ? 'none scored' : across} />
         {!hideValue && <StatBox metric="value" size="lg" label="Overall value" value={money(total)}
-          context={!valueKnown ? 'loading' : <span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span>} />}
+          context={!valueKnown ? 'loading' : <><span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span><RunValueKinds value={all} className="mt-0.5" /></>} />}
         <StatBox metric="saved" size="lg" label="Overall saved" value={got.amount ? moneyText(got.currency, got.amount) : null}
           context={<>{`${got.hours} h × ${moneyText(got.currency, got.rate_per_hour)}/h`} <button data-variant="secondary" type="button" data-overall-change="" className="inline-flex min-h-6 items-center underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
       </div>

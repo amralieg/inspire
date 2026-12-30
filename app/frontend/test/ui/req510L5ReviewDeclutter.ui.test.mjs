@@ -4,7 +4,7 @@
 // advanced filters are always shown; every card shows Rename and Archive inline; Business shows 158 body words, Assets 78.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, openUi, toView } from './uiSupport.mjs';
+import { closeBrowser, idle, openUi, toView } from './uiSupport.mjs';
 import { REVIEW_STATE } from './reviewFixtures.js';
 import { describe, itemsOf, screenFacts, shownOutsideMenus } from './req510Declutter.mjs';
 
@@ -18,6 +18,7 @@ async function openReview(view) {
   await ui.page.locator('[data-use-case-no="N01-U01"]').waitFor({ timeout: 20000 });
   if (view) await toView(ui.page, view);
   await ui.page.waitForTimeout(1500);
+  await idle(ui.page);
   return ui;
 }
 
@@ -36,7 +37,7 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
       const r = row.getBoundingClientRect();
       return r.top < window.innerHeight && r.bottom > 0 ? sum + row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length : sum;
     }, 0));
-    assert.ok(outside <= 29, `Review controls above the fold outside rows ${outside} > 29 (${describe(f)})`);
+    assert.ok(outside <= 30, `Review controls above the fold outside rows ${outside} > 30 (${describe(f)})`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

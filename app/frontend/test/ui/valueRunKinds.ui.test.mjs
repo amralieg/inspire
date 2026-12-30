@@ -87,3 +87,17 @@ test('REQ-096 an in-progress run card shows Not calculated in its value box, and
     await ui.close();
   }
 });
+
+test('REQ-451 (FX-34b): the Overall value box on Start carries saved, the hours chip and from 2 MVPs, as the run card does', async () => {
+  const ui = await openUi('app', { ...REVIEW_STATE }, '', { mount });
+  const { page } = ui;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
+    const box = page.locator('[data-overall] [data-metric="value"]');
+    await box.locator('[data-value-kinds]').waitFor({ timeout: 20000 });
+    assert.deepEqual(await readOf(box), WANT);
+  } finally {
+    await ui.close();
+  }
+});

@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import { pickerLabel, restoredProfile } from '../lib/profilePicker';
 import { createPortal } from 'react-dom';
 import UcIcon from '../components/UcIcon';
 import { TABLE_ELECTION_DECIDE, TABLE_ELECTION_VALID, canonicalTableElection } from '../lib/tableElection';
@@ -76,7 +77,7 @@ import { responseError } from '../lib/apiClient';
 import { placeholderWords } from '../lib/placeholderWords';
 import { inspireScoreFromUc, nameOfUseCase } from '../lib/useCaseFields';
 import { counted } from '../lib/plural';
-import { catalogListNote, droppedCatalogNames, pickedScope, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
+import { catalogListNote, droppedCatalogNames, pickedScope, restoredWholeCatalogs, savedWholeCatalogs, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
 import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVERY_STANDARD, DISCOVERY_TYPE_DEFAULT, discoveryTypeOf } from '../lib/discoveryType';
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
@@ -202,7 +203,7 @@ const LISTS = ['customPriorities', 'selectedCatalogs', 'selectedSchemas', 'selec
 
 function draftFormOf(params, form) {
   const priorityChecks = Object.fromEntries(Object.entries(form.priorityChecks).filter(([, on]) => on === true));
-  return { ...form, priorityChecks, tableScopes: form.tableScopes, params: Object.fromEntries(DRAFT_PARAMS.map((key) => [key, params[key]])) };
+  return { ...form, priorityChecks, wholeCatalogs: savedWholeCatalogs(form), tableScopes: form.tableScopes, params: Object.fromEntries(DRAFT_PARAMS.map((key) => [key, params[key]])) };
 }
 
 const PRISTINE_FORM = JSON.stringify(draftFormOf(defaultParams(''), FORM_DEFAULTS));
@@ -210,7 +211,6 @@ const PRISTINE_FORM = JSON.stringify(draftFormOf(defaultParams(''), FORM_DEFAULT
 function restoredForm(draft) {
   const spec = draft && draft.step === START_DRAFT_STEP ? draft.spec : null;
   if (!spec || typeof spec !== 'object') return null;
-  const listOf = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
   const checks = (v, fallback) => (v && typeof v === 'object' && !Array.isArray(v)
     ? Object.fromEntries(Object.entries(v).filter(([, on]) => typeof on === 'boolean')) : fallback);
   const saved = spec.params && typeof spec.params === 'object' ? spec.params : {};
@@ -221,10 +221,7 @@ function restoredForm(draft) {
     ...Object.fromEntries(LISTS.map((key) => [key, Array.isArray(spec[key]) ? spec[key].filter((x) => typeof x === 'string') : []])),
     // A draft saved before wholeCatalogs existed took every listed catalog as whole, so it restores that way. A catalog with a picked
     // schema or table under it is not whole (REQ-388), so a profile saved before that fix restores without the stale flag.
-    wholeCatalogs: wholeCatalogsWithoutPicks(
-      (Array.isArray(spec.wholeCatalogs) ? spec.wholeCatalogs : Array.isArray(spec.selectedCatalogs) ? spec.selectedCatalogs : [])
-        .filter((x) => typeof x === 'string'),
-      listOf(spec.selectedSchemas), listOf(spec.selectedTables)),
+    wholeCatalogs: restoredWholeCatalogs(spec),
     tableScopes: scopesFromObject(spec.tableScopes).scopes,
     dataFilterLabel: restoredLabel(spec.dataFilterLabel),
     relationships: restoredRelationshipList(spec.relationships),
@@ -246,6 +243,7 @@ const NOOP = () => {};
 
 const NO_SCOPES = {};
 const NO_SCOPE = { catalogs: [], schemas: [], tables: [] };
+const SAVE_NAME_WHY = 'Name the profile to save it.';
 export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpenResults, step, wiz }) {
   const wizMode = Boolean(step);
   const { databricksHost, token, notebookPath, warehouseId, inspireDatabase, serverEnvHasPat } = settings;
@@ -256,7 +254,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [draftBack, setDraftBack] = useState(Boolean(draft));
   const start = draft || FORM_DEFAULTS;
   // The profile the form was loaded from, with its saved settings (REQ-364). Declared before the draft effect, which saves it.
-  const [loadedProfile, setLoadedProfile] = useState(start.profile || null);
+  const [loadedProfile, setLoadedProfile] = useState(restoredProfile(start.profile));
   const [profileQuery, setProfileQuery] = useState('');
 
   // ── Widget params (must match notebook widget names exactly) ──
@@ -734,7 +732,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     electionTouched, discoveryTouched, strategyTouched, prioritiesTouched,
   }), [params, priorityChecks, customPriorities, strategyBase, selectedCatalogs, wholeCatalogs, selectedSchemas, selectedTables, handScopes, dataFilterLabel, relationships,
     electionTouched, discoveryTouched, strategyTouched, prioritiesTouched]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (wizMode) return;
     if (JSON.stringify(draftForm) === PRISTINE_FORM && !loadedProfile) clearWizardDraft(draftKey);
     else writeWizardDraft(draftKey, { stamp: START_DRAFT_STAMP, spec: draftForm, step: START_DRAFT_STEP, profile: loadedProfile });
@@ -912,7 +910,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const profileCards = [{ id: '', label: 'No profile', icon: User, disabled: profileBusy || launching },
     ...[...(loadedProfile ? [loadedProfile] : []), ...profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id)].map((p) => ({
       id: p.profile_id, icon: Bookmark, disabled: profileBusy || launching, detail: profileDetail(p),
-      label: p.profile_id === loadedProfile?.profile_id && !sameSettings(draftForm, loadedProfile.spec) ? `${p.name} (changed)` : p.name }))];
+      label: pickerLabel(p.name, p.profile_id === loadedProfile?.profile_id, !loadedProfile || sameSettings(draftForm, loadedProfile.spec)) }))];
   const profileNamed = (name) => profiles.find((p) => String(p.name).trim().toLowerCase() === String(name || '').trim().toLowerCase()) || null;
 
   const saveAndRun = async () => {
@@ -1052,10 +1050,18 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizProfile = loadedProfile ? loadedProfile.profile_id : '';
   const wizOnState = wiz?.onState;
   const wizTableScope = useMemo(() => launchTableScope(tableScopes, scopePicks, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scopePicks, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
+  // REQ-369: a reload gives the wizard its draft back; the table scopes (columns left out) in it come back here once, never over picks made on this page.
+  const wizSavedScopes = wiz?.tableScopes;
+  const wizRestorePending = Boolean(wizSavedScopes && Object.keys(wizSavedScopes).length && !Object.keys(handScopes || {}).length);
   useEffect(() => {
-    wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, launchNote, labelProgress,
+    if (!wizMode || !wizSavedScopes || Object.keys(handScopes || {}).length) return;
+    const back = scopesFromObject(wizSavedScopes).scopes;
+    if (Object.keys(back).length) { setTableScopes(back); setFocusMode('hand'); }
+  }, [wizSavedScopes]);
+  useEffect(() => {
+    wizOnState?.({ tableScopes: wizRestorePending ? undefined : handScopes, business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, launchNote, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
-  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, launchNote, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
+  }, [wizOnState, handScopes, wizRestorePending, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, launchNote, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
 
   // Get Started asks to save the settings as a profile. A loaded profile whose settings are unchanged runs without asking.
   const handleLaunch = () => {
@@ -1254,7 +1260,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     {/* The loaded profile is its own option, so the picker shows its name even when the list below does not carry it (REQ-390). */}
                     {loadedProfile && (
                       <option value={loadedProfile.profile_id}>
-                        {sameSettings(draftForm, loadedProfile.spec) ? loadedProfile.name : `${loadedProfile.name} (changed)`}
+                        {pickerLabel(loadedProfile.name, true, sameSettings(draftForm, loadedProfile.spec))}
                       </option>
                     )}
                     {profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id && p.name.toLowerCase().includes(profileQuery.trim().toLowerCase())).map((p) => <option key={p.profile_id} value={p.profile_id}>{profileLabel(p)}</option>)}
@@ -1278,7 +1284,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     : `You changed the profile ${loadedProfile.name}. Start run asks whether to save these settings.`}
                 </p>
               )}
-              {profilesError && <PlainMessage text={profilesError} role="alert" data-launch-profile-error="" className="mt-2 text-xs text-error-fg" />}
+              {profilesError && <PlainMessage text={profilesError} role="status" data-launch-profile-error="" className="mt-2 text-xs text-text-secondary" />}
             </Field>
   );
   const ucField = (
@@ -1295,7 +1301,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     <div className="flex items-center gap-2 mb-2">
                       <ShoppingCart size={14} className="text-text-secondary" />
                       <span className="text-xs font-bold text-text-primary">Selected Metadata</span>
-                      <span className="text-xs text-text-tertiary ms-auto">
+                      <span data-scope-summary="" className="text-xs text-text-tertiary ms-auto">
                         {scopeText}
                       </span>
                     </div>
@@ -2262,7 +2268,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <Button variant="secondary" data-launch-run-unsaved="" onClick={runWithoutSaving} disabled={saving}>
                   Run without saving
                 </Button>
-                <Button data-launch-save-run="" onClick={saveAndRun} disabled={saving || !saveAsk.name.trim()}>
+                <Button data-launch-save-run="" onClick={saveAndRun} disabled={saving || !saveAsk.name.trim()} title={!saving && !saveAsk.name.trim() ? SAVE_NAME_WHY : undefined} aria-describedby={!saving && !saveAsk.name.trim() ? 'launch-save-why' : undefined}>
                   {saving ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Saving…</> : profileNamed(saveAsk.name) && saveAsk.confirmReplace ? 'Replace and run' : 'Save and run'}
                 </Button>
               </>
@@ -2273,6 +2279,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 onChange={(e) => setSaveAsk({ name: e.target.value, confirmReplace: false })}
                 className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary glow-focus" />
             </label>
+            {!saving && !saveAsk.name.trim() && <p id="launch-save-why" data-save-why="" className="text-xs text-text-secondary">{SAVE_NAME_WHY}</p>}
             {profileNamed(saveAsk.name) && !saveAsk.confirmReplace && (
               <p data-launch-profile-replace="" className="text-xs text-warning-fg">
                 A profile named {profileNamed(saveAsk.name).name} already exists. Saving replaces it.

@@ -81,6 +81,28 @@ test('REQ-443: Open on the value bar lands on the use case being calculated', as
   } finally { release(); await ui.close(); }
 });
 
+test('REQ-443: Open on the value bar scrolls the list back to the use case being calculated, even after the list was scrolled away', async () => {
+  const { ui, inflight, release } = await openHeld({ width: 1440, height: 420 });
+  const { page } = ui;
+  try {
+    const bar = page.locator('[data-value-run-progress] [data-value-bg]');
+    await bar.waitFor({ timeout: 15000 });
+    for (let i = 0; i < 50 && inflight.now < 4; i += 1) await page.waitForTimeout(100);
+    // Scroll the use case being calculated out of the window, as a person reading further down the list would.
+    await page.evaluate(() => { for (const el of document.querySelectorAll('*')) if (el.scrollHeight > el.clientHeight + 50) el.scrollTop = el.scrollHeight; window.scrollTo(0, document.body.scrollHeight); });
+    await page.waitForTimeout(300);
+    const target = page.locator(`[data-use-case-id="${inflight.asked[0]}"]`).first();
+    const offscreen = await target.evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom < 0 || r.top > window.innerHeight; });
+    assert.equal(offscreen, true, 'the setup moved the card out of the window');
+    await bar.getByRole('button', { name: 'Open' }).click();
+    await page.locator('[data-value-run-opened]').waitFor({ timeout: 5000 });
+    await page.waitForTimeout(500);
+    const landed = page.locator('[data-value-run-opened]').first();
+    const inWindow = await landed.evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; });
+    assert.equal(inWindow, true, 'Open brings the card into the window');
+  } finally { release(); await ui.close(); }
+});
+
 // REQ-1552: the first value run on a session (one use case with no saved value) shows "n of N" while it runs, as later runs do.
 test('REQ-1552: a first run of one use case shows the "0 of 1 calculated" count while it runs', async () => {
   const { ui, release } = await openHeld({ width: 1440, height: 900 }, 1);
@@ -89,5 +111,35 @@ test('REQ-1552: a first run of one use case shows the "0 of 1 calculated" count 
     const progress = page.locator('[data-value-run-progress]');
     await progress.waitFor({ timeout: 15000 });
     assert.match(await progress.locator('[data-value-run-label]').innerText(), /0 of 1 calculated/, 'the first run says how far it is');
+  } finally { release(); await ui.close(); }
+});
+
+test('REQ-443: Open on the value bar reopens the live run dialog; Run in background hides it and the bar goes on; a run nobody started opens no dialog', async () => {
+  const { ui, inflight, release } = await openHeld({ width: 1440, height: 900 });
+  const { page } = ui;
+  try {
+    const bar = page.locator('[data-value-run-progress] [data-value-bg]');
+    await bar.waitFor({ timeout: 15000 });
+    for (let i = 0; i < 50 && inflight.now < 4; i += 1) await page.waitForTimeout(100);
+    const dialog = page.getByRole('dialog', { name: 'Value run' });
+    assert.equal(await dialog.count(), 0, 'a run that started on its own runs in the background, no dialog');
+    await bar.getByRole('button', { name: 'Open' }).click();
+    await dialog.waitFor({ timeout: 5000 });
+    assert.equal(await dialog.locator('[data-value-run-row]').count(), 6, 'the dialog lists the six use cases of the run');
+    assert.equal(await dialog.locator('[data-value-run-row][data-value-run-state="working"]').count(), 4, 'it shows the four being calculated now');
+    assert.equal(await dialog.locator('[data-value-run-dialog-label]').innerText(), await bar.locator('[data-value-run-label]').innerText(), 'the dialog and the bar say the same n of N');
+    await dialog.getByRole('button', { name: 'Run in background' }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+    assert.equal(await page.locator('[data-value-run-progress]').count(), 1, 'the bar stays after Run in background');
+    await page.waitForTimeout(300);
+    assert.equal(inflight.now, 4, 'the four workers are still calculating after the dialog was hidden');
+    await bar.getByRole('button', { name: 'Open' }).click();
+    await dialog.waitFor({ timeout: 5000 });
+    release();
+    await dialog.locator('[data-value-run-row][data-value-run-state="working"]').first().waitFor({ state: 'detached', timeout: 15000 });
+    assert.ok(await dialog.isVisible(), 'the dialog tracks the run live while it stays open');
+    await dialog.getByRole('button', { name: /Run in background|Close/ }).first().click();
+    assert.equal(await dialog.count(), 0, 'Run in background hides the dialog');
+    assert.equal(await page.locator('[data-value-run-progress]').count(), 1, 'the bar above the cards stays');
   } finally { release(); await ui.close(); }
 });

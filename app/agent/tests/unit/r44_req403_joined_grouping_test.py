@@ -158,3 +158,10 @@ def test_a_cell_that_cannot_be_parsed_and_declares_the_widget_is_refused(agent_n
 def test_the_grouping_default_check_compares_the_joined_column_like_the_repair(agent_ns, vibe_name, held, expected_problem):
     widgets = [{"name": "group_by", "default": held}]
     assert agent_ns["implement_grouping_default_problem"](vibe_name, widgets) == expected_problem
+
+
+def test_a_peer_comparison_never_groups_by_its_entity_key_even_when_the_key_is_a_joined_column(agent_ns):
+    plan = agent_ns["implement_grouping_plan"]("Peer Benchmarking", ["customer_id", PICK], "", "", [], "person",
+                                               kind="peer_benchmarking", entity_key="`main.s.accounts.customer_id`")
+    assert "customer_id" not in plan["columns"], plan
+    assert PICK in plan["columns"], plan

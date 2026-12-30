@@ -83,3 +83,21 @@ test('REQ-1536 blocked storage: the page still renders and the toggle still flip
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('REQ-1536 #/home: the background is the new theme at the click itself, not after a transition a busy landing page never starts', async () => {
+  const ui = await openUi('app', KNOWN, '#/home', { mount, init: (page) => page.emulateMedia({ colorScheme: 'light' }) });
+  try {
+    const { page } = ui;
+    await PAGES['#/home'](page); await idle(page);
+    const light = await settled(page);
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    const atClick = await read(page);
+    const dark = await settled(page);
+    assert.notEqual(dark.bg, light.bg, `background changes (light ${light.bg}, dark ${dark.bg})`);
+    assert.equal(atClick.bg, dark.bg, `background is dark right at the click (got ${atClick.bg}, dark ${dark.bg})`);
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    const backAtClick = await read(page);
+    assert.equal(backAtClick.bg, light.bg, `background is light right at the second click (got ${backAtClick.bg}, light ${light.bg})`);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});

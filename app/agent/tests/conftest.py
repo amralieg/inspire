@@ -23,8 +23,21 @@ ISOLATED_DATABRICKS_CONFIG = os.path.join(tempfile.mkdtemp(prefix="inspire-tests
 open(ISOLATED_DATABRICKS_CONFIG, "w").close()
 os.environ["DATABRICKS_CONFIG_FILE"] = ISOLATED_DATABRICKS_CONFIG
 
+import _pgimpl  # noqa: E402
+
+if _pgimpl.needs_python_impl(os.environ):
+    os.environ["PSYCOPG_IMPL"] = "python"
+
 import _agentload  # noqa: E402
 import _nbload  # noqa: E402
+from _samebytes import first_difference  # noqa: E402
+
+LONG_COMPARE = 64 * 1024
+
+
+def pytest_assertrepr_compare(config, op, left, right):
+    if op == "==" and type(left) is type(right) and isinstance(left, (str, bytes)) and max(len(left), len(right)) > LONG_COMPARE:
+        return ["%s of %d and %d differ" % (type(left).__name__, len(left), len(right)), first_difference(left, right)]
 
 RELEASE = os.path.join(os.path.dirname(HERE), "release")
 RELEASE_TOOLS = ("rc_settings", "rc_install", "rc_release", "isolation", "infra_install")
@@ -203,3 +216,14 @@ def rebind_models(ns, listing, host="https://example.workspace.cloud.databricks.
     """Re-run discovery in `ns` against an injected inventory and return the bound roster."""
     ns["discover_and_bind_roles"](w=FakeWorkspaceClient(listing, host=host), force=True, **kw)
     return ns["TECHNICAL_CONTEXT"]["models"]
+
+
+@pytest.fixture
+def spark_session():
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+
+    spark = getattr(pytest, "ci_spark", None) or SparkSession.getActiveSession()
+    if spark is None:
+        pytest.skip("no Spark session: serverless_ci_runner hands the notebook session to tests that take spark_session")
+    return spark

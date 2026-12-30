@@ -21,7 +21,7 @@ import types
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _agentload import load_agent_namespace
+from _agentload import load_agent_namespace, stub_get_or_create
 from v120_genie_support import FakeAgent, FakeLoader, ORDERS, build_inspire, long_instruction, make_uc
 from v120_metadata_evidence_test import CapturingLogger, SqliteSpark, T
 
@@ -1161,7 +1161,7 @@ def shop_model():
 
 
 def scope_loader(agent_ns, monkeypatch, spark, catalogs="", schemas="", tables=""):
-    monkeypatch.setattr(agent_ns["SparkSession"].builder, "getOrCreate", staticmethod(lambda: spark))
+    stub_get_or_create(monkeypatch, agent_ns, spark)
     logger = CapturingLogger()
     loader = agent_ns["DataLoader"](catalogs=catalogs, schemas=schemas, tables=tables, logger=logger,
                                     enable_two_pass=False, enable_column_sampling=False)

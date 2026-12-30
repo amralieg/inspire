@@ -16,27 +16,39 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
+import time
 import xml.etree.ElementTree as ET
 
-SUITES = ("py", "installer", "backend", "shell", "frontend")
+SUITES = ("py", "installer", "scripts", "backend", "shell", "frontend", "appzip", "livewalk")
+PY_SUITES = ("py", "installer", "scripts")
 # pytest collects test_*.py and *_test.py; the node suites collect *.test.js / *.test.mjs
 SUITE_ROOT = {
     "py": ("app/agent/tests", ("test_*.py", "*_test.py")),
     "installer": ("app/installer/test", ("test_*.py", "*_test.py")),
+    "scripts": ("app/scripts/test", ("test_*.py",)),
     "backend": ("app/backend/test", ("*.test.js",)),
     "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
     "frontend": ("app/frontend/test", ("*.test.mjs",)),
+    "appzip": ("app/scripts/test", ("*.test.mjs",)),
+    "livewalk": ("app/scripts/live_walk/test", ("*.test.mjs",)),
 }
-DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend")}
+DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend"), "livewalk": ("app/frontend",)}
+NODE_ONLY_SUITES = ("py",)
+BROWSER_FILE_CONCURRENCY = 3
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
 NODE_CMD = {
-    "backend": ("app", (), ("node", "--test")),
-    "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
-    "frontend": ("app/frontend", (), ("node", "--test", "--test-global-setup=test/ui/prebundle.mjs")),
+    "backend": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS, "--test-force-exit")),
+    "appzip": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
+    "livewalk": ("app", (), ("node", "--test", "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS)),
+    "shell": ("app/agent/agent/app_shell/web", ("npm", "run", "-s", "build"), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS, "--test-force-exit")),
+    "frontend": ("app/frontend", (), ("node", "--test", "--test-concurrency=%d" % BROWSER_FILE_CONCURRENCY, "--test-timeout=%d" % NODE_TEST_TIMEOUT_MS, "--test-force-exit", "--test-global-setup=test/ui/prebundle.mjs")),
 }
 IMPORT_CAP = 50 * 1024 * 1024
 PART_BYTES = 32 * 1024 * 1024
 NODE_DIR, BROWSERS_DIR = ".ci-node", ".ci-pw"
+OFFICE_DIR = ".ci-office"
+FONTS_CONF = '<?xml version="1.0"?>\n<fontconfig><dir>%s</dir><include ignore_missing="yes">%s</include><dir>/usr/share/fonts</dir></fontconfig>\n'
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
             "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
@@ -102,10 +114,10 @@ def node_refusal(suite, which=shutil.which, bundled=False):
     if bundled:
         return None
     if suite in ("shell", "frontend"):
-        return ("suite %s is GitHub-CI-only: it needs npm ci and playwright, and serverless installs no packages at run time; "
-                "use the GitHub CI job of this commit as its proof" % suite)
-    if suite == "backend" and not which("node"):
-        return "suite backend needs node, which this serverless image does not provide; use the GitHub CI job of this commit as its proof"
+        return ("suite %s needs npm ci and playwright, and serverless installs no packages at run time; "
+                "rerun the same command with --node-deps of serverless_ci.py, which ships node, the packages and the browsers" % suite)
+    if suite in ("backend", "appzip", "livewalk") and not which("node"):
+        return "suite %s needs node, which this serverless image does not provide; rerun the same command with --node-deps of serverless_ci.py" % suite
     return None
 
 
@@ -115,9 +127,9 @@ def deps_refusal(suite, paths, bundled=False):
     if bundled:
         return None
     pkg, mods = "app/backend/package.json", "app/backend/node_modules/"
-    if suite == "backend" and pkg in paths and not any(p.startswith(mods) for p in paths):
-        return ("suite backend is GitHub-CI-only: app/backend declares packages and serverless installs none at run time "
-                "(MODULE_NOT_FOUND); use the GitHub CI job of this commit as its proof")
+    if suite in ("backend", "appzip") and pkg in paths and not any(p.startswith(mods) for p in paths):
+        return ("suite %s needs app/backend packages and serverless installs none at run time (MODULE_NOT_FOUND); "
+                "rerun the same command with --node-deps of serverless_ci.py" % suite)
     return None
 
 
@@ -131,17 +143,17 @@ def sha256_file(path):
 
 def split_parts(path, out_dir, part_bytes=None):
     part_bytes = part_bytes or PART_BYTES
-    parts = []
+    parts, whole = [], sha256_file(path)
     with open(path, "rb") as f:
         for k in itertools.count():
             block = f.read(part_bytes)
             if not block:
                 break
-            name = "part-%03d.bin" % k
+            name = "part-%s-%03d.bin" % (whole[:16], k)
             with open(os.path.join(out_dir, name), "wb") as out:
                 out.write(block)
             parts.append({"name": name, "size": len(block), "sha256": hashlib.sha256(block).hexdigest()})
-    return {"sha256": sha256_file(path), "size": os.path.getsize(path), "parts": parts}
+    return {"sha256": whole, "size": os.path.getsize(path), "parts": parts}
 
 
 def join_parts(manifest, part_dir, dest):
@@ -188,12 +200,13 @@ def install_bundle(manifest_path, root, work, tools=None):
     local = join_parts(manifest, os.path.dirname(manifest_path), os.path.join(work, "deps.tgz"))
     with tarfile.open(local) as tf:
         members = tf.getmembers()
-        is_tool = lambda m: m.name.split("/")[0] in (NODE_DIR, BROWSERS_DIR)
+        is_tool = lambda m: m.name.split("/")[0] in (NODE_DIR, BROWSERS_DIR, OFFICE_DIR)
         tf.extractall(tools, members=[m for m in members if is_tool(m)])
         tf.extractall(root, members=[m for m in members if not is_tool(m)])
     os.remove(local)
     bin_dir = os.path.join(tools, NODE_DIR, "bin")
     if not shutil.which("zip"):
+        os.makedirs(bin_dir, exist_ok=True)
         shim = os.path.join(bin_dir, "zip")
         with open(shim, "w") as f:
             f.write(ZIP_SHIM % sys.executable)
@@ -203,7 +216,24 @@ def install_bundle(manifest_path, root, work, tools=None):
         env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(tools, BROWSERS_DIR)
         if os.path.isdir(os.path.join(tools, BROWSERS_DIR, "lib")):
             env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (os.path.join(tools, BROWSERS_DIR, "lib"), os.environ.get("LD_LIBRARY_PATH")) if x)
+    office = os.path.join(tools, OFFICE_DIR)
+    if os.path.isdir(office):
+        env["PATH"] = os.pathsep.join([bin_dir, os.path.join(office, "usr", "bin"), os.environ.get("PATH", "")])
+        libs = [os.path.join(office, "usr", "lib", "libreoffice", "program")] + glob.glob(os.path.join(office, "usr", "lib", "*-linux-gnu"))
+        env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in libs + [env.get("LD_LIBRARY_PATH")] if x)
+        conf = os.path.join(office, "fonts.conf")
+        with open(conf, "w") as f:
+            f.write(FONTS_CONF % (os.path.join(office, "usr", "share", "fonts"), os.path.join(office, "etc", "fonts", "conf.d")))
+        env["FONTCONFIG_FILE"] = conf
     return env
+
+
+def node_version():
+    try:
+        p = subprocess.run(["node", "--version"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    except OSError:
+        return ""
+    return p.stdout.strip() if p.returncode == 0 else ""
 
 
 MIN_NODE_MAJOR = 24
@@ -239,9 +269,10 @@ DURATIONS_PATH = "app/scripts/ci_durations.json"
 def load_durations(root):
     try:
         with open(os.path.join(root, DURATIONS_PATH), encoding="utf-8") as f:
-            return {k: float(v) for k, v in json.load(f).items()}
+            recorded = {k: float(v) for k, v in json.load(f).items()}
     except (OSError, ValueError, AttributeError):
         return {}
+    return with_unrecorded(recorded, {s: collect(root, s) for s in SUITE_SHARD_CAP_S})
 
 
 def balanced_shards(files, n, durations=None):
@@ -267,6 +298,65 @@ def plan_shards(files, durations=None, cap_s=SHARD_CAP_S):
 
 def balanced_shard(files, i, n, durations=None):
     return balanced_shards(files, n, durations)[i - 1][1]
+
+
+NODE_FILE_S = {"frontend": 9.0}
+SUITE_SHARD_CAP_S = {"frontend": 600}
+
+
+def unrecorded_cost(suite, durations):
+    return SUITE_SHARD_CAP_S.get(suite, NODE_FILE_S.get(suite, FILE_DEFAULT_S)) if durations else NODE_FILE_S.get(suite, FILE_DEFAULT_S)
+
+
+def with_unrecorded(recorded, suite_paths):
+    if not recorded:
+        return {}
+    out = dict(recorded)
+    for suite, paths in suite_paths.items():
+        out.update({p: unrecorded_cost(suite, recorded) for p in paths if p not in recorded})
+    return out
+
+
+def file_costs(suite, paths, durations=None):
+    return {p: (durations or {}).get(p, unrecorded_cost(suite, durations)) for p in paths}
+
+
+def shard_plan(suite, paths, i, n, durations=None):
+    costs = file_costs(suite, paths, durations)
+    mine = balanced_shard(paths, i, n, costs)
+    return mine, sum(costs[f] for f in mine)
+
+
+def suite_shard_count(suite, paths, durations=None):
+    return max(1, len(plan_shards(paths, file_costs(suite, paths, durations), SUITE_SHARD_CAP_S.get(suite, SHARD_CAP_S))))
+
+
+BROWSER_SUITES = ("frontend", "shell")
+TIMED_ASSERT = re.compile(r"waitFor\(\{ timeout: 1000 \}\)|assert[^;\n]*\b\w*(?:ms|Ms|MS)\b[^;\n]*[<>]|\b\w*(?:ms|Ms|MS)\b\s*<=?\s*[\w.]+\s*\*")
+TIMED_IMPORT = re.compile(r"""^import\s+['"](\./[^'"]+\.test\.mjs)['"]""", re.M)
+
+
+def timed_files(root, files):
+    """A file that asserts on elapsed time (or only imports one that does) runs alone: three browser files at once starve it (REQ-806, REQ-1257)."""
+    def text(path):
+        try:
+            with open(os.path.join(root, path), encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            return ""
+    out = []
+    for f in files:
+        src = text(f)
+        if TIMED_ASSERT.search(src) or any(TIMED_ASSERT.search(text(os.path.join(os.path.dirname(f), m))) for m in TIMED_IMPORT.findall(src)):
+            out.append(f)
+    return out
+
+
+SUITE_SETUP_S = {"frontend": 150}
+
+
+def shard_timeout(estimate_s, suite=""):
+    return max(TEST_TIMEOUT + 600, SUITE_SETUP_S.get(suite, 0) + int(2 * estimate_s))
 
 
 def glob_matches(path, base, glob_text):
@@ -338,11 +428,28 @@ TEST_TIMEOUT = 600  # pytest --timeout per test; the job timeout must leave room
 def first_failing_line(out, junit_bad=()):
     """REQ-1471: the one line that says why a run failed: the first failing test id, else the first error-looking output line."""
     if junit_bad:
-        return "FAILING " + junit_bad[0]
+        return "%d failing: %s%s" % (len(junit_bad), " | ".join(junit_bad[:5]), " +%d more" % (len(junit_bad) - 5) if len(junit_bad) > 5 else "")
     for line in out.splitlines():
         if re.search(r"\b(FAILED|ERROR|Error|Traceback|not ok|MODULE_NOT_FOUND)\b", line):
             return line.strip()[:300]
     return (out.strip().splitlines() or ["no output"])[-1][:300]
+
+
+def node_failures(out):
+    """REQ-1616: failing test names from node --test output: the spec reporter's 'failing tests' section, else TAP 'not ok' lines."""
+    lines = re.sub(r"\x1b\[[0-9;]*m", "", out).splitlines()
+    if "\u2716 failing tests:" in lines:
+        bad, where = [], ""
+        for line in lines[lines.index("\u2716 failing tests:") + 1:]:
+            m = re.match(r"test at (\S+?)(?::\d+)?$", line)
+            if m:
+                where = m.group(1)
+            m = re.match(r"\u2716 (.+?)(?: \([\d.]+m?s\))?$", line)
+            if m:
+                bad.append(("%s %s" % (where, m.group(1))).strip())
+                where = ""
+        return bad
+    return [m.group(1) for m in (re.match(r"\s*not ok \d+ - (.+?)(?: # .*)?$", l) for l in lines) if m]
 
 
 def junit_failures(path):
@@ -356,6 +463,15 @@ def junit_failures(path):
     return len(cases), bad
 
 
+def failing_from_output(out):
+    seen = []
+    for line in out.splitlines():
+        m = re.match(r"^(?:FAILED|ERROR)\s+(\S+::\S+)", line) or re.match(r"^(\S+::\S+)\s+(?:FAILED|ERROR)\b", line)
+        if m and m.group(1) not in seen:
+            seen.append(m.group(1))
+    return seen
+
+
 def summarize(code, out, junit_path=None):
     """The text a failed (or finished) run must surface: exit status, counts, failing tests, last TAIL_LINES lines."""
     why = "rc=%d" % code
@@ -364,7 +480,9 @@ def summarize(code, out, junit_path=None):
             why += " (%s)" % signal.Signals(-code).name
         except ValueError:
             pass
-    ran, bad = junit_failures(junit_path) if junit_path else (0, [])
+    ran, bad = junit_failures(junit_path) if junit_path else (0, node_failures(out))
+    if junit_path and not bad:
+        bad = failing_from_output(out)
     lines = ["SUMMARY %s counts=%s junit_tests=%d junit_failing=%d" % (why, counts_from(out), ran, len(bad))]
     lines += ["FAILING " + b for b in bad[:100]]
     lines += ["--- last %d lines of pytest output ---" % TAIL_LINES] + out.splitlines()[-TAIL_LINES:]
@@ -373,6 +491,7 @@ def summarize(code, out, junit_path=None):
 
 def test_host_env(env, own_ip=None):
     """REQ-1124: serverless refuses TCP to the loopback literal; tests bind INSPIRE_TEST_HOST, so export the job's own IPv4 (never override a set one)."""
+    env.pop("FORCE_COLOR", None)
     if env.get("INSPIRE_TEST_HOST"):
         return env
     if own_ip is None:
@@ -392,9 +511,71 @@ def pre_314_env(env, version=None, python=None):
     return dict(env, INSPIRE_PRE_314_PYTHON=python or sys.executable)
 
 
-def run(cmd, cwd, env=None):
-    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    return p.returncode, p.stdout
+PROGRESS_EVERY_S, PROGRESS_LINES = 20, 400
+
+
+def live_test_files(proc="/proc"):
+    found = []
+    for pid in os.listdir(proc):
+        try:
+            with open(os.path.join(proc, pid, "cmdline"), "rb") as f:
+                args = f.read().decode(errors="replace").split("\0")
+        except OSError:
+            continue
+        files = [a for a in args if a.endswith((".test.mjs", ".test.js"))]
+        if len(files) == 1:
+            found.append(files[0])
+    return sorted(found)
+
+
+def write_progress(path, lines, live=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    live = live_test_files() if live is None else live
+    with open(path, "w") as f:
+        f.write("%s LIVE %s\n%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), " ".join(live) or "none", "".join(lines[-PROGRESS_LINES:])))
+
+
+def progress_path(snapshot, sha, suite, i, n):
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(snapshot))), "progress", "%s_%s_%d-%d.log" % (sha[:10], suite, i, n)) if snapshot.startswith("/Workspace/") else None
+
+
+def credit_live(shares, live, cwd, root, step_s=PROGRESS_EVERY_S):
+    for f in live:
+        k = os.path.relpath(os.path.join(cwd, f), root)
+        shares[k] = shares.get(k, 0.0) + step_s / len(live)
+    return shares
+
+
+def write_shares(path, shares, files, floor_s=1.0):
+    with open(path, "w") as f:
+        json.dump({k: round(max(floor_s, shares.get(k, 0.0)), 1) for k in sorted(files)}, f, indent=0, sort_keys=True)
+
+
+def run(cmd, cwd, env=None, progress=None, shares=None, root=None, files=()):
+    with tempfile.TemporaryFile() as sink:
+        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
+        done = threading.Event()
+
+        def tick():
+            while not done.wait(PROGRESS_EVERY_S):
+                live = live_test_files()
+                write_progress(progress, os.pread(sink.fileno(), 1 << 20, max(0, os.fstat(sink.fileno()).st_size - (1 << 20))).decode("utf-8", "replace").splitlines(True), live)
+                if shares is not None:
+                    write_shares(progress + ".durations.json", credit_live(shares, live, cwd, root), files)
+
+        if progress:
+            threading.Thread(target=tick, daemon=True).start()
+        code = p.wait()
+        done.set()
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        sink.seek(0)
+        out = sink.read().decode("utf-8", "replace").replace("\r\n", "\n")
+        if progress:
+            write_progress(progress, out.splitlines(True))
+        return code, out
 
 
 def init_git(root):
@@ -407,7 +588,49 @@ def init_git(root):
     return True
 
 
-def main(sha, suite, shard, files_globs, snapshot, deps=""):
+WHEEL_BUNDLE = "wheels-x86_64-aarch64"
+
+
+def install_deps(snapshot, work, root, runner=None):
+    runner = runner or run
+    manifest_path = os.path.join(os.path.dirname(snapshot), WHEEL_BUNDLE, "manifest.json")
+    if not os.path.exists(manifest_path):
+        return runner([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+    with open(manifest_path) as f:
+        bundle = join_parts(json.load(f), os.path.dirname(manifest_path), os.path.join(work, "wheels.tgz"))
+    out = os.path.join(work, "wheels")
+    with tarfile.open(bundle) as tf:
+        tf.extractall(out, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+    return runner([sys.executable, "-m", "pip", "install", "-q", "--no-index", "--find-links", out] + PIP_DEPS, root)
+
+
+def needs_spark(root, files):
+    return [f for f in files if "spark_session" in open(os.path.join(root, f), encoding="utf-8", errors="replace").read()]
+
+
+def run_in_notebook(files, root, junit, spark):
+    import contextlib
+    import importlib
+    import io
+
+    importlib.invalidate_caches()
+    import pytest
+
+    pytest.ci_spark = spark
+    buf, cwd = io.StringIO(), os.getcwd()
+    sys.path.insert(0, root)
+    os.chdir(root)
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            code = int(pytest.main(["-p", "no:cacheprovider", "--color=no", "-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit] + files))
+    finally:
+        os.chdir(cwd)
+        sys.path.remove(root)
+    return code, buf.getvalue()
+
+
+def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only="", spark=None):
+    nb_code, nb_out, nb_junit = 0, "", ""
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
     local = os.path.join(work, "snap.tgz")
@@ -432,15 +655,23 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     use = suite
-    mine = balanced_shard(collect(root, use, files_globs), i, n, load_durations(root))
+    found = collect(root, use, files_globs)
+    mine = shard_plan(use, found, i, n, load_durations(root))[0]
     print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
     if not mine:
         raise RuntimeError("no test files selected: suite %s shard %d/%d files=%r" % (use, i, n, files_globs))
-    if use in ("py", "installer"):
-        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+    progress = progress_path(snapshot, sha, use, i, n)
+    print("PROGRESS %s" % (progress or "none"))
+    if use in PY_SUITES:
+        code, out = install_deps(snapshot, work, root)
         print(out[-2000:] if code else "deps ok")
+        sys.path.insert(0, os.path.join(root, "app", "agent", "tests"))
+        import _pgimpl
+        if _pgimpl.needs_python_impl(os.environ):
+            os.environ["PSYCOPG_IMPL"] = "python"
         pcode, pout, psig = import_probe(root, "psycopg")
-        print("PROBE import psycopg: rc=%d signal=%s python=%s libc=%s\n%s" % (pcode, psig or "none", sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
+        print("PROBE import psycopg: rc=%d signal=%s impl=%s python=%s libc=%s\n%s" % (pcode, psig or "none", os.environ.get("PSYCOPG_IMPL", "default"),
+              sys.version.split()[0], platform.libc_ver(), pout[-1500:]))
         mine, dropped = (list(mine), []) if pcode == 0 else drop_mentioning(root, mine, "psycopg")
         detail = "rc=%d signal=%s %s" % (pcode, psig or "none", pout)
         err = dropped_error(dropped, "psycopg", detail, bool(files_globs))
@@ -451,13 +682,23 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         if not mine:
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
-        env = pre_314_env(test_host_env(dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
-        for attempt in (1, 2):
-            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=%d" % TEST_TIMEOUT,
-                             "--junitxml=" + junit] + mine, root, env)
+        in_nb = needs_spark(root, mine) if spark is not None and not collect_only else []
+        nb_junit = os.path.join(work, "junit_spark.xml")
+        if in_nb:
+            nb_code, nb_out = run_in_notebook(in_nb, root, nb_junit, spark)
+            mine = [f for f in mine if f not in in_nb]
+        env = pre_314_env(test_host_env(dict(node_env or os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")))
+        code, out = 0, ""
+        for attempt in (1, 2) if mine else ():
+            mode = ["--collect-only", "-q"] if collect_only else ["-v", "-rfE", "--timeout=%d" % TEST_TIMEOUT, "--junitxml=" + junit]
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-p", "no:cacheprovider", "--color=no"] + mode + mine, root, env, progress)
             # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
             if code >= 0 or attempt == 2 or dropped:
                 break
+            if _pgimpl.needs_python_impl(env, probe=lambda _env: code):
+                env["PSYCOPG_IMPL"] = "python"
+                print("RETRY with PSYCOPG_IMPL=python: pytest died on a signal (rc=%d)" % code)
+                continue
             mine, dropped = drop_mentioning(root, mine, "psycopg")
             if not dropped or not mine:
                 break
@@ -470,16 +711,29 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
         code, out = run(list(pre), cwd, env) if pre else (0, "")
         if code:
             raise RuntimeError("suite %s: %s failed (rc=%d)\n%s" % (use, " ".join(pre), code, out[-4000:]))
-        code, out = run(list(cmd) + [os.path.relpath(os.path.join(root, f), cwd) for f in mine], cwd, env)
-    text = summarize(code, out, junit if use in ("py", "installer") else None)
+        timed = timed_files(root, mine) if use in BROWSER_SUITES else []
+        rel = lambda fs: [os.path.relpath(os.path.join(root, f), cwd) for f in fs]  # noqa: E731
+        shares = {} if progress else None
+        code, out = run(list(cmd) + rel([f for f in mine if f not in timed]), cwd, env, progress, shares, root, mine) if len(timed) < len(mine) else (0, "")
+        if timed:
+            alone = [a for a in cmd if not a.startswith("--test-concurrency=")] + ["--test-concurrency=1"]
+            tcode, tout = run(alone + rel(timed), cwd, env, progress, shares, root, mine)
+            code, out = code or tcode, out + "\n" + tout
+    if use in PY_SUITES and not collect_only:
+        code, out = code or nb_code, nb_out + out
+        junit = junit if os.path.exists(junit) else nb_junit
+    text = summarize(code, out, junit if use in PY_SUITES and not collect_only else None)
+    if collect_only:
+        ids = sorted(line for line in out.splitlines() if "::" in line)
+        text = "COLLECTED %d sha256=%s dropped=%s\n%s" % (len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), ",".join(dropped) or "none", text)
     print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
-    err = dropped_error(dropped, "psycopg", detail, False) if use in ("py", "installer") else None
+    err = dropped_error(dropped, "psycopg", detail, False) if use in PY_SUITES else None
     if err and not code:
         raise RuntimeError(err + "\n" + text[-4000:])
     if code:
         # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
-        bad = junit_failures(junit)[1] if use in ("py", "installer") else []
+        bad = junit_failures(junit)[1] if use in PY_SUITES else node_failures(out)
         raise RuntimeError("suite %s shard %d/%d failed (rc=%d): %s\n%s" % (use, i, n, code, first_failing_line(out, bad), text[-8000:]))
     return text
 
@@ -487,8 +741,8 @@ def main(sha, suite, shard, files_globs, snapshot, deps=""):
 if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
-    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", "")  # noqa: F821,E702
+    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", ""); dbutils.widgets.text("deps", ""); dbutils.widgets.text("collect", "")  # noqa: F821,E702
     try:
-        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"))[-4000:])  # noqa: F821
+        dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"), _get("deps"), _get("collect"), globals().get("spark"))[-4000:])  # noqa: F821
     except SystemExit as e:  # REQ-1471: a bare "SystemExit: 1" names nothing; say which suite and shard exited
         raise RuntimeError("suite %s shard %s exited with SystemExit(%s) outside the test run" % (_get("suite"), _get("shard"), e.code)) from None  # noqa: F821

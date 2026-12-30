@@ -53,7 +53,11 @@ def _upload_probe(ws, notebook_path):
 
 
 def _submit(ws, notebook_path, run_name):
-    from databricks.sdk.service import compute, jobs
+    from databricks.sdk.service import jobs
+    try:
+        from databricks.sdk.service.compute import Environment
+    except ImportError:
+        Environment = dict
 
     wait = ws.jobs.submit(
         run_name=run_name,
@@ -64,7 +68,7 @@ def _submit(ws, notebook_path, run_name):
         )],
         environments=[jobs.JobEnvironment(
             environment_key=ENVIRONMENT_KEY,
-            spec=compute.Environment(environment_version=ENVIRONMENT_VERSION),
+            spec=Environment(environment_version=ENVIRONMENT_VERSION),
         )],
     )
     return wait.run_id

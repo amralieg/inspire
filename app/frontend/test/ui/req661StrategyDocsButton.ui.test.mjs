@@ -47,3 +47,25 @@ test('REQ-661: every row has Strategy Docs as an enabled <button> (must-fail: li
   assert.equal(await page.locator('[data-review-reader]').count(), before, 'clicking Strategy Docs does not open the row reader');
   await page.close();
 });
+
+test('REQ-661: on every row Strategy Docs is drawn as a button like Build MVP, with a border and the same height, not as a bare text link (must-fail: link styling on rows without asset links)', async () => {
+  const ui = await openUi('results', REVIEW_STATE, '', { mount });
+  const page = ui.page;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const rows = page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]');
+  await rows.nth(1).waitFor({ timeout: 15000 });
+  const n = await rows.count();
+  for (let i = 0; i < n; i++) {
+    const m = await rows.nth(i).evaluate((e) => {
+      const btns = [...e.querySelectorAll('button')];
+      const docs = btns.find((b) => /^(Update )?Strategy Docs$/.test(b.textContent.trim()));
+      const build = btns.find((b) => /MVP/.test(b.textContent));
+      const box = (b) => { const cs = getComputedStyle(b); return { border: parseFloat(cs.borderTopWidth), h: b.getBoundingClientRect().height, underline: cs.textDecorationLine }; };
+      return { docs: docs && box(docs), build: build && box(build) };
+    });
+    assert.ok(m.docs, `row ${i}: Strategy Docs button exists`);
+    assert.ok(m.docs.border >= 1, `row ${i}: Strategy Docs has a visible border like a button, got ${m.docs.border}px`);
+    if (m.build) assert.ok(Math.abs(m.docs.h - m.build.h) <= 1, `row ${i}: Strategy Docs is as tall as Build MVP (${m.docs.h} vs ${m.build.h})`);
+  }
+  await page.close();
+});

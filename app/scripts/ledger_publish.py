@@ -19,6 +19,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from conduct_common import SEVERITIES
+
 APP = pathlib.Path(__file__).resolve().parent.parent  # app/
 REPO = APP.parent  # the repo root, where CLAUDE.md sits (Amr asked for it there)
 OUT = APP / "docs" / "requirements" / "ledger.md"
@@ -208,6 +211,18 @@ def find_catalog_literals(text):
     return hits
 
 
+REPORT_LEAK_KINDS = (("local path", HOME_PATH), ("email", EMAIL), ("token", TOKEN))
+
+
+def find_report_leaks(text):
+    """REQ-1126: (line number, kind) for every leak a tracked reports/ file may carry: a catalog literal, a local path, an email or a token.
+    The matched text is never returned."""
+    hits = list(find_catalog_literals(text))
+    for number, line in enumerate(text.splitlines(), 1):
+        hits += [(number, kind) for kind, pattern in REPORT_LEAK_KINDS if pattern.search(line)]
+    return sorted(hits)
+
+
 def parse_row(line):
     """Map a ledger row onto (req, asked, ask, state, lane, evidence, acceptance).
 
@@ -229,9 +244,11 @@ def parse_row(line):
 
 
 # REQ-829, REQ-671: a live walk is recorded in the evidence cell as "Walk AMBER w12 2026-12-02"; a re-queue as "Re-queue: <brief>".
-# Rows without a Walk tag stay valid. --check fails while an RC2 row is walked AMBER or RED without an owner and a re-queue brief.
+# Rows without a Walk tag stay valid. --check fails while an RC2 row or an Amr ask (any release) is walked AMBER or RED
+# without an owner and a re-queue brief.
 WALK = re.compile(r"\bWalk (GREEN|AMBER|RED) (\S+) (\d{4}-\d{2}-\d{2})")
 REQUEUE = re.compile(r"\bRe-queue: *(\S+)")
+AMR_ASK = re.compile(r"^\(Amr\b")
 
 
 def walk_of(evidence):
@@ -241,16 +258,55 @@ def walk_of(evidence):
 
 
 def walk_gate_failures(ledger_text):
-    """One message per RC2 row whose walk verdict is AMBER or RED and that lacks a lane owner or a re-queue brief reference."""
+    """One message per RC2 row or Amr ask whose walk verdict is AMBER or RED and that lacks a lane owner or a re-queue brief."""
     bad = []
     for line in ledger_text.splitlines():
         cells = line[2:-2].split(" | ") if re.match(r"^\| (REQ|D)-", line) else []
-        if len(cells) not in (8, 9) or cells[7] != RELEASE_RC2:
+        if len(cells) not in (8, 9) or (cells[7] != RELEASE_RC2 and not AMR_ASK.match(cells[2])):
             continue
         walk = walk_of(cells[5])
         if walk and walk[0] != "GREEN" and not (cells[4].strip(" -\u2014") and REQUEUE.search(cells[5])):
             bad.append(f"{cells[0]}: walk {walk[0]} ({walk[1]}, {walk[2]}) needs a lane owner and 'Re-queue: <brief>' in evidence")
     return bad
+
+
+# REQ-760-c27: before an rc is handed over, one table of every in-scope ask (inbox line, REQ id, SHA, walk verdict, deviation);
+# a row without a SHA and a GREEN walk blocks the hand-over. "Deviation: <reason>" in evidence lists a departure from the ask's words.
+SHA_TOKEN = re.compile(r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b")
+INBOX_LINE = re.compile(r"inbox lines? (\d+)")
+DEVIATION = re.compile(r"\bDeviation: *([^;|]+)")
+HANDOVER_SKIP_STATES = ("SUPERSEDED", "OUT")
+SCREENSHOT_TOKEN = re.compile(r"(?i)\bscreenshots?[: ]+\S+|\S+\.(?:png|jpe?g|webp)\b")
+
+
+def sha_on_ref(ref):
+    def on_ref(sha):
+        return subprocess.run(["git", "merge-base", "--is-ancestor", sha, ref], cwd=REPO, capture_output=True).returncode == 0
+    return on_ref
+
+
+def handover_table(ledger_text, on_dev=None):
+    """Return (markdown table, blockers) for every RC2 row; a blocker is a row lacking a SHA or a GREEN walk verdict."""
+    lines = ["| Inbox line | REQ | SHA | Walk | Deviation | Screenshot |", "|---|---|---|---|---|---|"]
+    blockers = []
+    for line in ledger_text.splitlines():
+        cells = line[2:-2].split(" | ") if re.match(r"^\| (REQ|D)-", line) else []
+        if len(cells) not in (8, 9, 11) or cells[7] != RELEASE_RC2 or any(t in cells[3] for t in HANDOVER_SKIP_STATES):
+            continue
+        sha = SHA_TOKEN.search(cells[5])
+        walk = walk_of(cells[5])
+        inbox = INBOX_LINE.search(cells[2] + " " + cells[1])
+        dev = DEVIATION.search(cells[5])
+        verdict = walk[0] if walk else "none"
+        shot = SCREENSHOT_TOKEN.search(cells[5])
+        lines.append(f"| {inbox.group(1) if inbox else '-'} | {cells[0]} | {sha.group(0) if sha else 'none'} | {verdict} | {dev.group(1).strip() if dev else '-'} | {shot.group(0) if shot else 'none'} |")
+        if not sha or verdict != "GREEN":
+            blockers.append(f"{cells[0]}: hand-over blocked (SHA {sha.group(0) if sha else 'none'}, walk {verdict})")
+        elif on_dev is not None and not on_dev(sha.group(0)):
+            blockers.append(f"{cells[0]}: hand-over blocked (SHA {sha.group(0)} is not on dev)")
+        elif on_dev is not None and not shot:
+            blockers.append(f"{cells[0]}: hand-over blocked (walk GREEN has no screenshot)")
+    return "\n".join(lines), blockers
 
 
 # D-C102-2: every published row carries exactly one state token (CLAUDE.md section 2) in the State column.
@@ -353,7 +409,6 @@ def read_scope(path):
     return rc2, handoff
 
 
-SEVERITIES = ("Critical", "High", "Medium", "Low", "Very Low")
 UNLABELLED = "unlabelled"
 
 
@@ -390,6 +445,23 @@ def kinds_totals(rows, kinds):
     open_by = ", ".join(f"{sev} {sum(1 for k in issues if k[1] == sev and k[2] != 'closed')}" for sev in SEVERITIES)
     return (f"Ledger totals: features {done(feats)}/{len(feats)} done, issues {done(issues)}/{len(issues)} done, "
             f"open issues by severity: {open_by}, unlabelled {unlabelled}.\n")
+
+
+CLOSED_STATES = ("DONE", "SUPERSEDED", "OUT")
+TOTALS_LINE = re.compile(r"^Ledger totals: .*\n", re.M)
+
+
+def table_totals(published):
+    """The Hand-off totals line computed from the published table's State, Kind and Severity columns."""
+    table = published[published.index("\n## Ledger\n"):]
+    rows, kinds = [], {}
+    for line in table.splitlines():
+        if re.match(r"^\| (REQ|D)-", line):
+            cells = line[2:-2].split(" | ")
+            state = cells[3].split(" ", 1)[0]
+            rows.append((len(rows),))
+            kinds[len(rows) - 1] = (cells[-2].strip(), cells[-1].strip(), "closed" if state in CLOSED_STATES else "open")
+    return kinds_totals(rows, kinds)
 
 
 def build(ledger_text, rc2, handoff, kinds=None):
@@ -467,7 +539,10 @@ def main(argv=None):
     ap.add_argument("--scope", help="path to the scope file that lists RC2 and HANDOFF ids")
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--refresh-totals", action="store_true", help="rewrite the Ledger totals line in --out from its own table")
+    ap.add_argument("--dev-ref", help="REQ-760-c27: with --handover, also block a row whose SHA is not an ancestor of this ref (e.g. origin/dev) or whose GREEN walk has no screenshot")
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
+    ap.add_argument("--handover", action="store_true", help="REQ-760-c27: print the hand-over table of every RC2 row (SHA, walk verdict) from --out and exit 1 while any row lacks a SHA or a GREEN walk")
     ap.add_argument("--check-history", metavar="REV_RANGE", help="scan commit messages and added lines in REV_RANGE (e.g. origin/main..origin/dev) for customer names (needs INSPIRE_LEDGER_PRIVATE_NAMES) and exit 1 on any")
     args = ap.parse_args(argv)
 
@@ -478,6 +553,19 @@ def main(argv=None):
         for sha, kind, value in found:
             print(f"{sha[:9]}: {kind}: {value}")
         return 1 if found else 0
+
+    if args.refresh_totals:
+        out = pathlib.Path(args.out)
+        text = out.read_text(encoding="utf-8")
+        out.write_text(TOTALS_LINE.sub(lambda m: table_totals(text), text, count=1), encoding="utf-8")
+        return 0
+
+    if args.handover:
+        table, blockers = handover_table(pathlib.Path(args.out).read_text(encoding="utf-8"), sha_on_ref(args.dev_ref) if args.dev_ref else None)
+        print(table)
+        for m in blockers:
+            print(m)
+        return 1 if blockers else 0
 
     if args.check:
         bad = []

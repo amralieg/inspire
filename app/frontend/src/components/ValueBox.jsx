@@ -4,7 +4,7 @@ import { EDIT_BTN } from './UseCaseNameEditor';
 import ValueEditPanel from './ValueEditPanel';
 import { valueChips } from '../lib/valueLedger';
 import { wholeText } from '../lib/targetKpi';
-import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
+import { VALUE_DISCLAIMER, reviewedOf, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
 import { metricStyle } from '../lib/metricStyle';
 import { shownCheck } from '../lib/valueBulk.js';
@@ -35,9 +35,9 @@ export function boxModel({ yearly = null, summary = null, status = '' } = {}) {
   if (st === 'not_estimated' && !yearly?.calculated) return { state: 'not_estimated', reason: summary?.reason || '' };
   const pick = (verb, unit, amount, calculated, stale = false) => ({ state: stale ? 'stale' : calculated ? 'calculated' : 'estimated', verb, unit, amount: Number(amount), calculated, stale });
   // REQ-440: the MVP's measured money wins over a saved or estimated value.
-  if (st === 'measured' && summary && Number.isFinite(Number(summary.amount))) return { state: 'measured', verb: summary.verb, unit: summary.currency, amount: Number(summary.amount), calculated: false, stale: false };
+  if (st === 'measured' && summary && summary.amount != null && summary.amount !== '' && Number.isFinite(Number(summary.amount))) return { state: 'measured', verb: summary.verb, unit: summary.currency, amount: Number(summary.amount), calculated: false, stale: false };
   if (yearly?.total && Number.isFinite(Number(yearly.total.amount))) {
-    return pick(yearly.verb, yearly.total.unit, yearly.total.amount, Boolean(yearly.calculated), Boolean(yearly.stale));
+    return pick(yearly.verb, yearly.total.unit, yearly.total.amount, reviewedOf(yearly, summary), Boolean(yearly.stale));
   }
   const first = Array.isArray(yearly?.entries) ? valueChips(yearly.entries, 1).shown[0] : null;
   if (first) return pick(yearly.verb, first.unit, first.amount, false);
@@ -167,8 +167,9 @@ export function DeepValue({ deep, canCalculate = false, onCalculate }) {
     <div data-deep-value="" className="mt-2 rounded-xl border border-border bg-bg-subtle p-3 text-caption text-text-secondary">
       <p className="font-semibold text-text-primary">{deep.formula}</p>
       <ul className="mt-1">{(deep.inputs || []).map((i) => <li key={i.name}>{i.name}: {money(i.value)} ({i.source === 'data' ? 'from the data' : 'assumption'}{i.basis ? `, ${i.basis}` : ''})</li>)}</ul>
-      <p>Ramp: {(deep.ramp || []).map((r) => `${Math.round(r * 100)}%`).join(' / ')}. Cost per year: {money(deep.cost)}.</p>
-      <p>Low {money(deep.low)} / expected {money(deep.expected)} / high {money(deep.high)} per year.</p>
+      <p>Share of the value you earn in years 1, 2 and 3: {(deep.ramp || []).map((r) => `${Math.round(r * 100)}%`).join(' / ')}.</p>
+      <p>It costs {money(deep.cost)} a year to run.</p>
+      <p>Each year, most likely {money(deep.expected)}, between {money(deep.low)} and {money(deep.high)}.</p>
       {canCalculate && onCalculate && <button data-variant="secondary" type="button" data-value-calculate-again="" onClick={(e) => { e.stopPropagation(); onCalculate(); }} className="mt-1 font-semibold underline">Calculate again</button>}
     </div>
   );

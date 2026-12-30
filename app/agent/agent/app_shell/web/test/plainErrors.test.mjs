@@ -27,8 +27,8 @@ const shown = (page, selector) => page.locator(selector).evaluateAll((els) => el
 
 test('the shell and the Inspire App split errors with one helper', () => {
   const { plain, details } = splitTechnical(DENIED);
-  assert.equal(plain, 'Insufficient privileges: User does not have SELECT on Table `main`.`sales`.`loss`. Ask your data owner to give you the access listed under Details');
-  assert.deepEqual(details, ['GRANT SELECT ON TABLE main.sales.loss TO `sam@example.com`', 'INSUFFICIENT_PERMISSIONS', 'SQLSTATE: 42501']);
+  assert.equal(plain, 'Ask your data owner to give you the access listed under Details');
+  assert.deepEqual(details, ['Insufficient privileges: User does not have SELECT on Table `main`.`sales`.`loss`', 'GRANT SELECT ON TABLE main.sales.loss TO `sam@example.com`', 'INSUFFICIENT_PERMISSIONS', 'SQLSTATE: 42501']);
   assert.deepEqual(splitTechnical('Keep WEEKS_LEFT under 52'), { plain: 'Keep WEEKS_LEFT under 52', details: [] });
   assert.deepEqual(splitTechnical('Set WEEKS_LEFT'), { plain: 'Set WEEKS_LEFT', details: [] });
   assert.deepEqual(splitTechnical('INVALID_PARAMETER_VALUE'), { plain: CODE_ONLY_TEXT, details: ['INVALID_PARAMETER_VALUE'] });
@@ -45,12 +45,13 @@ test('a chart that cannot load says so in a sentence and keeps the error code an
   const card = page.locator('[data-card="pareto"]');
   await card.locator('.tile-err').waitFor();
   const text = await card.locator('.tile-err').innerText();
-  assert.match(text, /^This chart could not load: Insufficient privileges/);
+  assert.match(text, /^This chart could not load: Ask your data owner to give you the access listed under Details/);
   for (const raw of ['INSUFFICIENT_PERMISSIONS', 'GRANT SELECT', 'SQLSTATE']) assert.ok(!text.includes(raw), `${raw} stays out of the sentence: ${text}`);
   const details = card.locator('[data-technical-details]');
   assert.equal(await details.locator('summary').innerText(), 'Details');
   assert.equal(await details.getAttribute('open'), null);
   await details.locator('summary').click();
+  assert.match(await details.locator('pre').innerText(), /Insufficient privileges: User does not have SELECT on Table `main`\.`sales`\.`loss`/);
   assert.match(await details.locator('pre').innerText(), /GRANT SELECT ON TABLE main\.sales\.loss TO `sam@example\.com`/);
   assert.deepEqual(seen.errors, []);
   await context.close();

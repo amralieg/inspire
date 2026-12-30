@@ -25,7 +25,7 @@ const layout = (page, { viewport, theme }) => page.evaluate(({ viewport, theme }
   const vw = window.innerWidth;
   const step = document.querySelector('[data-wiz-step]'); // wizard open: only its own buttons (the page behind it is checked on its own rows)
   const root = step ? (step.closest('[role=dialog], [aria-modal=true]') || step.parentElement.parentElement) : document;
-  const clipped = [...root.querySelectorAll('button, [role=button]')].filter((e) => {
+  const clipped = [...root.querySelectorAll('button, [role=button], [data-grid-ask]')].filter((e) => {
     const rc = e.getBoundingClientRect(); if (!rc.width || !rc.height || getComputedStyle(e).visibility === 'hidden') return false;
     if (e.closest('[aria-hidden=true], [hidden]')) return false;
     for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth + 1) return false; } // deliberate horizontal scroller

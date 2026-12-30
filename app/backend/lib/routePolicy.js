@@ -254,6 +254,7 @@ const ROUTE_POLICY = {
   'POST /api/inspire/usecase-name': { rule: 'launcher', action: 'rename a use case', target: sessionTarget, identity: 'app', why: GATED },
   'DELETE /api/inspire/session': { rule: 'launcher', action: 'delete it', target: sessionTarget, identity: 'app', why: GATED },
   'GET /api/inspire/log': { rule: 'launcher', action: 'read its run log', target: sessionTarget, identity: 'app', why: GATED },
+  'GET /api/inspire/stage-durations': { rule: 'launcher', action: 'read its stage durations', target: sessionTarget, identity: 'app', why: GATED },
   'POST /api/inspire/generate-genie': owners('add a Databricks AI instruction', { target: genieTarget, launcherOwnsUnbuilt: true }),
   'POST /api/inspire/generate_genie': owners('add a Databricks AI instruction', { target: genieTarget, launcherOwnsUnbuilt: true }),
   'GET /api/inspire/implement/context': tracked('read the build context of a use case'),

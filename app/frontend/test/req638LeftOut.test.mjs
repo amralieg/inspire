@@ -25,3 +25,21 @@ test('REQ-638: bringing the clicked schema back leaves the list as the classifie
   const o = setNode(RESULT, setNode(RESULT, {}, 'main.sales', false), 'main.sales', true);
   assert.deepEqual(exportExclusions(RESULT, o).map((e) => e.node), ['main.audit']);
 });
+
+// Must-fail if the sibling restore in setNode is dropped: bringing one schema back from an excluded catalog must not bring its left-out siblings back too.
+const OUT_CATALOG = { partial: false, catalogs: [
+  { level: 'catalog', name: 'main', fqn: 'main', in: false, reason: 'Technical catalog', tables: 4, children: [
+    schema('sales', false, 'Technical schema'), { ...schema('ops', false, 'Technical schema'), inherited: true },
+  ] },
+] };
+
+test('REQ-638: bringing one left-out schema back leaves the other left-out schema excluded with its reason', () => {
+  const o = setNode(OUT_CATALOG, {}, 'main.sales', true);
+  const tree = evaluateTree(OUT_CATALOG, o);
+  const kids = tree.nodes[0].children;
+  assert.equal(kids.find((k) => k.fqn === 'main.sales').in, true);
+  assert.equal(kids.find((k) => k.fqn === 'main.ops').in, false, 'the sibling is still left out');
+  const ex = exportExclusions(OUT_CATALOG, o);
+  assert.deepEqual(ex.map((e) => e.node), ['main.ops']);
+  assert.ok(typeof ex[0].reason === 'string' && ex[0].reason.trim(), 'the left-out schema still shows a reason');
+});

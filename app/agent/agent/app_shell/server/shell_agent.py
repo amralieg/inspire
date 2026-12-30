@@ -662,16 +662,20 @@ def number_scopes(answer: str, question: str, key_numbers: list, genie: list) ->
     return [], notes + ([counted] if counted else [])
 
 
+def scope_clause(scope: str) -> str:
+    return scope if scope.startswith("from ") else f"for {scope}"
+
+
 def counted_text(item: dict, value: float, sql) -> str:
     scope = sql_scope(sql)
-    return f"{kpi_shown(item, value)} across all rows" if scope == ALL_ROWS else f"{kpi_shown(item, value)} for {scope}"
+    return f"{kpi_shown(item, value)} across all rows" if scope == ALL_ROWS else f"{kpi_shown(item, value)} {scope_clause(scope)}"
 
 
 def genie_note(answer: str, result: dict) -> str:
     value = genie_value(result)
     if value is None or not states(answer, value, "") or sql_scope(result.get("sql")) == ALL_ROWS:
         return ""
-    return f"Genie counted {kpi_shown({}, value)} for {sql_scope(result.get('sql'))}."
+    return f"Genie counted {kpi_shown({}, value)} {scope_clause(sql_scope(result.get('sql')))}."
 
 
 WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|forty|sixty|ninety"
@@ -852,6 +856,11 @@ def norm_cell(value) -> str:
     return re.sub(r"[^a-z0-9.]+", "", str(value or "").lower().replace("_", ""))
 
 
+def names_word_of(cell, names) -> bool:
+    words = set(re.findall(r"[a-z0-9]+", str(cell or "").lower()))
+    return bool(words) and any(words <= set(re.findall(r"[a-z0-9]+", str(n).lower())) for n in names)
+
+
 def duplicates_rows(head: str, body: list, genie: list) -> bool:
     """A model table that shows the Genie answer again. It duplicates when its header names the Genie columns, or when it has as many
     columns as the Genie answer and the same first-column keys (a value misaligned under the wrong header). A pivot has other columns
@@ -864,6 +873,9 @@ def duplicates_rows(head: str, body: list, genie: list) -> bool:
         if not names or not rows:
             continue
         if head_cells and set(head_cells) <= {norm_cell(n) for n in names}:
+            return True
+        if len(head_cells) < len(names) and body_keys == {norm_cell(r.get(names[0])) for r in rows} and all(
+                names_word_of(c, names) for c in table_cells(head)[1:]):
             return True
         if len(head_cells) == len(names) and body_keys and body_keys == {norm_cell(r.get(names[0])) for r in rows}:
             return True
@@ -960,18 +972,33 @@ def counted_line(genie: list, question: str = "", scope=None) -> str:
     return f"Counted over the whole {label} table." if label else "Counted over the whole table."
 
 
-ONE_ASK = re.compile(r"\b(?:which|what|who)\b[^?.]{0,40}\b(?:is|was|are)\b[^?.]{0,15}\b(?:first|top|best|worst|highest|lowest|biggest|largest|next|most)\b", re.I)
+ONE_ASK = re.compile(r"\b(?:which|what|who)\b[^?.]{0,40}\b(?:is|was|are)\b[^?.]{0,15}\b(?:first|top|best|worst|highest|lowest|biggest|largest|next|most)\b|"
+                     r"\b(?:which|what|who|whom|whose|should|shall|can|could|do|does|would|will)\b[^?.]{0,60}?\b(?:first|best|worst|next)\b", re.I)
+WH_WORD = re.compile(r"\b(?:which|what|who|whom|whose)\b", re.I)
 LIST_ASK = re.compile(r"\b(?:list|table|tables|rank(?:s|ed|ing)?|compare|comparison|versus|vs|breakdown|each|every|all|top\s*\d+|\d+|two|three|four|five|six|ten)\b", re.I)
 
 
 def asks_one(question) -> bool:
     """REQ-1233 REQ-028: a question for the one first, best or top record (which is first) is answered in a line, never with a table of rows."""
     q = str(question or "")
-    return bool(ONE_ASK.search(q)) and not LIST_ASK.search(ONE_ASK.sub(" ", q))
+    return bool(ONE_ASK.search(q)) and len(WH_WORD.findall(q)) == 1 and not LIST_ASK.search(ONE_ASK.sub(" ", q))
+
+
+SQL_FENCE = re.compile(r"```[^`]*```")
+SQL_PREDICATE = re.compile(r"(?:\s*,)?(?:\s+(?:where|when|and|with|if))?\s+\b[a-z_][a-z0-9_]*\s*(?:<>|!=|>=|<=|=)\s*(?:'[^']*'|\"[^\"]*\"|-?\d[\d.,]*|[A-Za-z_]\w*)(?=\s*[.,;:!?)]|\s|$)", re.I)
+SQL_TICKS = re.compile(r"`[^`\n]*(?:=|\bSELECT\b|\bFROM\b|\bGROUP BY\b)[^`\n]*`", re.I)
+
+
+def plain_words(text) -> str:
+    text = SQL_TICKS.sub("", SQL_FENCE.sub("", str(text or "")))
+    return re.sub(r"[ \t]{2,}", " ", re.sub(r"\s+([.,;:!?])", r"\1", SQL_PREDICATE.sub("", text))).strip()
+
+
+STEP_RELAY = re.compile(r"^[ \t>*_]*(?:Asked Genie\b[*_]*\s*:|Looked at \S+ records? of \S+)[^\n]*(?:\n|$)", re.I | re.M)
 
 
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
-    text = drop_tables(text, genie)
+    text = drop_tables(plain_words(STEP_RELAY.sub("", str(text or "")).strip()), genie)
     if asks_one(question):
         lines, found = markdown_tables(text)
         text = "\n".join(line for n, line in enumerate(lines) if not any(a <= n < b for a, b, _, _ in found)) or text

@@ -235,3 +235,40 @@ test('short history disables Build with one sentence naming the history needed a
     await ui.close();
   }
 });
+
+test('REQ-100: the data step shows the column list and the row filters of every source table', async () => {
+  const ui = await openUi('wizard&discovery=Deep', { columns: COLUMNS, valuesByColumn: VALUES, me: ME });
+  const { page } = ui;
+  try {
+    await goToStep(page, 'Data');
+    await openFilters(page);
+    await block(page, 'main.s.orders').waitFor();
+    for (const table of ['main.s.orders', 'main.s.returns']) {
+      await block(page, table).getByText(/^Columns go\/inspire reads:/).waitFor();
+      await block(page, table).getByText('Row filters: none, every row is read').waitFor();
+    }
+    await seedFilters(page, GOLD);
+    await openFilters(page);
+    await block(page, 'main.s.orders').getByText(/^Row filters: status .*gold/).waitFor();
+    await block(page, 'main.s.returns').getByText('Row filters: none, every row is read').waitFor();
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-100: a row filter on the second source shows on that source only, and every source still lists its columns', async () => {
+  const ui = await openUi('wizard&discovery=Deep', { columns: COLUMNS, valuesByColumn: VALUES, me: ME });
+  const { page } = ui;
+  try {
+    await goToStep(page, 'Data');
+    await seedFilters(page, [{ table: 'main.s.returns', column: 'status', op: 'in', values: ['silver'] }]);
+    await openFilters(page);
+    await block(page, 'main.s.returns').waitFor();
+    assert.equal(await page.locator('[data-source-table]').count(), 2, 'one block per source table');
+    for (const table of ['main.s.orders', 'main.s.returns']) await block(page, table).getByText(/^Columns go\/inspire reads:/).waitFor();
+    await block(page, 'main.s.returns').getByText(/^Row filters: status .*silver/).waitFor();
+    await block(page, 'main.s.orders').getByText('Row filters: none, every row is read').waitFor();
+  } finally {
+    await ui.close();
+  }
+});

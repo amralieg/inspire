@@ -160,3 +160,11 @@ test('c119b1: a walk with any FAIL row, or no rows, exits nonzero', () => {
   assert.equal(walkExitCode([]), 1);
   assert.equal(walkExitCode([{ rag: 'PASS' }]), 0);
 });
+
+test('B05 REQ-355: the banner reading "queued" for another use case does not fail the opened, built use case', () => {
+  const body = 'Build summary / 1 MVP queued Match Duplicate Customer Records / Identify Tier Upgrade Candidates / Open App / MVP READY';
+  const summary = '1 MVP queued Match Duplicate Customer Records: go/inspire started building this version.';
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Identify Tier Upgrade Candidates' }).rag, 'PASS');
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Match Duplicate Customer Records' }).rag, 'FAIL'); // names the opened use case itself
+  assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
+});

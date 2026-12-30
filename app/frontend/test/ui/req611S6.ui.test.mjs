@@ -52,7 +52,13 @@ test('REQ-610 B + REQ-609: counts row is Use cases, Avg Inspire score, Value cal
 test('REQ-610 B: the header takes the page avgInspireScore, no second calculation', () => {
   const src = fs.readFileSync(path.join(here, '../../src/pages/ResultsPage.jsx'), 'utf8');
   assert.match(src, /\['Avg go\/inspire score'.*avgInspireScore/);
-  assert.equal((src.match(/_scoreSum \/ _scoreN/g) || []).length, 1);
+  assert.match(src, /avgInspireScore = runAverageScore\(/);
+  assert.doesNotMatch(src, /_scoreSum/);
+});
+
+test('REQ-610 D: every sortable column header is a button with data-sort-head, aria-sort and the toggle', () => {
+  const src = fs.readFileSync(path.join(here, '../../src/pages/ResultsPage.jsx'), 'utf8');
+  assert.ok((src.match(/data-sort-head=\{\w+\} aria-sort=\{ariaSortOf\(\w+\)\} onClick=\{\(\) => toggleColSort\(\w+\)\}/g) || []).length >= 2, 'both header kinds are sortable buttons');
 });
 
 test('RC11KF-K11-01: header and Overview read one MVPs-live count (use cases, not versions); loading is not 0', async () => {

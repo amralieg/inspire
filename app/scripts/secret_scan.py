@@ -15,10 +15,13 @@ RULES = {
     "jwt": re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+"),
     "bearer": re.compile(r"\bBearer\s+(?!<|\$|\{|token\b|redacted)[\w.~+/=-]{16,}", re.I),
     "private-key": re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----"),
+    "local-path": re.compile(r"(?<![\w.])(?:/home/[a-z_][\w.-]*|/Users/[A-Za-z_][\w.-]*)/"),
     "cloud-key": re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bxox[abprs]-[A-Za-z0-9-]{10,}"),
 }
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 DEFAULT_ALLOW_EMAIL = r"@(?:example\.(?:com|org|net)|b\.co|users\.noreply\.github\.com|databricks\.com)$|^(?:no-?reply)@"
+APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPORT_DIRS = ("walks", "reports")
 SKIP_DIRS = {".git", "node_modules", "dist", "__pycache__"}
 MAX_BYTES = 20_000_000
 
@@ -57,11 +60,12 @@ def scan_paths(paths, host_re=None, allow_email=DEFAULT_ALLOW_EMAIL):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("paths", nargs="+")
+    ap.add_argument("paths", nargs="*")
     ap.add_argument("--host-re", default=None, help="regex for hosts that must never appear (e.g. the workspace host)")
     ap.add_argument("--allow-email", default=DEFAULT_ALLOW_EMAIL)
     args = ap.parse_args(argv)
-    hits = scan_paths(args.paths, args.host_re, args.allow_email)
+    paths = args.paths or [d for d in (os.path.join(APP_ROOT, r) for r in REPORT_DIRS) if os.path.isdir(d)]
+    hits = scan_paths(paths, args.host_re, args.allow_email)
     for path, number, rule in hits:
         print(f"{path}:{number}: {rule}")
     return 1 if hits else 0

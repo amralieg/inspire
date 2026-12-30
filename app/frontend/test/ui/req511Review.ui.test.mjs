@@ -101,7 +101,7 @@ test('2: A6 column order: name, Build MVP, Strategy Docs, score box, value box o
     // REQ-608 runs#29: the Sort control is chips of the four orders; the six column sorts are these headers.
     assert.equal(await page.getByRole('radiogroup', { name: 'Sort' }).count(), 0, 'REQ-658: no Sort chips; the six headers are the sorts');
     for (const h of ['#', 'Use case', 'MVP', 'Docs', 'Score', 'Value']) assert.ok(heads.some((t) => t.toLowerCase().startsWith(h.toLowerCase())), `header ${h} in ${JSON.stringify(heads)}`);
-    assert.ok(!heads.some((t) => /^domain/i.test(t)), 'no Domain column');
+    assert.ok(await list.locator('[data-sort-head="domain"]').evaluate((el) => !!el.parentElement.querySelector('[data-sort-head="name"]')), 'no Domain column: the Domain sort sits inside the Use case header (REQ-610)');
   } finally { await ui.close(); }
 });
 
@@ -281,4 +281,26 @@ test('12: the Docs column marks the use cases with generated docs and sorts by i
     assert.ok(b[0] === DOCS_MADE ? a.at(-1) === DOCS_MADE : a[0] === DOCS_MADE, `the other direction flips: ${a} then ${b}`);
     assert.match(await list.locator('[data-sort-head="docs"]').innerText(), /[▲▼]/, 'the Docs header shows the direction');
   } finally { await ui.close(); }
+});
+
+test('13: REQ-453 the Rename pencil sits right after the last word of the use case name, at 1440 and 1280', async () => {
+  for (const [width, height] of [[1440, 900], [1280, 800]]) {
+    const { ui, page, row } = await openReview({ width, height });
+    try {
+      const r = row('N01-U02');
+      await r.getByRole('button', { name: 'Rename Score upsell' }).waitFor({ timeout: 10000 });
+      const gap = await r.evaluate((el) => {
+        const name = el.querySelector('[data-row-name]');
+        const pencil = el.querySelector('button[aria-label^="Rename"]');
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        const lines = [...range.getClientRects()];
+        const end = lines.reduce((a, b) => (b.bottom > a.bottom || (b.bottom === a.bottom && b.right > a.right) ? b : a));
+        const p = pencil.getBoundingClientRect();
+        return { dx: p.left - end.right, sameLine: p.top < end.bottom && p.bottom > end.top };
+      });
+      assert.ok(gap.sameLine, `the pencil is on the last line of the name at ${width}`);
+      assert.ok(gap.dx >= 0 && gap.dx <= 16, `the pencil starts ${gap.dx}px after the name text at ${width}, not further than 16px`);
+    } finally { await ui.close(); }
+  }
 });

@@ -277,3 +277,11 @@ test('(C47-CUJ-B-BUG-05, REQ-503, REQ-570) a non-design style (Midnight, Violet,
     assert.match(await slideXml(b, 'cover'), new RegExp(`typeface="${theme.font.split(',')[0]}"`));
   }
 });
+
+test('REQ-593g: each use case slide has the use case ID in its title', () => {
+  const outline = agentPptxSlides(ARGS);
+  for (const uc of UCS) {
+    const slide = outline.find((s) => s.key === displayId(uc.No));
+    assert.ok(slide.title.includes(displayId(uc.No)), `${uc.No} slide title "${slide.title}" carries its ID`);
+  }
+});

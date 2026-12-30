@@ -359,3 +359,96 @@ test('REQ-394: an unrelated pair shows no line and Link stays enabled', async ()
     await ui.close();
   }
 });
+
+// REQ-371: both lists are the tables picked in the Unity Catalog step, no more: a table of the same schema that was not picked is in neither list.
+test('REQ-371: Source and Target list exactly the picked tables; an unpicked table of the same schema is in neither (unt35)', async () => {
+  const state = { ...STATE, tables: { 'main.s': ['orders', 'customers', 'refunds'] },
+    columnsByTable: { ...STATE.columnsByTable, [REFUNDS]: [{ column_name: 'refund_id', data_type: 'BIGINT', ordinal_position: 1 }] } };
+  const ui = await openUi('launch', state);
+  const { page } = ui;
+  try {
+    await openRelationships(page);
+    const names = async (side) => (await page.locator(`[data-list="${side}"] button`).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    const [src, tgt] = [await names('source'), await names('target')];
+    assert.deepEqual([...src].sort(), ['customers', 'orders'], `Source lists the two picked tables only, got ${JSON.stringify(src)}`);
+    assert.deepEqual([...tgt].sort(), ['customers', 'orders'], `Target lists the two picked tables only, got ${JSON.stringify(tgt)}`);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-370 #4: a relationship read that never answers ends with the reason and Try again, not a reading line that never ends', async () => {
+  const mount = (app) => app.post('/api/relationships', (req, res, next) => (req.body.table ? undefined : next()));
+  const ui = await openUi('launch', STATE, '', { mount });
+  const { page } = ui;
+  try {
+    await openRelationships(page);
+    await source(page, 'orders').click();
+    await target(page, 'customers').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).click();
+    await page.locator('[data-link-loading]').waitFor({ timeout: 10000 });
+    const error = page.locator('[data-link-dialog] [role="alert"]');
+    await error.waitFor({ timeout: 30000 });
+    assert.match(await error.innerText(), /did not get an answer in time/, 'the end state names why the read ended');
+    assert.equal(await page.locator('[data-link-loading]').count(), 0, 'the reading line is gone once the read has ended');
+    assert.equal(await page.locator('[data-link-dialog]').getByRole('button', { name: 'Try again', exact: true }).count(), 1, 'Try again is offered');
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-370 #3: a read that finds the picked table is a metric view closes the dialog and names it once, in one whole sentence', async () => {
+  const mount = (app) => app.post('/api/relationships', (req, res, next) => (req.body.table ? res.json({ tables: {}, suggestions: [], metric_views: [ORDERS] }) : next()));
+  const ui = await openUi('launch', STATE, '', { mount });
+  const { page } = ui;
+  try {
+    await openRelationships(page);
+    await source(page, 'orders').click();
+    await target(page, 'customers').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).click();
+    const line = page.locator('[data-metric-views-left-out]');
+    await line.waitFor({ timeout: 15000 });
+    assert.equal(await line.count(), 1, 'the metric view is named in one line');
+    assert.equal(await line.locator('p').innerText(), '1 metric view is left out of Data Management: it cannot be filtered. Show it');
+    assert.equal(await page.locator('[data-link-dialog]').count(), 0, 'the dialog closes instead of reading forever');
+    assert.equal(await page.locator('[data-list="source"]').getByRole('button', { name: 'orders', exact: true }).count(), 0, 'the metric view leaves the Source list');
+    assert.equal(await page.locator('[data-list="target"]').getByRole('button', { name: 'orders', exact: true }).count(), 0, 'and the Target list');
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-382: Source, Link and Target sit side by side inside the section with no sideways scroll, long names truncated with the full name on hover, and same-name tables showing their schema, at 1440x900 and 1280x800', async () => {
+  const ui = await openUi('launch', SHARED_STATE);
+  const { page } = ui;
+  try {
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="t"]').click();
+    await idle(page);
+    await page.getByRole('button', { name: /Advanced Settings/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click();
+    await page.locator('[data-relationships]').waitFor({ timeout: 15000 });
+    assert.equal(await source(page, LONG).getAttribute('title'), `main.s.${LONG}`, 'the long name carries its full name on hover');
+    assert.equal(await source(page, LONG).evaluate((el) => getComputedStyle(el).textOverflow), 'ellipsis', 'the long name is truncated');
+    assert.equal(await source(page, 's.orders').count(), 1, 'a same-name table shows its schema in the Source list');
+    assert.equal(await target(page, 't.orders').count(), 1, 'a same-name table shows its schema in the Target list');
+    assert.equal(await source(page, 'orders').count(), 0, 'a same-name table is never shown by its bare name');
+    for (const [width, height] of [[1440, 900], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }, sel);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width}x${height}: no sideways scroll on the page`);
+      assert.ok(await page.evaluate(() => { const el = document.querySelector('[data-relationships]'); return el.scrollWidth <= el.clientWidth; }), `${width}x${height}: no sideways scroll in the section`);
+      const section = await box('[data-relationships]');
+      const src = await box('[data-list="source"]');
+      const link = await box('[data-link-open]');
+      const tgt = await box('[data-list="target"]');
+      assert.ok(src.right <= link.left + 1 && link.right <= tgt.left + 1, `${width}x${height}: Source, Link and Target are left to right`);
+      assert.ok(link.top < src.bottom && link.bottom > src.top && tgt.top < src.bottom && tgt.bottom > src.top, `${width}x${height}: the three share one row`);
+      assert.ok(src.left >= section.left - 1 && tgt.right <= section.right + 1, `${width}x${height}: all three are inside the section`);
+    }
+  } finally {
+    await ui.close();
+  }
+});

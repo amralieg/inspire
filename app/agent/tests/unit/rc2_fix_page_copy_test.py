@@ -152,3 +152,13 @@ def test_the_app_page_name_in_a_refusal_has_no_id_when_the_page_has_no_title(age
     name = agent_ns["implement_app_page_name"]({"id": PAGE_ID, "title": "", "use_case_id": "N01-U01"})
     assert PAGE_ID not in name and name == "the App page of use case N01-U01"
     assert agent_ns["implement_app_page_name"]({"id": PAGE_ID, "title": TITLE, "use_case_id": "N01-U01"}) == f"'{TITLE}' of use case N01-U01"
+
+
+def test_a_failed_app_build_status_error_names_the_page_by_its_title(agent_ns):
+    """The failed-App status line and its warning came from the check refusal 'page n06_u01: ...' with the raw id."""
+    launcher = agent_ns["DatabricksInspire"].__new__(agent_ns["DatabricksInspire"])
+    launcher._implement_app_pages = PAGES
+    refusal = f"the App was run at its default filters and page {PAGE_ID}: chart {CHART_ID} failed: boom"
+    text = launcher._implement_status_error(refusal)
+    assert TITLE in text and CHART_TITLE in text
+    assert PAGE_ID not in text and CHART_ID not in text and internal_hits(text) == []

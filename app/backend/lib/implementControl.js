@@ -1,6 +1,7 @@
 const I = require('./inspireImplement');
 const { int64Id, requireInt64Id } = require('./int64Id');
 const { inspireTagListItems } = require('./inspireJobParams');
+const { SCOPE_REFUSED } = require('./apiRefusal');
 
 const CONTROL_CACHE_MS = 15000;
 const CONTROL_LOG_TABLE = '__inspire_control_log';
@@ -336,6 +337,7 @@ function lakebaseOffer(got, backends, catalog) {
   if (got && (got.status === 404 || got.status === 501 || LAKEBASE_ABSENT_CODES.includes(code))) {
     return { state: 'absent', detail: 'this workspace does not have Lakebase' };
   }
+  if (got && got.status === 403 && SCOPE_REFUSED.test(errorOf(got))) return catalog ? lakebaseCatalogOffer(catalog) : { state: 'available', detail: '' };
   if (got && got.status === 403) return { state: 'denied', detail: errorOf(got) };
   return { state: 'unknown', detail: errorOf(got) };
 }

@@ -6,7 +6,7 @@ import { ExplainButton } from './Genie.jsx';
 import Markdown from './Markdown.jsx';
 import { AGENT_OPEN, showVisible } from './agentView.js';
 import { askGenieAbout, fixQuestion, genieOn } from './genieAsk.js';
-import { BUSY_TITLE, fieldsOf, tableContext } from './explain.js';
+import { BUSY_TITLE, explainedState, fieldsOf, tableContext } from './explain.js';
 import { AskGenie } from './AskGenie.jsx';
 import { DraftDialog } from './Draft.jsx';
 import { OPEN_TAB, UNCHECKED_TAB, tabChoice, withRecord, withoutRecord } from './links.js';
@@ -39,7 +39,7 @@ import { recordName, recordSentenceName,
   REOPEN, REOPEN_ASK, REOPENED, REOPENED_SAID, needsReopen, UNASSIGN, UNASSIGN_VALUES, UNASSIGNED_SAID, patchesOf, patchRows,
 } from './records.js';
 import { SectionHelp } from './SectionHelp.jsx';
-import { approvalValues, isAwaitingApproval } from './records.js';
+import { approvalValues, isAwaitingApproval, noteBoxes } from './records.js';
 import { moneyKindOf, moneyLabel } from './impact.js';
 import RecordStory from './RecordStory.jsx';
 import { FocusStack } from './Focus.jsx';
@@ -234,7 +234,7 @@ function ActionPanel({ action, owners, pageId, reason, owner, closing, unit, kin
         <OwnerList id={`owners-${pageId}`} owners={owners} />
         <label className="in"><span>Status</span><ChoiceSelect name={CHOICE_COLUMN} choices={action.choices} value={form.choice} status={form.status} onChange={(id) => setForm((f) => pickChoice(f, action.choices, id))} /></label>
         <label className="in"><span>Due</span><input type="date" name="action_due" value={form.due} onChange={set('due')} /></label>
-        <label className="in in--wide"><span>Note</span><textarea dir="auto" name="action_note" rows={2} value={form.note} onChange={set('note')} /></label>
+        {noteBoxes(statusKind(form.status), closing).includes('action_note') && <label className="in in--wide"><span>Note</span><textarea dir="auto" name="action_note" rows={2} value={form.note} onChange={set('note')} /></label>}
         {closing && statusKind(form.status) === 'done' && (
           <>
             <label className="in"><span>{cap(savedWords(unit, kind))}<small> · optional</small></span>
@@ -366,8 +366,8 @@ function Drawer({ queue = null, meta, row: given, onClose, history, canModify, t
   }, [linkKey, pageId, nonce]);
   const explain = genieOn(app, pageId) && onExplain ? () => {
     setExplained({ state: 'busy' });
-    Promise.resolve(onExplain('record', title, { ...explainContext(meta, log.data, row, unit, kind), key: linkKey }, { inPlace: true })).then((answer) => {
-      if (explainKey.current === linkKey) setExplained(answer?.text ? { state: 'done', text: answer.text } : { state: 'failed' });
+    explainedState(() => onExplain('record', title, { ...explainContext(meta, log.data, row, unit, kind), key: linkKey }, { inPlace: true })).then((answer) => {
+      if (explainKey.current === linkKey) setExplained(answer?.text ? answer : { state: 'failed' });
     });
   } : null;
   const ask = (question) => {

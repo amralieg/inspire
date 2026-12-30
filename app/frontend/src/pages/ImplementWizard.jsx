@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { moneyPartsOf } from '../lib/moneyParts.js';
 import { MEASURE_LABELS as MONEY_PART_LABEL, measureAnswersOf, measureRows, specSeededFromSaved, specWithMeasure } from '../lib/measureSettings.js';
 import BuildChoice from '../components/BuildChoice';
+import SamplesCopyMessage from '../components/SamplesCopyMessage';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { fetchSavedAnswers } from '../lib/calculatedValue';
 import { displayId } from '../../../shared/useCaseId.mjs';
@@ -100,7 +101,7 @@ import {
   stepIndexOf,
   lostTablesText,
   missingSourcePick,
-  SOURCE_REFUSED_REASON, samplesCopyNotice,
+  SOURCE_REFUSED_REASON,
   sourceRequestObjects,
   ACCESS_CHECKING,
   accessCheckingText, buildNowDefaultsText, dataCheckingText,
@@ -183,6 +184,7 @@ import {
   RESULT_TABLE_MOVE_NOTE,
   MERGE_OUTPUTS,
   resultTableParts,
+  resultTableShortName,
   withResultTable,
   withOutput,
   withAppAccess,
@@ -216,7 +218,7 @@ import {
   vibesProblem,
   vibePreviousProblem,
   vibePreviousChoices,
-  builtVersion, liveVersionForVibes,
+  builtVersion, liveVersionForVibes, liveAppVersion,
   VIBES_STEP_TITLE,
   VIBES_STEP_NOTE,
   vibesSkippedText,
@@ -318,6 +320,7 @@ import {
   scopedGroupRows,
 } from '../lib/runScope';
 import BusyNote from '../components/BusyNote';
+import WizardStepper from '../components/WizardStepper';
 
 const CARD_CONTROL_SELECTOR = 'label,input,button,a,select,textarea,[role="radio"],[role="checkbox"],[role="button"]';
 const ICONS = { notebook: NotebookPen, dashboard: LayoutDashboard, genie_space: Sparkles, app: AppWindow, alert: Bell };
@@ -486,6 +489,8 @@ export default function ImplementWizard({
   const [backToSummary, setBackToSummary] = useState(false);
   const [visited, setVisited] = useState([]);
   const [spec, setSpec] = useState(() => defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessionId }));
+  const sameCheckSpecs = useRef(new WeakSet());
+  const sameCheck = (prev, next) => { if (next !== prev) sameCheckSpecs.current.add(next); return next; };
   const [context, setContext] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadTry, setLoadTry] = useState(0); // REQ-E2E-02: a context read that never answers ends in a plain error with Try again
@@ -696,7 +701,8 @@ export default function ImplementWizard({
   const carriedScope = context?.table_scope || {};
   const dataScope = chosenTableScopes(spec.data, carriedScope);
   const setDataScope = (scopes) => setSpec((prev) => withChosenScope(prev, scopes));
-  const scopeNow = readinessScope(spec, ucRow, dataScope);
+  const forecastDateFallback = /forecast/i.test(fieldOf(ucRow, 'Analytics Technique', 'analytics_technique')) ? String(scopeProfile.profile?.time_column || '').trim() : '';
+  const scopeNow = readinessScope(spec, ucRow, dataScope, forecastDateFallback);
   const scopeKey = JSON.stringify(scopeNow);
   const readCounted = countedFor(readiness, scopeNow);
   const scopeCounted = Boolean(readCounted);
@@ -794,7 +800,7 @@ export default function ImplementWizard({
         const collected = withCollectedVibes(kept, focus?.collected);
         const next = collected.spec;
         if (!next.config.warehouse_id) next.config.warehouse_id = warehouseId;
-        setSpec(next);
+        setSpec((prev) => (next.money || !prev.money ? next : { ...next, money: prev.money })); // a saved plan's money wins; the default rule that landed before this load is only the fallback
         setMissingTables(missing);
         const focusBuild = buildOfFocus(focus) || remembered.current.choice || BUILD_STANDARD;
         const loadScope = { ...NO_SCOPE_STEPS, editing: Boolean(data.latest), build: focusBuild };
@@ -815,6 +821,7 @@ export default function ImplementWizard({
           setVisited(draft.visited);
           setDraftBack(true);
         }
+        if (focus?.add) setSpec((prev) => withOutput(prev, focus.add, true, data.assets));
         const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
         const chosenOf = (t) => ((next.data.removed_tables || []).some((r) => same(r, t)) ? ''
           : next.data.tables[Object.keys(next.data.tables).find((k) => same(k, t))] || t);
@@ -870,7 +877,7 @@ export default function ImplementWizard({
     sourceTables.forEach((t) => { loadColumns(t); });
   }, [context, sourceTables.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (loading || !touched.current || !draftStamp.current) return;
     writeWizardDraft(draftKey, { stamp: draftStamp.current, spec, step, build, visited });
   }, [loading, draftKey, spec, step, build, visited]);
@@ -888,13 +895,13 @@ export default function ImplementWizard({
     bodyHeight.current = body.clientHeight;
   }, []);
   useLayoutEffect(keepBottomEdge);
-  useEffect(() => {
-    const body = bodyRef.current;
+  const watchBody = useCallback((body) => {
+    bodyRef.current = body;
     if (!body || typeof ResizeObserver === 'undefined') return undefined;
     const watch = new ResizeObserver(keepBottomEdge);
     watch.observe(body);
-    return () => watch.disconnect();
-  }, [keepBottomEdge]);
+    return () => { watch.disconnect(); bodyRef.current = null; };
+  }, [keepBottomEdge, loading]);
   useEffect(() => {
     bodyRef.current?.scrollTo?.(0, 0);
     setVisited((prev) => (prev.includes(step) ? prev : [...prev, step]));
@@ -1036,7 +1043,7 @@ export default function ImplementWizard({
   }, [scopeKey, stepId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const countDataScope = async () => {
-    const scope = readinessScope(spec, ucRow, dataScope);
+    const scope = readinessScope(spec, ucRow, dataScope, forecastDateFallback);
     if (scope.table) {
       // busy-ok: the Next button draws a spinning icon beside the checking text
       setChecking('Checking the data');
@@ -1132,7 +1139,7 @@ export default function ImplementWizard({
         profile = done.profile;
       }
       const next = list[stepIndexOf(list, nextStepAfter(list, stepId, { backToSummary, visited }))];
-      if (next.id === 'first_run' || (standard && stepId === 'delivery')) setSpec((prev) => withProfileDefaults(prev, profile));
+      if (next.id === 'first_run' || (standard && stepId === 'delivery')) setSpec((prev) => sameCheck(prev, withProfileDefaults(prev, profile)));
       setStep(next.id);
     } catch (e) {
       setErrors([e.message]);
@@ -1154,7 +1161,10 @@ export default function ImplementWizard({
   const appBlocked = Boolean(appUnreadable);
   const planReady = steps.filter((s) => BUILD_STEP_IDS.includes(s.id)).every((s) => !stepErrors(s.id, spec, { ...extras, outputBlocks: {}, capabilities: [] }, mode).length); // RC6-W0-02: without the verdict, which this check produces
   const defaultsLoading = !context || scopeProfile.state === 'loading'; // no choice made yet: nothing to check
-  const preflightReq = useRef({ key: '', promise: null });
+  const preflightReq = useRef({ key: '', epoch: '', promise: null });
+  const entries = useRef({ step: null, n: 0 });
+  if (entries.current.step !== stepId) entries.current = { step: stepId, n: entries.current.n + (stepId === SUMMARY_STEP.id ? 1 : 0) };
+  const epoch = `${grantRound}|${entries.current.n}`;
   useEffect(() => {
     if (!buildStep || defaultsLoading || resultTableProblems(spec.config.result_table).length) return undefined;
     let cancelled = false;
@@ -1162,15 +1172,18 @@ export default function ImplementWizard({
     const checks = preflightParams(spec);
     if (assetsChosen) checks.set('capabilities', '1');
     const url = `/api/inspire/implement/preflight?${q}&${checks.toString()}`;
-    const key = `${url}|${grantRound}|${specKey}`;
-    // The verdict of the previous spec is dropped now, so no check result shows while this one runs. The same request is never sent twice.
-    if (preflightReq.current.key !== key) {
+    const key = `${url}|${specKey}`;
+    const was = preflightReq.current;
+    if (was.epoch === epoch && was.promise && was.key !== key && sameCheckSpecs.current.has(spec)) preflightReq.current = { ...was, key };
+    else if (was.epoch !== epoch || was.key !== key) {
+      const asked = was.epoch && was.epoch.split('|')[0] !== String(grantRound);
+      preflightReq.current = { key, epoch, promise: asked ? apiPostJson(url, { spec: sent }, { raise: false }) : null };
       setPreflight(null);
       setPreflightError('');
     }
     const timer = setTimeout(async () => {
       const planNow = lastStep && !ownErrorsKey && planReady && !appBlocked;
-      if (preflightReq.current.key !== key) preflightReq.current = { key, promise: apiPostJson(url, { spec: sent }, { raise: false }) };
+      if (!preflightReq.current.promise) preflightReq.current = { key, epoch, promise: apiPostJson(url, { spec: sent }, { raise: false }) };
       const [pre, planned] = await Promise.allSettled([
         preflightReq.current.promise,
         planNow
@@ -1191,7 +1204,7 @@ export default function ImplementWizard({
       setChecksBusy(false);
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [buildStep, specKey, ownErrorsKey, planReady, q, grantRound, appBlocked, lastStep, assetsChosen, defaultsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [buildStep, specKey, ownErrorsKey, planReady, q, epoch, appBlocked, lastStep, assetsChosen, defaultsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nameApp = (value) => {
     appNameTyped.current = true;
@@ -1221,6 +1234,8 @@ export default function ImplementWizard({
       setContext(data);
       setAppGrant({ ...got, text: appGrantText(got) });
       setAppUnreadable(got.app_unreadable || null);
+      setPreflight(null);
+      setPreflightError('');
       setGrantRound((n) => n + 1);
     } catch (e) {
       setAppGrant({ ran: [], failed: [], error: e.message });
@@ -1489,7 +1504,7 @@ export default function ImplementWizard({
       const kept = top && !IMPLEMENT_OUTPUTS.some((o) => next.outputs[o.id]) ? withOutput(next, top.id, true, context?.assets) : next;
       const lost = droppedOutputs(prev, kept, blocks);
       if (lost.length) setDropped((was) => [...was.filter((d) => !lost.some((l) => l.id === d.id)), ...lost]);
-      return kept;
+      return sameCheck(prev, kept);
     });
   }, [loading, unavailableKey, context?.assets, stepId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1553,6 +1568,9 @@ export default function ImplementWizard({
     ...(buildStep ? [lastStep ? planError : '', lastStep ? '' : preflightError, ...deliveryChecks, ...earlierGaps] : []),
   ].filter(Boolean))];
   const checkAgain = async () => {
+    setPreflight(null);
+    setPreflightError('');
+    setGrantRound((n) => n + 1);
     try {
       const data = await apiFetch(`/api/inspire/implement/context?${contextQ}`);
       setContext(data);
@@ -1560,7 +1578,6 @@ export default function ImplementWizard({
     } catch (e) {
       setErrors([e.message]);
     }
-    setGrantRound((n) => n + 1);
   };
   // A picked table that is gone, a metric view, or a table whose type cannot be read stays wrong until the person changes the pick: no Try again.
   const footerRetry = new Map([
@@ -1636,7 +1653,7 @@ export default function ImplementWizard({
     <Overlay title={title} uc={uc} steps={steps} stepsReady={!loading && scopeReady} step={stepIndex} part={foldPanels.length > 1 && !(standard && stepId === 'where') ? { at: foldPanels.indexOf(foldActive) + 1, of: foldPanels.length } : null} reach={reach} done={done} onGo={goTo} onDetails={() => setDetails(true)}
       onClose={cancel} onTouch={markTouched}>
       {details && <UseCaseDrawer title={title} ucRow={ucRow} spec={spec} patch={patch} onOwner={(owner) => setSpec((prev) => withDecisionOwner(prev, owner))} onClose={() => setDetails(false)} />}
-      <div ref={bodyRef} data-wizard-body="" className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-5">
+      <div ref={watchBody} data-wizard-body="" className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-5">
         {draftBack && (
           <div role="note" aria-label="Your draft" data-wizard-draft="" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-info-bg px-3 py-2 text-[12px] text-text-primary">
             <span>{DRAFT_BACK_NOTE}</span>
@@ -1841,7 +1858,7 @@ export default function ImplementWizard({
           </section>
         )}
 
-        {foldLine('results', 'Result table', spec.config.result_table || 'not set yet')}
+        {foldLine('results', 'Result table', resultTableShortName(spec.config.result_table) || 'not set yet')}
         {resultsOn && isOpenSection('results') && (
           <Advanced open={resultsShown} onToggle={() => { if (resultsShown) { setAdvanced((prev) => ({ ...prev, results: false })); setDataChoice('closed'); } else setDataChoice('results'); }} what="result table" closeLabel="Hide"
             summary={`Result table: ${spec.config.result_table || 'not set yet'}`}>
@@ -2301,7 +2318,7 @@ export default function ImplementWizard({
                   profile={scopeProfile.profile} moneyApi={moneyApi.current} kpiOptions={kpiOptions} trackedKpi={trackedKpi} best={best}
                   before={context?.latest ? kpiTargetOf(context.latest.spec_json) : null} /></> }} />
             {shows('vibes') && (
-              <VibesPanel spec={spec} built={built} live={liveFor} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
+              <VibesPanel spec={spec} built={built} live={liveFor} isLive={liveAppVersion(context?.history) != null} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
                 onPrevious={(choice) => patch('vibe_previous', choice)} />
             )}
             <section aria-label="What go/inspire picked" data-picked-summary="" className="bg-bg border border-border rounded-lg p-4 space-y-3">
@@ -2351,7 +2368,10 @@ export default function ImplementWizard({
             )}
 
             {folderWarning && <p role="note" aria-label="Where go/inspire saves the MVP" className="text-xs text-warning-fg">{folderWarning}</p>}
-            {plan?.summary?.app_reads?.text && <p role="note" aria-label="Data the new App cannot read" data-app-reads-warning="" className="text-xs text-warning-fg">{plan.summary.app_reads.text}</p>}
+            {plan?.summary?.app_reads?.text && (
+              <PlainMessage as="p" role="note" aria-label="Data the new App cannot read" data-app-reads-warning="" className="text-xs text-warning-fg" copy
+                text={plan.summary.app_reads.text} extra={[...new Set([...(plan.summary.app_reads.grants || []), ...(plan.summary.app_reads.tables || []).flatMap((t) => t.grants || [])])]} />
+            )}
             {generalChecks.some(([, v]) => !v.ok || v.warn) && (
               <section className="space-y-1" aria-label="Access checks">
                 {generalChecks.filter(([, v]) => !v.ok || v.warn).map(([k, v]) => <CheckLine key={k} check={v} label={PREFLIGHT_LABELS[k] || k.replace(/_/g, ' ')} />)}
@@ -2495,9 +2515,9 @@ export default function ImplementWizard({
             {footerErrors.map((e, i) => <PlainMessage key={`${i}-${e}`} text={e} onRetry={footerRetry.get(e) || null} copy={footerRetry.has(e)} className="text-xs text-error-fg" />)}
           </div>
         )}
-        {missingSourcePick(missingTables) && (
+        {missingSourcePick(missingTables, steps) && (
           <button data-variant="secondary" type="button" data-pick-replacement="" className="self-start text-xs font-semibold text-primary underline"
-            onClick={() => { changeStep(missingSourcePick(missingTables).step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables).label}</button>
+            onClick={() => { const pick = missingSourcePick(missingTables, steps); if (pick.build) chooseBuild(pick.build); changeStep(pick.step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables, steps).label}</button>
         )}
         <div className="flex items-center justify-between gap-3">
           <button data-variant="secondary"
@@ -2516,9 +2536,7 @@ export default function ImplementWizard({
             {lastStep && !sourceAccessRefused && (
               <p data-access-progress="" aria-hidden={!checksBusy} className={`whitespace-nowrap text-xs tabular-nums text-text-secondary ${checksBusy ? '' : 'invisible'}`}>{accessCheckingText(checksBusy ? checkSeconds : 0)}</p>
             )}
-            {samplesCopyNotice(preflight?.sample_copies) && (
-              <p data-samples-copy-notice="" className="text-xs text-text-secondary">{samplesCopyNotice(preflight.sample_copies)}</p>
-            )}
+            <SamplesCopyMessage tables={sourceTables} step={step} copies={preflight?.sample_copies} />
             {lastStep && (
               <p role="status" data-access-verdict={accessVerdict === 'pending' ? 'pending' : undefined} className="sr-only">
                 {accessVerdict === 'pending' ? ACCESS_CHECKING : ''}
@@ -2589,9 +2607,9 @@ function SegmentButton({ on, disabled = false, onClick, option, children }) {
   );
 }
 
-function VibesPanel({ spec, built, live, next, blocks, onChange, onPrevious }) {
+function VibesPanel({ spec, built, live, isLive = true, next, blocks, onChange, onPrevious }) {
   const asked = String(spec.vibes ?? '').trim() !== '';
-  const choices = built != null && asked ? vibePreviousChoices(live ?? built, next, Boolean(spec.outputs?.alert)) : [];
+  const choices = built != null && asked ? vibePreviousChoices(live ?? built, next, Boolean(spec.outputs?.alert), isLive) : [];
   const skipped = vibesSkippedText(spec, blocks);
   const skippedAsks = skippedAsksText(spec);
   return (
@@ -3634,6 +3652,9 @@ function SourceTableBlocks({ tables, spec, setSpec }) {
             <p data-table-columns="" className="text-xs text-text-secondary">
               Columns go/inspire reads: {reads.length ? reads.join(', ') : 'go/inspire\'s choice, from the use case\'s Databricks AI instruction'}
             </p>
+            <p data-table-row-filters="" className="text-xs text-text-secondary">
+              Row filters: {(spec.data.filters || []).filter((f) => f.table === table).map(rowFilterText).join('; ') || 'none, every row is read'}
+            </p>
           </div>
         );
       })}
@@ -3734,24 +3755,14 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
             </div>
             <>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            {stepsReady ? <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
-              {steps.map((item, i) => {
-                const label = <>{stepsReady && done[i] && <Check size={14} className="text-success-fg" aria-hidden="true" />}{i + 1}. {item.label}</>;
-                return (
-                  <li
-                    key={item.id}
-                    aria-current={stepsReady && i === step ? 'step' : undefined}
-                    className={`shrink-0 whitespace-nowrap rounded-full ${i === step ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < step ? 'text-text-primary' : 'text-text-tertiary'}`}
-                  >
-                    {stepsReady && onGo && i !== step && reach[i] ? (
-                      <button data-variant="secondary" type="button" data-step-go={item.id} onClick={() => onGo(item.id)} className="inline-flex items-center gap-1 px-1 py-1 rounded-full hover:underline glow-focus">{label}</button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-1 py-1" aria-disabled={i === step ? undefined : 'true'}>{label}</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol> : <p data-step-bar-loading="" className="flex items-center gap-1 py-1 text-xs text-text-tertiary"><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Loading the steps…</p>}
+            {stepsReady ? <WizardStepper index={step} items={steps.map((item, i) => {
+              const label = <>{done[i] && <Check size={14} className="text-success-fg" aria-hidden="true" />}{i + 1}. {item.label}</>;
+              return { key: item.id, content: onGo && i !== step && reach[i] ? (
+                <button data-variant="secondary" type="button" data-step-go={item.id} onClick={() => onGo(item.id)} className="inline-flex items-center gap-1 px-1 py-1 rounded-full hover:underline glow-focus">{label}</button>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-1 py-1" aria-disabled={i === step ? undefined : 'true'}>{label}</span>
+              ) };
+            })} /> : <p data-step-bar-loading="" className="flex items-center gap-1 py-1 text-xs text-text-tertiary"><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Loading the steps…</p>}
             {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length}</p>}
             </div>
             {stepsReady && <span className="sr-only">Step {step + 1} of {steps.length}</span>}

@@ -28,6 +28,7 @@ import { PlainMessage } from '../components/TechnicalDetails';
 import RunCountChips from '../components/RunCountChips';
 import { usePlanAdvance } from '../lib/wizPlanClient';
 import { START_NEW_DISCOVERY } from '../lib/startWizard';
+import { readSessionsShortThenFull } from '../lib/sessionsRead';
 
 // The wizard (and LaunchPage under it) loads when the person opens it, not with the main App file.
 const StartWizard = lazy(() => import('../components/startWizard/StartWizard'));
@@ -292,10 +293,9 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     }
 
     // RC11K-K16-02: the newest runs show at once; the full list replaces them when it lands.
-    const load = async (all) => {
+    const load = async (url) => {
       try {
-        const q = new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, ...(all ? { all: '1' } : {}) });
-        const resp = await fetch(`/api/inspire/sessions?${q}`, { headers: requestHeaders(token, databricksHost, {}, showcase) });
+        const resp = await fetch(url, { headers: requestHeaders(token, databricksHost, {}, showcase) });
         const refused = resp.ok ? null : await responseError(resp.clone());
         if (resp.ok) {
           const data = await resp.json();
@@ -315,7 +315,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         setLoading(false);
       }
     };
-    load(false).then(() => load(true));
+    readSessionsShortThenFull(load, { inspire_database: inspireDatabase, warehouse_id: warehouseId });
   }, [token, databricksHost, warehouseId, inspireDatabase, showcase]);
 
   // RC5-587-01: a run still going counts its use cases and domains from the steps Monitor and Review read; the list row holds only finished runs' rows.

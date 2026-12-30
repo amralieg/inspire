@@ -18,7 +18,8 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
   const catalog = ((/FROM `([^`]+)`\.information_schema\.columns/.exec(sql) || [])[1] || '').toLowerCase();
   const named = (re) => parameters.filter((p) => re.test(p.name));
   const whole = sql.includes('(TRUE)');
-  const searching = sql.includes('ILIKE :q');
+  const search = sql.includes('COUNT(*) OVER () AS total');
+  const searching = search && sql.includes('ILIKE :q');
   // The pattern decides the match as ILIKE does: a leading % is ends-with, a trailing % is starts-with, both is contains (REQ-379).
   const raw = searching ? String(named(/^q$/)[0].value) : '';
   const leading = raw.startsWith('%');
@@ -29,12 +30,12 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
     if (trailing && !leading) return name.startsWith(text);
     return name.includes(text);
   };
-  const schemas = searching ? named(/^s\d+$/).map((p) => p.value) : [];
-  const pairs = searching
+  const schemas = search ? named(/^s\d+$/).map((p) => p.value) : [];
+  const pairs = search
     ? named(/^ts\d+$/).map((p, i) => [p.value, (named(/^tt\d+$/).find((x) => x.name === `tt${i}`) || {}).value])
     : named(/^s\d+$/).map((p, i) => [p.value, (named(/^t\d+$/).find((x) => x.name === `t${i}`) || {}).value]);
   // The scope statements bind one s<i> per distinct schema (no t<i>): every table of that schema is in scope; the route keeps the picked ones.
-  const bySchema = !searching && !named(/^t\d+$/).length ? named(/^s\d+$/).map((p) => p.value) : [];
+  const bySchema = !search && !named(/^t\d+$/).length ? named(/^s\d+$/).map((p) => p.value) : [];
   const inScope = (schema, table) => whole || schemas.includes(schema) || bySchema.includes(schema) || pairs.some(([s, t]) => s === schema && t === table);
   const rows = [];
   for (const [name, cols] of Object.entries(columnsByTable)) {
@@ -45,7 +46,7 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
       rows.push({ table_schema: schema, table_name: table, column_name: col.column_name, data_type: col.data_type });
     }
   }
-  if (!searching) return rows;
+  if (!search) return rows;
   return rows.slice(0, 300).map((r) => ({ ...r, total: rows.length }));
 }
 
@@ -203,6 +204,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       }
 
   registerImplementRoutes(app, withWire(state, {
+    ...(state.contextFeaturesBudgetMs ? { contextFeaturesBudgetMs: state.contextFeaturesBudgetMs } : {}),
     ...(state.preflightBudgetMs ? { preflightBudgetMs: state.preflightBudgetMs } : {}),
     ...(state.buildStamp ? { buildStamp: () => state.buildStamp } : {}),
     ...(state.onValueSaved ? { onValueSaved: state.onValueSaved } : {}),
@@ -259,8 +261,8 @@ function makeApp(overrides = {}, { mount } = {}) {
         if (unknown) throw new Error(`[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name \`${unknown}\` cannot be resolved.`);
         if (sql.includes('GROUP BY ROLLUP')) return { rows: state.portfolioMvps || [] };
         // The real query filters by use case (use_case_id = :uc); the fixture history is for the whole session.
-        const askedHistory = ((parameters || []).find((p) => p.name === 'uc') || {}).value;
-        return { rows: (state.history || []).filter((row) => askedHistory === undefined || String(row.use_case_id) === String(askedHistory)) };
+        const askedHistory = (parameters || []).filter((p) => /^uc\d*$/.test(p.name)).map((p) => String(p.value));
+        return { rows: (state.history || []).filter((row) => !askedHistory.length || askedHistory.includes(String(row.use_case_id))) };
       }
       if (sql.includes('u.business_domain AS domain')) return { rows: state.useCaseScope || [] };
       if (sql.includes('__inspire_usecases')) {
@@ -305,7 +307,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       if (sql.includes('information_schema.columns') && sql.includes('WITH o AS')) {
         return { rows: state.swapRowsByToken ? state.swapRowsByToken[token] || [] : state.swapRows || [] };
       }
-      if (sql.includes('information_schema.columns') && state.columnsByTable && (sql.includes('ILIKE :q') || sql.includes('table_schema = lower(:s0)'))) {
+      if (sql.includes('information_schema.columns') && state.columnsByTable && (sql.includes('COUNT(*) OVER () AS total') || sql.includes('table_schema = lower(:s0)'))) {
         return { rows: scopeRowsOf(state.columnsByTable, sql, parameters || []) };
       }
       if (sql.includes('information_schema.columns') && state.columnsByTable) {
@@ -345,7 +347,7 @@ function makeApp(overrides = {}, { mount } = {}) {
     }, 'sql', 3),
     sqlResultToObjects,
     dbFetch: traced(dbFetchImpl, 'fetch', 2),
-    fetchInspireSessionWidgetRow: async () => { state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
+    fetchInspireSessionWidgetRow: async () => { if (state.sessionLatencyMs) await new Promise((done) => setTimeout(done, state.sessionLatencyMs)); state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
     notebookParamsFromSessionForGenerateRun: (session, sid) => ({
       '15_operation': 'Implement Use Cases',
       '00_business_name': session.business_name,
@@ -536,4 +538,4 @@ async function listen(app) {
   };
 }
 
-module.exports = { makeApp, json, listen, sqlResultToObjects, ORG_ID };
+module.exports = { makeApp, json, listen, sqlResultToObjects, scopeRowsOf, ORG_ID };

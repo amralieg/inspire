@@ -31,6 +31,14 @@ import _nbload
 from _nbload import (AGENT_NB, ROOT, code_cells, install_stubs,  # noqa: F401
                      notebook_cells, strip_magic_lines)
 
+def node_runs():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(os.path.dirname(ROOT), "scripts", "serverless_ci_runner.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return bool(mod.node_version())
+
+
 IMPL_CELL_INDEX = 1
 EXPECTED_CELL_COUNT = 3
 REPO_ASSETS_ENV = "INSPIRE_REPO_ASSETS"
@@ -224,3 +232,8 @@ def assign_node(class_name, attr_name, notebook_path=None):
                                              for t in n.targets):
             return n
     raise AssertionError("class %s has no attribute assignment %r" % (class_name, attr_name))
+
+
+def stub_get_or_create(monkeypatch, ns, spark):
+    builder = ns["SparkSession"].builder
+    monkeypatch.setattr(builder if isinstance(builder, type) else type(builder), "getOrCreate", lambda *args, **kwargs: spark)

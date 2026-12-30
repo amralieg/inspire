@@ -3,7 +3,7 @@ import { sameUseCaseId, displayId } from '../../../shared/useCaseId.mjs';
 import {
   BUILT_ASSET_STATES, IMPLEMENT_DONE_STATUSES, IMPLEMENT_OUTPUTS, IMPLEMENT_UNINSTALLED, IMPLEMENT_VIBE_NOT_MET, assetLabel, builtVersion, heldAsks,
   holderNames, holdersText, holdoutText, joinWords, partAsks, partLabel, partOf, rebuildableOutputs, statusChip, versionActive, vibesKey, VIBE_NOT_MET_FIRST,
-  APP_INSIDE_PLACEMENT, VIBE_FEATURES_LABEL, VIBE_PREVIOUS_DEFAULT, insideInspire, isAppUpdate, liveAppVersion, mvpFilterMatches, sideAppVersion, nextSpecFrom, openVibeAsks, undeliveredOutputs, withCollectedVibes,
+  APP_INSIDE_PLACEMENT, VIBE_FEATURES_LABEL, VIBE_PREVIOUS_DEFAULT, insideInspire, isAppUpdate, liveAppVersion, mvpFilterMatches, shownSideAppVersion, nextSpecFrom, openVibeAsks, undeliveredOutputs, withCollectedVibes,
 } from './implementWizard.js';
 import { formatWhen } from './formatWhen.js';
 import { noteBuildStarted } from './progressView.js';
@@ -209,8 +209,11 @@ const CARD_LINK_ORDER = ['app', 'dashboard', 'genie_space', 'alert'];
 export function cardAssetLinks(latest) {
   if (!latest || typeof latest !== 'object') return [];
   const delivered = new Set(deliveredOutputs(latest));
+  const liveApp = String(latest.live_app_url || '').trim();
+  const newerBuild = Number(latest.live_version) > 0 && Number(latest.live_version) !== Number(latest.spec_version);
+  if (newerBuild && /^https:\/\//i.test(liveApp)) delivered.add('app');
   return CARD_LINK_ORDER
-    .map((id) => ({ id, label: CARD_LINK_LABELS[id], url: String(latest[OUTPUT_URLS[id]] || '').trim() }))
+    .map((id) => ({ id, label: CARD_LINK_LABELS[id], url: id === 'app' && newerBuild && liveApp ? liveApp : String(latest[OUTPUT_URLS[id]] || '').trim() }))
     .filter((link) => delivered.has(link.id) && /^https:\/\//i.test(link.url));
 }
 
@@ -775,7 +778,7 @@ export function vibeCards(history, latest, stalled = null, notebookUrl = '', pla
   const liveAt = (version) => (version == null ? null : { version, at: at(rows.find((r) => r.spec_version === version)) });
   // REQ-241 (D-LIVE): the App's live version is the one whose App serves the live App name; the newest build's App is the side App until published.
   const liveApp = liveAppVersion(rows);
-  const sideApp = sideAppVersion(rows);
+  const sideApp = shownSideAppVersion(rows);
   const sideAt = (version) => (version == null ? null : { version, at: at(rows.find((r) => r.spec_version === version)) });
   const urlOf = (output) => (output === 'notebook' ? String(notebookUrl || '') : String(base[OUTPUT_URLS[output]] || latest[OUTPUT_URLS[output]] || ''));
   const impact = rowImpact(base);

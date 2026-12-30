@@ -96,6 +96,11 @@ test('bundle:agent-notebook copies the agent files over drifted App copies, and 
   }
 });
 
+test('REQ-389 the premerge gate runs this file, so a stale App copy of the agent notebook cannot merge', () => {
+  const gate = fs.readFileSync(path.join(appRoot, 'scripts', 'premerge-check.sh'), 'utf8');
+  assert.match(gate, /^node --test .*backend\/test\/notebookContract\.test\.js/m);
+});
+
 test('launch UI exposes v1.2.0 quality modes and Auto-Genie widget 13', () => {
   const launchPage = fs.readFileSync(
     path.join(appRoot, 'frontend', 'src', 'pages', 'LaunchPage.jsx'),

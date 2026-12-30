@@ -85,3 +85,22 @@ test('the label names only the picked groups: one to three joined, more than thr
   assert.deepEqual(JSON.parse(T.serializeTableScopes(filterOnly, [TABLE], 'Anything')), { [TABLE]: { columns: ['brand_name'], rows: [{ column: 'brand_name', op: '=', values: ['Northwind'] }] }, use_case_label: 'Anything' },
     'the label is written with an is filter, no group needed'); // sync REQ-612 21db30d4f
 });
+
+test('REQ-380: the group-counts route on a populated column returns each group with its numeric count and no empty reason', async () => {
+  const made = makeApp({ forwardedToken: PERSON, groupCounts: [{ brand_name: 'Tokyo Tidbits', records: '41' }, { brand_name: 'Golden Gate Ginger', records: '7' }] });
+  const srv = await listen(made.app);
+  let body;
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/implement/group-counts?warehouse_id=wh1`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: TABLE, columns: ['brand_name'], filters: [], top: 500 }),
+    });
+    assert.equal(resp.status, 200);
+    body = await resp.json();
+  } finally {
+    await srv.close();
+  }
+  assert.deepEqual(body.groups, [{ brand_name: 'Tokyo Tidbits', records: 41 }, { brand_name: 'Golden Gate Ginger', records: 7 }]);
+  assert.equal(body.reason, '');
+  assert.equal(body.truncated, false);
+});

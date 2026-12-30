@@ -1,4 +1,5 @@
 import base64
+import builtins
 import contextlib
 import inspect
 import io
@@ -6,6 +7,7 @@ import json
 import os
 import pathlib
 import shutil
+import sys
 import tarfile
 import tempfile
 import time
@@ -274,6 +276,11 @@ class PreflightTest(unittest.TestCase):
         self.assertIn("CREATE CATALOG `main`", error)
         self.assertIn("GRANT CREATE CATALOG ON METASTORE TO `someone@example.com`", error)
         self.assertNotIn("could not be read", error)
+
+    def test_req1564_readme_step_3_names_create_catalog_and_the_grant(self):
+        step = next(line for line in (pathlib.Path(__file__).resolve().parents[3] / "README.md").read_text().splitlines() if line.startswith("3. "))
+        self.assertIn("CREATE CATALOG", step)
+        self.assertIn("GRANT CREATE CATALOG ON METASTORE", step)
 
 
 class AppScopesTest(unittest.TestCase):
@@ -767,7 +774,7 @@ def postgres_posts(calls):
 class GrantPlanTest(unittest.TestCase):
     def grant(self, data, listed=("main", "sales", "finance", "samples", "system", "inspire_lakebase"), rights=None, owners=None, catalog="main",
               admin="metastore-admins", fail=None, api=None, lakebase=LAKEBASE, schema_mode=False,
-              notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False, folders=None):
+              notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False, folders=None, endpoints=(), notebook_text=""):
         out = io.StringIO()
         # REQ-456: what a fresh App service principal holds on the catalog: its only group is account users, and the Inspire principal holds its own grants
         fresh = {"account users": ("USE_CATALOG",), "SP": ("USE_CATALOG", "BROWSE", "CREATE_SCHEMA"), **(fresh or {})}
@@ -807,6 +814,7 @@ class GrantPlanTest(unittest.TestCase):
 
         grants = support.grants_stub()
         w = types.SimpleNamespace(statement_execution=Statements(), grants=grants, api_client=grants,
+                                  serving_endpoints=types.SimpleNamespace(list=lambda: iter(endpoints)),
                                   catalogs=types.SimpleNamespace(list=lambda: [types.SimpleNamespace(name=n) for n in listed],
                                                                  get=lambda name: types.SimpleNamespace(name=name, owner=(owners or {}).get(name, "x"))))
         if api is None:
@@ -817,7 +825,7 @@ class GrantPlanTest(unittest.TestCase):
                "api": api, "available_catalogs": [n for n in listed if n != "system"],
                "ASSETS_PATH": "/Workspace/Shared/inspire-ai/assets/v1.3.0", "DATA_CATALOGS": list(data), "api_get": api_get,
                "USER_EMAIL": "someone@example.com", "USER_GROUPS": ["admins"], "LAKEBASE": lakebase,
-               "NOTEBOOK_PATH": notebook, "NEW_APPS_CATALOG_ACCESS": setting}
+               "NOTEBOOK_PATH": notebook, "NEW_APPS_CATALOG_ACCESS": setting, "AGENT_NOTEBOOK_TEXT": notebook_text}
         ctx["SCHEMA_MODE"] = schema_mode
         ctx.update(folders or {})
         ctx["DATA_ALL_PICKED"] = data_all
@@ -830,6 +838,22 @@ class GrantPlanTest(unittest.TestCase):
         grants = essentials(grants) + sorted(g for g in grants if g.startswith(SCAN_PREFIX))
         printed = [line.strip() for line in out.getvalue().splitlines() if line.startswith("  GRANT ")]
         return grants, printed, executed, out.getvalue()
+
+    def test_d_patch_6a_an_install_with_inspire_schema_empty_grants_the_app_principal_can_query_on_a_chat_endpoint(self):
+        self.assertIsNone(setup.inspire_schema_setting(""))
+        calls = []
+        base, _ = lakebase_api()
+
+        def api(method, path, body=None):
+            calls.append((method, path, body))
+            return base(method, path, body)
+        chat = [types.SimpleNamespace(name="databricks-claude-sonnet-4-6", id="id-s46", task="llm/v1/chat", state=None, config=None)]
+        notebook = (pathlib.Path(support.INSTALLER_DIR).parent / "agent" / "agent" / "dbx_inspire_ai_agent.ipynb").read_text(encoding="utf-8")
+        run = self.grant([], api=api, schema_mode=bool(setup.inspire_schema_setting("")), endpoints=chat, notebook_text=notebook)
+        can_query = [(m, p, b) for m, p, b in calls if p.endswith("/permissions/serving-endpoints/id-s46")]
+        self.assertTrue(can_query)
+        self.assertEqual(can_query[0][2], {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_QUERY"}]})
+        self.assertFalse(self.ctx["SCHEMA_MODE"])
 
     def test_a_fresh_app_that_cannot_use_the_catalog_stops_the_install_before_deploy_with_the_exact_grant(self):
         """REQ-456: the probe reads what account users hold; a missing USE CATALOG stops the install and names the way out."""
@@ -1337,6 +1361,54 @@ WANTED_YAML = 'env:\n  - name: "INSPIRE_DATABASE"\n    value: "main._inspire"\n 
 ZIP_YAML = 'env:\n  - name: "NODE_ENV"\n    value: "production"\n'
 
 
+class DeployReturnsOnlyWhenRunningTest(unittest.TestCase):
+    def run_deploy(self, states):
+        reads = {"n": 0}
+
+        def api(method, path, body=None):
+            return Resp(200, {"deployment_id": "d1"})
+
+        def api_get(path):
+            state = states[min(reads["n"], len(states) - 1)]
+            reads["n"] += 1
+            return {"url": APP_URL, "active_deployment": {"deployment_id": "d1", "status": {"state": "SUCCEEDED"}}, "app_status": {"state": state}}
+
+        saved = setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return setup._deploy_once(api, api_get, "inspire-ai", "/src", ""), reads["n"]
+        finally:
+            setup.time = saved
+
+    def test_deploy_returns_before_the_app_is_running_is_a_wait_not_a_return(self):
+        (deploy_id, url), reads = self.run_deploy(["DEPLOYING", "DEPLOYING", "DEPLOYING", "RUNNING"])
+        self.assertEqual(deploy_id, "d1")
+        self.assertGreaterEqual(reads, 4)
+
+    def test_a_deploy_that_never_runs_is_polled_for_the_full_20_minute_window_then_errors(self):
+        reads = {"n": 0}
+
+        def api_get(path):
+            reads["n"] += 1
+            return {"app_status": {"state": "DEPLOYING"}}
+
+        saved = setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError) as caught:
+                setup._wait_app_running(api_get, "inspire-ai", {"app_status": {"state": "DEPLOYING"}}, APP_URL)
+        finally:
+            setup.time = saved
+        self.assertEqual(reads["n"], 20 * 60 // setup.WAIT_POLL_SECONDS)
+        self.assertIn("after 20 minutes", str(caught.exception))
+
+    def test_a_crashed_app_after_deploy_is_an_error(self):
+        with self.assertRaises(RuntimeError) as caught:
+            self.run_deploy(["DEPLOYING", "CRASHED"])
+        self.assertIn("CRASHED", str(caught.exception))
+
+
 class DeployedSettingsTest(unittest.TestCase):
     def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True):
         calls, deployed, polls = [], [], {"n": 0}
@@ -1472,6 +1544,41 @@ class DeployedSettingsTest(unittest.TestCase):
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
+
+    def test_req1108_compute_that_stays_starting_past_five_minutes_then_reaches_active_completes_the_wait(self):
+        starting_polls = 8 * 60 // setup.WAIT_POLL_SECONDS
+        self.assertGreater(starting_polls, 5 * 60 // setup.WAIT_POLL_SECONDS)
+        self.assertGreaterEqual(setup.COMPUTE_WAIT_MINUTES, 10)
+        polls = []
+
+        def api(method, path, body=None):
+            return Resp(409, {}, "App already exists") if path == "/api/2.0/apps" else Resp(200, {})
+
+        def api_get(path):
+            if path != "/api/2.0/apps/inspire-ai":
+                return {"Resources": []}
+            polls.append(path)
+            state = "ACTIVE" if len(polls) > starting_polls else "STARTING"
+            return {"compute_status": {"state": state}, "description": setup.app_description("v1.4.0"), "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)}
+
+        saved, clock = setup.write_app_yaml_deploy, setup.time
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+               "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        error = None
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                try:
+                    setup.step_create_app_and_find_sp(ctx)
+                except Exception as e:
+                    error = e
+        finally:
+            setup.write_app_yaml_deploy, setup.time = saved, clock
+        self.assertNotIn("did not reach ACTIVE", str(error), out.getvalue())
+        self.assertIn("Compute: ACTIVE", out.getvalue())
+        self.assertGreater(len(polls), starting_polls)
 
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
@@ -2039,6 +2146,30 @@ class GenieCodeInstallCheckTest(unittest.TestCase):
         # must-keep: whichever requests is loaded, the setup module's error classes include the ones the tests raise
         for name in ("HTTPError", "ConnectTimeout"):
             self.assertTrue(hasattr(setup.requests.exceptions, name), name)
+
+    def test_req1114_the_requests_stand_in_has_every_verb_and_load_setup_uses_it_without_requests(self):
+        stub = support.requests_stub()
+        for verb in ("get", "post", "put", "patch", "delete"):
+            with self.assertRaises(stub.exceptions.ConnectionError, msg=verb):
+                getattr(stub, verb)("http://x")
+        self.assertEqual(stub.models.Response().status_code, None)
+        saved = {k: sys.modules.pop(k) for k in [k for k in sys.modules if k == "requests" or k.startswith("requests.")]}
+        real_import = builtins.__import__
+        def deny(name, globals=None, *a, **k):
+            if name == "requests" and (globals or {}).get("__name__") == "support":
+                raise ImportError(name)
+            return real_import(name, globals, *a, **k)
+        builtins.__import__ = deny
+        try:
+            loaded = support.load_setup()
+        finally:
+            builtins.__import__ = real_import
+            sys.modules.pop("requests", None)
+            sys.modules.update(saved)
+        for verb in ("get", "post", "put", "patch", "delete"):
+            with self.assertRaises(loaded.requests.exceptions.ConnectionError, msg=verb):
+                getattr(loaded.requests, verb)("http://x")
+        self.assertTrue(issubclass(loaded.requests.exceptions.ConnectTimeout, loaded.requests.exceptions.ConnectionError))
 
     def test_a_notebook_without_the_constants_is_reported_not_raised(self):
         api, calls = self.gateway()

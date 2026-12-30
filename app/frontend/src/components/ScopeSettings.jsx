@@ -189,7 +189,7 @@ function ShowAll({ state, total, hidden, onChange, name }) {
   if (!state.open) {
     if (hidden <= 0) return null;
     return (
-      <button data-variant="secondary" type="button" data-show-all={name} className="text-caption font-medium text-db-red-fg glow-focus" onClick={() => onChange({ open: true, find: '' })}>
+      <button data-variant="secondary" type="button" data-show-all={name} className="inline-flex min-h-6 items-center text-caption font-medium text-db-red-fg glow-focus" onClick={() => onChange({ open: true, find: '' })}>
         Show all {counted(total, 'column')}
       </button>
     );
@@ -199,7 +199,7 @@ function ShowAll({ state, total, hidden, onChange, name }) {
       <input dir="auto" type="search" aria-label={name === 'combine' ? `${GROUPING_FIND} to combine` : GROUPING_FIND}
         placeholder={`${GROUPING_FIND} of ${counted(total, 'column')}`} className={`${NUMBER} w-64`} value={state.find}
         onChange={(e) => onChange({ open: true, find: e.target.value })} />
-      <button data-variant="secondary" type="button" className="text-caption font-medium text-db-red-fg glow-focus" onClick={() => onChange({ open: false, find: '' })}>Show fewer</button>
+      <button data-variant="secondary" type="button" className="inline-flex min-h-6 items-center text-caption font-medium text-db-red-fg glow-focus" onClick={() => onChange({ open: false, find: '' })}>Show fewer</button>
     </div>
   );
 }

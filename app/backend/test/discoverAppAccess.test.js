@@ -156,6 +156,17 @@ test('RC5-597-05: SELECT works but the ABAC policy read, made with the App beare
 
 // REQ-138 (must-exclude): when the App lacks READ METADATA the statements live only in the Permission Required entry; the rest of the answer
 // (warnings, message, error) never carries raw GRANT SQL, so no banner can print it.
+test('D-SL-9A (REQ-417): Permission Required lists only the grants the App lacks; the full set only when the grant check itself failed', async () => {
+  const lacking = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
+  assert.deepEqual((lacking.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`']], JSON.stringify(lacking.data));
+  const I = require('../lib/inspireImplement');
+  const { IMPLEMENT_SOURCE_NEEDS } = require('../lib/implementNeeds');
+  const held = I.accessPlan('main.s.orders', [...LIVE_APP_HOLDS], 'sp-app-id', { needs: IMPLEMENT_SOURCE_NEEDS, refused: ['READ METADATA'] });
+  assert.deepEqual(held.grants.map((g) => g.privilege), ['READ METADATA'], JSON.stringify(held));
+  const failed = I.accessPlan('main.s.orders', null, 'sp-app-id', { needs: IMPLEMENT_SOURCE_NEEDS });
+  assert.deepEqual(failed.grants.map((g) => g.privilege).sort(), IMPLEMENT_SOURCE_NEEDS.map(([p]) => p).sort(), 'a failed check names the full set');
+});
+
 test('REQ-138: a missing App READ METADATA puts the GRANT only in Permission Required, never as raw SQL in a warning or message', async () => {
   const got = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
   assert.equal(got.status, 200, JSON.stringify(got.data));

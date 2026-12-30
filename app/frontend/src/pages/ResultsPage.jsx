@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef, useMemo, Fragment, startTransition } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
+import { sortMarker } from '../lib/sortMarker';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
   Loader2,
@@ -52,7 +53,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import UseCaseRow, { LightRows, ROW_GRID, ROW_CHUNK, ROW_STEP, rowPropsSame } from '../components/results/UseCaseRow';
+import UseCaseRow, { UseCaseList, ROW_GRID, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { consultantCounts } from '../lib/consultantSaved';
@@ -61,7 +62,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runAverageScore, runBusiness, runDate, runFigureParts, compareNullsLast, docsMadeCompare, sortedNullsLast, sortedColumn, domainOfUc, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import { pollEvery } from '../lib/visiblePoll';
 import {
   NOT_ALIGNED_FILTER,
@@ -100,7 +101,7 @@ import {
   nameOfUseCase,
 } from '../lib/useCaseFields';
 import { runOutcomeOf } from '../lib/runOutcome';
-import { runCountsOf, matchWaiting } from '../lib/runCounts';
+import { runCountsOf, matchWaiting, valuedNowOf } from '../lib/runCounts';
 import { readMatch } from '../lib/matchClient';
 import { liveCountText } from '../lib/liveUseCases';
 import { saveBlob } from '../lib/download';
@@ -116,6 +117,7 @@ import ImplementWizard from './ImplementWizard';
 import CalculateValueDialog from '../components/CalculateValueDialog';
 import { rememberCard, returnToCard } from '../lib/cardReturn';
 import { boxModel } from '../components/ValueBox';
+import { moneyText } from '../lib/valueWizard';
 import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
@@ -149,7 +151,7 @@ import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
 import { sessionCountsLine, sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
-import { useStrategyDocument } from '../lib/strategyDoc';
+import { strategyDocEnabled, useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
 import { reducedMotion } from '../lib/motion';
 import { PlainMessage } from '../components/TechnicalDetails';
@@ -174,11 +176,18 @@ import RunHeader from '../components/results/RunHeader';
 import { FRAME } from '../lib/layout';
 import { anyValued, runValueIn } from '../lib/valueFooter';
 import { displayId } from '../../../shared/useCaseId.mjs';
+import { qualityBarName } from '../lib/qualityBarWording';
 
 const MAX_LIST_CALLS = 8;
 
 // REQ-C65-005: each type chip is an icon card (ui-flow rule B5: a 2-6 option pressed group has an icon and is at least 56 px tall).
 const TYPE_ICONS = { Risk: ShieldAlert, Problem: AlertTriangle, Opportunity: Lightbulb, Improvement: TrendingUp };
+
+function CalcHost({ hostRef, children }) {
+  const [uc, setUc] = useState(null);
+  hostRef.current = setUc;
+  return uc ? children(uc, () => setUc(null)) : null;
+}
 
 export default function ResultsPage({
   settings,
@@ -689,10 +698,10 @@ export default function ResultsPage({
 
   // ── Extract use cases (defensive — guard against non-array shapes) ──
   const builtUseCases = useMemo(() => buildUseCaseList(results, usecases), [results, usecases]);
-  const [calcFor, setCalcFor] = useState(null);
+  const calcHost = useRef(null);
   const calcBack = useRef(null);
-  const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); setCalcFor(uc); };
-  const closeCalc = () => { setCalcFor(null); returnToCard(calcBack.current); calcBack.current = null; };
+  const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); calcHost.current(uc); };
+  const closeCalc = (close) => { close(); returnToCard(calcBack.current); calcBack.current = null; };
   const [bulkPicked, setBulkPicked] = useState(() => new Set());
   const bulkRun = useValueBulkRun();
   const docsRun = useDocsRun();
@@ -833,8 +842,9 @@ export default function ResultsPage({
   const COLUMN_COMPARE = {
     no: (a, b) => trackingIdOf(a).localeCompare(trackingIdOf(b), undefined, { numeric: true }),
     name: (a, b) => nameOfUseCase(a).localeCompare(nameOfUseCase(b)),
+    domain: (a, b) => domainOfUc(a).localeCompare(domainOfUc(b)),
     mvp: (a, b) => cmp(MVP_RANK[mvpStateOf(a)?.group] ?? 5, MVP_RANK[mvpStateOf(b)?.group] ?? 5),
-    docs: (a, b) => compareNullsLast(a.docs_generated_at || null, b.docs_generated_at || null, 1), // C38-C03ar1-05: the first click lists the rows with docs first; the second reverses them
+    docs: docsMadeCompare, // C38-C03ar1-05: the first click lists the rows with docs first; the second reverses them
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
   };
   // The six column headers are sort buttons (REQ-512 item 35) and the Sort chips offer the four row orders.
@@ -980,16 +990,7 @@ export default function ResultsPage({
   const techniqueCount = techniques.length;
   const uniqueSubdomainCount = new Set(builtUseCases.map((uc) => String(uc?.Subdomain || '').trim()).filter(Boolean)).size;
 
-  let _scoreSum = 0;
-  let _scoreN = 0;
-  for (const uc of builtUseCases) {
-    const sc = inspireScoreFromUc(uc);
-    if (sc != null && Number.isFinite(sc)) {
-      _scoreSum += sc;
-      _scoreN += 1;
-    }
-  }
-  const avgInspireScore = _scoreN > 0 ? _scoreSum / _scoreN : null;
+  const avgInspireScore = runAverageScore(sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.usecase_overview, builtUseCases);
 
   // Compute domain counts for sidebar
   const domainCounts = {};
@@ -1272,7 +1273,7 @@ export default function ResultsPage({
 
   // C24 (RC7-B-13, REQ-121): a finished run with no strategy PDF listed gets one, built here and saved once into its Assets folder.
   const strategyDoc = useStrategyDocument({
-    enabled: !showcase && mayEdit && Boolean(selectedSessionId) && valueTotals != null, session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
+    enabled: strategyDocEnabled({ showcase, mayEdit, sessionId: selectedSessionId, valueTotals }), session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
     useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), businessName: runBusiness(selectedSession), summary: summaryParagraphs, foundations: foundationsList,
     rootFiles: artifactsLoading ? null : artifactsRootFiles, tree: artifactTree, post: apiPostJson, inspireDatabase: inspireDb, warehouseId,
     onSaved: () => loadArtifacts(generationPath, { shallow: true }),
@@ -1293,11 +1294,10 @@ export default function ResultsPage({
     setSelectedSessionId(null);
     setIsProgressive(false);
   };
-  const valuedStatuses = ['calculated', 'estimated', 'measured'];
   // c35 (REQ-766): every count on this page comes from this one list-based helper, so the header, Overview, footnote and effort saved agree.
   const listCounts = runCountsOf(builtUseCases, { archived: isArchivedUc, mvpState: mvpStateOf, mvpsLoaded: !hasMvpData || implementView.loaded,
     // REQ-1552: the header counts a use case the running value run has finished at once; the server totals refetch behind it, so the box never trails the bar.
-    valued: (uc) => runDoneIds.has(String(trackingIdOf(uc))) || valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
+    valued: valuedNowOf(runDoneIds, valueTotals, trackingIdOf) });
   const qualityBarCounts = serverFigures && serverFigures.meets != null ? { ...listCounts, useCases: serverFigures.total, found: serverFigures.total, meets: serverFigures.meets,
     below: serverFigures.below, notWorkedOut: Math.max(0, serverFigures.total - listCounts.valued) } : listCounts;
   const runMvpsLive = mvpsLiveCount(builtUseCases.filter((uc) => !isArchivedUc(uc)).map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
@@ -1417,42 +1417,8 @@ export default function ResultsPage({
     requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
-  // REQ-806 (W63): the first ROW_CHUNK rows are full, the rest are `light` rows (number and title). Once the list has been quiet for 1.5 s the others become full ROW_STEP at a time, one task each, so a 600 row list never holds the page for one long task and the opening click is answered first.
-  const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
-  useEffect(() => {
-    if (rowLimit >= filteredUseCases.length) return undefined;
-    // REQ-619 d: each step is a transition, so a click, a scroll or a filter is answered between steps instead of after them.
-    const timer = setTimeout(() => startTransition(() => setRowLimit((n) => n + ROW_STEP)), rowLimit === ROW_CHUNK ? 1500 : 0);
-    return () => clearTimeout(timer);
-  }, [rowLimit, filteredUseCases.length]);
-  // REQ-619: a new filter, search or sort starts the full rows over at one chunk; rowLimit alone stays at 600 and mounted every matching row in one 1.1 s+ task.
-  const listSig = filteredUseCases.map((uc) => cardKeys.get(uc)).join('|');
-  const [seenSig, setSeenSig] = useState(listSig);
-  if (seenSig !== listSig) { setSeenSig(listSig); setRowLimit(ROW_CHUNK); }
-  const fullRows = Math.max(rowLimit, readerIndex + 1);
-  // REQ-806: rows past the full ones come in memoized chunks of ROW_STEP light rows, so a render of a 600 row list rebuilds no element of them.
-  const lightChunks = useRef(new Map()).current;
   const openLight = useCallback((key) => setExpandedUseCase((k) => (k === key ? null : key)), []);
-  const listRows = (ucs) => {
-    const out = []; let run = [];
-    const flush = () => {
-      if (!run.length) return;
-      const id = run[0].rowAttrs['data-row-key'];
-      const hit = lightChunks.get(id);
-      const same = hit && hit.length === run.length && hit.every((r, i) => r.uc === run[i].uc && r.index === run[i].index);
-      if (!same) lightChunks.set(id, run);
-      out.push(<LightRows key={`light:${id}`} rows={same ? hit : run} onOpen={openLight} />);
-      run = [];
-    };
-    ucs.forEach((uc, idx) => {
-      const key = cardKeys.get(uc);
-      if (idx >= fullRows) { if ((idx - ROW_CHUNK) % ROW_STEP === 0) flush(); run.push({ uc, index: idx, rowAttrs: { ...rowAttrsOf(uc), 'data-row-key': key } }); return; }
-      flush();
-      out.push(rowElement(key, stableRowProps(uc, idx, key)));
-    });
-    flush();
-    return out;
-  };
+  const renderRow = (uc, idx, key) => rowElement(key, stableRowProps(uc, idx, key));
 
   return (
     <div
@@ -1612,7 +1578,7 @@ export default function ResultsPage({
                           {figures.length > 0 && <span data-run-figures="">{figures.join(' · ')}</span>}
                         </div>
                         </button>
-                        {allTotals && <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} useCases={runFiguresOf(s, portfolio)?.use_cases} className="mt-2" plain /></div>}
+                        {allTotals && <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto [&_[data-consultant-saved]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} useCases={runFiguresOf(s, portfolio)?.use_cases} className="mt-2" /></div>}
                       </div>
                       <span
                         className={`text-caption px-2.5 py-1 rounded-full font-semibold border tabular-nums ${
@@ -2051,7 +2017,7 @@ export default function ResultsPage({
                     onClick={() => setShowFavoritesOnly(p => !p)}
                     aria-pressed={showFavoritesOnly}
                     aria-label={showFavoritesOnly ? 'Show all use cases' : 'Show favorites only'}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
+                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
                       showFavoritesOnly
                         ? 'bg-db-red-50 text-db-red-fg border-db-red/20'
                         : 'bg-bg text-text-secondary border-border hover:border-border-strong'
@@ -2069,7 +2035,7 @@ export default function ResultsPage({
                     <button data-variant="secondary"
                       type="button"
                       onClick={() => setShowBestOfBestOnly(!showBestOfBestOnly)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
+                      className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
                         showBestOfBestOnly
                           ? 'bg-warning-bg text-warning-fg border-warning/35'
                           : 'bg-bg text-text-secondary border-border hover:border-border-strong'
@@ -2151,7 +2117,7 @@ export default function ResultsPage({
                       aria-label="Quality bar"
                       value={filterQualityBar}
                       onChange={(e) => setFilterQualityBar(e.target.value)}
-                      title="Filter by whether the use case meets the quality bar"
+                      title={`Filter by whether the use case meets ${qualityBarName(runOutcome.mode)}`}
                       className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth min-w-[10.5rem]"
                     >
                       <option value="all">Quality bar: Any ({qualityBarCounts.found})</option>
@@ -2384,19 +2350,30 @@ export default function ResultsPage({
                             {[['mvp', 'MVP'], ['docs', 'Docs']].map(([k, l], n) => (
                               <Fragment key={k}>
                                 {n > 0 && <span aria-hidden="true">/</span>}
-                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span></button>
+                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{sortMarker(colSort, k)}</span></button>
+                              </Fragment>
+                            ))}
+                          </div>
+                        ) : key === 'name' ? (
+                          <div key={key} className="flex items-center gap-1.5">
+                            {[['name', 'Use case'], ['domain', 'Domain']].map(([k, l], n) => (
+                              <Fragment key={k}>
+                                {n > 0 && <span aria-hidden="true">/</span>}
+                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>
+                                  {l}<span data-sort-marker="" aria-hidden="true">{sortMarker(colSort, k)}</span>
+                                </button>
                               </Fragment>
                             ))}
                           </div>
                         ) : key ? (
                           <button data-variant="secondary" type="button" key={key} data-sort-head={key} aria-sort={ariaSortOf(key)} onClick={() => toggleColSort(key)} className={`${cls} min-h-6 uppercase font-semibold tracking-[0.06em] ${key === 'no' || key === 'name' ? 'text-start' : ''} ${colSort?.key === key ? 'text-text-primary' : ''}`}>
-                            {label}<span data-sort-marker="" aria-hidden="true">{colSort?.key === key ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span>
+                            {label}<span data-sort-marker="" aria-hidden="true">{sortMarker(colSort, key)}</span>
                           </button>
                         ) : <div key={`gap${i}`} />
                       ))}
                     </div>
                     <div className={`space-y-1.5 ${filteredUseCases.length > 100 ? '[&_[data-use-case-row]]:[content-visibility:auto] [&_[data-use-case-row]]:[contain-intrinsic-size:auto_84px]' : ''}`}>{/* REQ-619 d: only a long list skips the paint of rows off screen, so a short list keeps all its text readable */}
-                    {listRows(filteredUseCases)}
+                    <UseCaseList ucs={filteredUseCases} keys={cardKeys} openKey={expandedUseCase} renderRow={renderRow} rowAttrsOf={rowAttrsOf} onOpen={openLight} />
                     </div>
                   </div>
                 ) : builtUseCases.length > 0 && archiveCounts[archiveView] === 0 ? (
@@ -2432,6 +2409,14 @@ export default function ResultsPage({
                 onPanel={setOverviewPanel}
                 outcomeBar={<RunOutcomeBar isProgressive={isProgressive} runOutcome={runOutcome} qualityBarCounts={qualityBarCounts} noneMeetsBar={noneMeetsBar} />}
                 allUseCases={builtUseCases}
+                valueOf={valueAmountOf}
+                valueText={(amount) => moneyText('', amount)}
+                onExcel={async (rows) => { // REQ-610: the Overview table's rows, in the order shown, as the one-click workbook
+                  const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
+                  const url = URL.createObjectURL(await buildUseCasesXlsx(rows, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
+                  Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
+                  URL.revokeObjectURL(url);
+                }}
                 pendingArtifacts={pendingArtifacts}
                 docsMadeIds={docsMadeIds}
                 artifactsRootFiles={artifactsRootFiles}
@@ -2448,7 +2433,7 @@ export default function ResultsPage({
                 downloadFile={downloadFile}
                 onGenerateAll={mayEdit ? () => setDocsUcs(builtUseCases) : undefined}
                 onInfographic={(uc) => { // REQ-574/620: the infographic of the whole run, or of one use case, as an SVG file
-                  const f = infographicFile({ businessName: runBusiness(selectedSession) || results?.business_name || '', useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs, foundations: foundationsList, language: docLanguageOf(selectedSession), useCase: uc || null });
+                  const f = infographicFile({ businessName: runBusiness(selectedSession) || results?.business_name || '', useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs, foundations: foundationsList, language: docLanguageOf(selectedSession), useCase: uc || null, appUrl: appBaseUrl(), sessionId: selectedSessionId });
                   saveBlob(new Blob([f.svg], { type: INFOGRAPHIC_MIME }), f.name);
                 }}
                 openUseCase={openUseCase}
@@ -2495,11 +2480,11 @@ export default function ResultsPage({
 
       {fileProblem && !docsPanelOpen && <FileProblem text={fileProblem} onDismiss={() => setFileProblem('')} className="fixed bottom-4 inset-x-4 z-toast mx-auto max-w-xl shadow-elevated" />}
 
-        {calcFor && (
+        <CalcHost hostRef={calcHost}>{(calcFor, close) => (
           <CalculateValueDialog key={trackingIdOf(calcFor)} uc={calcFor} table={tableOfUseCase(calcFor)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDb} warehouseId={warehouseId}
             sessionId={selectedSessionId} saved={calculated.savedOf(trackingIdOf(calcFor))?.answers || null} version={calculated.savedOf(trackingIdOf(calcFor))?.version || null}
-            values={valuesForDialog} mayEdit={mayEdit} onClose={closeCalc} />
-        )}
+            values={valuesForDialog} mayEdit={mayEdit} onClose={() => closeCalc(close)} />
+        )}</CalcHost>
       {docsUcs?.length > 0 && (
         <GenerateDocsDialog
           useCases={docsUcs}

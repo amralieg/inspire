@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+import _agentload
 from v120_gate_recalibration_test import make
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -16,6 +17,8 @@ def _unbrotli(path):
         with open(path, "rb") as handle:
             return brotli.decompress(handle.read()).decode("utf-8")
     except ImportError:
+        if not _agentload.node_runs():
+            pytest.skip("no brotli module and the node on PATH cannot execute (REQ-179)")
         script = "process.stdout.write(require('zlib').brotliDecompressSync(require('fs').readFileSync(process.argv[1])))"
         return subprocess.run(["node", "-e", script, path], check=True, capture_output=True).stdout.decode("utf-8")
 

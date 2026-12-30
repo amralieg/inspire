@@ -44,3 +44,42 @@ test('FX-51: a person Save of an out-of-range number is allowed and the dialog s
     assert.equal(puts[0].answers.calculated, true, 'their own Save stays their choice');
   } finally { await ui.close(); }
 });
+
+test('REQ-1624: after a save the range note stays visible outside the closed History block', async () => {
+  const puts = [];
+  const { ui, card, page } = await openCard(mount({ puts, check: false }));
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'save');
+    const again = await openWizard(page, card);
+    await goTo(again, 'terms');
+    await calcNowFrom(again);
+    const note = again.locator('[data-value-range-note]');
+    assert.equal(await note.count(), 1);
+    assert.equal(await note.isVisible(), true, 'the note is shown without opening anything');
+    assert.equal(await again.locator('[data-save-extras] [data-value-range-note]').count(), 0, 'the note is not inside the History fold');
+    assert.equal(await again.locator('details[data-save-extras]:not([open])').count() <= 1, true);
+  } finally { await ui.close(); }
+});
+
+test('REQ-1624: after a save only the history sits in the one closed block, and the range note is outside it', async () => {
+  const puts = [];
+  const { ui, card, page } = await openCard((app) => {
+    app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [{ version: 1, saved_at: '2026-12-01T10:00:00Z', saved_by: 'a@example.com', yearly: { total: { unit: 'USD', amount: 23400 } } }] }));
+    mount({ puts, check: false })(app);
+  });
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'save');
+    const again = await openWizard(page, card);
+    await goTo(again, 'terms');
+    await calcNowFrom(again);
+    const fold = again.locator('details[data-save-extras]');
+    assert.equal(await fold.count(), 1, 'one block holds the extras after a save');
+    assert.equal(await fold.evaluate((el) => el.open), false, 'the block is closed');
+    assert.equal(await fold.locator('summary').innerText(), 'History and notes');
+    assert.ok(await fold.locator('[data-history-row]').count() >= 1, 'the history is what the closed block holds');
+    assert.equal(await fold.locator('[data-value-range-note]').count(), 0, 'the note is not in the closed block');
+    assert.equal(await again.locator('[data-value-range-note]').count(), 1, 'and the note is shown outside it');
+  } finally { await ui.close(); }
+});

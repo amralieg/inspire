@@ -173,6 +173,24 @@ export function pickedTableNames(scopes, { catalogs = [], schemas = [], tables =
   return names;
 }
 
+export function searchScopeOf(scope, tables) {
+  const listed = new Set((tables || []).map(scopeKeyOf));
+  return { ...(scope || {}), tables: ((scope || {}).tables || []).filter((t) => listed.has(scopeKeyOf(t))) };
+}
+
+// The tables Data Filters lists (REQ-305): the picked tables, plus the tables a read-whole schema or catalog really holds. A scoped
+// name under a schema whose listing has loaded and does not hold it is not a table the run reads, so it is not listed.
+export function dataTableNames(scopes, scope, listed = {}) {
+  const picked = new Set((scope.tables || []).map(scopeKeyOf));
+  const loaded = Object.fromEntries(Object.entries(listed).filter(([, l]) => Array.isArray(l.tables) && !l.error).map(([k, l]) => [scopeKeyOf(k), new Set(l.tables.map(scopeKeyOf))]));
+  return pickedTableNames(scopes, scope).filter((t) => {
+    const key = scopeKeyOf(t);
+    if (picked.has(key)) return true;
+    const holds = loaded[key.split('.').slice(0, 2).join('.')];
+    return !holds || holds.has(key);
+  });
+}
+
 // The warehouse query every Unity Catalog browse call carries.
 // REQ-521: showEverything adds include_unreadable=1, which makes every row carry readable: true|false.
 export function tableBrowseQuery(warehouseId, showEverything = false) {
@@ -198,6 +216,14 @@ export const ACCESS_NEED_TEXT = { person: 'You need access', inspire: 'go/inspir
 export const INSPIRE_NEED_TITLE = 'Runs read your data as go/inspire, so go/inspire needs read access too.';
 export const accessNeedText = (need) => (need.length === 2 ? ACCESS_NEED_TEXT.both : need[0] ? ACCESS_NEED_TEXT[need[0]] : '');
 export const MAX_ACCESS_OBJECTS = 50;
+
+export function accessBatches(objects, size = MAX_ACCESS_OBJECTS) {
+  const seen = new Set();
+  const unique = (Array.isArray(objects) ? objects : []).filter((o) => o?.full_name && !seen.has(`${o.type}:${o.full_name}`) && seen.add(`${o.type}:${o.full_name}`));
+  const batches = [];
+  for (let i = 0; i < unique.length; i += size) batches.push(unique.slice(i, i + size));
+  return batches;
+}
 
 // RC7-B-06: with Show everything off the picker lists what the person can use: a row needing access (the person's or Inspire's) waits for
 // Show everything. A partly readable row (`partial`) is usable, so it stays listed with its missing grant. A row already picked stays listed, so a pick never vanishes from its own list. `keyOf` names a row as the picks do.
@@ -230,6 +256,15 @@ export function tableScopeSummary(entry) {
   return `${parts[0]}, rows where ${scope.rows.map(rowFilterText).join(' and ')}`;
 }
 
+export function sourceFilterCounts(sources, scope) {
+  const entries = Object.entries(scope || {}).filter(([name]) => name !== USE_CASE_LABEL_KEY).map(([name, entry]) => [scopeKeyOf(name), normalizeTableScope(entry)]);
+  return (sources || []).map((source) => {
+    const key = scopeKeyOf(source);
+    const inside = entries.filter(([name]) => name === key || name.startsWith(`${key}.`)).map(([, entry]) => entry);
+    return { source, columnTables: inside.filter((e) => e.columns.length).length, rowFilters: inside.reduce((n, e) => n + e.rows.length, 0) };
+  });
+}
+
 // The Table Scope the build reads (REQ-389). With no choice on the Data step (dataSpec.table_scope absent) it reads the scope the
 // Discover run read; a choice replaces it, and an empty choice is whole data.
 export function chosenTableScopes(dataSpec, carried) {
@@ -256,4 +291,32 @@ export function withoutTableRow(scopes, table, index) {
     const scope = normalizeTableScope(entry);
     return [name, { ...scope, rows: scope.rows.filter((_, i) => i !== index) }];
   }));
+}
+
+// The scopes after one write: the tables in updates replaced, the others kept as they are in `current`. A table with no rows left and
+// every column read goes back to a plain read. `fallbackNames(table)` gives the known column names of a table not in `namesFor`.
+export function mergeScopeUpdates(current, updates, namesFor = {}, fallbackNames = () => []) {
+  const changed = (name) => updates.some((u) => scopeKeyOf(u.table) === scopeKeyOf(name));
+  const next = Object.fromEntries(Object.entries(current).filter(([name]) => !changed(name)));
+  for (const { table, rows, columns: wanted } of updates) {
+    const entry = tableScopeOf(current, table);
+    const names = namesFor[table] || fallbackNames(table);
+    const columns = wanted || (entry ? normalizeTableScope(entry).columns : names);
+    const whole = names.length ? names.every((n) => columns.includes(n)) : !entry;
+    if (!rows.length && whole) continue;
+    next[table] = { columns: names.length ? names.filter((n) => columns.includes(n)) : columns, rows };
+  }
+  return next;
+}
+
+// Read for one column of one table: the table's columns with the column added or left out, and the row filters on a column that
+// is no longer read are dropped (a column Inspire does not read cannot be filtered).
+export function readUpdateIn(current, table, name, read, names) {
+  const entry = tableScopeOf(current, table);
+  const known = entry ? normalizeTableScope(entry).columns : names;
+  const columns = read ? [...new Set([...known, name])] : known.filter((c) => c !== name);
+  const rows = normalizeTableScope(entry).rows;
+  const kept = rows.filter((f) => columns.includes(f.column));
+  const dropped = rows.filter((f) => !columns.includes(f.column)).map((f) => f.column);
+  return { table, columns, rows: kept, dropped };
 }

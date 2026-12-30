@@ -46,6 +46,20 @@ test('T-594-e-01: the terms tick sits under the terms text, and Accept and save 
   assert.match(src('src/components/CalculateValueDialog.jsx'), /disabled=\{!accepted \|\| busy\}[^>]*>\{busy \? 'Saving\.\.\.' : 'Accept and save'\}/, 'not ticked: Accept and save is off');
 });
 
+test('T-594-e-02: ticking the terms box approves it and enables the next step; unticked it stays off with a hint', async () => {
+  const render = await load('./src/components/valueWizard/StepSave.jsx', 'StepSave');
+  const base = { plan: PLAN, answers: ANSWERS, yearly: YEARLY, calculated: true, onAccepted: () => {}, onInclude: () => {} };
+  const off = render({ ...base, accepted: false });
+  const on = render({ ...base, accepted: true });
+  assert.doesNotMatch(off.match(/<input[^>]*data-value-accept[^>]*>/)[0], /checked=""/, 'unticked box');
+  assert.match(off, /Tick accept to proceed/);
+  assert.match(on.match(/<input[^>]*data-value-accept[^>]*>/)[0], /checked=""/, 'ticked box');
+  assert.doesNotMatch(on, /Tick accept to proceed/, 'the hint goes once ticked');
+  const dialog = src('src/components/CalculateValueDialog.jsx');
+  assert.match(dialog, /onAccepted=\{setAccepted\}/, 'the tick drives the dialog state');
+  assert.match(dialog, /disabled=\{!accepted \|\| busy\} onClick=\{acceptAndSave\}/, 'the next step needs the tick');
+});
+
 test('T-594-a-03: the formula footer shows the whole total as terms with the volume read from the data', async () => {
   const render = await load('./src/components/valueWizard/FormulaFooter.jsx', 'FormulaFooter');
   const html = render({ plan: PLAN, answers: ANSWERS, yearly: YEARLY, status: 'ready' });
@@ -62,7 +76,8 @@ test('T-594-a-04: the dialog renders the formula bar under its title, above the 
   assert.match(dialog, /import FormulaBar from '\.\/valueWizard\/FormulaBar\.jsx'/);
   const top = dialog.slice(dialog.indexOf('below={('), dialog.indexOf('below={(') + 1500);
   assert.match(top, /<FormulaBar /, 'the below prop holds the formula');
-  assert.ok(top.indexOf('<FormulaBar ') < top.indexOf('aria-label="Steps"'), 'the formula is above the steps list');
+  assert.ok(top.indexOf('<FormulaBar ') < top.indexOf('<WizardStepper'), 'the formula is above the steps list');
+  assert.match(src('src/components/WizardStepper.jsx'), /<ol aria-label="Steps"/, 'the shared stepper labels the steps list');
   assert.doesNotMatch(top, /page\s*[!=]==\s*'[a-z]+'\s*&&\s*<FormulaBar/, 'not limited to one page');
   // REQ-782-02 (replaces RC6-VAL-01): the formula bar shows on every step, also while the plan is read, with an empty plan.
   assert.match(top, /<div className="mt-2"><FormulaBar plan=\{plan \|\| NO_PLAN\} answers=\{answers \|\| NO_ANSWERS\}/, 'the formula bar needs no read plan');

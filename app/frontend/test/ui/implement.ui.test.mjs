@@ -1174,7 +1174,7 @@ test('a build Genie stopped after two repair rounds lists what Genie changed in 
   }
 });
 
-test('a build that failed the same way twice lists what go/inspire tried, drops Try again, and offers choices that change the build', async () => {
+test('D-C183-5 a build that failed the same way twice lists what go/inspire tried, drops Try again, and offers choices that change the build', async () => {
   const rounds = [
     { attempt: 1, error: 'run_use_case() returned None', repair: 'rebuild_with_error', why: 'the notebook failed when it ran' },
     { attempt: 2, error: 'run_use_case() returned None', repair: 'stop', why: 'the same failure came back' },
@@ -1194,7 +1194,9 @@ test('a build that failed the same way twice lists what go/inspire tried, drops 
     assert.match(lines[1], /^Attempt 2 failed: .*go\/inspire stopped/);
     assert.equal(await banner.getByRole('button', { name: 'Try again' }).count(), 0, 'an unchanged resend would fail the same way');
     const choices = banner.locator('[data-failure-choice]');
-    assert.deepEqual(await choices.evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['smaller', 'technique', 'notebook', 'ask', 'report']);
+    assert.deepEqual(await choices.evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['smaller', 'technique', 'notebook', 'ask']);
+    assert.equal(await page.locator('[data-diagnostics-report]').count(), 1, 'exactly one Report action on the failed-twice card');
+    assert.equal(await banner.locator('[data-failure-choice=report]').count(), 0, 'no second Report action among the failure choices');
     assert.doesNotMatch(await banner.innerText(), /contact|ticket|support/i);
     for (const dark of [false, true]) {
       await setDark(page, dark);
@@ -2246,6 +2248,13 @@ test('a card offers Start Use Case MVP with Genie until an MVP starts, then Open
     assert.equal(await card('no-session').getByRole('button').count(), 0, 'without a session and warehouse the card offers no start and no open');
     await card('no-session').getByText('MVP ready', { exact: true }).waitFor();
     await card('running').getByRole('button').click();
+    const agreement = page.locator('[data-mvp-agreement]');
+    await agreement.waitFor();
+    assert.equal(await page.getByLabel('Clicks').textContent(), '', 'REQ-1581: Open MVP shows the agreement first and opens nothing yet');
+    assert.equal(await agreement.getByRole('button', { name: 'Open app', exact: true }).isDisabled(), true);
+    await agreement.locator('[data-mvp-ack]').check();
+    await agreement.getByRole('button', { name: 'Open app', exact: true }).click();
+    await agreement.waitFor({ state: 'detached' });
     await card('notebook').getByRole('button').click();
     await label.click();
     assert.equal(await page.getByLabel('Clicks').textContent(), 'open:running,start:notebook,card:notebook',
@@ -2321,6 +2330,25 @@ test('the job row in the Job drawer shows the share of records the built version
     await showView(page, 'job');
     const job = page.getByRole('region', { name: 'Build and job' }).locator('[data-control="job"]');
     await job.getByText('Scheduled: every day at 06:00 (UTC). Holds back 15% of the records to measure impact', { exact: true }).waitFor();
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('the job row in the Job drawer keeps its text column wide enough to read when its controls are wider than the row (my-gcp 1034016029441665: hidden 0x1260 text, Timeout 30000ms)', async () => {
+  const mvpJob = { job_id: 77, settings: { tags: { dbx_inspire_ai_run_type: 'implement', dbx_inspire_ai_session_id: '42', dbx_inspire_ai_usecase_id: 'N01-U01' },
+    schedule: { quartz_cron_expression: '0 0 6 * * ?', timezone_id: 'UTC', pause_status: 'UNPAUSED' } } };
+  const ui = await openUi('implement', { ...STUDIO_STATE, job: mvpJob, spacesOk: true, alertsOk: true });
+  const { page } = ui;
+  try {
+    await showView(page, 'job');
+    await page.addStyleTag({ content: '[data-control="job"] > div:last-child { width: 510px !important; max-width: none !important; }' });
+    const detail = page.getByRole('region', { name: 'Build and job' }).locator('[data-control="job"] [data-control-detail]');
+    await detail.waitFor({ state: 'attached' });
+    const box = await detail.boundingBox();
+    assert.ok(box && box.width >= 200, `the job text column is ${box?.width}px wide, the controls wrap under it instead of squeezing it`);
+    await detail.getByText('Scheduled: every day at 06:00 (UTC)', { exact: false }).waitFor({ timeout: 5000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

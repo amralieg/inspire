@@ -9,3 +9,9 @@ test('REQ-218: a record closed as Could not fix says in plain words what that me
   assert.equal(doneText({ action_status: COULD_NOT, action_outcome: 'Still flagged' }), 'Marked as could not fix. A later run still flags it.');
   assert.equal(doneText({ action_status: COULD_NOT, action_outcome: 'Resolved' }), 'Marked as could not fix. A later run found it resolved anyway.');
 });
+
+test('REQ-218: a record with no status set shows no could-not-fix text, and an open record is not worded as closed', () => {
+  assert.doesNotMatch(doneText({}), /could not fix/i);
+  assert.doesNotMatch(doneText({ action_status: 'Open' }), /could not fix/i);
+  assert.match(doneText({ action_status: COULD_NOT }), /^Marked as could not fix\./);
+});

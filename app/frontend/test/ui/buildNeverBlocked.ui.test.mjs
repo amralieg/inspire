@@ -221,3 +221,19 @@ test('RC6-W0-02: one source-check preflight per choice, even when its verdict bl
     assert.ok(settled <= 2, `preflight POSTs while opening the wizard: ${settled}`);
   } finally { await ui.close(); }
 });
+
+test('REQ-483: a plan that still flags app_reads.blocking never disables Build or shows the Send this to box', async () => {
+  const reads = { blocking: true, owners: ['data-eng'], grant: [GRANT], tables: [{ table: 'main.s.orders', owner: 'data-eng' }], text: 'Inspire cannot share main.s.orders' };
+  const { ui, page, submits } = await open({ reads });
+  try {
+    await page.getByRole('note', { name: 'Data the new App cannot read' }).waitFor({ timeout: 15000 });
+    assert.equal(await page.getByText(/Send this to/).count(), 0);
+    assert.equal(await page.locator('[data-app-reads-blocking]').count(), 0);
+    const build = page.getByRole('button', { name: BUILD_IT, exact: true });
+    assert.equal(await build.isDisabled(), false, 'Build stays on');
+    await build.click();
+    await ui.page.waitForTimeout(1500);
+    assert.equal(submits.length, 1);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});

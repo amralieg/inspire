@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareNullsLast, sortedColumn } from '../../src/lib/reviewFigures.js';
+import { compareNullsLast, docsMadeCompare, sortedColumn } from '../../src/lib/reviewFigures.js';
 import { METRIC_STYLE } from '../../src/lib/metricStyle.js';
 
 const src = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
@@ -16,7 +16,7 @@ test('REQ-512f: the Docs column sorts the use cases that have docs first, the se
   assert.deepEqual(up.slice(0, 2), ['b', 'c']);
   assert.equal(sortedColumn(rows, cmp, 'desc')[0].n, 'a', 'the second click reverses');
   // must-keep: the page wires the column to this comparator and the row shows the "Docs made" mark
-  assert.match(src('pages/ResultsPage.jsx'), /docs: \(a, b\) => compareNullsLast\(a\.docs_generated_at/);
+  assert.match(src('pages/ResultsPage.jsx'), /docs: docsMadeCompare/);
   assert.match(src('components/results/UseCaseRow.jsx'), /data-docs-made/);
 });
 

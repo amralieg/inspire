@@ -154,6 +154,26 @@ def test_streamed_card_that_duplicates_an_emitted_card_is_not_emitted(ns):
         "Optimize Property Base Pricing", "Segment Properties by Guest Capacity Profile"]
 
 
+def test_streamed_card_and_proposal_use_the_one_use_cases_generation_stage_label(tmp_path):
+    """REQ-1556: the monitor lists one generation stage, not a singular twin; runs inspire_lib.py itself, not the generated notebook."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "agent"))
+    import gen_notebooks
+    built = tmp_path / "dbx_inspire_ai_agent.ipynb"
+    built.write_text(gen_notebooks.expected()[gen_notebooks.FULL_NOTEBOOK], encoding="utf-8")
+    ns = load_agent_namespace(str(built))
+    obj = make_inspire(ns)
+    shown = []
+    obj._emit_pipeline_status = lambda **kw: shown.append(kw)
+    obj._build_use_case_step_payload = lambda row: {"name": row["Name"]}
+    obj._emit_use_case_card(_pricing_fixture()[0])
+    assert [c["stage_name"] for c in shown] == ["Use Cases Generation"]
+    ledger = object.__new__(ns["InspireCandidateLedger"])
+    ledger.owner, ledger._lock, ledger._last, ledger.cands = obj, __import__("threading").RLock(), None, []
+    ledger._write = lambda cands: None
+    ledger.propose(_pricing_fixture()[:1])
+    assert [h["stage"] for c in ledger.cands for h in c["history"]] == ["Use Cases Generation"]
+
+
 def test_dedup_keeper_whose_variant_was_skipped_still_gets_exactly_one_card(ns):
     """REQ-593 C5 follow-up: the first-shown variant loses on score; the kept variant must still show one card, before Review."""
     obj = make_inspire(ns)

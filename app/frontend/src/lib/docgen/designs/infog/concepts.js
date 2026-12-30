@@ -6,14 +6,14 @@ import { AGENT_VALUE_EN as EN } from '../../agentModel.js';
 import { P, tint, f1, ribbon, badge, callout, blob, ring, curve, hex, pill, chevron, arrow } from './shapes.js';
 import { iconFor } from '../../../iconWords.js';
 import { icon, iconDisc, distinctIcons } from './icons.js';
-import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, hasText, phrase } from './text.js';
+import { textBlock, label, SQUEEZE, esc, wrap, tidy, measure, keepShown, shows, slot, hasText, phrase } from './text.js';
 import { chevronSteps, cycle, funnel, hubSpokes, decisionSplit } from './process.js';
 import { unitGrid } from './pictogram.js';
 import { dashboardScreen, dataStack, person, mapField, constellation } from './scenes.js';
 import { frame, useCaseLink, hero, heroPaint, heroWidth, tagline, leader, spline } from './common.js';
 
 export const SIZE = { landscape: { w: 1240, h: 698 }, portrait: { w: 1240, h: 1754 } };
-const BOX = { landscape: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
+const BOX = { landscape: { x: 40, y: 200, w: 1160, h: 244 }, row: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
 const cols = () => [P.lava, P.amber, P.blue, P.green, P.purple, P.cyan];
 const fitSize = (text, max, width) => { let s = max; while (s > 20 && heroWidth(text, s) > width) s -= 2; return s; };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -65,7 +65,6 @@ const unused = (steps, ...shown) => { const seen = new Set(shown.flat().filter(B
 // The page: header (id, technique, title, problem, the value), the concept's picture, the footer (who uses it, the screen or the logo).
 // The four parts (REQ-593 D13), each with its own icon: the problem, the solution, the benefits and the value, from the use case's own fields.
 // The labels come from the document labels (info_why, info_what, info_benefit, info_value), so they translate like the PDF and the deck.
-const first = (t, n) => phrase(String(t || '').split(/(?<=[.!?])\s/)[0], n);
 // Each part is a card: a coloured top edge, the icon and heading, 2-3 lines of the use case's own words and one graphic from its data:
 // the key number (problem), the data flow tables -> technique -> screen (solution), KPI chips (benefits), a value bar (value).
 const kpiIcon = (d) => (/decreas|down|reduc|lower|minimi|fewer|less/.test(d) ? 'trendDown' : /increas|up|grow|higher|maxim|more|improv/.test(d) ? 'trendUp' : 'target');
@@ -73,7 +72,7 @@ const tableName = (t) => { const n = String(t).split('.').pop().replace(/[`'"]/g
 const GFX = {
   // The first number the statement gives (not the hero) as a big figure with the words around it.
   why: (c, L, x, y, w, h, o) => { const f = c.facts.find((z) => !c.hero || (z.raw !== c.hero.value)); if (!f || h < 24) return '';
-    const sz = Math.max(20, Math.min(44, h)); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
+    const sz = Math.max(20, Math.min(44, h)); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = o.said && o.said.includes(f.raw) ? { svg: '' } : textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
     return `<g data-gfx="figure">${hero(x, y + sz * 0.86, f.raw, fitSize(f.raw, sz, fw), P.lava)}${t.svg}</g>`; },
   // Source tables -> the technique -> the screen the team uses, three discs joined by arrows with a word under each.
   what: (c, L, x, y, w, h, o) => { const r = Math.min(14, Math.floor(h / 2)); if (r < 10) return '';
@@ -83,9 +82,9 @@ const GFX = {
     let cx = x; return `<g data-gfx="flow">${ns.map((n, i) => { const [ic, text, col] = n; const t = textBlock(cx + 2 * r + 6, y + r - 12, w, text, { size: 20, weight: 600, color: o.ink, maxLines: 1 }).svg; const nx = cx + wd(n) + 16;
       const g = slot(iconDisc(ic, cx + r, y + r, r, col), t) + (i < ns.length - 1 ? arrow(nx - 14, y + r, nx - 2, y + r, P.grey, 3, 10) : ''); cx = nx; return g; }).join('')}</g>`; },
   // Up to as many KPI chips as fit, each with a trend icon from its direction.
-  benefit: (c, L, x, y, w, h, o) => { const cols = w >= 480 ? 2 : 1; const cwid = (w - 8 * (cols - 1)) / cols; const n = Math.min(4, cols * Math.floor((h + 4) / 32)); const ks = c.kpis.filter((k) => shows(cwid - 46, k.name, { size: 20, weight: 600, maxLines: 1 })).slice(0, n); if (!ks.length) return '';
+  benefit: (c, L, x, y, w, h, o) => { const cols = w >= 480 ? 2 : 1; const cwid = (w - 8 * (cols - 1)) / cols; const n = Math.min(4, cols * Math.floor((h + 4) / 32)); const ks = c.kpis.filter((k) => measure(k.name, 20, 600) <= (cwid - 46) * SQUEEZE).slice(0, n); if (!ks.length) return '';
     return `<g data-gfx="kpis">${ks.map((k, i) => { const xx = x + (i % cols) * (cwid + 8); const yy = y + Math.floor(i / cols) * 32; const col = kpiIcon(k.dir) === 'trendDown' ? P.blue : P.green;
-      return `<rect x="${f1(xx)}" y="${yy}" width="${f1(cwid)}" height="28" rx="14" fill="${tint(col)}"/>${slot(icon(kpiIcon(k.dir), xx + 8, yy + 3, 22, col, 2.2), textBlock(xx + 38, yy + 3, cwid - 46, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1 }).svg)}`; }).join('')}</g>`; },
+      return `<rect x="${f1(xx)}" y="${yy}" width="${f1(cwid)}" height="28" rx="14" fill="${tint(col)}"/>${slot(icon(kpiIcon(k.dir), xx + 8, yy + 3, 22, col, 2.2), textBlock(xx + 38, yy + 3, (cwid - 46) * SQUEEZE, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1, fit: cwid - 46 }).svg)}`; }).join('')}</g>`; },
   // The value as a big figure over a bar: a share (%) fills that much of the bar, any other value fills it whole.
   value: (c, L, x, y, w, h, o) => { if (!c.hero || h < 26) return '';
     const sz = Math.max(20, Math.min(40, h - 10)); const pct = /%$/.test(c.hero.value) ? clamp(parseFloat(c.hero.value.replace(/[^\d.]/g, '')) || 0, 3, 100) : 100; const bw = w * pct / 100;
@@ -95,23 +94,34 @@ const GFX = {
 function fourParts(c, L, x, y, w, h, grid, o) {
   const val = c.hero ? c.heroNote : L.notCalc;
   const steps = c.steps.map((x) => x.label).slice(0, 2).join(', ');
-  const parts = [['why', 'alert', P.lava, [c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution.replace(/^[^:.]{1,30}:\s+/, ''), steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
-  const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch = (h - (grid[1] - 1) * 12) / grid[1]; const pad = 12;
-  return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 12); const iw = cw - 2 * pad;
+  const parts = [['why', 'alert', P.lava, [c.story.problem, c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution.replace(/^[^:.]{1,30}:\s+/, ''), steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
+  const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch0 = (h - (grid[1] - 1) * 12) / grid[1]; const pad = 12;
+  const build = (i, ch, py) => { const [k, ic, col, cands] = parts[i]; const px = x + (i % grid[0]) * (cw + 12); const iw = cw - 2 * pad;
     // Wide cards (the A4 page) put the graphic beside the text; narrow ones (the 16:9 page) put it under.
     const tw = o.side ? Math.round(iw * 0.62) : iw;
-    // The benefit card shows its KPI chips in place of the text: they are the benefit, in the use case's own words.
-    const kp = k === 'benefit' ? GFX.benefit(c, L, px + pad, py + 33, iw, ch - 38, o) : '';
-    const fit = (wd, cap, parts) => cands.flatMap((t) => [first(t, 200), phrase(t, cap), ...(parts ? String(t || '').split(/,\s+/).reverse() : [])]).find((t) => t && shows(wd, t, { size: 20, maxLines: o.lines })) || '';
-    // A statement with no short phrase takes the whole card width and leaves the graphic out (its last clause if no phrase fits).
-    let text = kp ? '' : fit(tw, o.cap); const wide = o.side && !text && !kp; if (wide) text = fit(iw, 2 * o.cap) || fit(iw, 2 * o.cap, 1);
-    const tb = textBlock(px + pad, py + 33, wide ? iw : tw, text, { size: 20, color: o.muted, maxLines: o.lines });
-    const g = kp || (wide ? '' : o.side ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, py + 33 + tb.h + 6, iw, py + ch - 5 - (py + 33 + tb.h + 6), o));
-    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink }))}${tb.svg}${g}</g>`; }).join('');
+    // A card says its part in whole sentences (never a phrase cut from one): the first sentence that fits beside the graphic, else one that fits the card's width,
+    // else the shortest sentence with one more line; the graphic (KPI chips, flow, figure, bar) takes what room is left under or beside the text.
+    const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim(); const key = (t) => norm(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); const nl = k === 'benefit' && c.kpis.length ? clamp(Math.floor((ch - 72) / 24), 1, o.lines) : o.lines; const rest = (t) => { const z = key(o.skip); if (!z || !key(t).startsWith(z) || key(t) === z) return t; const ws = norm(o.skip).split(' ').length; const r = t.split(' ').slice(ws).join(' ').replace(/^[\s,;:]+/, ''); return r.charAt(0).toUpperCase() + r.slice(1); }; const all = cands.flatMap((t) => norm(t).split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)).map((t) => rest(t.trim())).filter(Boolean); const ss = all.filter((t) => key(t) !== key(o.skip)); const clauses = (t) => { const q = t.split(/,\s+/); return q.slice(0, -1).map((_, j) => q.slice(0, j + 1).join(', ')).reverse(); };
+    const drawn = (wd, n, t) => { const d0 = textBlock.dropped; const r = textBlock(0, 0, wd, t, { size: 20, maxLines: n }).lines.join(' '); textBlock.dropped = d0; return r; }; const whole = (wd, n, t) => drawn(wd, n, t) === t;
+    let kp = !o.side && k === 'benefit' ? GFX.benefit(c, L, px + pad, py + 33, iw, ch - 38, o) : '';
+    const tiers = [...(o.side ? [[tw, nl]] : []), [iw, nl]]; let text = ''; let t0 = ''; let wd = iw; let ml = nl;
+    for (const t of kp ? [] : ss) { const hit = tiers.find(([w2, n]) => whole(w2, n, t)); if (hit) { [wd, ml] = hit; text = t; t0 = t; for (const u of ss) if (/^[A-Z0-9$]/.test(u) && !key(text).includes(key(u)) && key(`${text} ${u}`) !== key(o.skip) && whole(wd, ml, `${text} ${u}`)) text = `${text} ${u}`; break; } }
+    if (!text && !kp && o.side) { ml = nl + 1; text = [...ss].sort((x, z) => x.length - z.length).find((t) => whole(iw, ml, t)) || ''; }
+    if (!text && !kp) { ml = nl; text = [...(ss.length ? ss : all)].flatMap((t) => [...clauses(t), phrase(t, o.cap)]).find((t) => t && key(drawn(iw, ml, t)) !== key(o.skip) && shows(iw, t, { size: 20, maxLines: ml })) || ''; }
+    if (o.side && k === 'benefit' && c.kpis.length && !(text && norm(c.benefit).split(/(?<=[.!?])\s+/).some((x) => key(x).startsWith(key(t0 || text))))) { const chips = GFX.benefit(c, L, px + pad, py + 33, iw, Math.max(ch, 108) - 38, o); if (chips) { kp = chips; text = ''; } else { const t = ss.find((u) => whole(iw, o.lines, u)); if (t) { text = t; wd = iw; ml = o.lines; } } }
+    const tb = textBlock(px + pad, py + 33, wd, text, { size: 20, color: o.muted, maxLines: ml });
+    const beside = o.side && wd === tw && tw < iw; const gy = py + 33 + tb.h + 6;
+    const g = kp || (beside ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, { ...o, said: text }) : GFX[k](c, L, px + pad, gy, iw, py + ch - 5 - gy, { ...o, said: text }));
+    return { k, ic, col, px, py, tb, g, hh: ch, need: g ? 37 + (beside ? Math.max(tb.h, 40) : tb.h + 42) : 41 + tb.h }; };
+  const rowOf = (i) => Math.floor(i / grid[0]); let cards = parts.map((_, i) => build(i, ch0, y + rowOf(i) * (ch0 + 12)));
+  const rh = Array.from({ length: grid[1] }, (_, r) => clamp(Math.max(...cards.filter((_, i) => rowOf(i) === r).map((d) => d.need)), 60, ch0));
+  const top = rh.map((_, r) => y + rh.slice(0, r).reduce((a, v) => a + v + 12, 0)); cards = parts.map((_, i) => build(i, o.side ? clamp(cards[i].need, 60, rh[rowOf(i)]) : rh[rowOf(i)], top[rowOf(i)]));
+  return cards.map(({ k, ic, col, px, py, tb, g, hh }) => {
+    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(hh)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink, fit: cw - 2 * pad - 34 }))}${tb.svg}${g}</g>`; }).join('');
 }
 function page(c, orient, concept, draw, o = {}) {
   const L = { why: EN.info_why, what: EN.info_what, benefit: EN.info_benefit, value: EN.info_value, notCalc: EN.info_not_calc, tables: 'tables', ...o.labels };
-  const { w, h } = SIZE[orient]; const box = BOX[orient]; const land = orient === 'landscape';
+  const { w, h } = SIZE[orient]; const land = orient === 'landscape'; const rows = land && !draw.compact; const box = rows ? BOX.row : BOX[orient];
   const dark = !!o.dark; const ink = dark ? '#FFFFFF' : P.ink; const muted = dark ? '#C9D3DE' : P.body; const rule = dark ? '#2B3E54' : P.panel2;
   const k = { ink, muted, dark, accent: P.lava };
   const tag = [c.no, c.technique].filter(Boolean).join(' · ');
@@ -132,8 +142,8 @@ function page(c, orient, concept, draw, o = {}) {
     // No value to show: the header sits in the middle of its band instead of leaving an empty one above the picture.
     if (!c.hero) { const dy = Math.round((218 - (76 + t.h + 12 + prL.h) - 8) / 2); if (dy > 8) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += pic.svg;
-    b += `<rect x="40" y="564" width="1160" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, cap: 50, lines: 2 });
+    b += rows ? `<rect x="40" y="564" width="1160" height="2" fill="${rule}"/>` + fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, cap: 50, lines: 2 })
+      : `<rect x="40" y="452" width="1160" height="2" fill="${rule}"/>` + fourParts(c, L, 48, 460, 1144, 234, [2, 2], { ink, muted, cap: 60, lines: 3, side: true });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
   } else {
     const hStart = b.length;
@@ -157,20 +167,23 @@ function page(c, orient, concept, draw, o = {}) {
     if (!c.hero) { const dy = Math.round((626 - (124 + t.h + 18 + pr.h)) / 2) + 10; if (dy > 12) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += `<rect x="48" y="574" width="1144" height="2" fill="${rule}"/>`;
     b += pic.svg;
-    b += `<rect x="48" y="1524" width="1144" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 64, 1540, 1112, 204, [2, 2], { ink, muted, cap: 56, lines: 2, side: true });
+    b += `<rect x="48" y="1488" width="1144" height="2" fill="${rule}"/>`;
+    b += fourParts(c, L, 64, 1500, 1112, 244, [2, 2], { ink, muted, cap: 56, lines: 3, side: true, skip: c.problem });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1000" y="40" width="176" height="60" preserveAspectRatio="xMaxYMid meet"/>`;
   }
   return frame(concept, orient, w, h, '', b, { uc: c.no, concept, bg: dark ? P.ink : '#FBF9F6' });
 }
 
+// No step label fits its slot: the process row is one chevron that names how many steps there are, never no process at all.
+const stepCount = (x, y, w, steps, h = 56) => (steps.length ? `<g data-process="flow">${slot(chevron(x, y, Math.min(w, 360), h, P.lava, true), label(x + 24, y + h * 0.64, `${steps.length} steps`, { size: 24, weight: 700, color: '#fff' }))}</g>` : '');
+
 // 1. Journey road: the steps are stops on a winding road; the slowest wait is called out.
 function journey(c, b, land, k) {
-  // A stop whose label does not show goes, disc and number too; the road runs through the stops left, and with none there is no road.
+  // A stop whose label does not show goes, disc and number too; the road runs through the stops left, and with none it names how many steps there are.
   const lwOf = (n) => (land ? Math.min(360, (2 * (b.w - 120)) / Math.max(1, n - 1) - 40) : 568);
   const st = keepShown(c.steps, (x, n) => shows(lwOf(n), x.label, { size: land ? 20 : 24, weight: 600, maxLines: land ? 2 : 3 })); const n = st.length; const cs = cols(); let s = '';
   // The stops are the road's labels: the road with its start flag and end target goes with them.
-  const road = (ends, stops) => (stops ? `<g data-process="road">${slot(ends, stops)}</g>` : '');
+  const road = (ends, stops) => { const t = stops || (c.steps.length ? (land ? label(b.x + b.w - 60, b.y + 110, `${c.steps.length} steps`, { size: 24, weight: 600, color: P.ink, anchor: 'end' }) : label(b.x + 330, b.y + b.h - 182, `${c.steps.length} steps`, { size: 24, weight: 600, color: P.ink })) : ''); return t ? `<g data-process="road">${slot(ends, t)}</g>` : ''; };
   if (land) {
     const sp = (b.w - 120) / Math.max(1, n - 1); const X = (i) => b.x + 60 + i * sp; const Y = (i) => b.y + (i % 2 ? 230 : 110);
     const pts = [[b.x - 30, Y(0) + 60], ...st.map((_, i) => [X(i), Y(i)]), [b.x + b.w + 30, Y(n - 1) + (n % 2 ? 60 : -60)]];
@@ -368,19 +381,20 @@ function timeline(c, b, land, k) {
     const ch = chart(b.x + 30, b.x + b.w - 30, b.y + 26, b.y + 226, 60, 40, 5); s += ch.svg;
     if (tr) { const ty = dir < 0 ? b.y + 136 : b.y + 40; const xr = b.x + b.w - 40;
       s += slot(icon(dir < 0 ? 'trendUp' : 'trendDown', xr - 40, ty, 36, P.lava, 2.4), hero(xr - 50, ty + 32, tr.value, fitSize(tr.value, 40, 160), 'url(#gHot)', 'end') + textBlock(xr, ty + 44, 330, tr.label, { size: 20, color: P.body, anchor: 'end', maxLines: 2 }).svg); }
-    s += inlineFlow(b.x, b.y + 264, b.w, c.steps);
+    s += inlineFlow(b.x, b.y + 264, b.w, c.steps) || stepCount(b.x, b.y + 264, b.w, c.steps);
     return { svg: s };
   }
   s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="560" rx="24" fill="${P.white}" filter="url(#sh)"/>`;
   const ch = chart(b.x + 40, b.x + b.w - 40, b.y + 40, b.y + 520, 150, 90, 7); s += ch.svg;
   if (tr) { const ty = dir < 0 ? b.y + 320 : b.y + 80; const xr = b.x + b.w - 50;
     s += slot(icon(dir < 0 ? 'trendUp' : 'trendDown', xr - 56, ty, 52, P.lava, 2.4), hero(xr - 70, ty + 46, tr.value, fitSize(tr.value, 60, 260), 'url(#gHot)', 'end') + textBlock(xr, ty + 66, 440, tr.label, { size: 26, color: P.body, anchor: 'end', maxLines: 3 }).svg); }
-  s += slot(tagline(b.x, b.y + 612, 'route', 'HOW IT WORKS', P.lava), chevronSteps(b.x, b.y + 636, b.w, 80, c.steps, [P.cyan, P.blue, P.green, P.purple, P.amber], { size: 22, maxLines: 4 }).svg);
+  s += slot(tagline(b.x, b.y + 612, 'route', 'HOW IT WORKS', P.lava), chevronSteps(b.x, b.y + 636, b.w, 80, c.steps, [P.cyan, P.blue, P.green, P.purple, P.amber], { size: 22, maxLines: 4 }).svg || stepCount(b.x, b.y + 636, b.w, c.steps, 80));
   return { svg: s };
 }
 
 // 7. Funnel: a wide set narrowed to the few to act on; each stage's number inside, its meaning beside it.
 function funnelConcept(c, b, land, k) {
+  const L0 = { tables: 'tables' };
   // A stage whose meaning does not show beside it goes, its band, icon and number too; the stages left share the funnel.
   // A side label that only repeats the subtitle is left out (the band keeps its number). Every band carries a text inside it: its number,
   // else a short phrase of its label (that fits two lines in the band), else its stage number in a disc: no band shows an icon alone.
@@ -391,7 +405,7 @@ function funnelConcept(c, b, land, k) {
   const stages = keepShown((c.stages || []).slice(0, 4).map((x) => (same(x.label, c.problem) ? { ...x, label: '', full: x.label } : x)),
     (x) => (x.value ? !x.label || side(x) : !!x.label && side(x)));
   const n = Math.max(1, stages.length); const ics = distinctIcons(stages.map((x) => x.full || x.label));
-  const cs = [P.blue, P.purple, P.pink, P.lava]; let s = '';
+  const cs = [P.blue, P.purple, P.pink, P.lava]; let s = ''; const free = [];
   const draw = (x, y, w, sh, minW, vs, ls, lx, lw, ml) => {
     const f = funnel(x, y, w, sh, stages, cs, { minW }); let p = f.svg;
     f.nodes.forEach((nd, i) => { const st = stages[i]; const mid = nd.y + nd.h / 2; const half = (nd.top + nd.bot) / 4;
@@ -401,12 +415,19 @@ function funnelConcept(c, b, land, k) {
         : (() => { const d0 = textBlock.dropped; const t = textBlock((il + ir) / 2, 0, ir - il, st.label, inO); textBlock.dropped = d0; const tb = textBlock((il + ir) / 2, mid - t.h / 2 - IS * 0.1, ir - il, st.label, inO);
           return { svg: tb.svg, whole: tb.lines.join(' ') === String(st.label).replace(/\s+/g, ' ').trim() }; })();
       const sideT = st.label && !inner.whole ? leader(nd.cx + half + 8, mid, lx - 16, mid) + textBlock(lx, mid - ls * (ml > 1 ? 1.1 : 0.55), lw, st.label, { size: ls, weight: 600, color: P.ink, maxLines: ml }).svg : '';
+      if (!sideT) free.push(mid);
       p += slot(icon(ics[i], nd.cx - nd.bot / 2 + 18, mid - vs * 0.55, vs * 1.1, '#fff', 2.2), inner.svg + sideT); });
     return p;
   };
   if (land) {
-    const sh = (310 - 10 * (n - 1)) / n;
+    const sh = (b.h - 20 - 10 * (n - 1)) / n;
     s += draw(b.x + 20, b.y + 10, 520, sh, 200, fitSize(stages.reduce((a, x) => (x.value.length > a.length ? x.value : a), '') || '0', 30, 120), 21, b.x + 610, b.x + b.w - b.x - 610, 2);
+    // The room right of the funnel holds who acts and the data it reads, in the bands that carry no side label.
+    const who = [c.who || c.sponsor, c.cadence && `decides ${String(c.cadence).toLowerCase()}`].filter(Boolean).join(' · ');
+    const names = (c.tables || []).map(tableName); const data = names.length > 3 ? `${names.length} ${L0.tables}: ${names.slice(0, 3).join(', ')}` : names.join(', ');
+    [['users', 'WHO ACTS', who, P.green], ['database', 'DATA IT READS', data, P.cyan], ['coin', 'SPONSOR', c.sponsor && c.sponsor !== c.who ? c.sponsor : '', P.amber]].filter((x) => x[2]).slice(0, free.length).forEach(([ic, tag, text, col], i) => {
+      const my = free[i]; const x0 = b.x + 610;
+      s += slot(iconDisc(ic, x0 + 22, my, 22, col), label(x0 + 58, my - 12, tag, { size: 20, weight: 700, color: P.grey }) + textBlock(x0 + 58, my + 4, b.x + b.w - x0 - 58, text, { size: 22, weight: 600, color: P.ink, maxLines: 2 }).svg); });
     return { svg: s };
   }
   // Two stages or fewer take taller bands, and the steps sit in the middle of the room the funnel leaves (never an empty band under it).
@@ -569,6 +590,7 @@ function balance(c, b, land, k) {
   return { svg: s };
 }
 
+funnelConcept.compact = true;
 export const RENDER = { journey, cycle: cycleConcept, isometric, pictogram, beforeafter, timeline, funnel: funnelConcept, hub, map, network, waterfall, balance };
 
 // One concept drawn for one content (contentFor) in one orientation.

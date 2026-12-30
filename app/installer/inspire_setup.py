@@ -1388,6 +1388,10 @@ def step_schema_and_notebooks(ctx):
 
 DEPLOY_WAIT_MINUTES = 20
 COMPUTE_WAIT_MINUTES = 30
+
+
+def compute_active_now(get, app_name):
+    return get(f"/api/2.0/apps/{app_name}").get("compute_status", {}).get("state") == "ACTIVE"
 WAIT_POLL_SECONDS = 10
 WAIT_PROGRESS_SECONDS = 120
 
@@ -1401,6 +1405,25 @@ def _wait_progress(what, poll, state):
     elapsed = (poll + 1) * WAIT_POLL_SECONDS
     if elapsed % WAIT_PROGRESS_SECONDS == 0:
         print(f"  Still waiting for {what} ({elapsed // 60} min, {state})")
+
+
+def _wait_app_running(api_get, app_name, data, app_url):
+    said = ""
+    for poll in range(_wait_polls(DEPLOY_WAIT_MINUTES)):
+        status = data.get("app_status") or {}
+        state = status.get("state") or "RUNNING"
+        app_url = _noted_app_url(app_url, data)
+        if state == "RUNNING":
+            return app_url
+        if state in ("CRASHED", "ERROR", "FAILED"):
+            raise RuntimeError(f"The App {app_name} is {state} after deploying: {status.get('message', '')}")
+        if state != said:
+            print(f"  App: {state}")
+            said = state
+        _wait_progress("the App to run", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
+        data = api_get(f"/api/2.0/apps/{app_name}")
+    raise RuntimeError(f"The App {app_name} was deployed but still not RUNNING after {DEPLOY_WAIT_MINUTES} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
 
 
 def _deploy_once(api, api_get, app_name, source_folder, app_url):
@@ -1423,7 +1446,7 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
             said = state
         app_url = _noted_app_url(app_url, data)
         if state == "SUCCEEDED":
-            return deploy_id, app_url
+            return deploy_id, _wait_app_running(api_get, app_name, data, app_url)
         if state in ("FAILED", "CANCELLED"):
             raise RuntimeError(f"Deploy {state}: {deployment.get('status', {}).get('message', '')}")
         _wait_progress("the deployment", poll, state)
@@ -1522,6 +1545,7 @@ def step_create_app_and_find_sp(ctx):
         _wait_progress("the App compute", poll, state)
         time.sleep(WAIT_POLL_SECONDS)
 
+    compute_ready = compute_ready or compute_active_now(api_get, app_name)
     if not compute_ready:
         raise RuntimeError(
             f"App compute did not reach ACTIVE after {COMPUTE_WAIT_MINUTES} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
@@ -2250,6 +2274,11 @@ def _revoke_stale_writes(ctx, sp, targets):
     return list(failed)
 
 
+def _read_metadata_missing(w, sp, catalogs):
+    grants = [f"GRANT READ METADATA ON CATALOG `{cat}` TO `{sp}`" for cat in catalogs]
+    return [m for m in _missing_privileges(w, sp, grants) if "could not be read" not in m]
+
+
 def _grant_data_catalogs(ctx, sp):
     """The third setting (REQ-132): the consent line, one read GRANT per picked catalog, and a Permission Required block for refusals.
 
@@ -2269,6 +2298,9 @@ def _grant_data_catalogs(ctx, sp):
         print(f"  Catalog grants: {len(grants) - len(failed):,} of {len(grants):,} ran {'✅' if not failed else '⚠️'}")
     ctx["READ_GRANTED"] = [cat for cat in targets if _scan_grant(sp, cat) not in failed]  # a refused CREATE SCHEMA stays in READ_REFUSED below
     ctx["READ_REFUSED"] = [sql for sql in grants if sql in failed]
+    ctx["READ_METADATA_MISSING"] = _read_metadata_missing(w, sp, ctx["READ_GRANTED"])
+    for missing in ctx["READ_METADATA_MISSING"]:
+        print(f"  Permission Required: the App does not hold {missing} yet; a catalog admin runs GRANT READ METADATA on it")
     _revoke_dropped_catalogs(ctx, sp, targets)
     _revoke_stale_writes(ctx, sp, targets)
     if failed:

@@ -4,9 +4,13 @@ export const STEPS = [
   { id: 'L01-install', title: 'Installed build serves: health 200, setup wizard skipped, served asset hash equals the build', asserts: ['health', 'wizardSkipped', 'assetHash'] },
   { id: 'L02-discovery', title: 'One discovery run launches and finishes SUCCESS', asserts: ['runLaunched', 'runSuccess'] },
   { id: 'L03-goals', title: 'The discovery run met its goals: the session finished with use cases', asserts: ['sessionFinished', 'useCasesFound'] },
+  { id: 'L03a-docs', title: 'Documents: a file saves into the run\'s Documents folder', asserts: ['docsSaved'] },
   { id: 'L04-build', title: 'Implement one use case: the build version is built and its jobs succeed', asserts: ['buildBuilt', 'jobsSucceeded'] },
   { id: 'L05-vibe', title: 'A vibe change adds a feature and a UI element: a new version builds and its jobs succeed', asserts: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'] },
   { id: 'L06-app-works', title: 'After the vibe change the App still works: health 200, the new feature is served, the UI opens with no console error', asserts: ['health', 'featureServed', 'uiOpens'] },
+  { id: 'L06a-genie', title: 'Genie in the App: the Genie space is built for the use case and the App links to it', asserts: ['genieBuilt', 'jobsSucceeded'] },
+  { id: 'L06b-value', title: 'Value generated: the value estimate of the use case comes back with a positive yearly amount', asserts: ['valueGenerated'] },
+  { id: 'L06c-chain', title: 'Dashboard and alert: the use case is rebuilt with both and its jobs succeed', asserts: ['dashboardBuilt', 'alertAsked', 'jobsSucceeded'] },
   { id: 'L07-uninstall', title: 'Uninstall leaves nothing: no App, job, dashboard, Genie space or notebook of the use case', asserts: ['assetsGone'] },
 ];
 export const REQUIRED = STEPS.map((s) => s.id);
@@ -149,4 +153,69 @@ export function buildFailureDetail(body) {
   walk(body || {}, '');
   const st = String((body || {}).status || ((body || {}).latest || {}).status || '');
   return found.length ? [...new Set(found)].slice(0, 6).join(' | ') : `no failure message in the status body (status ${st || 'unknown'})`;
+}
+
+export function buildCancelled(body) {
+  const b = body || {}, latest = b.latest || {};
+  const states = [b.status, b.state, latest.status, ...[b.run, b.state, latest.state].map((x) => x && x.result_state)];
+  const said = [b.status_message, b.state_message, latest.status_message, (b.state || {}).state_message];
+  return states.some((x) => /^cancel+ed$/i.test(String(x || ''))) || said.some((x) => /cancel+ed/i.test(String(x || '')));
+}
+
+/** REQ-445: the Genie step passes only when the use case's live build has a Genie space (the usecase-assets flags). */
+export function genieVerdict(assets, ucId) {
+  const flags = assets?.use_cases?.[ucId];
+  return flags?.genie === true ? [] : [`no Genie space on the built use case ${ucId}`];
+}
+
+/** REQ-445: the value step passes only when the estimate carries a finite positive yearly total. */
+export function valueVerdict(body) {
+  const amount = Number(body?.yearly?.total?.amount);
+  return Number.isFinite(amount) && amount > 0 ? [] : [`no yearly value came back (${body?.yearly?.total?.amount ?? 'none'})`];
+}
+
+export function docsVerdict(res) {
+  return res && res.ok ? [] : [`documents save ${res ? res.status : 'unreachable'}`];
+}
+
+export function dashboardVerdict(assets, ucId) {
+  const flags = assets?.use_cases?.[ucId];
+  return flags?.dashboard === true ? [] : [`no dashboard on the built use case ${ucId}`];
+}
+
+const CHAIN = [
+  ['discover', ['L02-discovery', 'L03-goals']], ['docs', ['L03a-docs']], ['build MVP', ['L04-build']], ['run MVP', ['L04-build', 'L05-vibe']],
+  ['value', ['L06b-value']], ['App', ['L06-app-works']], ['Genie', ['L06a-genie']], ['dashboard and alert', ['L06c-chain']],
+];
+
+/** REQ-E2E-01: the whole chain Discover, value, docs, Build MVP, run MVP, App, Genie, dashboard, alert is green only when every stage's steps passed. */
+export function chainVerdict(rows) {
+  const rag = Object.fromEntries((rows || []).map((r) => [r.id, r.rag]));
+  return CHAIN.filter(([, ids]) => ids.some((id) => rag[id] !== 'PASS')).map(([name]) => name);
+}
+
+export const TABLES_STEP = { id: 'L00-tables', title: 'The installer user sees tables: the install lists at least one table', asserts: ['tablesListed'] };
+
+export function tablesVerdict(json) {
+  const list = Array.isArray(json) ? json : Array.isArray(json?.tables) ? json.tables : [];
+  return list.length ? { rag: 'PASS', failures: [], detail: `${list.length} tables listed` } : { rag: 'FAIL', failures: ['the installer user sees no tables'], detail: '0 tables listed' };
+}
+
+export function finalCutVerdict(rows, extra = []) {
+  const all = [...extra, ...rows];
+  const failures = [];
+  for (const id of REQUIRED) if (!rows.some((r) => r.id === id)) failures.push(`${id} did not run`);
+  for (const r of all) if (r.rag !== 'PASS') failures.push(`${r.id} is ${r.rag}`);
+  return { id: 'L09-final-cut', title: 'Final cut: every journey step from tables to uninstall passed', rag: failures.length ? 'FAIL' : 'PASS', failures };
+}
+
+export const APP_UNINSTALL_STEP = { id: 'L08-uninstall-app', title: 'Full-app uninstall: after Uninstall All no use case of the session is built and none shares an App', asserts: ['appGone'] };
+
+export function appUninstallVerdict(plan) {
+  const failures = [
+    ...((plan && plan.items) || []).filter((i) => i.built).map((i) => `${i.use_case_id} is still built`),
+    ...((plan && plan.shared) || []).map((h) => `${h.use_case_id} still shares an App`),
+    ...(plan ? [] : ['no uninstall plan came back']),
+  ];
+  return { ...APP_UNINSTALL_STEP, rag: failures.length ? 'FAIL' : 'PASS', failures, detail: `${((plan && plan.items) || []).length} use cases checked` };
 }

@@ -79,7 +79,8 @@ test('F25: the Results section tabs are underline tabs (2px primary underline on
     assert.ok(tabs.every((t) => (rgb(t.bg)[3] ?? 1) === 0 || t.bg === 'transparent'), `no tab has a filled background: ${tabs.map((t) => t.bg).join(' | ')}`);
     assert.ok(tabs.filter((t) => !t.selected).every((t) => t.bw === '0px' || (rgb(t.bc)[3] ?? 1) === 0), 'other tabs show no underline');
     const box = await list.boundingBox();
-    assert.ok(Math.abs(box.x + box.width / 2 - 720) <= 40, `the tabs stay centred (must-keep, REQ-504): centre ${box.x + box.width / 2}`);
+    const name = await page.locator('[data-run-box] h2').boundingBox();
+    assert.ok(box.x >= name.x + name.width - 1 && box.y < name.y + name.height && box.y + box.height > name.y, `the tabs sit beside the run name on its row (REQ-1550 supersedes the REQ-504 centring): tabs ${box.x},${box.y} name ${name.x}+${name.width}`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

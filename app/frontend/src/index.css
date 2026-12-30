@@ -195,7 +195,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--t-bg);
   color: var(--t-text-primary);
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: color 0.25s ease;
 }
 
 @layer base {
@@ -522,7 +522,9 @@ textarea::placeholder {
   .animate-ping,
   .animate-schema-float,
   .page-enter,
-  .page-exit {
+  .page-exit,
+  .route-enter,
+  .route-exit {
     animation: none !important;
   }
   .rail-building {
@@ -625,17 +627,19 @@ textarea::placeholder {
 
 /* Page transition — fade + slide */
 @keyframes pageEnter {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes pageExit {
   from { opacity: 1; transform: translateY(0); }
   to { opacity: 0; transform: translateY(-8px); }
 }
-.page-enter {
+.page-enter,
+.route-enter {
   animation: pageEnter var(--dur-slow) var(--ease-out) backwards;
 }
-.page-exit {
+.page-exit,
+.route-exit {
   animation: pageExit var(--dur-fast) var(--ease-in) both;
 }
 
@@ -651,8 +655,8 @@ textarea::placeholder {
 }
 /* Slide only, like drawerEnter: a fade leaves the panel's text below 4.5:1 while it opens. */
 @keyframes tabPanelEnter {
-  from { transform: translateY(4px); }
-  to { transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes menuEnter {
   from { opacity: 0; transform: translateY(-4px); }
@@ -666,6 +670,11 @@ textarea::placeholder {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+.modal-panel {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+}
+
 .dialog-enter {
   animation: dialogEnter var(--dur-base) var(--ease-out) backwards;
 }

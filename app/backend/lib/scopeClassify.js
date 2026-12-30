@@ -13,6 +13,7 @@ const RP = require('./routePolicy');
 const { within } = require('./answerWithin');
 const { isInspireOwnSchema, isInspireOwnName } = require('../../frontend/src/lib/inspireOwnObjects.js');
 const { isReadDenied } = require('./inspireImplement');
+const { isMetricViewType } = require('./metricViews');
 
 const UNSURE = 'unsure, kept';
 const UNSURE_OUT = 'unsure, left out (over 100 tables)';
@@ -122,7 +123,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   // One model call; null when the budget is spent or the call failed (its nodes stay unsure or pending).
   const ask = async (prompt) => {
     if (over()) return { late: true };
-    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { return over() ? { late: true } : { failed: true }; }
+    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { return err.message === 'budget' || over() ? { late: true } : { failed: true }; } // the budget timer can fire a millisecond before the clock reads the budget: its cut is late, never failed
   };
   const pool = async (items, run, size = AT_ONCE) => {
     let next = 0;
@@ -177,6 +178,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
         if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
       for (const r of await reads[1]) {
+        if (isMetricViewType(r.table_type)) continue;
         if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`) && !isInspireOwnName(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;

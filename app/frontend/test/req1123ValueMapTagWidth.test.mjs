@@ -33,3 +33,13 @@ test('REQ-1123: a measured label wider than the plot edge margin stays inside th
   const b = boxOf(g, wide);
   assert.ok(b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H, `label box ${b} leaves the plot`);
 });
+
+test('REQ-1204: a tag never lands on a tier-name box in the dense left cluster', () => {
+  const m = (t) => t.length * 7.5;
+  const names = [[10, 150, 56, 166], [10, 230, 56, 246], [10, 290, 56, 306]];
+  const dense = [{ no: 'AI001UC010', t: 'UC010', cx: 40, cy: 140, r: 12 }, { no: 'AI001UC011', t: 'UC011', cx: 50, cy: 220, r: 12 }, { no: 'AI001UC012', t: 'UC012', cx: 30, cy: 280, r: 12 }];
+  const tags = placeTags(dense, W, H, { leaders: true, measure: m, avoid: names });
+  tags.forEach((g) => names.forEach((n) => assert.ok(!hit(boxOf(g, m), n), `${g.no} overlaps tier name ${n}`)));
+  const blind = placeTags(dense, W, H, { leaders: true, measure: m });
+  assert.ok(blind.some((g) => names.some((n) => hit(boxOf(g, m), n))), 'without avoid the cluster must clash, so the test proves the option');
+});

@@ -5,6 +5,20 @@ const isCount = (entry) => entry?.kind === 'count';
 const amountsOf = (entries) => (Array.isArray(entries) ? entries : []).filter((entry) => !isCount(entry));
 const countsOf = (entries) => (Array.isArray(entries) ? entries : []).filter(isCount);
 
+const headlines = (atStake, saved) => [valueChips(amountsOf(atStake), 1).shown[0], valueChips(amountsOf(saved), 1).shown[0]];
+
+export function ValueRowLine({ atStake, saved, measured = true, className = '' }) {
+  if (!measured) return null;
+  const [stake, save] = headlines(atStake, saved);
+  if (!stake && !save) return null;
+  return (
+    <p data-row-value="" className={`flex flex-wrap items-baseline gap-x-3 text-xs leading-5 ${className}`}>
+      {stake && <span data-value-side="at stake"><span className="text-text-secondary">At stake </span><span data-value-headline="at stake" className="font-bold tabular-nums text-warning-fg">{stake.text}</span></span>}
+      {save && <span data-value-side="saved"><span className="text-text-secondary">Saved </span><span data-value-headline="saved" className="font-bold tabular-nums text-success-fg">{save.text}</span></span>}
+    </p>
+  );
+}
+
 export default function ValueBadge({ atStake, saved, measured = true, mvps = null, className = '' }) {
   if (!measured) {
     return <p data-value-state="not-measured" className={`text-xs leading-snug text-text-secondary ${className}`}>Not measured yet</p>;

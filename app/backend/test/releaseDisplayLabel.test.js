@@ -15,3 +15,14 @@ test('the display label still falls back for anything that is not a release tag,
   }
   assert.equal(inspireReleaseLabel({ INSPIRE_RELEASE_TAG: 'v1.6.2-rc.10' }), inspireReleaseLabel({}));
 });
+
+test('REQ-1567: /api/defaults reports the full installed tag for an rc.11 install and the shell shows it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const defaults = server.slice(server.indexOf("app.get('/api/defaults'"));
+  assert.match(defaults.slice(0, 6000), /releaseLabel:\s*inspireReleaseDisplayLabel\(\)/);
+  const app = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'App.jsx'), 'utf8');
+  assert.match(app, /defaults\.releaseLabel/);
+  assert.equal(inspireReleaseDisplayLabel({ INSPIRE_RELEASE_TAG: 'v1.6.2-rc.11' }), 'v1.6.2-rc.11');
+});

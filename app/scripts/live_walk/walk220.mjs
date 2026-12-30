@@ -2,6 +2,7 @@
 // Opens the Build route, records the dialogs raised on load, raises one identical grant list twice with the product's raisePermissions, expects exactly one more dialog, clicks Close on each until none remain.
 import { checks, main } from './rowwalk.mjs';
 import { raiseInPage } from './walk311.mjs';
+import { permissionStatement } from './permissionStatements.mjs';
 
 export const spec = {
   id: 'REQ-220', title: 'Build route: one Permission Required dialog per distinct grant list, Close works', needs: [],
@@ -10,7 +11,7 @@ export const spec = {
     await page.waitForTimeout(8000);
     const dlg = page.locator('[data-permission-dialog]');
     a.onLoad = await dlg.count();
-    const sql = 'GRANT USE SCHEMA ON SCHEMA `walk220`.`walk220` TO `walk220-principal`';
+    const sql = permissionStatement('useSchema', { cat: 'walk220', sch: 'walk220', sp: 'walk220-principal' });
     a.r1 = await page.evaluate(raiseInPage, sql);
     a.r2 = await page.evaluate(raiseInPage, sql);
     await page.waitForTimeout(2500);

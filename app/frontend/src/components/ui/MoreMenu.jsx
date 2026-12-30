@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import BodyPortal from '../BodyPortal';
+import { moreItemsOf } from '../../lib/moreMenu';
 
 // One shared "More" menu for every page's secondary actions (REQ-510 L1).
 // items = [{ label, onSelect, disabled, danger }]
@@ -24,7 +25,8 @@ function place(trigger, panel) {
   return { left, top };
 }
 
-export default function MoreMenu({ label = 'More', items = [] }) {
+export default function MoreMenu({ label = 'More', items: given = [] }) {
+  const items = moreItemsOf(given);
   const [open, setOpen] = useState(false);
   const id = useId();
   const rootRef = useRef(null);
@@ -93,6 +95,7 @@ export default function MoreMenu({ label = 'More', items = [] }) {
     item.onSelect?.();
   };
 
+  if (!items.length) return null;
   return (
     <div data-more-menu="" ref={rootRef} className="relative inline-block" onKeyDown={open ? onKeyDown : undefined}>
       <button data-variant="secondary" ref={triggerRef} type="button" aria-haspopup="menu" aria-expanded={open}

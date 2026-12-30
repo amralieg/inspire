@@ -7,6 +7,7 @@ import { numberUseCases, parseUseCaseText, useCaseLines, useCasesOfFile } from '
 import { notUsedPhrases } from '../../lib/matchPhrases';
 import { formatWhen } from '../../lib/formatWhen';
 import BusyNote from '../BusyNote';
+import { readSessionsShortThenFull } from '../../lib/sessionsRead';
 import { PlainMessage } from '../TechnicalDetails';
 
 const field = 'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary';
@@ -22,6 +23,9 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const [runsError, setRunsError] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  const reading = useRef(null);
+  const runsAbort = useRef(new AbortController());
+  useEffect(() => { runsAbort.current = new AbortController(); return () => runsAbort.current.abort(); }, []);
   const live = useRef({});
   live.current = { setDraft, onReady, draft };
 
@@ -29,11 +33,13 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const ready = useCases.length > 0;
   const notUsed = notUsedPhrases(text);
 
-  useEffect(() => { live.current.setDraft({ useCases, useCaseSource: source }); }, [items, source]); // eslint-disable-line react-hooks/exhaustive-deps
+  const write = (list, from) => setDraft({ useCases: numberUseCases(list).useCases, useCaseSource: from });
+  useEffect(() => { write(items, source); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { live.current.onReady?.(ready); }, [ready]);
+  useEffect(() => () => reading.current?.abort(), []);
 
-  const take = (list, from, fill = true) => { setItems(list); setSource(from); if (fill) setText(useCaseLines(list)); };
-  const edit = (value) => { setText(value); setItems(parseUseCaseText(value)); setSource('paste'); setProblem(''); };
+  const take = (list, from, fill = true) => { setItems(list); setSource(from); write(list, from); if (fill) setText(useCaseLines(list)); };
+  const edit = (value) => { const list = parseUseCaseText(value); setText(value); setItems(list); setSource('paste'); write(list, 'paste'); setProblem(''); };
 
   const upload = async (event) => {
     const file = event.target.files && event.target.files[0];
@@ -55,10 +61,20 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
     if (!next || runs) return;
     setRunsError('');
     try {
-      const q = new URLSearchParams({ inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId });
-      const got = await apiFetch(`/api/inspire/sessions?${q}`);
-      setRuns(got.sessions || []);
+      const scope = { inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId };
+      reading.current = new AbortController();
+      const signal = AbortSignal.any([runsAbort.current.signal, reading.current.signal]);
+      const apiRead = async (url, all, readSignal) => {
+        try {
+          const got = await apiFetch(url, { signal: readSignal });
+          if (!all || Array.isArray(got.sessions)) setRuns(got.sessions || []);
+        } catch (err) {
+          if (!all) throw err;
+        }
+      };
+      await readSessionsShortThenFull(apiRead, scope, { signal });
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       setRuns([]);
       setRunsError(err && err.message ? err.message : 'go/inspire could not read your runs.');
     }

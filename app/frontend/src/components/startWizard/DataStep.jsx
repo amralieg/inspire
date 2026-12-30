@@ -12,6 +12,7 @@ import RequestAccessBar from '../RequestAccessBar';
 import CatalogGrid from './CatalogGrid';
 import { KindChoice } from './DiscoverKindStep';
 import ScopeStep from './ScopeStep';
+import { sourceFilterCounts } from '../../lib/tableScope';
 
 
 function SelectionBar({ chosen, count, checks }) {
@@ -55,7 +56,26 @@ export function AccessNote({ tables, count, onLeave }) {
   );
 }
 
-export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [], unreadable = [], locked = [], onLocked }) {
+function SourceFilters({ sources, scope, onEdit }) {
+  const rows = sourceFilterCounts(sources, scope);
+  if (!rows.length) return null;
+  return (
+    <div data-source-filters="" className="space-y-1 rounded-lg border border-border bg-surface p-3 text-sm">
+      <p className="font-semibold text-text-primary">Filters</p>
+      <ul className="space-y-1">
+        {rows.map((r) => (
+          <li key={r.source} data-source-filter={r.source} className="flex flex-wrap items-center gap-2 text-text-secondary">
+            <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{r.source}</span>
+            <span>{plural(r.columnTables, 'table')} with column filters, {plural(r.rowFilters, 'row filter')}</span>
+            <button data-variant="secondary" type="button" aria-label={`Edit filters for ${r.source}`} onClick={onEdit} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold underline">Edit filters</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [], unreadable = [], locked = [], onLocked, onEditStep, tableScope }) {
   const left = Array.isArray(draft?.leftOut) ? draft.leftOut : [];
   const shown = unreadable.filter((t) => !left.includes(t));
   const chosen = Array.isArray(draft?.chosen) ? draft.chosen : [];
@@ -72,6 +92,7 @@ export default function DataStep({ draft, setDraft, apiFetch, settings, onReady,
       {choice === DATA_CHOOSE && shown.length > 0 && <AccessNote tables={shown} count={count} onLeave={() => setDraft(leaveOut(draft, shown))} />}
       {choice === DATA_CHOOSE && <SelectionBar chosen={usable} count={count} checks={checks} />}
       {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} onLoaded={loaded} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
+      {onEditStep && <SourceFilters sources={choice === DATA_CHOOSE ? usable : (Array.isArray(draft?.tables) ? draft.tables.map((t) => t.name) : [])} scope={tableScope} onEdit={() => onEditStep('filters')} />}
     </section>
   );
 }
