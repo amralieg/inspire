@@ -34,7 +34,7 @@ def freeze(root, paths):
     (root / FROZEN).write_text("\n".join(lines) + "\n")
 
 
-def check(root):
+def drift(root):
     hashes, recorded, errors = {}, {}, []
     for line in (root / FROZEN).read_text().splitlines():
         if line.startswith("# limits "):
@@ -69,7 +69,7 @@ def main(argv):
     if argv[:1] == ["--freeze"]:
         freeze(root, argv[1:])
         return 0
-    errors = check(root)
+    errors = drift(root)
     for e in errors:
         print(f"FROZEN-TEST FAIL {e}")
     if not errors:
