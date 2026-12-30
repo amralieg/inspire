@@ -1131,10 +1131,15 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     issues.setStatus(reported, 'vibe', text.trim()).catch((e) => setError(`The vibe is added, but go/inspire could not mark the reported issue: ${e.message}`));
     return next;
   };
-  const closeFeatures = () => setFeatures(null);
-  const openSettings = () => {
+  const keepTyped = (typed, replaces = []) => (typeof typed === 'string' && typed.trim() ? addFeature(typed, replaces) : vibes);
+  const closeFeatures = (typed, replaces) => {
+    keepTyped(typed, replaces);
     setFeatures(null);
-    onEdit({ step: 'vibes', collected: vibes }, live);
+  };
+  const openSettings = (typed, replaces) => {
+    const collected = keepTyped(typed, replaces);
+    setFeatures(null);
+    onEdit({ step: 'vibes', collected }, live);
   };
   const openDrawer = (id) => {
     setCardFailed(false);
@@ -1285,9 +1290,9 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setRebuildError(TERMINAL_NEEDS_CHANGE);
     return false;
   };
-  const rebuild = async (typed = '', replaces = []) => {
+  const rebuild = async (typed, replaces) => {
     setRebuildError('');
-    return rebuildAsks(String(typed).trim() ? addFeature(typed, replaces) : vibes);
+    return rebuildAsks(keepTyped(typed, replaces));
   };
   const rebuildAsks = async (vibes) => {
     if (!vibes.length) {

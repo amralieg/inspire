@@ -346,7 +346,8 @@ test('each asset drawer holds only its own card, the asks each part was built wi
     assert.equal(await features(page).getAttribute('data-collected'), '0', 'opening the box collects nothing');
     await featuresText(page).fill('  Add a map by region  ');
     assert.equal(await features(page).getAttribute('data-collected'), '0', 'typing alone collects nothing');
-    await featuresBox(page).getByRole('button', { name: 'Add vibe', exact: true }).click();
+    await closeAsset(page);
+    await openFeatures(page);
     assert.equal(await featuresText(page).inputValue(), '', 'the box empties once the ask is kept');
     await page.locator('[data-vibe-features-dialog] [data-waiting="ask"]').getByText('\u201cAdd a map by region\u201d', { exact: true }).waitFor();
     assert.equal(await features(page).getAttribute('data-collected'), '1');

@@ -111,14 +111,17 @@ export default function VibeFeatures({
   const out = replaces.length;
   const stopped = active || busy || Boolean(own || total) || (Boolean(blocked) && !typed);
   const rebuild = () => onRebuild(text, replaces);
+  const ownWords = typed && text !== (seed?.text || '');
+  const close = () => (ownWords ? onClose(text, replaces) : onClose());
+  const settings = () => (ownWords ? onOpenSettings(text, replaces) : onOpenSettings());
   const footer = (
     <>
       {onOpenSettings && (
-        <button data-variant="secondary" type="button" onClick={onOpenSettings} className={`me-auto ${OUTLINE_BUTTON}`}>
+        <button data-variant="secondary" type="button" onClick={settings} className={`me-auto ${OUTLINE_BUTTON}`}>
           <Settings2 size={14} /> Need more than words? {OPEN_ALL_SETTINGS}
         </button>
       )}
-      <button data-variant="secondary" type="button" onClick={onClose} className={OUTLINE_BUTTON}>Close</button>
+      <button data-variant="secondary" type="button" onClick={close} className={OUTLINE_BUTTON}>Close</button>
       <button type="button" data-rebuild="" disabled={stopped} aria-disabled={stopped} title={active ? REBUILD_WAITS : (!typed && blocked) || undefined} onClick={rebuild}
         className={stopped ? GREYED : PRIMARY_BUTTON}>
         {busy ? <Loader2 size={14} className="animate-spin" /> : <Hammer size={14} />} {rebuildLabel(typed ? [...entries, typed] : entries)}
@@ -126,7 +129,7 @@ export default function VibeFeatures({
     </>
   );
   return (
-    <DrawerShell center data-vibe-features-dialog="" label={`${VIBE_FEATURES_LABEL}: ${name}`} closeLabel={`Close ${VIBE_FEATURES_LABEL}`} onClose={onClose} footer={footer}
+    <DrawerShell center data-vibe-features-dialog="" label={`${VIBE_FEATURES_LABEL}: ${name}`} closeLabel={`Close ${VIBE_FEATURES_LABEL}`} onClose={close} footer={footer}
       title={(
         <>
           <h2 className="text-base font-bold text-text-primary">{VIBE_FEATURES_LABEL}: {name}</h2>
@@ -148,7 +151,7 @@ export default function VibeFeatures({
           <Waiting entries={entries} onDrop={onDrop} />
         </section>
         <BuiltWith assets={assets} entries={entries} onRemove={onRemoveAsk} onKeep={onDrop} />
-        {!active && waiting.length > 0 && <VibePrevious built={built} choices={choices} value={previous} onPick={onPrevious} />}
+        {!active && (waiting.length > 0 || typed) && <VibePrevious built={built} choices={choices} value={previous} onPick={onPrevious} />}
         {active && <p data-rebuild-waits="" className="rounded-lg border border-border bg-bg-subtle px-3 py-2 text-[12px] font-medium text-text-primary">{REBUILD_WAITS}</p>}
         {!active && !typed && blocked && <p data-rebuild-blocked="" className="text-[12px] text-text-secondary">{blocked}</p>}
         {notice && <p role="status" className="text-[12px] text-text-secondary">{notice}</p>}
