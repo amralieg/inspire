@@ -2288,11 +2288,11 @@ const NO_DEMO_CHAT_MODEL = 'Sample data needs a chat model, and none is served t
 async function demoChatModelName(req) {
   try {
     const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, req.dbToken, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-    const { names, listed } = await appChatModels(call, {}, {});
-    if (names && names[0]) return names[0];
-    return listed && listed.ok ? null : '';
+    const { names, listed, reason } = await appChatModels(call, {}, {});
+    if (names && names[0]) return { name: names[0] };
+    return listed && listed.ok ? { name: null, reason: reason || '' } : { name: '' };
   } catch (err) {
-    return '';
+    return { name: '' };
   }
 }
 app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (req, res) => {
@@ -2334,9 +2334,12 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
     const output = await outputWriteVerdict(req, writes);
     if (output.refused) return res.status(output.refused.status).json(writeRefusalBody(req.policyKey, output.refused));
 
-    const chatModel = String(askedChatModel || '').trim() || (await demoChatModelName(req));
+    const asked = String(askedChatModel || '').trim();
+    const found = asked ? { name: asked } : await demoChatModelName(req);
+    const chatModel = found.name;
     if (chatModel === null) {
-      return res.status(424).json({ error: NO_DEMO_CHAT_MODEL, code: 'no_chat_model' });
+      const gatewayRefused = /refused/i.test(found.reason || '');
+      return res.status(424).json({ error: gatewayRefused ? `${NO_DEMO_CHAT_MODEL} ${found.reason}` : NO_DEMO_CHAT_MODEL, code: 'no_chat_model' });
     }
 
     const pipelineClusterId =

@@ -124,3 +124,11 @@ test('D-C166-11: under the no-person-grants header the demo-data start creates n
   assert.match(held.done.text, /not run: POST \/api\/2\.1\/jobs\/create \(a job whose code grants\)/);
   assert.equal(held.done.status, 403, held.done.text);
 });
+
+test('REQ-1597: a gateway that refuses its model list is a 424 that names the grant, not the generic none-served text', async () => {
+  const gatewayDenied = (u) => (u.pathname === '/api/2.0/serving-endpoints' ? { data: { endpoints: [] } } : u.pathname.startsWith('/ai-gateway/') && u.pathname.endsWith('/models') ? { status: 403, data: { error_code: 'PERMISSION_DENIED' } } : null);
+  const { done } = await demoStartAnswer({ respond: gatewayDenied });
+  assert.equal(done.status, 424, done.text);
+  assert.equal(done.data.code, 'no_chat_model');
+  assert.match(done.data.error, /EXECUTE on the system\.ai model service/);
+});
