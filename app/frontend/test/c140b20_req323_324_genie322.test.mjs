@@ -1,18 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { importCopy } from './support/mutatedCopy.cjs';
 
 const LIB = join(dirname(fileURLToPath(import.meta.url)), '../src/lib');
-let n = 0;
 async function planted(file, from, to) {
   const src = readFileSync(join(LIB, file), 'utf8');
   assert.ok(src.includes(from), `mutation target present in ${file}`);
-  const name = `__planted_c140b20_${n++}_${file.replace('.js', '.mjs')}`;
-  const path = join(LIB, name);
-  writeFileSync(path, src.replace(from, to));
-  try { return await import(`${path}?v=${n}`); } finally { rmSync(path, { force: true }); }
+  return importCopy(join(LIB, file), src.replace(from, to), file.replace('.js', '.mjs'));
 }
 const real = async (file) => import(join(LIB, file));
 const hasPending = (mod) => {

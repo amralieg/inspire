@@ -1,19 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { importCopy } from './support/mutatedCopy.cjs';
 
 const LIB = new URL('../src/lib/', import.meta.url).pathname;
 const STALE = '7K-18.7K a year (currency not known), if weekly revenue rises 3-8%';
 async function line(mutate) {
-  const dir = mkdtempSync(path.join(LIB, '..', '.r116j13-'));
-  cpSync(LIB, dir, { recursive: true });
-  const f = path.join(dir, 'v130UseCase.js');
-  writeFileSync(f, mutate(readFileSync(f, 'utf8')));
-  try {
-    const m = await import(`${f}?${Math.random()}`);
-    return m.valueEstimateOf({ value_estimate_text: STALE, 'Value Estimate': JSON.stringify({ status: 'measured', currency: null, text: STALE }) }).text;
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const f = path.join(LIB, 'v130UseCase.js');
+  const m = await importCopy(f, mutate(readFileSync(f, 'utf8')));
+  return m.valueEstimateOf({ value_estimate_text: STALE, 'Value Estimate': JSON.stringify({ status: 'measured', currency: null, text: STALE }) }).text;
 }
 
 test('REQ-116 must-keep: a copy of the real module never shows "currency not known" and names the next step', async () => {

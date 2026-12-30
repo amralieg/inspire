@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { importCopy } from './support/mutatedCopy.cjs';
+import { fileURLToPath } from 'node:url';
 import { defaultDocOptions } from '../src/lib/docgen/docOptions.js';
 import { buildDocModel } from '../src/lib/docgen/docModel.js';
 import { buildXlsx as realBuild } from '../src/lib/docgen/xlsxDoc.js';
@@ -32,10 +33,6 @@ test('REQ-076 must-fail: a planted copy that drops the levels is caught by the s
   const src = fs.readFileSync(path.join(DIR, 'xlsxDoc.js'), 'utf8');
   const marker = 'const goalsByLevel = (uc) => {';
   assert.ok(src.includes(marker));
-  const tmp = path.join(DIR, 'xlsxDoc.req076tmp.js');
-  fs.writeFileSync(tmp, src.replace(marker, `${marker}\n  return [];`));
-  try {
-    const planted = await import(pathToFileURL(tmp).href);
-    assert.ok(!hasEveryLevel(await useCasesRows(planted.buildXlsx)), 'the planted copy must fail the level check');
-  } finally { fs.rmSync(tmp, { force: true }); }
+  const planted = await importCopy(path.join(DIR, 'xlsxDoc.js'), src.replace(marker, `${marker}\n  return [];`));
+  assert.ok(!hasEveryLevel(await useCasesRows(planted.buildXlsx)), 'the planted copy must fail the level check');
 });

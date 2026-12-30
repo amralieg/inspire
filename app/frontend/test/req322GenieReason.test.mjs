@@ -4,17 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { importCopy } from './support/mutatedCopy.cjs';
 import { APP_CARD, withFixedApp } from '../src/lib/implementWizard.js';
 
 const SRC = path.resolve(import.meta.dirname, '..', 'src', 'lib', 'implementWizard.js');
-let n = 0;
 const mutatedWith = async (from, to) => {
   const src = fs.readFileSync(SRC, 'utf8');
   assert.ok(src.includes(from), 'mutation site exists');
-  const copy = path.join(path.dirname(SRC), `__req322_${n++}_implementWizard.js`);
-  fs.writeFileSync(copy, src.replace(from, to));
-  try { return await import(pathToFileURL(copy).href); } finally { fs.rmSync(copy, { force: true }); }
+  return importCopy(SRC, src.replace(from, to));
 };
 const oneLine = (s) => !/\n/.test(s) && s.length < 200;
 

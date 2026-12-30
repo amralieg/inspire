@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = fs.readFileSync(path.join(root, 'src/components/SaveButton.jsx'), 'utf8');
 
 async function load(code, name) {
-  const dir = fs.mkdtempSync(path.join(root, `.tmp-${name}-`));
+  const dir = fs.mkdtempSync(path.join(root, 'node_modules', `.tmp-${name}-`));
   try {
     const entry = path.join(dir, 'SaveButton.jsx');
     fs.writeFileSync(entry, code);

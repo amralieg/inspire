@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { plantCopy } = require('../../frontend/test/support/mutatedCopy.cjs');
 
 const LIB = path.join(__dirname, '..', 'lib');
 const SP = 'sp-token';
@@ -37,12 +38,11 @@ test('REQ-1170: a copy of the real module that skips the listing reads one table
   const src = fs.readFileSync(path.join(LIB, 'sourceAccess.js'), 'utf8');
   const planted = src.replace(/const info = await listedInfo\(req, table\);\s*if \(info\) return tableInfoIsPolicied\(info\);/, '');
   assert.notEqual(planted, src, 'the plant must change the module');
-  const file = path.join(LIB, `.planted1170_${process.pid}.js`);
-  fs.writeFileSync(file, planted);
+  const copy = plantCopy(path.join(LIB, 'sourceAccess.js'), planted);
   try {
-    const { perTable } = await launch(file);
+    const { perTable } = await launch(copy.file);
     assert.equal(perTable, 50);
   } finally {
-    fs.rmSync(file, { force: true });
+    copy.dispose();
   }
 });

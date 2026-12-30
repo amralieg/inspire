@@ -6,17 +6,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { importCopy } from './support/mutatedCopy.cjs';
 
 const LIB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/lib');
-let seq = 0;
-// Import src/lib/<file> with `from` replaced by `to` (must match once), from a temp copy beside it so relative imports resolve.
+// Import src/lib/<file> with `from` replaced by `to` (must match once), from a temp copy outside src whose relative imports point back at src/lib.
 async function load(file, mutation) {
   if (!mutation) return import(pathToFileURL(path.join(LIB, file)).href);
   const src = fs.readFileSync(path.join(LIB, file), 'utf8');
   assert.equal(src.split(mutation[0]).length - 1, 1, `mutation anchor not unique in ${file}: ${mutation[0]}`);
-  const tmp = path.join(LIB, `__mut581_${process.pid}_${++seq}_${file}`);
-  fs.writeFileSync(tmp, src.replace(mutation[0], mutation[1]));
-  try { return await import(pathToFileURL(tmp).href); } finally { fs.unlinkSync(tmp); }
+  return importCopy(path.join(LIB, file), src.replace(mutation[0], mutation[1]));
 }
 
 const row = (stage_name, status, i) => ({ step_id: String(i), stage_name, step_name: `${stage_name} step`, status, last_updated: `2026-11-23T10:0${i}:00Z` });

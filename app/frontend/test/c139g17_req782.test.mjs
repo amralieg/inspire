@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { importCopy } from './support/mutatedCopy.cjs';
 import { VALUE_STEPS } from '../src/lib/valueSteps.js';
 
 const REAL = new URL('../src/lib/valueWizard.js', import.meta.url);
@@ -11,9 +12,7 @@ const DIALOG = fs.readFileSync(new URL('../src/components/CalculateValueDialog.j
 
 async function load(src, tag) {
   if (src === SRC) return import(REAL.href);
-  const copy = new URL(`../src/lib/_c139g17_${tag}.js`, import.meta.url);
-  fs.writeFileSync(copy, src);
-  try { return await import(copy.href); } finally { fs.unlinkSync(copy); }
+  return importCopy(REAL, src, `_c139g17_${tag}.js`);
 }
 const PLAN = { drivers: [] };
 const defaulted = (mod) => {

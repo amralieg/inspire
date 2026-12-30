@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { plantCopy, requireCopy } = require('../../frontend/test/support/mutatedCopy.cjs');
 
 const lib = path.resolve(__dirname, '..', 'lib');
 const fl = path.resolve(__dirname, '..', '..', 'frontend', 'src', 'lib');
@@ -9,12 +10,10 @@ const load = (mutate) => {
   const src = fs.readFileSync(path.join(fl, 'valueFormula.js'), 'utf8');
   const out = mutate ? mutate(src) : src;
   if (mutate) assert.notEqual(out, src, 'the plant changed the copy');
-  const tag = `.mutated${process.pid}${Math.random().toString(36).slice(2)}`;
-  const formulaCopy = path.join(fl, `${tag}.js`);
-  const calcCopy = path.join(lib, `${tag}.js`);
-  fs.writeFileSync(formulaCopy, out);
-  fs.writeFileSync(calcCopy, fs.readFileSync(path.join(lib, 'valueDriversCalc.js'), 'utf8').replace("'../../frontend/src/lib/valueFormula.js'", `'../../frontend/src/lib/${tag}.js'`));
-  try { return require(calcCopy); } finally { fs.rmSync(formulaCopy, { force: true }); fs.rmSync(calcCopy, { force: true }); }
+  const formula = plantCopy(path.join(fl, 'valueFormula.js'), out);
+  try {
+    return requireCopy(path.join(lib, 'valueDriversCalc.js'), fs.readFileSync(path.join(lib, 'valueDriversCalc.js'), 'utf8').replace("'../../frontend/src/lib/valueFormula.js'", JSON.stringify(formula.file)));
+  } finally { formula.dispose(); }
 };
 
 function check(C) {

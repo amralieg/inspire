@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { importCopy } from './support/mutatedCopy.cjs';
 import * as real from '../src/lib/implementWizard.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'lib');
@@ -25,9 +26,5 @@ test('REQ-082 must-fail: a planted copy with the rule inverted is caught', async
   const src = fs.readFileSync(path.join(DIR, 'implementWizard.js'), 'utf8');
   const rule = "reads?.canGrant === true ? 'grant' : 'copy'";
   assert.ok(src.includes(rule));
-  const tmp = path.join(DIR, 'implementWizard.req082tmp.js');
-  fs.writeFileSync(tmp, src.replace(rule, "reads?.canGrant === true ? 'copy' : 'grant'"));
-  try {
-    assert.ok(!fitsRights(await import(pathToFileURL(tmp).href)));
-  } finally { fs.rmSync(tmp, { force: true }); }
+  assert.ok(!fitsRights(await importCopy(path.join(DIR, 'implementWizard.js'), src.replace(rule, "reads?.canGrant === true ? 'copy' : 'grant'"))));
 });

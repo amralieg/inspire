@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { requireCopy } = require('../../frontend/test/support/mutatedCopy.cjs');
 const { pathToFileURL } = require('node:url');
 
 const LIB = path.join(__dirname, '..', 'lib');
@@ -16,9 +17,7 @@ function load(file, from, to) {
   const source = fs.readFileSync(path.join(LIB, file), 'utf8');
   if (!from) return require(path.join(LIB, file));
   assert.ok(source.includes(from), `mutation anchor present in ${file}`);
-  const copy = path.join(LIB, `.c140b19_${process.pid}_${file}`);
-  fs.writeFileSync(copy, source.replace(from, to));
-  try { return require(copy); } finally { fs.unlinkSync(copy); delete require.cache[copy]; }
+  return requireCopy(path.join(LIB, file), source.replace(from, to));
 }
 
 function identityProblems(RP) {

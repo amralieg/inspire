@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { requireCopy } = require('../../frontend/test/support/mutatedCopy.cjs');
 
 const LIB = path.join(__dirname, '..', 'lib');
 
@@ -18,9 +19,7 @@ function problems(I) {
 function mutant(from, to) {
   const source = fs.readFileSync(path.join(LIB, 'inspireImplement.js'), 'utf8');
   assert.ok(source.includes(from));
-  const copy = path.join(LIB, `.c140b19_req296_${process.pid}.js`);
-  fs.writeFileSync(copy, source.replace(from, to));
-  try { return require(copy); } finally { fs.unlinkSync(copy); delete require.cache[copy]; }
+  return requireCopy(path.join(LIB, 'inspireImplement.js'), source.replace(from, to));
 }
 
 test('REQ-296 must-keep: a group reads "People in <group> open the App", one person reads as their own name', () => {
