@@ -1269,7 +1269,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   // RC6-D-05: the uninstall row is the newest version; the version it uninstalled is the newest built one before it.
   const builtBefore = uninstalled ? ([...history].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0)).find((r) => IMPLEMENT_DONE_STATUSES.includes(String(r?.status)))?.spec_version ?? null) : null;
   const nextSpec = built && latest ? rebuildSpec(latest, vibes) : null;
-  const choices = builtOn != null && String(nextSpec?.vibes ?? '').trim()
+  const choices = builtOn != null && nextSpec
     ? vibePreviousChoices(liveVersionForVibes(history), (latest?.spec_version ?? 0) + 1, Boolean(nextSpec.outputs?.alert), liveAppVersion(history) != null) : [];
   const versionLines = appVersionLines(history);
   const buildAgain = canBuildAgain(latest, { edited, missing });
