@@ -198,7 +198,7 @@ const motionDone = (node, cap = 1000) => {
   const finite = (a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime);
   const nodes = [];
   for (let n = node; n; n = n.parentElement) nodes.push(n);
-  const anims = node ? nodes.flatMap((n) => n.getAnimations()) : document.getAnimations();
+  const anims = nodes.flatMap((n) => n.getAnimations());
   return Promise.race([Promise.all(anims.filter(finite).map((a) => a.finished.catch(() => null))), new Promise((done) => { setTimeout(done, cap); })]).then(() => undefined);
 };
 let settledBoxes = false;
@@ -334,8 +334,6 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
       opened.push(async () => { await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => null); await cdp.detach().catch(() => null); });
     }
     recordByPage.set(page, record);
-    const resize = page.setViewportSize.bind(page);
-    page.setViewportSize = async (size) => { await resize(size); await page.evaluate(motionDone, null).catch(() => null); };
     settleBoxes(page);
     // Watchdog: while the page is alive, a request pending for 8 s dumps the page state once (the post-close dump loses in-flight requests).
     const pendingSince = new Map();
