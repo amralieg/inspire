@@ -655,8 +655,8 @@ textarea::placeholder {
 }
 /* Slide only, like drawerEnter: a fade leaves the panel's text below 4.5:1 while it opens. */
 @keyframes tabPanelEnter {
-  from { transform: translateY(4px); }
-  to { transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes menuEnter {
   from { opacity: 0; transform: translateY(-4px); }
