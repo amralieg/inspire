@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, mvpPage, runSteps } from './batchlib.mjs';
 import { dashFailures, alertFailures, genieFailures, BAD } from './walk634.mjs';
 import { EMPTY_STATE } from './openScreen.mjs';
-import { openValueWizard, waitNextEnabled } from './walkpick.mjs';
+import { openValueWizard, waitNextEnabled, VALUE_CTRL } from './walkpick.mjs';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -234,7 +234,7 @@ step('REQ-1533', async ({ page }) => {
   await page.locator(`[data-row-key="${uc}"]`).first().click({ timeout: 15000 }).catch(() => {});
   let openError = '';
   try {
-    await openValueWizard(page, page.locator(`[data-row-key="${uc}"]`).first());
+    await openValueWizard(page, page.locator('[data-use-case-row]').filter({ has: page.locator(VALUE_CTRL) }).first());
     await d.first().waitFor({ timeout: 20000 });
     const next = d.getByRole('button', { name: /^(Next|Continue)$/ }).first();
     await waitNextEnabled(page, next, 'data', 150000);
