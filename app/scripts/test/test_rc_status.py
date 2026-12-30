@@ -87,11 +87,19 @@ class RcStatus(unittest.TestCase):
             self.assertFalse((root / ".ci_git").exists())
             self.assertEqual(git(str(root), "rev-parse", "HEAD"), head)
             self.assertEqual(git(str(root), "ls-files"), "f.txt")
+            self.assertEqual(git(str(root), "ls-tree", "--name-only", "HEAD"), "f.txt")
             proof = {"merged_sha": self.sha, "ci_run_id": "1", "walk_run_id": "2", "tag": "v1"}
             sys.path.insert(0, str(SCRIPT.parent))
             import rc_status
             self.assertTrue(rc_status.proven(proof, str(root), "HEAD"))
             self.assertFalse(rc_status.proven(dict(proof, tag="v2"), str(root), "HEAD"))
+
+    def test_archive_of_a_repo_without_tags(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import serverless_ci
+        git(self.d, "tag", "-d", "v1")
+        with tempfile.TemporaryDirectory() as out:
+            serverless_ci.archive(self.d, self.sha, str(pathlib.Path(out) / "s.tgz"))
 
     def test_repo_ledger_has_no_unproven_done(self):
         sys.path.insert(0, str(SCRIPT.parent))

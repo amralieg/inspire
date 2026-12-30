@@ -610,7 +610,7 @@ def init_git(root):
             refs = [ln.split() for ln in f if ln.strip()]
         steps += [["sh", "-c", "git unpack-objects -q < %s/commits.pack" % GIT_SHIP]]
         steps += [["git", "update-ref", ref, sha] for ref, sha in refs]
-        steps += [["git", "add", "-A", "--", ".", ":!" + GIT_SHIP]]
+        steps += [["git", "add", "-A", "--", ".", ":!" + GIT_SHIP], ["git", "write-tree"]]
     else:
         steps += [["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "commit", "-q", "--no-verify", "-m", "snapshot"]]
     for cmd in steps:

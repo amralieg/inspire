@@ -170,7 +170,7 @@ class Cli:
 
 def git_ship(top, sha, out_dir):
     """REQ-RC-CI: the commit graph (no trees or blobs) and tag refs, so rc_status can check proofs inside the snapshot."""
-    shown = subprocess.run(["git", "-C", top, "show-ref", "--tags", "-d"], check=True, capture_output=True, text=True).stdout.splitlines()
+    shown = subprocess.run(["git", "-C", top, "show-ref", "--tags", "-d"], capture_output=True, text=True).stdout.splitlines()
     tags = {}
     for ln in shown:
         h, ref = ln.split()
