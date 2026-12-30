@@ -62808,7 +62808,7 @@ class JobLauncher:
         inflight = {} if inflight is None else inflight
         uc_id = key[1]
         carried, asset_status = self._implement_carried(target)
-        self._implement_tag_job_identity(uc_id, target.get("job_id"), key)
+        self._implement_tag_job_identity(uc_id, target.get("job_id"), key, target.get("use_case_name_tag") or "")
         prior_kpi = asset_status.get("target_kpi")
         for name in IMPLEMENT_VERSION_RECORDS:
             asset_status.pop(name, None)
@@ -64915,18 +64915,18 @@ class JobLauncher:
     def _launcher_source(self) -> str:
         return "Inspire App" if getattr(self, '_user_provided_session_id', False) else "Inspire Notebook"
 
-    def _implement_identity_tags(self, uc_id, key: tuple) -> dict:
+    def _implement_identity_tags(self, uc_id, key: tuple, name_tag="") -> dict:
         return dict(inspire_identity_tags(getattr(self, 'business_name', ''), key[0], self._launcher_source()),
                     **{"dbx_inspire_ai_run_type": "implement", "dbx_inspire_ai_usecase_id": str(uc_id),
-                       "dbx_inspire_ai_spec_version": str(key[2])})
+                       "dbx_inspire_ai_spec_version": str(key[2])}, **inspire_usecase_name_tags(name_tag))
 
-    def _implement_tag_job_identity(self, uc_id, job_id, key: tuple) -> None:
+    def _implement_tag_job_identity(self, uc_id, job_id, key: tuple, name_tag="") -> None:
         if not re.fullmatch(r"[0-9]+", str(job_id or "")):
             self.logger.warning(f"[IMPLEMENT-IDENTITY-TAGS] {uc_id}: no build job is known, so the build is not tagged with its session and use case")
             return
         try:
             live = (self._implement_api("GET", "/api/2.2/jobs/get", query={"job_id": int(job_id)}).get("settings") or {}).get("tags") or {}
-            self._implement_write_job_tags(job_id, live, self._implement_identity_tags(uc_id, key))
+            self._implement_write_job_tags(job_id, live, self._implement_identity_tags(uc_id, key, name_tag))
         except Exception as error:
             self.logger.warning(f"[IMPLEMENT-IDENTITY-TAGS] {uc_id}: job {job_id} could not be tagged with this build's session and use case, "
                                 f"so a failed build is not traced to them: {redact_error(error)[:300]}")
@@ -74561,6 +74561,26 @@ def _detect_is_job_context():
     except Exception:
         return False
 
+def inspire_retag_job_counts(counts, w=None, job_id=None):
+    try:
+        if job_id is None:
+            try:
+                job_id = dbutils.notebook.entry_point.getDbutils().notebook().getContext().jobId().get()  # noqa: F821
+            except Exception as _rc_ctx:
+                logging.getLogger("main").warning(f"[JobTags] The current job id is unknown, so the job tags keep their old counts: {redact_error(_rc_ctx)}")
+                return
+        w = w or WorkspaceClient()
+        from databricks.sdk.service import jobs as _rc_jobs
+        _live = getattr(w.jobs.get(job_id=int(job_id)), "settings", None)
+        _live_tags = getattr(_live, "tags", None)
+        _tags = JobLauncher.merged_tags(_live_tags, counts)
+        w.jobs.update(job_id=int(job_id), new_settings=_rc_jobs.JobSettings(tags=_tags),
+                      fields_to_remove=JobLauncher.tag_fields_to_remove(_live_tags, _tags))
+    except (AssertionError, AttributeError, ImportError, NameError, SyntaxError, TypeError):
+        raise
+    except Exception as _rc_err:
+        logging.getLogger("main").warning(f"[JobTags] Job tags were not updated with the final counts: {redact_error(_rc_err)}")
+
 def _should_fire_launcher_gate(is_job_context, widget_session_id, child_marker=None):
     """B15 + v1.2.0 launcher-fix: pure decision for whether the Job Launch Gate should fire.
 
@@ -75100,9 +75120,11 @@ def main():
                     "dbx_inspire_ai_subdomains": str(len(_fin_subdomain_set)),
                 }
                 _logger = logging.getLogger("main")
-                _logger.info(f"[JobTags] Final generation counts (informational only -- Databricks run tags are IMMUTABLE mid-run; these do NOT retag the current run): {_final_counts}")
+                _logger.info(f"[JobTags] Final generation counts (run tags are immutable; written to the job's tags): {_final_counts}")
             except Exception as _tag_update_err:
                 logging.getLogger("main").warning(f"[JobTags] Final-count emit failed: {redact_error(_tag_update_err)}")
+            else:
+                inspire_retag_job_counts(_final_counts)
 
     except NameError as ne:
         if inspirer:
