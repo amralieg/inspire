@@ -53,7 +53,7 @@ def proven(proof, repo, dev_ref):
     return out.returncode == 0 and tag in out.stdout.split()
 
 
-def compute(lines, proofs, repo, dev_ref):
+def compute(lines, proofs, repo, dev_ref, scope=None):
     rows = []
     for i, line in enumerate(lines):
         r = parse_row(line)
@@ -61,7 +61,7 @@ def compute(lines, proofs, repo, dev_ref):
             continue
         rid, state, s, e = r
         new = state
-        if state == "DONE" and not proven(proofs.get(rid), repo, dev_ref):
+        if state == "DONE" and (scope is None or rid in scope) and not proven(proofs.get(rid), repo, dev_ref):
             new = "DEV"
         rows.append((i, rid, state, new, s, e))
     return rows
@@ -92,7 +92,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     path = pathlib.Path(a.ledger)
     lines = path.read_text().split("\n")
-    rows = compute(lines, load_proofs(a.proofs), a.repo, a.dev_ref)
+    ids = scope_ids(a.scope)
+    rows = compute(lines, load_proofs(a.proofs), a.repo, a.dev_ref, set(ids))
     changed = [r for r in rows if r[2] != r[3]]
     if a.check:
         for r in changed:
@@ -105,7 +106,6 @@ def main(argv=None):
         print(f"rewrote {len(changed)} rows")
         return 0
     computed = {r[1]: r[3] for r in rows}
-    ids = scope_ids(a.scope)
     done = [i for i in ids if computed.get(i) == "DONE"]
     print(f"RC-1 {len(done)}/{len(ids)} DONE")
     states = [c[4].strip() for c in (ln.split("|") for ln in lines if ln.startswith("| REQ-")) if len(c) > 4]

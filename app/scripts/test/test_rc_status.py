@@ -29,7 +29,7 @@ class RcStatus(unittest.TestCase):
         p = pathlib.Path(self.d)
         (p / "l.md").write_text(ledger)
         (p / "p.tsv").write_text(proofs)
-        (p / "s.txt").write_text("A-1\nA-2\n---\n")
+        (p / "s.txt").write_text("A-1\nA-2\nB-1\n---\n")
         r = subprocess.run([sys.executable, str(SCRIPT), "--ledger", str(p / "l.md"), "--proofs", str(p / "p.tsv"),
                             "--scope", str(p / "s.txt"), "--repo", self.d, "--dev-ref", "dev", *flags],
                            capture_output=True, text=True)
@@ -44,7 +44,7 @@ class RcStatus(unittest.TestCase):
         r, _ = self.run_it(LEDGER, self.full(), "--check")
         self.assertEqual(r.returncode, 0)
         r, _ = self.run_it(LEDGER, self.full())
-        self.assertIn("RC-1 1/2 DONE", r.stdout)
+        self.assertIn("RC-1 2/3 DONE", r.stdout)
 
     def test_missing_walk_becomes_dev(self):
         r, out = self.run_it(LEDGER, self.full(walk=""), "--write")
@@ -60,6 +60,14 @@ class RcStatus(unittest.TestCase):
                   "| REQ-1 | a | b | DEV | z |\n| REQ-2 | a | b | OUT | z |\n| REQ-3 | a | b |  | z |\n")
         r, _ = self.run_it(ledger, HEAD)
         self.assertIn("SCOPE: 1/2 open", r.stdout)
+
+    def test_non_rc1_done_row_unchanged(self):
+        ledger = LEDGER + "- Z-1 | RC2 | DONE | outside\n"
+        r, out = self.run_it(ledger, HEAD, "--write")
+        self.assertIn("- Z-1 | RC2 | DONE | outside", out)
+        self.assertIn("- A-1 | RC2 | DEV | one", out)
+        r, _ = self.run_it("- Z-1 | RC2 | DONE | outside\n", HEAD, "--check")
+        self.assertEqual(r.returncode, 0)
 
     def test_repo_ledger_has_no_unproven_done(self):
         sys.path.insert(0, str(SCRIPT.parent))
