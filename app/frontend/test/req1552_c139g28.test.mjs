@@ -46,3 +46,13 @@ test('REQ-1552: ResultsPage builds its count from valuedNowOf with the run done 
   assert.match(page, /valued: valuedNowOf\(runDoneIds, valueTotals, trackingIdOf\)/);
   assert.match(page, /\['Value calculated', `\$\{qualityBarCounts\.valued\} of \$\{archiveCounts\.active\}`\]/);
 });
+
+test('REQ-1552 walk rc.3: values the server already saved count in the bar too, so bar and box agree at every tick', () => {
+  const saved = { use_cases: { u1: { status: 'estimated' }, u2: { status: 'calculated' } } };
+  const valued = valuedNowOf(new Set(), saved, String);
+  for (let tick = 0; tick <= ids.length; tick += 1) {
+    const rows = rowsAt(tick);
+    assert.equal(boxOf(rows, saved), runProgress(rows, valued).done, `tick ${tick}`);
+  }
+  assert.equal(runProgress(rowsAt(0), valued).done, 2);
+});
