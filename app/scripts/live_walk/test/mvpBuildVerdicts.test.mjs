@@ -38,6 +38,7 @@ test('the walk never picks a multi-column or recommended grouping', () => {
 test('the walk picks a use case title, never the Select all header', () => {
   assert.equal(useCaseTitle(['Select all', 'Select Churn risk by plan', 'Select Store demand']), 'Churn risk by plan');
   assert.equal(useCaseTitle(['Select all']), '');
+  assert.equal(useCaseTitle(['Select all', 'Select Churn risk by plan', 'Select Store demand'], ['', 'Open MVP', 'Build MVP']), 'Store demand');
   const list = [{ id: 7, name: 'Churn risk', user_use_case_name: 'Churn risk by plan' }, { id: 9, use_case_name: 'Store demand' }];
   assert.equal(findUseCase(list, 'Churn risk by plan').id, 7);
   assert.equal(findUseCase(list, 'Store demand').id, 9);

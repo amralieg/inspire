@@ -83,6 +83,14 @@ export function startBlockedReason({ disabled = false, alerts = [] }) {
   if (!disabled) return '';
   return alerts.map((t) => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | ').slice(0, 400) || 'the build button stayed disabled and the wizard named no reason';
 }
+export const ADD_VIBE_LABEL = /^\s*add( a)? (vibe|ask|feature|change)s?\s*$|^\s*\+\s*add\s*$/i;
+export function verdict1635({ buttons = [], typed = '', posts = [] }) {
+  const adds = buttons.map((b) => String(b || '').trim()).filter((b) => ADD_VIBE_LABEL.test(b));
+  const sent = posts.filter((p) => typed && String(p.body || '').includes(typed));
+  const ok = !adds.length && sent.length > 0;
+  const why = adds.length ? `the vibe dialog still shows ${adds.map((b) => `"${b}"`).join(', ')}` : sent.length ? `no Add vibe button among ${buttons.length} dialog buttons; Rebuild sent the typed text to ${sent.map((p) => p.url.replace(/\?.*$/, '')).join(', ')}` : `no request after Rebuild carried the typed text (${posts.length} requests seen)`;
+  return { ok, evidence: why };
+}
 export function wizardLoading(text = '') { return /Loading the steps|Loading the use case/.test(text); }
 export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).

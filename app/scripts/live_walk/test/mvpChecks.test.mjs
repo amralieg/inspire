@@ -176,3 +176,12 @@ test('startBlockedReason names the wizard alert when the build button stays disa
   assert.equal(startBlockedReason({ disabled: false, alerts }), '');
   assert.match(startBlockedReason({ disabled: true, alerts: ['', ' '] }), /named no reason/);
 });
+import { verdict1635 } from '../mvpChecks.mjs';
+test('verdict1635 passes only when the dialog has no Add vibe button and Rebuild posts the typed text', () => {
+  const typed = 'Use Global grouping';
+  const post = [{ url: '/api/inspire/implement/submit?x=1', body: JSON.stringify({ vibe: typed }) }];
+  assert.equal(verdict1635({ buttons: ['Rebuild', 'Close'], typed, posts: post }).ok, true);
+  assert.equal(verdict1635({ buttons: ['Add vibe', 'Rebuild'], typed, posts: post }).ok, false);
+  assert.equal(verdict1635({ buttons: ['Rebuild'], typed, posts: [{ url: '/api/inspire/implement/submit', body: '{}' }] }).ok, false);
+  assert.match(verdict1635({ buttons: ['+ Add', 'Rebuild'], typed, posts: post }).evidence, /still shows/);
+});

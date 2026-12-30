@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
 import { openBuildMvp } from './buildMvp.mjs';
-import { wizardLoading, startBlockedReason } from './mvpChecks.mjs';
+import { wizardLoading, startBlockedReason, verdict1635 } from './mvpChecks.mjs';
 import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
 
@@ -53,8 +53,10 @@ export function isNewBuild(before, after) {
 export function pickGrouping(ids, asked) {
   return (asked && ids.find((x) => x.id === asked)) || ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(','));
 }
-export function useCaseTitle(labels) {
-  return (labels || []).map((l) => String(l || '').replace(/^Select /, '')).find((t) => t && t !== 'all') || '';
+export function useCaseTitle(labels, actions = []) {
+  const titles = (labels || []).map((l) => String(l || '').replace(/^Select /, ''));
+  const open = titles.filter((t, i) => t && t !== 'all' && /^Build MVP$/i.test(String(actions[i] || '').trim()));
+  return open[0] || titles.find((t) => t && t !== 'all') || '';
 }
 export function findUseCase(list, title) {
   const want = norm(title);
@@ -122,7 +124,14 @@ export async function run(argv = process.argv.slice(2)) {
     await page.goto(buildUrl, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
     const picks = page.locator('input[data-use-case-select]');
     await picks.first().waitFor({ state: 'visible', timeout: 60000 });
-    if (!a.uc) a.uc = useCaseTitle(await picks.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))));
+    if (!a.uc) {
+      const cards = await picks.evaluateAll((els) => els.map((e) => {
+        let n = e; let act = '';
+        for (let k = 0; k < 10 && n && !act; k++) { n = n.parentElement; act = [...(n?.querySelectorAll('button') || [])].map((b) => b.innerText.trim()).find((t) => /^(Build MVP|Open MVP|Rebuild MVP|Building)/.test(t)) || ''; }
+        return { label: e.getAttribute('aria-label'), act };
+      }));
+      a.uc = useCaseTitle(cards.map((c) => c.label), cards.map((c) => c.act));
+    }
     if (!a.uc) throw new Error(`no use case card in session ${a.session}`);
     dbq = await useCaseQuery();
     const prior = await status(); const before = buildMark(prior);
@@ -160,8 +169,14 @@ export async function run(argv = process.argv.slice(2)) {
       await page.getByRole('button', { name: /^Add or change features/ }).first().click();
       const d = page.locator('[data-vibe-features-dialog]'); await d.waitFor({ timeout: 20000 });
       await d.locator('textarea').first().fill(GLOBAL_VIBE);
+      await shot('REQ-1635_typed');
+      const buttons = await d.locator('button:visible').allInnerTexts().catch(() => []);
+      const posts = [];
+      page.on('request', (r) => { if (r.method() === 'POST' && /\/api\/inspire\/implement\//.test(r.url())) posts.push({ url: r.url(), body: r.postData() || '' }); });
       await d.locator('[data-rebuild]').click(); await page.waitForTimeout(6000);
       await shot('REQ-199_vibe');
+      const v1635 = verdict1635({ buttons, typed: GLOBAL_VIBE, posts });
+      rowLine('REQ-1635', v1635.ok ? 'PROVEN' : 'FAIL', `${v1635.evidence} shot=shots/REQ-1635_typed.png`);
     }
     const done = await waitNewBuild(before);
     const req = phase === 'build' ? 'REQ-329' : 'REQ-199';
@@ -183,6 +198,7 @@ export async function run(argv = process.argv.slice(2)) {
       }
     }
   } catch (e) {
+    await shot('failure');
     rowLine(phase === 'build' ? 'REQ-329' : 'REQ-199', 'FAIL', `${e.blocked ? 'the App refused to start the build: ' : 'harness: '}${String(e.message).split('\n')[0]}`);
   }
   Object.assign(res, { since: since(log, m0) }); res.save();
