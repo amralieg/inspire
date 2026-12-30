@@ -56,6 +56,11 @@ class FrozenTestsCheck(unittest.TestCase):
             self.assertEqual(r.returncode, 1, r.stdout)
             self.assertIn(word, r.stdout)
 
+    def test_repo_frozen_tests_unchanged(self):
+        sys.path.insert(0, os.path.dirname(S))
+        import frozen_tests_check
+        self.assertEqual(frozen_tests_check.main([]), 0)
+
     def rehash(self, rel):
         import hashlib
         f = os.path.join(self.d, "app/tests/acceptance/FROZEN.sha256")
