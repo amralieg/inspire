@@ -1,7 +1,7 @@
 // REQ-577, REQ-578: the Start New Discovery wizard shell. A modal with step pills, Next and Back, and the steps of lib/startWizard.js stepsOf().
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HardDrive, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
 import WizardStepper from '../WizardStepper';
@@ -208,7 +208,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     const key = (user) => { KNOWN_USERS.set(settings.databricksHost, user); setDraftKey(wizDraftKey({ host: settings.databricksHost, user })); };
     apiFetch('/api/me', { raise: false }).then((me) => key(me?.person?.username || '')).catch(() => key(''));
   }, [apiFetch, settings.databricksHost]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!draftKey) return;
     if (!restored.current) {
       restored.current = true;

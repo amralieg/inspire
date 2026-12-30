@@ -732,7 +732,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     electionTouched, discoveryTouched, strategyTouched, prioritiesTouched,
   }), [params, priorityChecks, customPriorities, strategyBase, selectedCatalogs, wholeCatalogs, selectedSchemas, selectedTables, handScopes, dataFilterLabel, relationships,
     electionTouched, discoveryTouched, strategyTouched, prioritiesTouched]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (wizMode) return;
     if (JSON.stringify(draftForm) === PRISTINE_FORM && !loadedProfile) clearWizardDraft(draftKey);
     else writeWizardDraft(draftKey, { stamp: START_DRAFT_STAMP, spec: draftForm, step: START_DRAFT_STEP, profile: loadedProfile });

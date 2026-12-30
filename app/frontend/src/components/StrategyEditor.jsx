@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ClipboardPaste, Plus, Trash2 } from 'lucide-react';
 import {
   KPI_DIRECTIONS,
@@ -243,7 +243,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
   const problems = useMemo(() => validateStrategy(model), [model]);
   const loadedModel = useRef(model);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (model !== loadedModel.current) onChange(serializeStrategy(model));
     if (onProblems) onProblems(problems);
   }, [model, problems]); // eslint-disable-line react-hooks/exhaustive-deps

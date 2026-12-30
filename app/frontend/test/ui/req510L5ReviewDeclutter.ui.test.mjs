@@ -4,7 +4,7 @@
 // advanced filters are always shown; every card shows Rename and Archive inline; Business shows 158 body words, Assets 78.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, openUi, toView } from './uiSupport.mjs';
+import { closeBrowser, idle, openUi, toView } from './uiSupport.mjs';
 import { REVIEW_STATE } from './reviewFixtures.js';
 import { describe, itemsOf, screenFacts, shownOutsideMenus } from './req510Declutter.mjs';
 
@@ -18,6 +18,7 @@ async function openReview(view) {
   await ui.page.locator('[data-use-case-no="N01-U01"]').waitFor({ timeout: 20000 });
   if (view) await toView(ui.page, view);
   await ui.page.waitForTimeout(1500);
+  await idle(ui.page);
   return ui;
 }
 

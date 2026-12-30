@@ -112,7 +112,7 @@ export function ValueRunProgress({ sessionId }) {
     show();
   };
   return (
-    <div data-value-run-progress="" className="mb-2 flex items-start gap-3 rounded-xl border border-border bg-surface p-2">
+    <div data-value-run-progress="" aria-busy={run.running || run.rows.some((r) => r.state === 'working' || r.state === 'waiting') ? 'true' : undefined} className="mb-2 flex items-start gap-3 rounded-xl border border-border bg-surface p-2">
       <div data-value-run-total="" className="flex min-w-[8rem] flex-col items-center rounded-lg border border-border px-3 py-1 text-center">
         <span className="text-caption text-text-secondary">Value so far</span>
         <span data-total-amount="" className="text-[18px] font-extrabold tabular-nums text-text-primary">{totals.length ? totals.map((t) => t.text).join(' + ') : '0'}</span>

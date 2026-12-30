@@ -489,6 +489,8 @@ export default function ImplementWizard({
   const [backToSummary, setBackToSummary] = useState(false);
   const [visited, setVisited] = useState([]);
   const [spec, setSpec] = useState(() => defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessionId }));
+  const sameCheckSpecs = useRef(new WeakSet());
+  const sameCheck = (prev, next) => { if (next !== prev) sameCheckSpecs.current.add(next); return next; };
   const [context, setContext] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadTry, setLoadTry] = useState(0); // REQ-E2E-02: a context read that never answers ends in a plain error with Try again
@@ -875,7 +877,7 @@ export default function ImplementWizard({
     sourceTables.forEach((t) => { loadColumns(t); });
   }, [context, sourceTables.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (loading || !touched.current || !draftStamp.current) return;
     writeWizardDraft(draftKey, { stamp: draftStamp.current, spec, step, build, visited });
   }, [loading, draftKey, spec, step, build, visited]);
@@ -1137,7 +1139,7 @@ export default function ImplementWizard({
         profile = done.profile;
       }
       const next = list[stepIndexOf(list, nextStepAfter(list, stepId, { backToSummary, visited }))];
-      if (next.id === 'first_run' || (standard && stepId === 'delivery')) setSpec((prev) => withProfileDefaults(prev, profile));
+      if (next.id === 'first_run' || (standard && stepId === 'delivery')) setSpec((prev) => sameCheck(prev, withProfileDefaults(prev, profile)));
       setStep(next.id);
     } catch (e) {
       setErrors([e.message]);
@@ -1159,7 +1161,10 @@ export default function ImplementWizard({
   const appBlocked = Boolean(appUnreadable);
   const planReady = steps.filter((s) => BUILD_STEP_IDS.includes(s.id)).every((s) => !stepErrors(s.id, spec, { ...extras, outputBlocks: {}, capabilities: [] }, mode).length); // RC6-W0-02: without the verdict, which this check produces
   const defaultsLoading = !context || scopeProfile.state === 'loading'; // no choice made yet: nothing to check
-  const preflightReq = useRef({ key: '', promise: null });
+  const preflightReq = useRef({ key: '', epoch: '', promise: null });
+  const entries = useRef({ step: null, n: 0 });
+  if (entries.current.step !== stepId) entries.current = { step: stepId, n: entries.current.n + (stepId === SUMMARY_STEP.id ? 1 : 0) };
+  const epoch = `${grantRound}|${entries.current.n}`;
   useEffect(() => {
     if (!buildStep || defaultsLoading || resultTableProblems(spec.config.result_table).length) return undefined;
     let cancelled = false;
@@ -1167,15 +1172,18 @@ export default function ImplementWizard({
     const checks = preflightParams(spec);
     if (assetsChosen) checks.set('capabilities', '1');
     const url = `/api/inspire/implement/preflight?${q}&${checks.toString()}`;
-    const key = `${url}|${grantRound}|${specKey}`;
-    // The verdict of the previous spec is dropped now, so no check result shows while this one runs. The same request is never sent twice.
-    if (preflightReq.current.key !== key) {
+    const key = `${url}|${specKey}`;
+    const was = preflightReq.current;
+    if (was.epoch === epoch && was.promise && was.key !== key && sameCheckSpecs.current.has(spec)) preflightReq.current = { ...was, key };
+    else if (was.epoch !== epoch || was.key !== key) {
+      const asked = was.epoch && was.epoch.split('|')[0] !== String(grantRound);
+      preflightReq.current = { key, epoch, promise: asked ? apiPostJson(url, { spec: sent }, { raise: false }) : null };
       setPreflight(null);
       setPreflightError('');
     }
     const timer = setTimeout(async () => {
       const planNow = lastStep && !ownErrorsKey && planReady && !appBlocked;
-      if (preflightReq.current.key !== key) preflightReq.current = { key, promise: apiPostJson(url, { spec: sent }, { raise: false }) };
+      if (!preflightReq.current.promise) preflightReq.current = { key, epoch, promise: apiPostJson(url, { spec: sent }, { raise: false }) };
       const [pre, planned] = await Promise.allSettled([
         preflightReq.current.promise,
         planNow
@@ -1196,7 +1204,7 @@ export default function ImplementWizard({
       setChecksBusy(false);
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [buildStep, specKey, ownErrorsKey, planReady, q, grantRound, appBlocked, lastStep, assetsChosen, defaultsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [buildStep, specKey, ownErrorsKey, planReady, q, epoch, appBlocked, lastStep, assetsChosen, defaultsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nameApp = (value) => {
     appNameTyped.current = true;
@@ -1499,7 +1507,7 @@ export default function ImplementWizard({
       const kept = top && !IMPLEMENT_OUTPUTS.some((o) => next.outputs[o.id]) ? withOutput(next, top.id, true, context?.assets) : next;
       const lost = droppedOutputs(prev, kept, blocks);
       if (lost.length) setDropped((was) => [...was.filter((d) => !lost.some((l) => l.id === d.id)), ...lost]);
-      return kept;
+      return sameCheck(prev, kept);
     });
   }, [loading, unavailableKey, context?.assets, stepId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1563,6 +1571,7 @@ export default function ImplementWizard({
     ...(buildStep ? [lastStep ? planError : '', lastStep ? '' : preflightError, ...deliveryChecks, ...earlierGaps] : []),
   ].filter(Boolean))];
   const checkAgain = async () => {
+    recheckAccess();
     try {
       const data = await apiFetch(`/api/inspire/implement/context?${contextQ}`);
       setContext(data);
@@ -1570,7 +1579,6 @@ export default function ImplementWizard({
     } catch (e) {
       setErrors([e.message]);
     }
-    recheckAccess();
   };
   // A picked table that is gone, a metric view, or a table whose type cannot be read stays wrong until the person changes the pick: no Try again.
   const footerRetry = new Map([
