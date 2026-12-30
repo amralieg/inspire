@@ -173,3 +173,31 @@ def test_cired_a_new_test_file_without_a_recorded_cost_keeps_the_gate_green_and_
     submitted = [runner.shard_plan("frontend", paths, k, runner.suite_shard_count("frontend", paths, recorded), recorded) for k in range(1, n + 1)]
     assert runner.suite_shard_count("frontend", paths, recorded) == n and submitted == picked
     assert runner.load_durations(str(tmp_path / "none")) == {}
+
+
+def test_c189_a_file_asserting_on_a_performance_now_difference_runs_alone(tmp_path):
+    ui = tmp_path / "app/frontend/test"
+    ui.mkdir(parents=True)
+    (ui / "took.test.mjs").write_text("const t = performance.now();\nconst took = performance.now() - t;\nassert.ok(took < 150, `took ${took} ms`);\n")
+    (ui / "logs.test.mjs").write_text("const took = performance.now() - t;\nconsole.log(took);\nassert.ok(n < 150);\n")
+    names = ["app/frontend/test/%s.test.mjs" % n for n in ("took", "logs")]
+    assert runner.timed_files(str(tmp_path), names) == names[:1]
+    repo = os.path.dirname(os.path.dirname(SCRIPTS))
+    assert runner.timed_files(repo, ["app/frontend/test/c66Wave812Labels.test.mjs"]) == ["app/frontend/test/c66Wave812Labels.test.mjs"]
+
+
+def test_c189_browser_files_at_once_never_exceed_the_cgroup_cpu_quota(tmp_path):
+    q = tmp_path / "cpu.max"
+    q.write_text("200000 100000\n")
+    assert runner.cpu_quota(str(q)) == min(2, len(os.sched_getaffinity(0)))
+    q.write_text("max 100000\n")
+    assert runner.cpu_quota(str(q)) == len(os.sched_getaffinity(0))
+    assert runner.cpu_quota(str(tmp_path / "missing")) == len(os.sched_getaffinity(0))
+    for suite in ("frontend", "shell"):
+        cmd = runner.NODE_CMD[suite][2]
+        assert [a for a in runner.browser_cmd(cmd, 2) if a.startswith("--test-concurrency=")] == ["--test-concurrency=2"]
+        assert [a for a in runner.browser_cmd(cmd, 1) if a.startswith("--test-concurrency=")] == ["--test-concurrency=1"]
+        assert [a for a in runner.browser_cmd(cmd, 64) if a.startswith("--test-concurrency=")] == ["--test-concurrency=%d" % runner.BROWSER_FILE_CONCURRENCY]
+        assert len(runner.browser_cmd(cmd, 2)) == len(cmd)
+    src = open(runner.__file__).read()
+    assert "cmd = browser_cmd(cmd, cpus)" in src
