@@ -1112,8 +1112,11 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setCollected({ at: refreshKey, entries: next });
     setCollectError(saveCollectedVibes(collectedKey, next) ? '' : COLLECT_LOST);
   };
-  const addAsk = (text, replaces = []) => keepCollected(rephrasedAsk(text, replaces)
-    .reduce((list, out) => collectRemoval(list, out.id, out.label, out.text), collectAsk(vibes, text)));
+  const addAsk = (text, replaces = []) => {
+    const next = rephrasedAsk(text, replaces).reduce((list, out) => collectRemoval(list, out.id, out.label, out.text), collectAsk(vibes, text));
+    keepCollected(next);
+    return next;
+  };
   const removeAsk = (asset, ask) => keepCollected(collectRemoval(vibes, asset.id, asset.label, ask));
   const dropAsk = (entry) => keepCollected(dropCollected(vibes, entry));
   const openFeatures = (seed = null) => {
@@ -1121,11 +1124,12 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setFeatures((prev) => ({ at: (prev?.at || 0) + 1, seed }));
   };
   const addFeature = (text, replaces) => {
-    addAsk(text, replaces);
+    const next = addAsk(text, replaces);
     const reported = features?.seed?.feedback;
-    if (!reported) return;
+    if (!reported) return next;
     setFeatures((prev) => (prev ? { ...prev, seed: { ...prev.seed, feedback: null } } : prev));
     issues.setStatus(reported, 'vibe', text.trim()).catch((e) => setError(`The vibe is added, but go/inspire could not mark the reported issue: ${e.message}`));
+    return next;
   };
   const closeFeatures = () => setFeatures(null);
   const openSettings = () => {
@@ -1281,17 +1285,18 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setRebuildError(TERMINAL_NEEDS_CHANGE);
     return false;
   };
-  const rebuild = async () => {
+  const rebuild = async (typed = '', replaces = []) => {
     setRebuildError('');
-    if (!vibes.length) {
+    const list = String(typed).trim() ? addFeature(typed, replaces) : vibes;
+    if (!list.length) {
       if (await sendAgain()) setFeatures(null);
       return;
     }
-    const sent = vibes;
+    const sent = list;
     keepCollected([]);
     // RC6-VIB-01: the submit answer can take about a minute, so the dialog closes on the click; a refused submit brings it back with its error.
     setFeatures(null);
-    if (!(await submitChecked(rebuildSpec(latest, vibes, builtOn, previous)))) {
+    if (!(await submitChecked(rebuildSpec(latest, list, builtOn, previous)))) {
       keepCollected(sent);
       setFeatures((prev) => prev || { at: 1, seed: null });
       return;
@@ -2109,7 +2114,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       {features && !readOnly && built && (
         <VibeFeatures key={features.at} name={item.name} entries={vibes} assets={pickable} seed={features.seed} active={active} busy={submitBusy}
           error={rebuildError || error} built={builtOn} choices={choices} previous={previous} blocked={rebuildBlocked}
-          onPrevious={setPrevious} onAdd={addFeature} onDrop={dropAsk} onRemoveAsk={removeAsk} onRebuild={rebuild} onOpenSettings={onEdit ? openSettings : null} onClose={closeFeatures} />
+          onPrevious={setPrevious} onDrop={dropAsk} onRemoveAsk={removeAsk} onRebuild={rebuild} onOpenSettings={onEdit ? openSettings : null} onClose={closeFeatures} />
       )}
     </div>
     </>

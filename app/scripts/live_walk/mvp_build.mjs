@@ -158,7 +158,6 @@ export async function run(argv = process.argv.slice(2)) {
       await page.getByRole('button', { name: /^Add or change features/ }).first().click();
       const d = page.locator('[data-vibe-features-dialog]'); await d.waitFor({ timeout: 20000 });
       await d.locator('textarea').first().fill(GLOBAL_VIBE);
-      await d.getByRole('button', { name: /Add vibe/ }).click(); await settle(page, 1500);
       await d.locator('[data-rebuild]').click(); await page.waitForTimeout(6000);
       await shot('REQ-199_vibe');
     }
