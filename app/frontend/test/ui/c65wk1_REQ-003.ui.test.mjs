@@ -1,7 +1,7 @@
 // REQ-003 (scroll half): on Review & build the chosen options are reachable by scrolling the dialog body, at both desktop sizes and on a short window.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, goToStep, openSettings, openUi } from './uiSupport.mjs';
+import { closeBrowser, goToStep, idle, openSettings, openUi } from './uiSupport.mjs';
 import { STUDIO_STATE } from './implementFixtures.js';
 
 test.after(closeBrowser);
@@ -14,6 +14,8 @@ for (const [w, h] of [[1440, 900], [1280, 800], [1280, 420]]) {
       await page.locator('[data-asset-tiles]').waitFor({ timeout: 20000 });
       const wizard = await openSettings(page);
       await goToStep(page, 'Review & build');
+      await page.waitForFunction(() => !document.querySelector('[data-access-progress][aria-hidden="false"]'), null, { timeout: 20000, polling: 50 });
+      await idle(page);
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(150);
       const body = wizard.locator('[data-wizard-body]');

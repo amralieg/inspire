@@ -44,6 +44,7 @@ test('when a destination is set, Request access sends the grants and says where 
   });
   const button = dialog.getByRole('button', { name: 'Request access' });
   await button.waitFor({ timeout: 15000 });
+  await idle(page);
   assert.equal(await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => el.open), false, 'a destination: the SQL stays under the closed Advanced section');
   await button.click();
   const result = dialog.locator('[data-access-request-result=""]');
@@ -62,6 +63,7 @@ test('when a destination is set, Request access sends the grants and says where 
   });
   const button = dialog.getByRole('button', { name: 'Request access' });
   await button.waitFor({ timeout: 15000 });
+  await idle(page);
   assert.equal(await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => el.open), false, 'a destination: the SQL stays under the closed Advanced section');
   await button.click();
   const result = dialog.locator('[data-access-request-result=""]');
