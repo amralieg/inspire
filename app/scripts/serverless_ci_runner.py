@@ -334,6 +334,25 @@ def suite_shard_count(suite, paths, durations=None):
 BROWSER_SUITES = ("frontend", "shell")
 TIMED_ASSERT = re.compile(r"waitFor\(\{ timeout: 1000 \}\)|assert[^;\n]*\b\w*(?:ms|Ms|MS)\b[^;\n]*[<>]|\b\w*(?:ms|Ms|MS)\b\s*<=?\s*[\w.]+\s*\*")
 TIMED_IMPORT = re.compile(r"""^import\s+['"](\./[^'"]+\.test\.mjs)['"]""", re.M)
+ELAPSED_VAR = re.compile(r"\b(\w+)\s*=\s*(?:performance|Date)\.now\(\)\s*-")
+
+
+def asserts_elapsed(src):
+    return bool(TIMED_ASSERT.search(src)) or any(re.search(r"assert[^;\n]*\b%s\b\s*<" % re.escape(n), src) for n in set(ELAPSED_VAR.findall(src)))
+
+
+def cpu_quota(path="/sys/fs/cgroup/cpu.max"):
+    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+    try:
+        with open(path, encoding="utf-8") as f:
+            quota, period = f.read().split()[:2]
+        return max(1, min(cpus, int(quota) // int(period)))
+    except (OSError, ValueError):
+        return cpus
+
+
+def browser_cmd(cmd, cpus):
+    return [("--test-concurrency=%d" % max(1, min(BROWSER_FILE_CONCURRENCY, cpus))) if a.startswith("--test-concurrency=") else a for a in cmd]
 
 
 def timed_files(root, files):
@@ -347,7 +366,7 @@ def timed_files(root, files):
     out = []
     for f in files:
         src = text(f)
-        if TIMED_ASSERT.search(src) or any(TIMED_ASSERT.search(text(os.path.join(os.path.dirname(f), m))) for m in TIMED_IMPORT.findall(src)):
+        if asserts_elapsed(src) or any(asserts_elapsed(text(os.path.join(os.path.dirname(f), m))) for m in TIMED_IMPORT.findall(src)):
             out.append(f)
     return out
 
@@ -706,6 +725,10 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only="", spa
             detail = "pytest died on signal rc=%d" % code
     else:
         sub, pre, cmd = NODE_CMD[use]
+        if use in BROWSER_SUITES:
+            cpus = cpu_quota()
+            cmd = browser_cmd(cmd, cpus)
+            print("cpu quota %d: %s" % (cpus, cmd[2]))
         cwd = os.path.join(root, sub)
         env = test_host_env(node_env or dict(os.environ))
         code, out = run(list(pre), cwd, env) if pre else (0, "")
