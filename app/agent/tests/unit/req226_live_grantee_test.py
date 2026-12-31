@@ -1,9 +1,22 @@
 import logging
 import os
+import sys
 
 import pytest
 
 pytestmark = pytest.mark.skipif(not os.path.isdir("/local_disk0"), reason="live check: runs on Databricks serverless")
+
+
+def _real_client():
+    stubbed = {k: sys.modules.pop(k) for k in list(sys.modules) if k == "databricks" or k.startswith("databricks.")}
+    try:
+        from databricks.sdk import WorkspaceClient
+        return WorkspaceClient()
+    finally:
+        for k in [k for k in sys.modules if k == "databricks" or k.startswith("databricks.")]:
+            if k not in stubbed:
+                pass
+        sys.modules.update(stubbed)
 
 
 def _live_app_with_admins(client):
@@ -15,8 +28,7 @@ def _live_app_with_admins(client):
 
 
 def test_a_live_app_acl_gives_a_dialog_entry_for_each_opener_never_admins_or_the_app_identity(agent_ns):
-    from databricks.sdk import WorkspaceClient
-    client = WorkspaceClient()
+    client = _real_client()
     name, acl = _live_app_with_admins(client)
     cls = agent_ns["DatabricksInspire"]
     obj = cls.__new__(cls)
