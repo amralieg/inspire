@@ -13,7 +13,7 @@ const wsGet = async (path) => { const r = await fetch(String(process.env.WALK_HO
 const fontOf = (e) => { const s = getComputedStyle(e); return `${s.fontFamily}|${s.fontSize}`; };
 const cleanText = (page) => page.evaluate(() => { const b = document.body.cloneNode(true); b.querySelectorAll('button,a,nav,header').forEach((e) => e.remove()); return b.innerText.replace(/\s+/g, ' '); });
 const MAGIC = { pdf: '%PDF', xlsx: 'PK\u0003\u0004', pptx: 'PK\u0003\u0004', docx: 'PK\u0003\u0004' };
-const stepCounts = (t) => [...t.matchAll(/^.*\bfilter\b.*$/gim)].map((m) => m[0]).filter((l) => /\d/.test(l));
+const stepCounts = (t) => [...t.matchAll(/^.*\bfilter(?:\s+step)?\s*\d*\s*:.*$/gim)].map((m) => m[0]).filter((l) => /\d/.test(l));
 export function pdfBoxes(buf) {
   const raw = buf.toString('latin1'); const mb = raw.match(/\/MediaBox\s*\[\s*([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s*\]/);
   const W = mb ? Number(mb[3]) - Number(mb[1]) : 0; const H = mb ? Number(mb[4]) - Number(mb[2]) : 0; const ops = [];
