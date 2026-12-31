@@ -47,3 +47,10 @@ test('REQ-067: the SQL is the KPI\'s own expression over its dataset at the page
   assert.deepEqual(await kpiFigure(async () => [['now', '464114.0']], SPEC, SPEC.kpis[0]), [{ currency: '', value: 464114 }]);
   assert.deepEqual(await kpiFigure(async () => [['now', 'USD', '5'], ['now', 'EUR', '7']], SPEC, SPEC.kpis[0]), [{ currency: 'USD', value: 5 }, { currency: 'EUR', value: 7 }]);
 });
+
+test('REQ-067: the walk opens the built App from the use case history before it looks for the Open App link', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../walkreq067.mjs', import.meta.url), 'utf8');
+  assert.match(src, /resolveFromApp\(a, \[[^\]]*'mvp-url'[^\]]*\]\)/);
+  assert.match(src, /let href = a\['mvp-url'\]/);
+});

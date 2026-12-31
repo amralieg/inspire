@@ -1,6 +1,7 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from walk_token import split_scope
+from walk_proxy import GrantLedger, host_policy
 from submit_walk import walk_folder, over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS, platform_failure, run_walk_bounded
 
 
@@ -308,6 +309,30 @@ class WalkFolder(unittest.TestCase):
         a, b = walk_folder("/w", "mvp_build", 1767000000), walk_folder("/w", "mvp_build", 1767000000)
         self.assertNotEqual(a, b)
         self.assertRegex(a, r"^/w/mvp_build_\d{8}T\d{6}Z_[0-9a-f]{6}$")
+
+
+class FolderGrantPolicy(unittest.TestCase):
+    GRANT = '{"access_control_list":[{"service_principal_name":"sp","permission_level":"CAN_MANAGE"}]}'
+
+    def policy(self, me_level):
+        class Up:
+            def get(self, path):
+                if path.startswith("/api/2.0/preview/scim/v2/Me"):
+                    return {"userName": "walker"}
+                if path.startswith("/api/2.0/permissions/directories/7"):
+                    return {"access_control_list": [{"user_name": "walker", "all_permissions": [{"permission_level": me_level}]}]}
+                return {}
+        return host_policy(GrantLedger(Up()))
+
+    def test_the_app_is_given_manage_on_a_folder_the_walk_identity_manages(self):
+        self.assertIsNone(self.policy("CAN_MANAGE")("PATCH", "/api/2.0/permissions/directories/7", self.GRANT))
+
+    def test_a_folder_the_walk_identity_cannot_manage_is_refused(self):
+        self.assertIn("not a folder", self.policy("CAN_READ")("PATCH", "/api/2.0/permissions/directories/7", self.GRANT))
+
+    def test_any_other_grant_is_still_refused(self):
+        body = '{"access_control_list":[{"user_name":"x","permission_level":"CAN_MANAGE"}]}'
+        self.assertIn("not a CAN_MANAGE grant", self.policy("CAN_MANAGE")("PATCH", "/api/2.0/permissions/directories/7", body))
 
 
 if __name__ == "__main__":

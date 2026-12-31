@@ -2,14 +2,11 @@
 // and the chosen wireframe's tiles only, no sentence over 20 words, no banned technical term. Usage: --session <run id> --uc <use case title that has a saved value> --uc-id <its id>.
 // Not submitted yet: the walk runner is being fixed. Dry-run: test/walk1540.test.mjs style fixture (spec.expect returns failures).
 import { checks, main } from './rowwalk.mjs';
+import { closePermission } from './walklib.mjs';
 export const BANNED = /\b(NPV|CAGR|IRR|ROI|WACC|CAPEX|OPEX|EBITDA|amortiz\w*|discount rate|net present value)\b/i;
 export const MAX_WORDS = 20;
 export const MAX_TILES = 3; // the chosen wireframe (option A): payback, profit, trust
 export const longSentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(/\s+/).filter(Boolean).length > MAX_WORDS);
-const closePermission = async (page) => {
-  const dlg = page.locator('[data-permission-dialog]');
-  for (let i = 0; i < 5 && await dlg.count(); i += 1) { await dlg.last().getByRole('button', { name: /^close/i }).first().click(); await page.waitForTimeout(500); }
-};
 export const spec = {
   id: 'REQ-1540', title: 'Value page: one big number, plain short sentences, no jargon', needs: ['session', 'uc', 'uc-id'],
   route: (a) => `/#/build/${a.session}/${a['uc-id']}`,
