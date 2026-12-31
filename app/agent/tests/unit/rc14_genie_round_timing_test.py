@@ -189,7 +189,7 @@ def test_REQ_1576_a_late_notebook_build_shares_the_mvp_build_budget_with_the_sta
     started = clock[0] - agent_ns["IMPLEMENT_BUILD_BUDGET_S"]
     outcome, _job, _fill_out = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {"_implement_build_started": started},
                                                                 spec, None, "/W/nb", ["result_table", "run_profile"], runner, True)
-    assert len(runner.prompts) == 1 and "budget of this MVP build" in outcome["error"], (runner.prompts, outcome)
+    assert not runner.prompts and "budget of this MVP build" in outcome["error"], (runner.prompts, outcome)
 
 
 def test_REQ_1576_a_quick_notebook_build_still_gets_every_round(agent_ns, monkeypatch):
@@ -200,3 +200,34 @@ def test_REQ_1576_a_quick_notebook_build_still_gets_every_round(agent_ns, monkey
 def test_REQ_1576_a_shortened_last_round_does_not_shrink_the_round_cap_of_the_next_stage(agent_ns, monkeypatch):
     runner, _outcomes = _build_budget_run(agent_ns, monkeypatch, 25, ["Dashboard", "Genie Agent"])
     assert len(runner.bounds) == 4 and runner.bounds[2] > runner.bounds[1], f"stage 2 started from the shrunk bound of stage 1: {runner.bounds}"
+
+
+def test_REQ_1576_a_self_repair_attempt_gets_only_the_time_left_of_the_mvp_build(agent_ns, monkeypatch):
+    """REQ-1576: live walk run 715476908412189 (build 299988827251259): the notebook stage stopped at its budget after 44 min, then
+    self-repair attempt 2 started the whole build with a fresh 90 min budget and the build stayed filling for 77 min."""
+    import time as real_time
+
+    from rc16_f_filter_cols_test import make_inspire
+
+    clock = [real_time.time()]
+    monkeypatch.setattr(real_time, "time", lambda: clock[0])
+    monkeypatch.setattr(real_time, "sleep", lambda s: None)
+    inst, starts = make_inspire(agent_ns), []
+
+    def one(target, key, inflight):
+        starts.append(target.get("_implement_build_started"))
+        clock[0] += 50 * 60
+        raise agent_ns["ImplementNotebookFailed"]("the notebook took too long")
+
+    inst.logger = MagicMock()
+    inst._implement_one_locked = one
+    inst._implement_emit = lambda *a, **k: None
+    inst._implement_update = lambda key, **fields: None
+    inst._implement_notebook_undo = lambda uc_id, inflight: None
+    inst._implement_stopped_fields = lambda key, inflight: {}
+    inst._implement_failure_message = lambda error, known: str(error)
+    inst._implement_failed = lambda uc_id, key, message, extra, fields: message
+    inst._implement_repair = lambda uc_id, step, error, message, attempt, history: {"kind": "repair", "why": "retry", "feedback": "x"}
+    inst._implement_repairing = lambda *a, **k: None
+    inst._implement_attempts({"use_case_id": "N01-U01", "spec_json": {"use_case_id": "N01-U01"}}, "N01-U01", (1, "N01-U01", 1))
+    assert len(starts) == 2 and starts[0] and starts[0] == starts[1], f"each attempt restarted the build budget: {starts}"
