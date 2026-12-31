@@ -348,12 +348,15 @@ def main(argv=None, runner=subprocess.run):
     if any(v != "PASS" for _, _, _, v in table):
         print("\n".join("\t".join(t) for t in table))
         return 1
-    store, broken = {}, {}
+    store, broken, ungranted = {}, {}, {}
     for p in PROFILES:
         v = step_values({"profile": p}, cfg, app_name(a.tag))
         if v.get("warehouse"):
-            grant_walk_tables(p, v, app_name(a.tag), runner)
-            grant_walk_tables(p, v, app_name(a.tag), runner, walker=True)
+            try:
+                grant_walk_tables(p, v, app_name(a.tag), runner)
+                grant_walk_tables(p, v, app_name(a.tag), runner, walker=True)
+            except Exception as e:
+                ungranted[p] = str(e)
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
         if fixture_wanted(v):
@@ -364,8 +367,14 @@ def main(argv=None, runner=subprocess.run):
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs, done = [], {}
         for s in sorted((x for x in steps if x["kind"] == "walk"), key=lambda x: x["row"] in AFTER):
-            if s["row"] in AFTER and AFTER[s["row"]] in done:
-                done[AFTER[s["row"]]].result()
+            if s["profile"] in ungranted:
+                table.append(("walk", s["profile"], s["row"], "FAIL grant: " + ungranted[s["profile"]]))
+                continue
+            if s["row"] in AFTER and (AFTER[s["row"]], s["profile"]) in done:
+                try:
+                    done[(AFTER[s["row"]], s["profile"])].result()
+                except Exception:
+                    pass
             vals = step_values(s, cfg, app_name(a.tag), store)
             miss = unresolved(fill(s["argv"], vals))
             if "{unreadable}" in s["argv"] and s["profile"] in broken:
@@ -373,8 +382,8 @@ def main(argv=None, runner=subprocess.run):
             elif miss:
                 table.append(("walk", s["profile"], s["row"], "BLOCKED " + ",".join(miss)))
             else:
-                futs.append(pool.submit(run_walk, s, vals, out))
-                done[s["row"]] = futs[-1]
+                futs.append(pool.submit(run_walk, s, vals, out, runner))
+                done[(s["row"], s["profile"])] = futs[-1]
         table += [("walk", s["profile"], s["row"], v) for s, v in (f.result() for f in futs)]
     text = "\n".join("\t".join(t) for t in table)
     (out / "table.tsv").write_text(text + "\n")
