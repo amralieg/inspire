@@ -62,6 +62,10 @@ export function findUseCase(list, title) {
   const want = norm(title);
   return want ? (list || []).find((x) => norm(storedNameOfUseCase(x)) === want || [x.name, x.Name, x.title, x.use_case_name].some((v) => v && norm(v) === want)) : undefined;
 }
+export function builtPage(app, useCaseId) {
+  const pages = app?.pages || [];
+  return String((pages.find((p) => norm(p.use_case_id) === norm(useCaseId)) || pages[0] || {}).id || '');
+}
 export function repairLine(text) {
   const m = String(text).match(/[^/\n]*(GENIE-RULE-METHODS FIRED|a repair tried to change it|repair round)[^/\n]*/i);
   return m ? trim(m[0], 240) : '';
@@ -98,7 +102,8 @@ export async function run(argv = process.argv.slice(2)) {
     const u = (await appGet(APP, `/api/inspire/usecases?${q}`)).json;
     const hit = findUseCase(useCaseList(u), a.uc);
     if (!hit) throw new Error(`use case "${a.uc}" not found in session ${a.session}`);
-    return `${q}&use_case_id=${encodeURIComponent(hit.id || hit.use_case_id)}`;
+    ucId = String(hit.id || hit.use_case_id);
+    return `${q}&use_case_id=${encodeURIComponent(ucId)}`;
   }
   const status = async () => (await appGet(APP, `/api/inspire/implement/status?${dbq}`)).json || {};
   async function waitNewBuild(before) {
@@ -111,7 +116,13 @@ export async function run(argv = process.argv.slice(2)) {
     }
     return null;
   }
-  const filtersOf = async (url) => (url ? await appGet(String(url).replace(/#.*$/, '').replace(/\/$/, ''), '/api/filters') : { status: 0, json: null });
+  let ucId = '';
+  async function filtersOf(url) {
+    if (!url) return { status: 0, json: null };
+    const base = String(url).replace(/#.*$/, '').replace(/\/$/, '');
+    const page = builtPage((await appGet(base, '/api/app')).json, ucId);
+    return appGet(base, `/api/filters?page=${encodeURIComponent(page)}`);
+  }
   async function builtApp() {
     await ucRow().getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
     await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});

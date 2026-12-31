@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withBearer, signedInState, viaAppProxy } from '../walklib.mjs';
+import { withBearer, signedInState, viaAppProxy, ackMvpNotice } from '../walklib.mjs';
 
 test('REQ-1231: the SP bearer goes to the App host only, never to the dashboard workspace host', () => {
   assert.equal(withBearer('https://app.example/api/x', 'app.example', {}, 't').Authorization, 'Bearer t');
@@ -41,4 +41,12 @@ test('REQ-329/330: a built App on the App domain goes through the walk App proxy
   assert.equal(viaAppProxy('https://ws.example.com/x', 'http://[::1]:9', 'aws.example.com'), null);
   assert.equal(viaAppProxy('http://[::1]:9/api/x', 'http://[::1]:9', 'aws.example.com'), null);
   assert.equal(viaAppProxy('https://mvp-7.aws.example.com/', 'http://[::1]:9', ''), null);
+});
+
+test('REQ-330: a built App first-open MVP notice is ticked and continued before the walk acts, and left alone when absent', async () => {
+  const calls = [];
+  const el = (name, visible = true) => ({ first: () => el(name, visible), isVisible: async () => visible, check: async () => calls.push(`check ${name}`), click: async () => calls.push(`click ${name}`), waitFor: async () => calls.push('hidden'), locator: (sel) => el(sel) });
+  assert.equal(await ackMvpNotice({ locator: () => el('[data-mvp-notice]') }), true);
+  assert.deepEqual(calls, ['check [data-mvp-ack]', 'click [data-mvp-continue]', 'hidden']);
+  assert.equal(await ackMvpNotice({ locator: () => el('[data-mvp-notice]', false) }), false);
 });

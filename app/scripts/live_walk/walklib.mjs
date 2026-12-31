@@ -36,6 +36,15 @@ export function withBearer(url, appHost, headers, token) {
   return new URL(url).host === appHost ? { ...headers, Authorization: `Bearer ${token}` } : headers;
 }
 
+export async function ackMvpNotice(page) {
+  const notice = page.locator('[data-mvp-notice]').first();
+  if (!(await notice.isVisible().catch(() => false))) return false;
+  await notice.locator('[data-mvp-ack]').check();
+  await notice.locator('[data-mvp-continue]').click();
+  await notice.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+  return true;
+}
+
 export function viaAppProxy(url, app = APP, domain = process.env.WALK_APPS_DOMAIN || '') {
   const u = new URL(url);
   return app && domain && u.protocol === 'https:' && u.hostname.endsWith(`.${domain}`) ? { url: `${app}${u.pathname}${u.search}`, headers: { 'X-Walk-Upstream': u.origin } } : null;

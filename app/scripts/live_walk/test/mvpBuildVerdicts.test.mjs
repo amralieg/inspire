@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, builtPage } from '../mvp_build.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
 test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
@@ -53,4 +53,11 @@ test('finishedSessions keeps only finished runs, newest first, capped; the sessi
   assert.deepEqual(finishedSessions([{ session_id: '9' }]), []);
   assert.deepEqual(useCaseList({ usecases: [{ id: 1 }] }), [{ id: 1 }]);
   assert.deepEqual(useCaseList(null), []);
+});
+
+test('REQ-329: the built App filters are read for the page of the walked use case, else its first page', () => {
+  const app = { pages: [{ id: 'p1', use_case_id: 'AI1UC001' }, { id: 'ai083uc007', use_case_id: 'AI083UC007' }] };
+  assert.equal(builtPage(app, 'AI083UC007'), 'ai083uc007');
+  assert.equal(builtPage(app, 'AI9UC009'), 'p1');
+  assert.equal(builtPage(null, 'AI083UC007'), '');
 });
