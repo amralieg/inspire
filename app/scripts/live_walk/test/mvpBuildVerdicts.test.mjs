@@ -69,3 +69,8 @@ test('REQ-329: the built App filters are read for the page of the walked use cas
   assert.equal(builtPage(app, 'AI9UC009'), 'p1');
   assert.equal(builtPage(null, 'AI083UC007'), '');
 });
+test('REQ-288 walk opens the built App page listed by /api/app, not a fixed use case route', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../mvpwalk288.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /#\/ai\d+uc\d+/i);
+  assert.match(src, /builtPage\(/);
+});
