@@ -43022,6 +43022,16 @@ Start your response with the CSV header line: use_case_id,domain
             self.funnel_ledger = ledger
         ledger.append(entry)
         step_ledger_candidates(stage, n_in, n_out)
+        try:
+            label = stage.replace("_", " ")
+            label = label if "filter" in label else f"{label} filter"
+            self._emit_pipeline_status(
+                stage_name="Use Case Prioritization", step_name="Selection Filters", sub_step_name=stage,
+                message=f"{label.capitalize()}: {int(n_in)} in, {int(n_out)} kept, {max(0, int(n_in) - int(n_out))} dropped",
+                status="ended_success", progress_increment=0.0, result_json={"funnel_stage": entry}, keep_detail=True,
+            )
+        except Exception:
+            pass
         self.logger.info(f"[FUNNEL] stage={stage} in={int(n_in)} out={int(n_out)} drops={json.dumps(drops, sort_keys=True)}")
         return entry
 

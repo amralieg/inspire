@@ -610,6 +610,16 @@ def test_funnel_stage_log_format_and_ledger(agent_ns, caplog):
     assert '[FUNNEL] stage=quality_filter in=10 out=7 drops={"Low": 2, "Medium": 1}' in caplog.text
 
 
+def test_every_funnel_stage_is_a_monitor_filter_step_with_its_dropped_count(agent_ns):
+    obj = make_inspire(agent_ns)
+    obj._log_funnel_stage("quality_filter", 10, 7, {"Low": 3})
+    obj._log_funnel_stage("llm_dedup", 7, 7, {})
+    lines = [step["message"] for step in obj.atomic_writer.steps if "filter" in step["message"].lower()]
+    assert len(lines) == 2
+    assert "10" in lines[0] and "3 dropped" in lines[0]
+    assert "7" in lines[1] and "0 dropped" in lines[1]
+
+
 def test_funnel_ledger_published_into_final_results(agent_ns):
     obj = make_inspire(agent_ns, final_inspire_results_json={"domains": [1]})
     obj._log_funnel_stage("llm_dedup", 5, 4, {})
