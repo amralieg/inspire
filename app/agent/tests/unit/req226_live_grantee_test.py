@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-pytestmark = pytest.mark.skipif(not os.environ.get("DATABRICKS_RUNTIME_VERSION"), reason="live check: runs on Databricks serverless")
+pytestmark = pytest.mark.skipif(not os.path.isdir("/local_disk0"), reason="live check: runs on Databricks serverless")
 
 
 def _live_app_with_admins(client):
