@@ -243,3 +243,16 @@ test('REQ-441a: use cases that join a running run share its four workers, never 
   assert.equal(peak, VALUE_BULK_WORKERS);
   assert.equal(rows.filter((r) => r.state === 'done').length, 12);
 });
+
+test('ISSUE-VALUE-PROGRESS: a recalculation over valued use cases with every row waiting reads 0 of 3 done', () => {
+  const rows = ['U1', 'U2', 'U3'].map((id) => ({ id, state: 'waiting' }));
+  assert.equal(runProgress(rows).done, 0);
+  assert.equal(runProgress(rows).label, '0 of 3 calculated');
+});
+
+test('ISSUE-VALUE-PROGRESS: a failed row with an old value counts as failed, not calculated', () => {
+  const rows = [{ id: 'U1', state: 'failed', message: 'x' }, { id: 'U2', state: 'working' }, { id: 'U3', state: 'done', yearly: { total: { unit: 'USD', amount: 5 } } }];
+  const p = runProgress(rows);
+  assert.equal(p.done, 1);
+  assert.equal(p.failed, 1);
+});

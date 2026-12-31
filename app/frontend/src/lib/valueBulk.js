@@ -46,12 +46,13 @@ export const rangeNote = (unit, amount) => (outsideValueRange(amount) || !Number
 export const shownCheck = (check, unit, amount) => (check?.outside ? check : outsideValueRange(amount) ? { outside: true, plain: true, reason: rangeNote(unit, amount) } : null);
 
 // REQ-769: the bar's "n of N calculated" and the box's growing total (per currency, formatted like the value box) from the run's rows.
-export function runProgress(rows, valued = () => false) {
+export function runProgress(rows) {
   const counted = rows.filter((r) => r.state !== 'skipped' && !r.extra);
   const sums = {};
   for (const r of counted) if (r.state === 'done' && Number.isFinite(Number(r.yearly?.total?.amount))) sums[r.yearly.total.unit || 'USD'] = (sums[r.yearly.total.unit || 'USD'] || 0) + Number(r.yearly.total.amount);
-  const done = counted.filter((r) => r.state === 'done' || valued(r.id)).length;
-  return { done, total: counted.length, label: `${done} of ${counted.length} calculated`, totals: Object.entries(sums).map(([unit, amount]) => ({ unit, amount, text: moneyText(unit, amount) })) };
+  const done = counted.filter((r) => r.state === 'done').length;
+  const failed = counted.filter((r) => r.state === 'failed').length;
+  return { done, failed, total: counted.length, label: `${done} of ${counted.length} calculated`, totals: Object.entries(sums).map(([unit, amount]) => ({ unit, amount, text: moneyText(unit, amount) })) };
 }
 
 export const SOURCE_GONE_NOTICE = "The tables this run read are no longer there, so go/inspire can't plan values for its use cases.";

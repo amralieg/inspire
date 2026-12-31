@@ -106,10 +106,10 @@ export function ValueBulkRunProvider({ children }) {
 
 // REQ-769, REQ-443: at the top of the use cases: the box with the total of the values finished so far and the run's bar (the docs run's BackgroundRunBar: Open, Stop, Dismiss).
 // Open takes you to the use case being calculated (or the first one not done).
-export function ValueRunProgress({ sessionId, valued }) {
+export function ValueRunProgress({ sessionId }) {
   const { run, shown, stop, dismiss, show, hide } = useValueBulkRun();
   if (!run || run.sessionId !== String(sessionId ?? '') || !run.rows.length) return null; // REQ-1552: a first run of one use case shows its "n of N" too
-  const { done, total, label, totals } = runProgress(run.rows, valued);
+  const { done, total, label, totals } = runProgress(run.rows);
   const open = () => {
     const at = run.rows.find((r) => r.state === 'working') || run.rows.find((r) => r.state === 'waiting' || r.state === 'failed') || run.rows[0];
     const card = [...document.querySelectorAll('[data-use-case-id]')].find((el) => el.getAttribute('data-use-case-id') === String(at.id));
