@@ -79,7 +79,8 @@ def redispatch_name(report):
     return m.group(1) + chr(ord(m.group(2)) + 1)
 
 
-PLATFORM_FAULT = re.compile(r"INTERNAL_ERROR|CLOUD_FAILURE|CLUSTER_ERROR|\b(?:429|503)\b|TEMPORARILY_UNAVAILABLE|REQUEST_LIMIT_EXCEEDED|cluster\b[^\n]{0,40}\b(?:lost|terminated unexpectedly)", re.I)
+PLATFORM_FAULT = re.compile(r"INTERNAL_ERROR|CLOUD_FAILURE|CLUSTER_ERROR|TEMPORARILY_UNAVAILABLE|REQUEST_LIMIT_EXCEEDED|cluster\b[^\n]{0,40}\b(?:lost|terminated unexpectedly)", re.I)
+PLATFORM_STATUS = re.compile(r"\b(?:429|503)\b")
 TERMINAL_STATES = ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
 
 
@@ -92,7 +93,7 @@ def platform_failure(run):
     td = (run.get("status") or {}).get("termination_details") or {}
     if td.get("type") == "CLIENT_ERROR":
         return False
-    return td.get("type") in ("INTERNAL_ERROR", "CLOUD_FAILURE") or bool(PLATFORM_FAULT.search(f"{td.get('code', '')} {st.get('state_message', '')}"))
+    return td.get("type") in ("INTERNAL_ERROR", "CLOUD_FAILURE") or bool(PLATFORM_STATUS.search(str(td.get("code", "")))) or bool(PLATFORM_FAULT.search(f"{td.get('code', '')} {st.get('state_message', '')}"))
 
 
 def run_walk_bounded(submit, get_run, sleep=time.sleep, poll=30, retries=1):
