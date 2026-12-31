@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "live_walk"))
 import dev_green_gate  # noqa: E402
 from walk_teardown import Created, cancel_when_live, exit_on_sigterm  # noqa: E402  (REQ-1534: one cleanup registry for walks and CI)
 from submit_walk import CLASSIC_MAX_WORKERS  # noqa: E402  (REQ-761-c27: one cap for the walk and the CI script)
-from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, progress_path, shard_timeout, shard_plan, suite_shard_count, SUITE_SHARD_CAP_S, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, parse_shard, run, shard_files, summarize  # noqa: E402,F401
+from serverless_ci_runner import WHEEL_BUNDLE, node_version, BROWSERS_DIR, OFFICE_DIR, DEPS_DIRS, IMPORT_CAP, NODE_DIR, NODE_ONLY_SUITES, PIP_DEPS, balanced_shard, file_costs, plan_shards, progress_path, shard_timeout, shard_plan, suite_shard_count, SUITE_SHARD_CAP_S, NODE_FILE_S, pick_deps, split_parts, SUITES, PY_SUITES, TAIL_LINES, TEST_TIMEOUT, preflight, select_paths, DURATIONS_PATH, drop_mentioning, drop_unimportable, dropped_error, import_probe, init_git, GIT_SHIP, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -168,11 +168,27 @@ class Cli:
         return self._run(["workspace", "export", path, "--format", "AUTO"], check=False).stdout
 
 
+def git_ship(top, sha, out_dir):
+    """REQ-RC-CI: the commit graph (no trees or blobs) and tag refs, so rc_status can check proofs inside the snapshot."""
+    shown = subprocess.run(["git", "-C", top, "show-ref", "--tags", "-d"], capture_output=True, text=True).stdout.splitlines()
+    tags = {}
+    for ln in shown:
+        h, ref = ln.split()
+        tags[ref[:-3] if ref.endswith("^{}") else ref] = h
+    revs = subprocess.run(["git", "-C", top, "rev-list", sha] + sorted(set(tags.values())), check=True, capture_output=True, text=True).stdout
+    with open(os.path.join(out_dir, "commits.pack"), "wb") as f:
+        subprocess.run(["git", "-C", top, "pack-objects", "-q", "--stdout"], input=revs.encode(), stdout=f, check=True)
+    with open(os.path.join(out_dir, "refs"), "w") as f:
+        f.write("HEAD %s\n" % sha + "".join("%s %s\n" % (r, h) for r, h in sorted(tags.items())))
+
+
 def archive(repo, sha, dest):
     # git archive from a subdirectory emits only that subtree: always archive from the checkout's top level.
     top = subprocess.run(["git", "-C", repo, "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True).stdout.strip()
-    with open(dest, "wb") as out:
-        a = subprocess.Popen(["git", "-C", top, "archive", sha], stdout=subprocess.PIPE)
+    with tempfile.TemporaryDirectory() as td, open(dest, "wb") as out:
+        git_ship(top, sha, td)
+        extra = [x for n in ("commits.pack", "refs") for x in ("--prefix=%s/" % GIT_SHIP, "--add-file=%s" % os.path.join(td, n))]
+        a = subprocess.Popen(["git", "-C", top, "archive"] + extra + ["--prefix=", sha], stdout=subprocess.PIPE)
         g = subprocess.Popen(["gzip"], stdin=a.stdout, stdout=out)
         a.stdout.close()
         if g.wait() or a.wait():
