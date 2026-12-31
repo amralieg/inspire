@@ -49,9 +49,11 @@ for (const vp of ['desktop', 'laptop']) {
     await page.locator('tbody tr').first().locator('td').nth(2).click(); await settle(page, 3000); r.steps.push('opened the record panel from the Merge tab');
     const btn = page.locator('[data-undo-close]').first(); r.drawerButtons = await page.locator('[data-undo-close]').count();
     r.drawerWord = await btn.innerText();
+    r.undoReplies = []; page.on('response', async (x) => { if (x.url().endsWith('/records/undo')) r.undoReplies.push({ status: x.status(), body: (await x.text().catch(() => '')).slice(0, 300) }); });
+    r.countReplies = []; page.on('response', async (x) => { if (x.url().endsWith('/records') && x.request().method() === 'POST') { const j = await x.json().catch(() => null); if (j?.status_counts) r.countReplies.push(j.status_counts); } });
     await btn.click(); await settle(page, 1500);
     await confirm(page.locator('.undo-ask').first()); r.steps.push(`panel: clicked ${r.drawerWord} and confirmed`);
-    const c1 = await fresh(page); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
+    const c1 = await until(page, (c) => c.Merge === c0.Merge - 1); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
     r.pass = c1.Merge === c0.Merge - 1 && c1.Open === c0.Open + 1 && r.drawerWord === 'Unmerge';
   })();
   // Batch undo: bulk Resolve 2 rows (status only), read counts, open Recent changes, Undo the newest batch, read counts after a reload.
