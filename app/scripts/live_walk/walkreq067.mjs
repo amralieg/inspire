@@ -4,6 +4,7 @@
 import { compareMoney, moneySql } from './moneyParity.mjs';
 import { args, launch, openContext, settle, showScreen, results, mark, since, APP } from './walklib.mjs';
 import { walkSqlExecutor } from './walkSql.mjs';
+import { kpiTiles, KPI_READY } from './kpiTiles.mjs';
 
 const a = args();
 const res = results(a.out, { walk: 'req-067', session: a.session });
@@ -28,10 +29,10 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
     const href = await page.locator('a:has-text("Open App")').first().getAttribute('href', { timeout: 30000 });
     await page.goto(href, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await showScreen(page);
-    await page.locator('section.kpis .kpi-v').first().waitFor({ timeout: 90000 });
+    await page.locator(KPI_READY).first().waitFor({ timeout: 90000 });
     await settle(page, 6000);
     const want = new RegExp(a.kpi || 'revenue|sales|amount|value|total|money|cost|spend', 'i');
-    const tiles = await page.locator('section.kpis .kpi').evaluateAll((l) => l.map((e) => ({ label: e.querySelector('.kpi-l')?.innerText || '', value: e.querySelector('.kpi-v')?.innerText || '' })));
+    const tiles = await kpiTiles(page);
     const tile = tiles.find((t) => want.test(t.label) && /\d/.test(t.value));
     r.tiles = tiles.map((t) => `${t.label}: ${t.value.slice(0, 60)}`);
     if (!tile) throw new Error(`no money KPI tile matched /${want.source}/; tiles: ${r.tiles.join(' | ').slice(0, 300)}`);
