@@ -2,17 +2,21 @@
 // and the chosen wireframe's tiles only, no sentence over 20 words, no banned technical term. Usage: --session <run id> --uc <use case title that has a saved value>.
 // Not submitted yet: the walk runner is being fixed. Dry-run: test/walk1540.test.mjs style fixture (spec.expect returns failures).
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
 export const BANNED = /\b(NPV|CAGR|IRR|ROI|WACC|CAPEX|OPEX|EBITDA|amortiz\w*|discount rate|net present value)\b/i;
 export const MAX_WORDS = 20;
 export const MAX_TILES = 3; // the chosen wireframe (option A): payback, profit, trust
 export const longSentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(/\s+/).filter(Boolean).length > MAX_WORDS);
 export const spec = {
-  id: 'REQ-1540', title: 'Value page: one big number, plain short sentences, no jargon', needs: ['session', 'uc'],
-  route: (a) => `/#/review/${a.session}`,
-  async steps(page, a) {
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
+  id: 'REQ-1540', title: 'Value page: one big number, plain short sentences, no jargon', needs: ['session', 'uc', 'uc-id'],
+  route: (a) => `/#/build/${a.session}/${a['uc-id']}`,
+  async steps(page) {
+    const panel = page.locator('[data-mvp-value]');
+    for (let i = 0; i < 14 && !(await panel.count()); i += 1) {
+      const next = page.getByRole('button', { name: /^Next/ }).first();
+      await next.waitFor({ timeout: 60000 });
+      for (let w = 0; w < 40 && (await next.isDisabled().catch(() => false)); w += 1) await page.waitForTimeout(3000);
+      await next.click(); await page.waitForTimeout(700);
+    }
     await page.locator('[data-value-big-number]').first().waitFor({ timeout: 30000 });
   },
   async expect(page) {
