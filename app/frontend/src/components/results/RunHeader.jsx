@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { RunValueTotal, RunValueKinds, CountNotes, RUN_VALUE_LABEL } from '../ValueTotalsPanel';
 import { ConsultantHours } from '../ConsultantHours';
 import ValueDisclaimer from '../ValueDisclaimer';
@@ -37,7 +38,7 @@ function ValueCard({ value, why, setWhy, live, loading }) {
   return (
     <div aria-label={RUN_VALUE_LABEL} role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('runValue').box}`}>
       <span className={`${CAP} flex items-center gap-2`}><Tile metric="value" />{RUN_VALUE_LABEL} · per year</span>
-      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg">{loading ? <span data-run-value-state="loading" className="text-text-secondary">Calculating…</span> : <RunValueTotal value={value} neutral separate />}</span>
+      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg">{loading ? <span data-run-value-state="loading" className="inline-flex items-center gap-1.5 text-text-secondary"><Loader2 size={20} className="shrink-0 motion-safe:animate-spin" aria-hidden />Calculating…</span> : <RunValueTotal value={value} neutral separate />}</span>
       <span className="text-caption text-text-secondary">
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
         {!loading && statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}
