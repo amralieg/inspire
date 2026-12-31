@@ -88,7 +88,7 @@ const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
-const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
+const { SCOPE, loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, firstUseCaseAt, ttfucSeconds, runStartStatement, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
@@ -2926,12 +2926,14 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   const ids = [...new Set(sessions.map((s) => String(s.session_id)).filter((id) => /^\d+$/.test(id)))];
   if (!ids.length) return [];
   isManager(req).catch(() => {});
+  const carried = new Map(sessions.filter((s) => s[SCOPE]).map((s) => [String(s.session_id), s[SCOPE]]));
+  const unread = ids.filter((id) => !carried.has(id));
   const [scopeRows, launchers] = await Promise.all([
-    executeSql(req.dbHost, await appOwnToken(), warehouseId,
-      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`).then(sqlResultToObjects),
+    unread.length ? executeSql(req.dbHost, await appOwnToken(), warehouseId,
+      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${unread.join(', ')})`).then(sqlResultToObjects) : [],
     launchersOf(req, ids),
   ]);
-  const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
+  const scopes = new Map([...carried, ...scopeRows.map((r) => [String(r.session_id), r])]);
   const checked = new Map();
   // RC11KF-K15-01: the scopes of the runs the person did not launch are checked together before the per-run verdicts read them.
   if (launchers && forwardedTokenOf(req)) {

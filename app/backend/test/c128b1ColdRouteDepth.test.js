@@ -46,8 +46,8 @@ test('case-plan: the model endpoint list is read with the first reads, and the s
 
 const S = require('./support/serverApp');
 test.after(() => S.stopServer());
-async function traced(path) {
-  S.reset({ notebookPresent: true, runStates: { 801: 'RUNNING' }, sessionList: [1, 2, 3].map((n) => ({ session_id: String(6000 + n), business_name: `Biz ${n}`, completed_percent: 100, create_at: `2026-11-0${n}T09:00:00Z`, business_runs: 1, business_rank: 1 })) });
+async function traced(path, listed = {}) {
+  S.reset({ notebookPresent: true, runStates: { 801: 'RUNNING' }, sessionList: [1, 2, 3].map((n) => ({ session_id: String(6000 + n), business_name: `Biz ${n}`, completed_percent: 100, create_at: `2026-11-0${n}T09:00:00Z`, business_runs: 1, business_rank: 1, ...listed })) });
   await S.startServer();
   await S.request('GET', `/api/inspire/sessions?inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}`, { person: 'warm@example.com' }); // the App token is fetched once per process, not per request
   const trace = makeTrace();
@@ -118,4 +118,13 @@ test('c178r31 (REQ-1389): the sessions route asks whether the profile tables exi
   const links = trace.log.find((e) => /profile_id AS profile_id/.test(e.label));
   assert.equal(present.depth, 1, detail);
   assert.ok(links.depth <= 2, detail);
+});
+
+test('c190 (REQ-1389): the sessions route reads the scope of the listed runs with the list, not in a second statement after it', async () => {
+  const { got, trace } = await traced(`/api/inspire/sessions?${Q}&all=1`, { catalogs: '', schemas_str: '', tables_str: 'main.s.t' });
+  assert.equal(got.status, 200, got.text);
+  const detail = trace.log.map((e) => `${e.depth} ${e.label}`).join('\n');
+  assert.equal(reads(trace, /SELECT session_id, catalogs, schemas_str, tables_str/), 0, detail);
+  assert.ok(got.data.sessions.every((s) => !('schemas_str' in s) && !('tables_str' in s)), 'the scope columns are not sent to the page');
+  assert.ok(trace.depth() <= 3 && trace.calls() <= 13, `rounds ${trace.depth()}, calls ${trace.calls()}\n${detail}`);
 });
