@@ -99,22 +99,39 @@ class RcE2e(unittest.TestCase):
         self.assertIn("BLOCKED steps 0", out)
         walk = [l for l in out.splitlines() if l.startswith("walk")]
         self.assertIn("--inspire https://inspire-rc11-1.example", [l for l in walk if "REQ-226" in l][0])
-        self.assertIn("--schema _inspire --unreadable c._inspire.rc_e2e_unreadable", [l for l in walk if "REQ-1284" in l][0])
+        self.assertIn("--schema rc_e2e_unreadable --unreadable c.rc_e2e_unreadable.t", [l for l in walk if "REQ-1284" in l][0])
         for r in ("REQ-1538", "REQ-330"):
             self.assertNotIn("{", [l for l in walk if r in l][0])
 
-    def test_unreadable_fixture_is_owned_by_the_app_identity_and_failure_stays_loud(self):
+    def test_unreadable_fixture_belongs_to_the_app_identity_in_its_own_schema_and_failure_stays_loud(self):
         import types, json
         calls = []
         def runner(argv, **kw):
-            calls.append(argv)
+            calls.append(argv[-1])
             out = {"service_principal_client_id": "sp-1"} if "apps" in argv else {"status": {"state": "SUCCEEDED"}}
             return types.SimpleNamespace(returncode=0, stdout=json.dumps(out))
-        vals = {"warehouse": "w", "unreadable": "c.s.rc_e2e_unreadable"}
+        vals = {"warehouse": "w", "unreadable": "c.rc_e2e_unreadable.t"}
         self.assertTrue(rc_e2e.make_fixture("p", vals, "inspire-rc11", runner))
-        self.assertIn("set owner to `sp-1`", calls[-1][-1])
+        self.assertTrue(any("create or replace table `c`.`rc_e2e_unreadable`.`t`" in c for c in calls))
+        self.assertTrue(any("alter table `c`.`rc_e2e_unreadable`.`t` set owner to `sp-1`" in c for c in calls))
         bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="denied")
         self.assertFalse(rc_e2e.make_fixture("p", vals, "inspire-rc11", bad))
+
+    def test_fixture_rerun_skips_when_the_table_is_already_unreadable(self):
+        import types, json
+        calls = []
+        def runner(argv, **kw):
+            calls.append(argv[-1])
+            out = {"service_principal_client_id": "sp-1"} if "apps" in argv else {"status": {"state": "FAILED"}}
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps(out))
+        self.assertTrue(rc_e2e.make_fixture("p", {"warehouse": "w", "unreadable": "c.rc_e2e_unreadable.t"}, "a", runner))
+        self.assertFalse(any("create" in c for c in calls))
+
+    def test_fixture_is_only_made_for_a_derived_name(self):
+        self.assertEqual(rc_e2e.fixture_name("c._inspire"), "c.rc_e2e_unreadable.t")
+        base = {"warehouse": "w", "database": "c._inspire"}
+        self.assertTrue(rc_e2e.fixture_wanted({**base, "unreadable": "c.rc_e2e_unreadable.t"}))
+        self.assertFalse(rc_e2e.fixture_wanted({**base, "unreadable": "prod.sales.orders"}))
 
     def test_grouping_is_dropped_when_unset_and_kept_when_set(self):
         argv = rc_e2e.WALKS["REQ-199"][1]

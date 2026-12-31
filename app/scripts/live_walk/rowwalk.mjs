@@ -86,8 +86,12 @@ const appGet = async (path) => {
   const r = await fetch(`${String(process.env.WALK_APP || '').replace(/\/$/, '')}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` } }).catch(() => null);
   return r && r.ok ? r.json().catch(() => ({})) : {};
 };
-export const pdfPathIn = (body) => (JSON.stringify(body || {}).match(/"([^"]+\.pdf)"/i) || [])[1] || '';
-export const liveAppUrlIn = (body) => ((Array.isArray(body) ? body : body?.history || body?.usecases || []).find((x) => x && x.live_app_url) || {}).live_app_url || '';
+export const pdfPathIn = (listing) => ((listing?.files || []).find((f) => !f.is_directory && /\.pdf$/i.test(f.name || f.path || '')) || {}).path || '';
+export const liveAppUrlIn = (body, ucId = '') => {
+  const rows = (Array.isArray(body) ? body : body?.history || body?.usecases || []).filter((x) => x && x.live_app_url);
+  const own = ucId ? rows.filter((x) => String(x.use_case_id) === String(ucId)) : rows;
+  return own.reduce((best, x) => (!best || Number(x.spec_version) > Number(best.spec_version) ? x : best), null)?.live_app_url || '';
+};
 export async function resolveFromApp(a, needs) {
   if (needs.some((k) => ['session', 'uc', 'uc-id'].includes(k) && !a[k])) {
     const f = await (await import('./walk432.mjs')).findUseCase(a);
@@ -97,8 +101,8 @@ export async function resolveFromApp(a, needs) {
     const d = await appGet('/api/defaults');
     const sid = a.session || await (await import('./walk432.mjs')).findSession(a);
     const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(sid)}`;
-    if (needs.includes('pdf') && !a.pdf) { const p = pdfPathIn(await appGet(`/api/inspire/results?${q}`)); a.pdf = p.startsWith('/') ? `/api/workspace/export?path=${encodeURIComponent(p)}` : p; }
-    if (needs.includes('mvp-url') && !a['mvp-url']) a['mvp-url'] = liveAppUrlIn(await appGet(`/api/inspire/implement/history?${q}`));
+    if (needs.includes('pdf') && !a.pdf) { const dir = (await appGet(`/api/inspire/results?${q}`)).generation_path; const p = dir ? pdfPathIn(await appGet(`/api/workspace/list?path=${encodeURIComponent(dir)}`)) : ''; a.pdf = p && `/api/workspace/export?path=${encodeURIComponent(p)}`; }
+    if (needs.includes('mvp-url') && !a['mvp-url']) a['mvp-url'] = liveAppUrlIn(await appGet(`/api/inspire/implement/history?${q}`), a['uc-id']);
   }
   return a;
 }

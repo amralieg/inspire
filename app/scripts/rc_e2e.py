@@ -58,6 +58,10 @@ CAP_TRIES = 120
 RUNTIME = ("session", "uc", "uc_id")
 OPTIONAL = ("grouping", "pdf", "mvp_url")
 FIXTURE = "rc_e2e_unreadable"
+
+
+def fixture_name(database):
+    return database.split(".")[0] + "." + FIXTURE + ".t"
 STORE_SQL = "select s.session_id, u.use_case, u.id from {database}.__inspire_session s join {database}.__inspire_usecases u on u.session_id = s.session_id where s.processing_status = 'done' order by s.create_at desc, u.id limit 1"
 
 
@@ -158,8 +162,8 @@ def step_values(step, cfg, app, store=None):
     vals = {**(store or {}).get(step["profile"], {}), **cfg.get("all", {}), **cfg.get(step["profile"], {})}
     vals.setdefault("app", app)
     if vals.get("database") and "." in str(vals["database"]):
-        vals.setdefault("schema", vals["database"].split(".")[1])
-        vals.setdefault("unreadable", vals["database"] + "." + FIXTURE)
+        vals.setdefault("schema", FIXTURE)
+        vals.setdefault("unreadable", fixture_name(vals["database"]))
     return {**vals, "app_url": fill([str(vals.get("app_url", "{app_url}"))], vals)[0]}
 
 
@@ -180,20 +184,27 @@ def resolve_store(profile, vals, runner=subprocess.run):
     return dict(zip(RUNTIME, (row[0], row[1], row[2])))
 
 
+def fixture_wanted(vals):
+    return bool(vals.get("warehouse") and vals.get("database") and vals.get("unreadable") == fixture_name(vals["database"]))
+
+
 def make_fixture(profile, vals, app, runner=subprocess.run):
     got = runner(["databricks", "apps", "get", app, "-o", "json", "--profile", profile], capture_output=True, text=True)
     try:
         sp = json.loads(got.stdout)["service_principal_client_id"]
     except (ValueError, KeyError, TypeError):
         return False
-    for sql in (f"create table if not exists {vals['unreadable']} (id int)", f"alter table {vals['unreadable']} set owner to `{sp}`"):
-        body = {"warehouse_id": vals["warehouse"], "statement": sql, "wait_timeout": "50s"}
-        done = runner(["databricks", "--profile", profile, "api", "post", "/api/2.0/sql/statements", "--json", json.dumps(body)], capture_output=True, text=True)
-        try:
-            if json.loads(done.stdout)["status"]["state"] != "SUCCEEDED":
+    cat, sch, tbl = (f"`{x}`" for x in vals["unreadable"].split("."))
+    run = lambda sql: runner(["databricks", "--profile", profile, "api", "post", "/api/2.0/sql/statements", "--json", json.dumps({"warehouse_id": vals["warehouse"], "statement": sql, "wait_timeout": "50s"})], capture_output=True, text=True)
+    state = lambda done: json.loads(done.stdout)["status"]["state"]
+    try:
+        if state(run(f"select 1 from {cat}.{sch}.{tbl} limit 1")) == "FAILED":
+            return True
+        for sql in (f"create schema if not exists {cat}.{sch}", f"create or replace table {cat}.{sch}.{tbl} (id int)", f"alter table {cat}.{sch}.{tbl} set owner to `{sp}`", f"alter schema {cat}.{sch} set owner to `{sp}`"):
+            if state(run(sql)) != "SUCCEEDED":
                 return False
-        except (ValueError, KeyError, TypeError):
-            return False
+    except (ValueError, KeyError, TypeError):
+        return False
     return True
 
 
@@ -273,7 +284,7 @@ def main(argv=None, runner=subprocess.run):
         v = step_values({"profile": p}, cfg, app_name(a.tag))
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
-        if v.get("warehouse") and v.get("unreadable") and not make_fixture(p, v, app_name(a.tag)):
+        if fixture_wanted(v) and not make_fixture(p, v, app_name(a.tag)):
             store.setdefault(p, {})["unreadable"] = "{unreadable}"
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs = []
