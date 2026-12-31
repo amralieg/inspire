@@ -15,6 +15,7 @@ PROFILES = ("my-aws", "my-gcp", "my-uae")
 FULL_E2E = ("journey.mjs", ["--phase", "start", "--tables", "{tables}", "--ttfuc"])
 SESSION = ["--session", "{session}"]
 MVP = ["--", "--uc", "{uc}", "--phase", "build", "--database", "{database}", "--warehouse", "{warehouse}", "--session", "{session}"]
+MVP_REBUILD = ["rebuild" if x == "build" else x for x in MVP]
 WALKS = {
     "REQ-1589": ("walknew2.mjs", ["--only", "REQ-1589"]),
     "REQ-067": ("walkreq067.mjs", SESSION),
@@ -47,6 +48,8 @@ WALKS = {
     "REQ-1533": ("walknew2.mjs", ["--only", "REQ-1533", "--session", "{foreign_session}", "--owner", "{owner}"]),
     "REQ-1601": ("journey_docs.mjs", SESSION),
     "REQ-1636": FULL_E2E,
+    "REQ-1640": ("mvp_build.mjs", ["req1640", *MVP, "--grouping", "{grouping}"]),
+    "REQ-1635": ("mvp_build.mjs", ["req1635", *MVP_REBUILD, "--grouping", "{grouping}"]),
 }
 HEALTH = ("hz14probe.mjs", ["hz14", "--"])
 CAP_MARK = "the cap is"
