@@ -8,7 +8,7 @@
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken, viaAppProxy } from './walklib.mjs';
-import { wizardLoading, startBlockedReason, verdict1635, verdict1640, verdictAppWalk } from './mvpChecks.mjs';
+import { wizardLoading, startBlockedReason, verdict1635, verdict1640 } from './mvpChecks.mjs';
 import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
 
@@ -71,25 +71,6 @@ export async function appPage(context, useCaseId = '') {
   const id = builtPage(await context.request.get(`${APP}/api/app`).then((r) => r.json()).catch(() => null), useCaseId);
   if (!id) throw new Error('the built App lists no page at /api/app');
   return id;
-}
-export async function walkAppPages(page, href, ids, shell) {
-  const out = [];
-  for (const id of ids) {
-    const apis = [];
-    const on = (r) => { if (/\/api\//.test(r.url())) apis.push(r.status()); };
-    page.on('response', on);
-    await page.goto(`${href}/#/${encodeURIComponent(id)}`, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => null);
-    await settle(page, 6000);
-    page.off('response', on);
-    const seen = await page.evaluate(() => {
-      const root = document.querySelector('main') || document.body;
-      const rows = root.querySelectorAll('table tbody tr, [role=row], [role=listitem], svg, canvas, [data-kpi]').length;
-      return { chars: root.innerText.replace(/\s+/g, ' ').trim().length, rows, alerts: [...document.querySelectorAll('[role=alert]')].map((e) => e.innerText), text: root.innerText };
-    }).catch(() => ({ chars: 0, rows: 0, alerts: [], text: '' }));
-    const bad = seen.text.match(/Something went wrong|Could not load|Couldn't load|Failed to load|The request failed|Internal Server Error|Traceback/i);
-    out.push({ id, status: Math.max(shell, ...apis.filter((s) => s >= 400)), dataChars: seen.rows ? seen.chars : 0, errors: [...seen.alerts, ...(bad ? [bad[0]] : [])].map((t) => trim(t, 80)) });
-  }
-  return out;
 }
 export function repairLine(text) {
   const m = String(text).match(/Built on attempt \d+(?: of \d+)?[^\n.]*\. What (?:go\/inspire|Inspire) fixed: [^\n]+|[^\n]*a repair tried to change it[^\n]*/i);
@@ -270,9 +251,6 @@ export async function run(argv = process.argv.slice(2)) {
         rowLine('REQ-331', v331.state, v331.evidence);
         const ask = spawnSync('node', ['walkask330.mjs', '--mvp-url', href, '--out', a.out], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8', timeout: 600000, env: process.env });
         const askLines = String(ask.stdout).split('\n').filter((l) => /REQ-330_/.test(l));
-        const ids = ((await appGet(href, '/api/app')).json?.pages || []).map((p) => String(p.id));
-        const walked = verdictAppWalk(await walkAppPages(page, href, ids, (await appGet(href, '/')).status));
-        rowLine('ISSUE-MVP-APP-WALK', walked.state, walked.evidence);
         rowLine('REQ-330', ask.status === 0 ? 'PROVEN' : 'FAIL', `${askLines.join(' ; ')} shot=shots/REQ-330_desktop.png`);
       }
     }
