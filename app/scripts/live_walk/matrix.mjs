@@ -3,6 +3,7 @@
 // Args: --session <id> (finished Discover run for monitor/review) [--cells desktop_light,phone_dark,...] (default all 6). Labels copied from journey.mjs.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { runCells } from './matrixCells.mjs';
 import { UC_SELECT, expandSchemaName } from './walkpick.mjs';
 
 const a = args();
@@ -130,13 +131,15 @@ async function screens(ctx) {
   await page.keyboard.press('Escape').catch(() => {});
 }
 
-for (const [viewport, theme] of CELLS) {
-  const ctx = await openContext(browser, { viewport, theme }); // new context per cell
-  ctx.bodies = [];
-  ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
-  try { await screens(ctx); } catch (e) { note(`cell ${viewport}/${theme} crashed ${e.message.slice(0, 200)}`); }
-  await ctx.context.close();
-}
+await runCells(CELLS, {
+  open: async (viewport, theme) => {
+    const ctx = await openContext(browser, { viewport, theme });
+    ctx.bodies = [];
+    ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
+    return ctx;
+  },
+  screens, res, note,
+});
 res.save();
 await browser.close();
 process.exit(res.rows.some((r) => r.rag === 'FAIL') ? 1 : 0);
