@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage , waitMs } from '../mvp_build.mjs';
+import { closePermission } from '../walklib.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
 test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
@@ -95,4 +96,15 @@ test('REQ-288 walks open the built App page listed by /api/app, not a fixed use 
 test('REQ-214: the walk takes the first use case the App lists for the session', () => {
   assert.deepEqual(firstUseCase([{ name: 'x' }, { id: 'AI1UC001', name: 'Detect' }]).id, 'AI1UC001');
   assert.deepEqual(firstUseCase([]), { id: '', title: '' });
+});
+test('the build wait covers the 46-minute MVP build seen on serverless and a --wait-min still wins', () => {
+  assert.ok(waitMs({}) >= 46 * 60000);
+  assert.equal(waitMs({ 'wait-min': '30' }), 30 * 60000);
+});
+test('closePermission closes the Permission Required dialog that hides the wizard build button', async () => {
+  let open = 1; const clicks = [];
+  const page = { waitForTimeout: async () => {}, locator: (sel) => ({ count: async () => (sel === '[data-permission-dialog]' ? open : 0), last: () => ({ getByRole: (role, o) => ({ first: () => ({ click: async () => { clicks.push([role, String(o.name)]); open -= 1; } }) }) }) }) };
+  assert.equal(await closePermission(page), 1);
+  assert.deepEqual(clicks, [['button', '/^close/i']]);
+  assert.equal(await closePermission(page), 0);
 });
