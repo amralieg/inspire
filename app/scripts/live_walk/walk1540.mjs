@@ -10,7 +10,9 @@ export const spec = {
   id: 'REQ-1540', title: 'Value page: one big number, plain short sentences, no jargon', needs: ['session', 'uc', 'uc-id'],
   route: (a) => `/#/build/${a.session}/${a['uc-id']}`,
   async steps(page, a) {
-    await page.locator(`[data-build-custom="${a['uc-id']}"], [data-build-custom]`).first().click({ timeout: 60000 });
+    const opener = page.locator('[data-use-case-pane]').filter({ has: page.getByRole('heading', { name: a.uc, exact: true }) }).getByRole('button', { name: 'Change choices', exact: true }).first();
+    await opener.waitFor().catch(() => { throw new Error(`REQ-1540: no Change choices button on the build page of use case ${a['uc-id']} "${a.uc}"`); });
+    await opener.click();
     const panel = page.locator('[data-mvp-value]');
     for (let i = 0; i < 14 && !(await panel.count()); i += 1) {
       const next = page.getByRole('button', { name: /^Next/ }).first();
