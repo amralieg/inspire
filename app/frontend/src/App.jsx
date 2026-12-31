@@ -145,6 +145,8 @@ export default function App() {
   const [reviewSid, setReviewSid] = useState(null);
   const showcasesLoaded = useRef(null);
   const loadingHash = useRef(null);
+  const pageRef = useRef(null);
+  pageRef.current = page;
   const preloaded = useRef(false);
 
   useEffect(() => {
@@ -471,15 +473,16 @@ export default function App() {
 
   useEffect(() => {
     const onHash = () => {
-      if (page === 'loading') loadingHash.current = window.location.hash;
-      if (page === 'loading' || page === 'setup') return;
+      const current = pageRef.current;
+      if (current === 'loading') loadingHash.current = window.location.hash;
+      if (current === 'loading' || current === 'setup') return;
       const link = hashLink(window.location.hash);
       if (link) openLink(link, { fresh: !window.history.state?.[INSPIRE_ENTRY] });
       setHashTick((n) => n + 1);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [page, openLink]);
+  }, [openLink]);
 
   const implementSessionId = inDemo ? demo.showcase.session_id : implement.sessionId || (sessionId ? String(sessionId) : null);
   const implementFocus = inDemo ? demo.focus : implement.focus;
