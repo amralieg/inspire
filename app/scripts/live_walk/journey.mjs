@@ -2,7 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { discoverEndedWell, signedOut } from './mvpChecks.mjs';
+import { discoverEndedWell, signedOut, startBlockedReason } from './mvpChecks.mjs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows, pickTablesTitle } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
@@ -384,6 +384,7 @@ if (phase === 'build') {
     await rowOf(ctx.page, uc).getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(ctx.page), 30000);
     const fin = await stepThrough(ctx.page, /All Good, Build it Now/, { tick: false });
     await fin.waitFor({ state: 'visible', timeout: 120000 }); for (let w = 0; w < 40 && (await fin.isDisabled().catch(() => false)); w++) await ctx.page.waitForTimeout(3000);
+    { const why = startBlockedReason({ disabled: await fin.isDisabled().catch(() => false), alerts: await ctx.page.locator('[role=dialog]:visible [role=alert]').allInnerTexts().catch(() => []) }); if (why) throw new Error(`the App refused to start the build: ${why}`); }
     await fin.click({ timeout: 120000 }); await ctx.page.waitForTimeout(8000);
     meta.afterBuild = (await text(ctx.page)).replace(/\n+/g, ' / ').slice(0, 600);
   }, { settle: 3000 });
@@ -410,6 +411,7 @@ if (phase === 'build') {
     await rowOf(ctx.page, uc).getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(ctx.page), 30000);
     const fin = await stepThrough(ctx.page, /All Good, Build it Now/, { tick: false });
     await fin.waitFor({ state: 'visible', timeout: 120000 }); for (let w = 0; w < 40 && (await fin.isDisabled().catch(() => false)); w++) await ctx.page.waitForTimeout(3000);
+    { const why = startBlockedReason({ disabled: await fin.isDisabled().catch(() => false), alerts: await ctx.page.locator('[role=dialog]:visible [role=alert]').allInnerTexts().catch(() => []) }); if (why) throw new Error(`the App refused to start the build: ${why}`); }
     await fin.click({ timeout: 120000 }); await ctx.page.waitForTimeout(8000);
     meta.afterBuild = (await text(ctx.page)).replace(/\n+/g, ' / ').slice(0, 600);
   }, { settle: 3000 });

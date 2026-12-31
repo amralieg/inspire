@@ -1,17 +1,20 @@
 // REQ-288 on a built entity-matching MVP App: Unmerge from the row, Unmerge from the record drawer, and batch undo from Recent changes.
 // Merges 2 of the scratch MVP's own open records (row Merge button), then reverses them. Counts are read after a reload and BEFORE a dialog is opened
 // (a reload closes the dialog; c104w04r8 clicked Undo after such a reload and timed out).
-import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP, ackMvpNotice } from './walklib.mjs';
+import { appPage } from './mvp_build.mjs';
 const a = args();
 const res = results(a.out, { walk: 'mvp288' });
 const browser = await launch();
+let work = '';
 const tab = (page, name) => page.getByRole('tab', { name: new RegExp(`^${name}\\b`) }).first();
 const counts0 = async (page) => Object.fromEntries((await page.getByRole('tab').allInnerTexts()).map((t) => { const [k, n] = t.split('\n'); return [k, Number(n)]; }));
-const fresh = async (page) => { await page.goto(`${APP}/#/ai015uc001/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 6000); await page.locator('tbody tr').first().waitFor({ timeout: 60000 }).catch(() => {}); return counts0(page); };
+const fresh = async (page) => { await page.goto(`${APP}/#/${work}/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 6000); await ackMvpNotice(page); await page.locator('tbody tr').first().waitFor({ timeout: 60000 }).catch(() => {}); return counts0(page); };
 // Tab counts lag a refresh behind a write: re-read until the predicate holds (up to ~100 s), returning the last read.
 const until = async (page, pred) => { let c = await fresh(page); for (let i = 0; i < 5 && !pred(c); i++) { await page.waitForTimeout(15000); c = await fresh(page); } return c; };
 for (const vp of ['desktop', 'laptop']) {
   const { page, log, context } = await openContext(browser, { viewport: vp, theme: 'light' });
+  work ||= await appPage(context, a.uc);
   const row = (id, fn) => async () => {
     const m = mark(log); const r = { id: `${id}_${vp}`, viewport: vp, steps: [] };
     try { await fn(r); } catch (e) { r.error = String(e.message).split('\n')[0]; r.pass = false; }
@@ -49,9 +52,11 @@ for (const vp of ['desktop', 'laptop']) {
     await page.locator('tbody tr').first().locator('td').nth(2).click(); await settle(page, 3000); r.steps.push('opened the record panel from the Merge tab');
     const btn = page.locator('[data-undo-close]').first(); r.drawerButtons = await page.locator('[data-undo-close]').count();
     r.drawerWord = await btn.innerText();
+    r.undoReplies = []; page.on('response', async (x) => { if (x.url().endsWith('/records/undo')) r.undoReplies.push({ status: x.status(), body: (await x.text().catch(() => '')).slice(0, 300) }); });
+    r.countReplies = []; page.on('response', async (x) => { if (x.url().endsWith('/records') && x.request().method() === 'POST') { const j = await x.json().catch(() => null); if (j?.status_counts) r.countReplies.push(j.status_counts); } });
     await btn.click(); await settle(page, 1500);
     await confirm(page.locator('.undo-ask').first()); r.steps.push(`panel: clicked ${r.drawerWord} and confirmed`);
-    const c1 = await fresh(page); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
+    const c1 = await until(page, (c) => c.Merge === c0.Merge - 1); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
     r.pass = c1.Merge === c0.Merge - 1 && c1.Open === c0.Open + 1 && r.drawerWord === 'Unmerge';
   })();
   // Batch undo: bulk Resolve 2 rows (status only), read counts, open Recent changes, Undo the newest batch, read counts after a reload.
