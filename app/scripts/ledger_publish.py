@@ -464,6 +464,29 @@ def table_totals(published):
     return kinds_totals(rows, kinds)
 
 
+def handoff_section(rows):
+    out = []
+    handoff_rows = [r for r in rows if r[2] == RELEASE_HANDOFF or (r[2] == RELEASE_RC2 and not r[1][3].upper().startswith("DONE"))]
+    out.append("## Hand-off\n")
+    out.append(
+        "Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. "
+        "Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).\n"
+    )
+    if not handoff_rows:
+        out.append("None.\n")
+    for area_name, _ in AREAS + (("Other", ""),):
+        members = [r for r in handoff_rows if area_of(r[1][2], r[1][4]) == area_name]
+        if not members:
+            continue
+        out.append(f"### {area_name} ({len(members)})\n")
+        for req, c, release in members:
+            out.append(f"- {req} | {release} | {c[3] or 'no state'} | {c[2][:160]}")
+        out.append("")
+    out.append(f"Hand-off totals: {len(handoff_rows)} rows ({sum(1 for r in handoff_rows if r[2] == RELEASE_HANDOFF)} HANDOFF, "
+               f"{sum(1 for r in handoff_rows if r[2] == RELEASE_RC2)} RC2 not DONE).\n")
+    return out
+
+
 def build(ledger_text, rc2, handoff, kinds=None):
     """Return (markdown, counts). Pure function: same input, same output. With kinds (read_kinds), rows gain Kind and Severity columns."""
     counts, rows = {}, []
@@ -499,24 +522,7 @@ def build(ledger_text, rc2, handoff, kinds=None):
     out.append("- States: OPEN (not started), BUILDING (lane and worktree), LOCAL (on a branch, tests green, not on the integration branch), DEV (on the integration branch, not live-walked), DONE (live-walked in an rc), BLOCKED (named blocker), OUT, SUPERSEDED.")
     out.append("- Release column: RC2 = in v1.5.3-rc.2 scope; HANDOFF = left for the next person; not in RC2 scope = DONE, SUPERSEDED or OUT, state kept as recorded.\n")
 
-    handoff_rows = [r for r in rows if r[2] == RELEASE_HANDOFF or (r[2] == RELEASE_RC2 and not r[1][3].upper().startswith("DONE"))]
-    out.append("## Hand-off\n")
-    out.append(
-        "Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. "
-        "Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).\n"
-    )
-    if not handoff_rows:
-        out.append("None.\n")
-    for area_name, _ in AREAS + (("Other", ""),):
-        members = [r for r in handoff_rows if area_of(r[1][2], r[1][4]) == area_name]
-        if not members:
-            continue
-        out.append(f"### {area_name} ({len(members)})\n")
-        for req, c, release in members:
-            out.append(f"- {req} | {release} | {c[3] or 'no state'} | {c[2][:160]}")
-        out.append("")
-    out.append(f"Hand-off totals: {len(handoff_rows)} rows ({sum(1 for r in handoff_rows if r[2] == RELEASE_HANDOFF)} HANDOFF, "
-               f"{sum(1 for r in handoff_rows if r[2] == RELEASE_RC2)} RC2 not DONE).\n")
+    out += handoff_section(rows)
     if kinds is not None:
         out.append(kinds_totals(rows, kinds))
 
@@ -539,7 +545,7 @@ def main(argv=None):
     ap.add_argument("--scope", help="path to the scope file that lists RC2 and HANDOFF ids")
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
-    ap.add_argument("--refresh-totals", action="store_true", help="rewrite the Ledger totals line in --out from its own table")
+    ap.add_argument("--refresh-totals", action="store_true", help="rewrite the Hand-off section and Ledger totals line in --out from its own table")
     ap.add_argument("--dev-ref", help="REQ-760-c27: with --handover, also block a row whose SHA is not an ancestor of this ref (e.g. origin/dev) or whose GREEN walk has no screenshot")
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     ap.add_argument("--handover", action="store_true", help="REQ-760-c27: print the hand-over table of every RC2 row (SHA, walk verdict) from --out and exit 1 while any row lacks a SHA or a GREEN walk")
@@ -557,7 +563,9 @@ def main(argv=None):
     if args.refresh_totals:
         out = pathlib.Path(args.out)
         text = out.read_text(encoding="utf-8")
-        out.write_text(TOTALS_LINE.sub(lambda m: table_totals(text), text, count=1), encoding="utf-8")
+        rows = [(c[0], c[:7], c[7]) for c in (line[2:-2].split(" | ") for line in text[text.index("\n## Ledger\n"):].splitlines() if re.match(r"^\| (REQ|D)-", line))]
+        section = "\n".join(handoff_section(rows) + [table_totals(text)])
+        out.write_text(text[:text.index("## Hand-off\n")] + section + text[text.index("\n## Ledger\n"):], encoding="utf-8")
         return 0
 
     if args.handover:
