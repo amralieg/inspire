@@ -171,6 +171,7 @@ async function jsonOf(dbFetch, host, token, path, opts = {}) {
 
 function registerImplementRoutes(app, deps) {
   const preflightBudgetMs = deps.preflightBudgetMs || PREFLIGHT_BUDGET_MS;
+  const historySoftMs = deps.preflightHistoryMs || 2400;
   const contextFeaturesBudgetMs = deps.contextFeaturesBudgetMs || CONTEXT_FEATURES_BUDGET_MS;
   // REQ-354 follow-up: one delete per Uninstall all run's own build job, per running App (see I.settleUninstallRunJob).
   const uninstallJobCache = new Map();
@@ -1423,7 +1424,14 @@ function registerImplementRoutes(app, deps) {
       const useCaseRow = loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
       useCaseRow.catch(() => {});
       const useCaseStage = probe('use_case', () => useCaseRow);
-      const historyStage = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      const historyProbe = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      let historyTimer = null;
+      const historyLate = new Promise((resolve) => {
+        historyTimer = setTimeout(() => { unknown.push({ probe: 'build_history', why: `did not answer within ${(historySoftMs / 1000).toFixed(1)} s` }); resolve(UNKNOWN); }, historySoftMs);
+      });
+      const historyStage = Promise.race([historyProbe, historyLate]);
+      historyStage.then(() => clearTimeout(historyTimer), () => clearTimeout(historyTimer));
+      historyProbe.catch(() => {});
       const builderStage = probe('builder_identity', async () => { const me = await loadBuilderPrincipal(req); return (me && me.displayName) || builderLabelOf(me); });
       const capabilitiesStage = q(req, 'capabilities') === '1'
         ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
@@ -1446,10 +1454,16 @@ function registerImplementRoutes(app, deps) {
       });
       // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
       const specSentOf = (history) => (req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((history[0] && history[0].spec_json) || {}));
-      const sourcesStage = Promise.all([useCaseStage, historyStage]).then(async ([useCaseDone, historyDone]) => {
+      const firstSpec = I.withResultTable(specSentOf([]), resultTable || (specSentOf([]).config && specSentOf([]).config.result_table) || '');
+      const firstSources = useCaseStage.then((useCaseDone) => (useCaseDone === UNKNOWN || useCaseDone === null
+        ? UNKNOWN : probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, firstSpec, [], false))));
+      firstSources.catch(() => {});
+      const sourcesStage = Promise.all([useCaseStage, historyStage, firstSources]).then(async ([useCaseDone, historyDone, firstRead]) => {
         const history = seen(historyDone, []);
         const sent = specSentOf(history);
         const checkSpec = I.withResultTable(sent, resultTable || (sent.config && sent.config.result_table) || '');
+        if (useCaseDone !== UNKNOWN && useCaseDone !== null && sourcesReadBy(checkSpec, history)
+          && JSON.stringify(I.sourceTables(checkSpec, I.useCaseTables(useCaseDone))) === JSON.stringify(I.sourceTables(firstSpec, I.useCaseTables(useCaseDone)))) return { checkSpec, sourcesRead: firstRead };
         return { checkSpec, sourcesRead: useCaseDone === UNKNOWN || useCaseDone === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, checkSpec, history, false)) };
       });
       sourcesStage.catch(() => {});
