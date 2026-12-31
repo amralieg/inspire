@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import pathlib
 import subprocess
 import sys
@@ -119,6 +120,8 @@ class RcE2e(unittest.TestCase):
         import types
         seen = []
         def runner(argv, **kw):
+            if argv[0] == "databricks":
+                return types.SimpleNamespace(returncode=0, stdout='{"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}', stderr="")
             seen.append((argv, kw["env"].get("SKIP_BUILD")))
             return types.SimpleNamespace(returncode=0, stdout="RUN 77 /ws/folder source abc\n", stderr="")
         ok, _ = rc_e2e.build("v1.6.3-rc.5", "/o/assets", "/o/release", runner=runner)
@@ -130,6 +133,33 @@ class RcE2e(unittest.TestCase):
         self.assertEqual(seen[1][0][seen[1][0].index("--folder") + 1], "/ws/folder")
         self.assertEqual(seen[2][1], "1")
         self.assertIn("/o/release", seen[2][0])
+
+    def _wait_runner(self, states, seen):
+        import types
+        polls = iter(states)
+        def runner(argv, **kw):
+            if argv[0] == "databricks":
+                life, result = next(polls)
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps({"state": {"life_cycle_state": life, "result_state": result}}), stderr="")
+            seen.append(argv[2])
+            return types.SimpleNamespace(returncode=0, stdout="RUN 77 /ws/folder source abc\n", stderr="")
+        return runner
+
+    def test_build_waits_for_the_asset_run_before_fetch(self):
+        seen, naps = [], []
+        runner = self._wait_runner([("RUNNING", None), ("RUNNING", None), ("TERMINATED", "SUCCESS")], seen)
+        ok, _ = rc_e2e.build("v1.6.3-rc.5", "/o/assets", "/o/release", runner=runner, sleep=naps.append)
+        self.assertTrue(ok)
+        self.assertEqual(naps, [60, 60])
+        self.assertEqual(seen[:2], ["submit", "fetch"])
+
+    def test_build_fails_naming_a_terminal_state_other_than_success(self):
+        seen = []
+        runner = self._wait_runner([("RUNNING", None), ("TERMINATED", "FAILED")], seen)
+        ok, why = rc_e2e.build("v1.6.3-rc.5", "/o/assets", "/o/release", runner=runner, sleep=lambda s: None)
+        self.assertFalse(ok)
+        self.assertIn("FAILED", why)
+        self.assertEqual(seen, ["submit"])
 
 
 if __name__ == "__main__":

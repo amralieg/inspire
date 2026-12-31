@@ -102,7 +102,22 @@ def build_cmds(tag, assets, release, profile=PROFILES[0]):
     ]
 
 
-def build(tag, assets, release, runner=subprocess.run):
+def wait_run(run_id, profile, runner, sleep, interval=60, cap=5400):
+    start = time.monotonic()
+    while True:
+        done = runner(["databricks", "jobs", "get-run", run_id, "-o", "json", "--profile", profile], capture_output=True, text=True)
+        if done.returncode:
+            return done.stdout + done.stderr
+        state = json.loads(done.stdout)["state"]
+        if state.get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"):
+            result = state.get("result_state") or state["life_cycle_state"]
+            return "" if result == "SUCCESS" else f"run {run_id} ended {result}"
+        if time.monotonic() - start > cap:
+            return f"run {run_id} still {state.get('life_cycle_state')} after {cap}s"
+        sleep(interval)
+
+
+def build(tag, assets, release, runner=subprocess.run, sleep=time.sleep):
     vals = {}
     for argv in build_cmds(tag, assets, release):
         env = dict(os.environ)
@@ -116,6 +131,9 @@ def build(tag, assets, release, runner=subprocess.run):
         m = re.search(r"^RUN (\S+) (\S+)", done.stdout, re.M)
         if m:
             vals = {"build_run": m.group(1), "build_folder": m.group(2)}
+            err = wait_run(m.group(1), PROFILES[0], runner, sleep) if "submit" in argv else ""
+            if err:
+                return False, err
     return True, ""
 
 
