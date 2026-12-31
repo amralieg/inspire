@@ -464,6 +464,36 @@ def table_totals(published):
     return kinds_totals(rows, kinds)
 
 
+RELEASE_NEXT = "Next Release"
+OPEN_STATES = ("OPEN", "BUILDING", "LOCAL", "DEV", "BLOCKED")
+LIST_LINE = re.compile(r"^(- [^|]+\| )([^|]*)( \| (?:%s) \|)" % "|".join(OPEN_STATES))
+
+
+def next_release(published, scope):
+    """Set the Release cell to Next Release on every open row that is not in scope and not an open Critical or High issue. Returns (text, rows set, open rows)."""
+    ids, changed, opened = set(), 0, 0
+    lines = published.split("\n")
+    for i, line in enumerate(lines):
+        if not re.match(r"^\| REQ-", line):
+            continue
+        cells = line[2:-2].split(" | ")
+        if cells[3].split(" ", 1)[0] not in OPEN_STATES:
+            continue
+        opened += 1
+        if cells[0] in scope or cells[-1].strip() in ("Critical", "High"):
+            continue
+        ids.add(cells[0])
+        if cells[7] != RELEASE_NEXT:
+            cells[7] = RELEASE_NEXT
+            lines[i] = "| " + " | ".join(cells) + " |"
+        changed += 1
+    for i, line in enumerate(lines):
+        m = LIST_LINE.match(line)
+        if m and m.group(1)[2:].split(" ")[0] in ids:
+            lines[i] = m.group(1) + RELEASE_NEXT + line[m.end(2):]
+    return "\n".join(lines), changed, opened
+
+
 def build(ledger_text, rc2, handoff, kinds=None):
     """Return (markdown, counts). Pure function: same input, same output. With kinds (read_kinds), rows gain Kind and Severity columns."""
     counts, rows = {}, []
@@ -540,6 +570,7 @@ def main(argv=None):
     ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--refresh-totals", action="store_true", help="rewrite the Ledger totals line in --out from its own table")
+    ap.add_argument("--next-release", metavar="SCOPE", help="rewrite --out: Release becomes Next Release on every open row not in the rc_status scope file SCOPE and not an open Critical or High row; prints '<rows set>/<open rows>'")
     ap.add_argument("--dev-ref", help="REQ-760-c27: with --handover, also block a row whose SHA is not an ancestor of this ref (e.g. origin/dev) or whose GREEN walk has no screenshot")
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     ap.add_argument("--handover", action="store_true", help="REQ-760-c27: print the hand-over table of every RC2 row (SHA, walk verdict) from --out and exit 1 while any row lacks a SHA or a GREEN walk")
@@ -558,6 +589,14 @@ def main(argv=None):
         out = pathlib.Path(args.out)
         text = out.read_text(encoding="utf-8")
         out.write_text(TOTALS_LINE.sub(lambda m: table_totals(text), text, count=1), encoding="utf-8")
+        return 0
+
+    if args.next_release:
+        out = pathlib.Path(args.out)
+        scope = {l.strip() for l in pathlib.Path(args.next_release).read_text(encoding="utf-8").split("---")[0].splitlines() if l.strip()}
+        text, changed, opened = next_release(out.read_text(encoding="utf-8"), scope)
+        out.write_text(text, encoding="utf-8")
+        print(f"{changed}/{opened}")
         return 0
 
     if args.handover:
