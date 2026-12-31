@@ -58,6 +58,8 @@ HEALTH = ("hz14probe.mjs", ["hz14", "--"])
 CAP_MARK = "the cap is"
 CAP_WAIT = 60
 CAP_TRIES = 120
+STORE_WAIT = 60
+STORE_TRIES = 30
 RUNTIME = ("session", "uc", "uc_id")
 OPTIONAL = ("grouping", "pdf", "mvp_url", "demo_run", "app_sp")
 FIXTURE = "rc_e2e_unreadable"
@@ -294,6 +296,19 @@ def store_for(profile, vals, runner=subprocess.run):
     return resolve_store(profile, vals, runner) or {"app_session": True}
 
 
+def discover_first(profile, vals, steps, out, runner, store, sleep=time.sleep):
+    step = next((x for x in steps if x["kind"] == "walk" and x["profile"] == profile and x["row"] == "E2E"), None)
+    if not step or not store.get(profile, {}).get("app_session"):
+        return None
+    result = run_walk(step, vals, out, runner)
+    for _ in range(STORE_TRIES):
+        store[profile] = store_for(profile, vals, runner)
+        if not store[profile].get("app_session") or result[1] != "PASS":
+            break
+        sleep(STORE_WAIT)
+    return result
+
+
 def run_walk(step, values, out, runner=subprocess.run, sleep=time.sleep):
     argv = fill(step["argv"], values)
     for _ in range(CAP_TRIES):
@@ -382,9 +397,15 @@ def main(argv=None, runner=subprocess.run):
                 make_fixture(p, v, app_name(a.tag), runner)
             except RuntimeError as e:
                 broken[p] = str(e)
+    seeded = {}
+    with concurrent.futures.ThreadPoolExecutor(len(PROFILES)) as pool:
+        for p, r in zip(PROFILES, pool.map(lambda q: None if q in ungranted or q in broken else discover_first(q, step_values({"profile": q}, cfg, app_name(a.tag)), steps, out, runner, store), PROFILES)):
+            if r:
+                seeded[p] = r
+    table += [("walk", s["profile"], s["row"], v) for s, v in seeded.values()]
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs, by_row = [], {}
-        for s in sorted((x for x in steps if x["kind"] == "walk"), key=lambda x: x["row"] in AFTER):
+        for s in sorted((x for x in steps if x["kind"] == "walk" and not (x["row"] == "E2E" and x["profile"] in seeded)), key=lambda x: x["row"] in AFTER):
             if s["profile"] in ungranted:
                 table.append(("walk", s["profile"], s["row"], "FAIL grant: " + ungranted[s["profile"]]))
                 continue
