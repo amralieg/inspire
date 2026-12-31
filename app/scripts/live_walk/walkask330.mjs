@@ -47,7 +47,8 @@ export async function run(argv = process.argv.slice(2)) {
     try {
       await page.goto(a['mvp-url'], { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
       await ackMvpNotice(page);
-      const open = page.getByRole('button', { name: /Ask Genie/ }).first();
+      const open = page.locator('[data-mode="genie"]').or(page.getByRole('button', { name: /Ask Genie/ })).first();
+      await open.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
       if (await open.count()) { await open.click(); await settle(page, 2000); }
       const pick = page.locator('[aria-label="Use cases with a Genie Agent"] button').first();
       if (await pick.count()) { await pick.click(); await settle(page, 1500); }

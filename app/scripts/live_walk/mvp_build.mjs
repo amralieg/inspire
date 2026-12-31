@@ -7,7 +7,6 @@
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken, viaAppProxy } from './walklib.mjs';
-import { openBuildMvp } from './buildMvp.mjs';
 import { wizardLoading, startBlockedReason, verdict1635, verdict1640 } from './mvpChecks.mjs';
 import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
@@ -22,7 +21,7 @@ export const norm = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, 
 export function verdict329(labels, chosen) {
   const want = norm(chosen);
   if (!want) return { ok: false, evidence: 'no chosen grouping recorded' };
-  return { ok: labels.some((g) => norm(g) === want), evidence: `chosen "${chosen}", built App grouping [${labels.join(', ')}]` };
+  return { ok: groupingMode(chosen) === 'all' ? !labels.length : labels.some((g) => norm(g) === want), evidence: `chosen "${chosen}", built App grouping [${labels.join(', ')}]` };
 }
 export function groupingMode(text) {
   const parts = String(text ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
@@ -192,8 +191,7 @@ export async function run(argv = process.argv.slice(2)) {
       if (blockedWhy) throw Object.assign(new Error(blockedWhy), { blocked: true });
       await start.first().click(); await page.waitForTimeout(5000);
     } else if (phase === 'rebuild') {
-      await openBuildMvp(page, a.uc).catch(() => {});
-      await page.goto(`${APP}/#/build/${a.session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
+      await page.goto(`${APP}/#/build/${a.session}/${encodeURIComponent(ucId)}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
       await page.getByRole('button', { name: /^Add or change features/ }).first().click();
       const d = page.locator('[data-vibe-features-dialog]'); await d.waitFor({ timeout: 20000 });
       await d.locator('textarea').first().fill(GLOBAL_VIBE);

@@ -30,6 +30,10 @@ test('verdict329 accepts a real column whose name starts with all or global', ()
   assert.equal(verdict329(['global region'], 'global_region').ok, true);
   assert.equal(verdict329([], 'allocation').ok, false);
 });
+test('verdict329 on a build made with all groups wants no group_by column in the built App', () => {
+  assert.equal(verdict329([], 'all').ok, true);
+  assert.equal(verdict329(['status'], 'all').ok, false);
+});
 test('the walk never picks a multi-column or recommended grouping', () => {
   assert.equal(pickGrouping([{ id: 'all' }, { id: 'region', rec: true }, { id: 'region,store' }], ''), undefined);
   assert.equal(pickGrouping([{ id: 'all' }, { id: 'region', rec: true }, { id: 'store' }], '').id, 'store');
