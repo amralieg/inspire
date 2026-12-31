@@ -1,3 +1,4 @@
+import base64
 import argparse
 import concurrent.futures
 import json
@@ -35,7 +36,7 @@ WALKS = {
     "REQ-1548": FULL_E2E,
     "REQ-1549": ("walkNW5.mjs", ["--row", "REQ-1549", *SESSION]),
     "REQ-1552": ("walk1552.mjs", SESSION),
-    "REQ-1540": ("walk1540.mjs", [*SESSION, "--uc", "{uc}"]),
+    "REQ-1540": ("walk1540.mjs", [*SESSION, "--uc", "{uc}", "--uc-id", "{uc_id}"]),
     "REQ-1541": ("walk1541.mjs", SESSION),
     "REQ-1537": ("walkreq1537.mjs", SESSION),
     "REQ-1538": ("walkNW5.mjs", ["--row", "REQ-1538", "--pdf", "{pdf}"]),
@@ -51,13 +52,13 @@ WALKS = {
     "REQ-1640": ("mvp_build.mjs", ["req1640", *MVP, "--grouping", "{grouping}"]),
     "REQ-1635": ("mvp_build.mjs", ["req1635", *MVP_REBUILD, "--grouping", "{grouping}"]),
 }
+AFTER = {"REQ-067": "REQ-199", "REQ-1549": "REQ-199", "REQ-1558": "REQ-199", "REQ-1537": "REQ-1601"}
 HEALTH = ("hz14probe.mjs", ["hz14", "--"])
 CAP_MARK = "the cap is"
 CAP_WAIT = 60
 CAP_TRIES = 120
 RUNTIME = ("session", "uc", "uc_id")
 OPTIONAL = ("grouping", "pdf", "mvp_url", "demo_run", "app_sp")
-AFTER = {"REQ-1537": "REQ-1601"}
 FIXTURE = "rc_e2e_unreadable"
 DENIED = ("INSUFFICIENT_PERMISSIONS", "PERMISSION_DENIED", "DOES NOT HAVE SELECT")
 MISSING = ("TABLE_OR_VIEW_NOT_FOUND", "SCHEMA_NOT_FOUND")
@@ -99,6 +100,11 @@ def plan(tag, cfg, installer="install_release.py", release="release", assets="as
         if "{nm_scope}" in extra:
             p = next((q for q in PROFILES if cfg.get(q, {}).get("nm_scope")), p)
         steps.append({"kind": "walk", "profile": p, "row": row, "argv": walk_argv(p, app, script, extra)})
+    home = {s["row"]: s["profile"] for s in steps if s["kind"] == "walk"}
+    for s in steps:
+        if s["row"] in AFTER and AFTER[s["row"]] in home and s["profile"] != home[AFTER[s["row"]]]:
+            s["profile"] = home[AFTER[s["row"]]]
+            s["argv"] = walk_argv(s["profile"], app, *WALKS[s["row"]])
     return steps
 
 
@@ -210,6 +216,14 @@ def app_sp(profile, app, runner):
         raise RuntimeError(f"no service principal for app {app}: {got.stdout}{getattr(got, 'stderr', '')}")
 
 
+def walk_sp(profile, runner):
+    got = runner(["databricks", "secrets", "get-secret", "inspire_walk", "client_id", "--profile", profile, "-o", "json"], capture_output=True, text=True)
+    try:
+        return base64.b64decode(json.loads(got.stdout)["value"]).decode()
+    except (ValueError, KeyError, TypeError):
+        raise RuntimeError(f"no walk principal in secret inspire_walk/client_id: {got.stdout}{getattr(got, 'stderr', '')}")
+
+
 def probe(profile, warehouse, sql, runner):
     st = sql_json(profile, warehouse, sql, runner)["status"]
     if st["state"] == "SUCCEEDED":
@@ -244,17 +258,18 @@ def make_fixture(profile, vals, app, runner=subprocess.run):
             run_sql(profile, wh, sql, runner)
         if probe(profile, wh, select, runner) != "denied":
             raise RuntimeError(f"{name} is still readable to the walking identity")
+    run_sql(profile, wh, f"grant browse on catalog {quoted(schema.split('.')[0])} to {quoted(walk_sp(profile, runner))}", runner)
     listing = sql_json(profile, wh, f"show tables in {quoted(schema)}", runner)
     if listing["status"]["state"] != "SUCCEEDED" or not any(table in r for r in (listing.get("result") or {}).get("data_array") or []):
         raise RuntimeError(f"{name} is not listed to the walking identity")
     return True
 
 
-def grant_walk_tables(profile, vals, app, runner=subprocess.run):
+def grant_walk_tables(profile, vals, app, runner=subprocess.run, walker=False):
     tables = [t.strip() for t in str(vals.get("tables") or "").split(",") if t.strip().count(".") == 2]
     if not tables:
         return []
-    sp = quoted(app_sp(profile, app, runner))
+    sp = quoted(walk_sp(profile, runner) if walker else app_sp(profile, app, runner))
     sqls = [*dict.fromkeys(f"grant use catalog on catalog {quoted(t.split('.')[0])} to {sp}" for t in tables),
             *dict.fromkeys(f"grant use schema on schema {quoted(t.rsplit('.', 1)[0])} to {sp}" for t in tables),
             *dict.fromkeys(f"grant select on table {quoted(t)} to {sp}" for t in tables)]
@@ -345,6 +360,7 @@ def main(argv=None, runner=subprocess.run):
         v = step_values({"profile": p}, cfg, app_name(a.tag))
         if v.get("warehouse"):
             grant_walk_tables(p, v, app_name(a.tag), runner)
+            grant_walk_tables(p, v, app_name(a.tag), runner, walker=True)
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
         store.setdefault(p, {})["app_sp"] = app_sp(p, app_name(a.tag), runner)

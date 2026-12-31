@@ -1,3 +1,4 @@
+import base64
 import importlib.util
 import json
 import pathlib
@@ -47,6 +48,12 @@ class RcE2e(unittest.TestCase):
                 if x.startswith("--") and i + 1 < len(extra) and not extra[i + 1].startswith("--"):
                     v = extra[i + 1]
                     self.assertTrue(v.startswith("{") or v in (row, "build", "rebuild", "start", "review", "hz14"), (row, x, v))
+
+    def test_req1540_walk_is_given_the_use_case_id_with_its_title(self):
+        script, extra = rc_e2e.WALKS["REQ-1540"]
+        self.assertEqual(script, "walk1540.mjs")
+        self.assertEqual(extra[extra.index("--uc-id") + 1], "{uc_id}")
+        self.assertEqual(extra[extra.index("--uc") + 1], "{uc}")
 
     def test_wizard_drawer_and_vibe_text_box_rows_are_walked_by_mvp_build(self):
         rows = rc_e2e.scope_rows()
@@ -110,6 +117,8 @@ class RcE2e(unittest.TestCase):
         def runner(argv, **kw):
             if "apps" in argv:
                 return types.SimpleNamespace(returncode=0, stdout=json.dumps({"service_principal_client_id": "sp-1"}), stderr="")
+            if "secrets" in argv:
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps({"value": base64.b64encode(b"walk-1").decode()}), stderr="")
             sql = json.loads(argv[-1])["statement"]
             calls.append(sql)
             if sql.startswith("select 1"):
@@ -133,6 +142,13 @@ class RcE2e(unittest.TestCase):
         self.assertIn("alter table `c`.`rc_e2e_unreadable`.`t` set owner to `sp-1`", calls)
         self.assertFalse(any("alter schema" in c for c in calls))
         self.assertEqual(calls[-1], "show tables in `c`.`rc_e2e_unreadable`")
+
+    def test_fixture_lets_the_walk_principal_browse_the_catalog_so_the_unreadable_table_is_listed_not_hidden(self):
+        for denials in ([self.DENY, self.DENY], ["[TABLE_OR_VIEW_NOT_FOUND] gone", self.DENY]):
+            calls, runner = self.sql_runner(denials)
+            self.assertTrue(rc_e2e.make_fixture("p", self.VALS, "a", runner))
+            self.assertIn("grant browse on catalog `c` to `walk-1`", calls)
+            self.assertLess(calls.index("grant browse on catalog `c` to `walk-1`"), calls.index("show tables in `c`.`rc_e2e_unreadable`"))
 
     def test_fixture_rerun_skips_setup_when_the_probe_is_a_permission_denial(self):
         calls, runner = self.sql_runner([self.DENY, self.DENY])
@@ -189,6 +205,14 @@ class RcE2e(unittest.TestCase):
               "console.log(a['grant-folder']);") % json.dumps((HERE / "live_walk" / "rowwalk.mjs").as_uri())
         out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), "/Workspace/Users/u/inspire_output/run", out.stderr)
+
+    def test_walk_principal_gets_the_same_grants_on_the_walk_tables_only(self):
+        calls, runner = self.sql_runner([])
+        vals = {"warehouse": "w", "tables": "k.s.orders,k.s.items"}
+        sqls = rc_e2e.grant_walk_tables("p", vals, "inspire-rc11", runner, walker=True)
+        self.assertEqual(sqls, ["grant use catalog on catalog `k` to `walk-1`", "grant use schema on schema `k`.`s` to `walk-1`",
+                                "grant select on table `k`.`s`.`orders` to `walk-1`", "grant select on table `k`.`s`.`items` to `walk-1`"])
+        self.assertEqual(calls, sqls)
 
     def test_req330_passes_its_use_case_id(self):
         self.assertEqual(rc_e2e.WALKS["REQ-330"][1][:2], ["--uc-id", "{uc_id}"])
@@ -258,6 +282,14 @@ class RcE2e(unittest.TestCase):
         steps = rc_e2e.plan("v1.6.3-rc.5", {"my-gcp": {"nm_scope": "s"}})
         rows = {s["row"]: s["profile"] for s in steps if s["kind"] == "walk"}
         self.assertEqual((rows["REQ-1591"], rows["REQ-1572"]), ("my-gcp", "my-gcp"))
+
+    def test_walks_that_read_the_built_session_run_on_the_profile_of_the_build_walk(self):
+        for cfg in ({}, {"my-aws": {"nm_scope": "s"}}):
+            rows = {s["row"]: s["profile"] for s in rc_e2e.plan("v1.6.3-rc.5", cfg) if s["kind"] == "walk"}
+            for r, dep in rc_e2e.AFTER.items():
+                self.assertEqual(rows[r], rows[dep], r)
+        self.assertEqual(set(rc_e2e.AFTER), {"REQ-067", "REQ-1549", "REQ-1558", "REQ-1537"})
+        self.assertEqual(set(rc_e2e.AFTER.values()), {"REQ-199", "REQ-1601"})
 
     def test_rows_that_read_a_sample_data_run_get_the_run_id_of_their_own_profile(self):
         steps = rc_e2e.plan("v1.6.3-rc.5", {"my-gcp": {"nm_scope": "s", "demo_run": "77"}})
