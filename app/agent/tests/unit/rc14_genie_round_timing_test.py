@@ -132,3 +132,71 @@ def test_REQ_1576_guard_four_failing_stages_never_run_one_mvp_build_past_two_hou
     runner, outcomes = _build_budget_run(agent_ns, monkeypatch, 25, ["Dashboard", "Genie Agent", "App", "Alert"])
     assert len(runner.bounds) * 25 <= 115, f"one MVP build ran {len(runner.bounds) * 25} min of rounds: {runner.bounds}"
     assert all(isinstance(o, str) and o for o in outcomes), outcomes
+
+
+def _slow_fill_run(agent_ns, monkeypatch, round_minutes):
+    import time as real_time
+
+    from v140_implement_test import VALID, _fill
+
+    clock = [real_time.time()]
+    monkeypatch.setattr(real_time, "time", lambda: clock[0])
+
+    class SlowRunner(_FakeRunner):
+        timeout_s = agent_ns["GENIE_CODE_TIMEOUT_S"]
+
+        def __init__(self):
+            super().__init__([{"exit": 0, "final": _fill()}] * 12)
+            self.bounds = []
+
+        def run(self, prompt, work_dir, schema=None, label=""):
+            self.bounds.append(self.timeout_s)
+            clock[0] += round_minutes * 60
+            return super().run(prompt, work_dir, schema, label)
+
+    inst = _flow_inspire(agent_ns, [({"status": "failed", "error": "AnalysisException: slow join"}, 11, 100 + n) for n in range(12)])
+    inst.logger = MagicMock()
+    inst._implement_emit = MagicMock(return_value=None)
+    runner = SlowRunner()
+    spec = agent_ns["validate_implement_spec"](VALID)[0]
+    outcome, _job, _fill_out = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, spec, None, "/W/nb",
+                                                                ["result_table", "run_profile"], runner, True)
+    return runner, outcome
+
+
+def test_REQ_1576_the_notebook_build_rounds_share_the_stage_budget_and_end_with_a_named_error(agent_ns, monkeypatch):
+    """REQ-1576: the live MVP build on my-gcp (run 338770915946436, AI009UC001) spent 25+ min in one notebook Genie round and its
+    record stayed "filling" past the walk's 30 min wait; the notebook rounds ran outside the stage and build budgets."""
+    budget = agent_ns["IMPLEMENT_STAGE_BUDGET_S"]
+    runner, outcome = _slow_fill_run(agent_ns, monkeypatch, 30)
+    assert len(runner.bounds) * 30 * 60 <= budget + 30 * 60, f"notebook rounds kept starting past the stage budget: {runner.bounds}"
+    assert runner.bounds[1] <= budget - 30 * 60, f"round 2 must get only the time left: {runner.bounds}"
+    assert outcome["status"] == "failed" and "budget of this MVP build" in outcome["error"], outcome
+
+
+def test_REQ_1576_a_late_notebook_build_shares_the_mvp_build_budget_with_the_stages_after_it(agent_ns, monkeypatch):
+    import time as real_time
+
+    from v140_implement_test import VALID, _fill
+
+    clock = [real_time.time()]
+    monkeypatch.setattr(real_time, "time", lambda: clock[0])
+    inst = _flow_inspire(agent_ns, [({"status": "failed", "error": "boom"}, 11, 101)])
+    inst.logger = MagicMock()
+    inst._implement_emit = MagicMock(return_value=None)
+    runner = _FakeRunner([{"exit": 0, "final": _fill()}] * 3)
+    spec = agent_ns["validate_implement_spec"](VALID)[0]
+    started = clock[0] - agent_ns["IMPLEMENT_BUILD_BUDGET_S"]
+    outcome, _job, _fill_out = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, spec, None, "/W/nb",
+                                                                ["result_table", "run_profile"], runner, True, started)
+    assert len(runner.prompts) == 1 and "budget of this MVP build" in outcome["error"], (runner.prompts, outcome)
+
+
+def test_REQ_1576_a_quick_notebook_build_still_gets_every_round(agent_ns, monkeypatch):
+    runner, outcome = _slow_fill_run(agent_ns, monkeypatch, 1)
+    assert len(runner.bounds) >= agent_ns["IMPLEMENT_MAX_GENIE_ROUNDS"] and "budget of this MVP build" not in str(outcome.get("error")), (runner.bounds, outcome)
+
+
+def test_REQ_1576_a_shortened_last_round_does_not_shrink_the_round_cap_of_the_next_stage(agent_ns, monkeypatch):
+    runner, _outcomes = _build_budget_run(agent_ns, monkeypatch, 25, ["Dashboard", "Genie Agent"])
+    assert len(runner.bounds) == 4 and runner.bounds[2] > runner.bounds[1], f"stage 2 started from the shrunk bound of stage 1: {runner.bounds}"

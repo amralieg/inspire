@@ -32161,6 +32161,24 @@ def implement_busy(error) -> bool:
         return False
     return _classify_runtime_error(error) in ("throttled", "server")
 
+def implement_budget_left(stage_started: float, build_started: float) -> tuple:
+    now = time.time()
+    build_left = IMPLEMENT_BUILD_BUDGET_S - (now - build_started)
+    return min(IMPLEMENT_STAGE_BUDGET_S - (now - stage_started), build_left), build_left
+
+
+def implement_bound_round(runner, left: float):
+    cap = getattr(runner, "round_cap_s", None) or getattr(runner, "timeout_s", None)
+    if cap:
+        runner.round_cap_s = cap
+        runner.timeout_s = min(cap, max(int(left), IMPLEMENT_STAGE_MIN_ROUND_S))
+
+
+def implement_budget_used(label: str, round_no: int) -> str:
+    return (f"{label} stopped after round {round_no}: its {IMPLEMENT_STAGE_BUDGET_S // 60} min stage budget or the "
+            f"{IMPLEMENT_BUILD_BUDGET_S // 60} min budget of this MVP build was used")
+
+
 def implement_busy_exit(result: dict, prompt: str = "") -> str:
     # REQ-326: why a Genie round ended busy after the CLI's own retries (429, 503, REQUEST_LIMIT_EXCEEDED), or '' when it did not.
     if not result.get("exit") or result.get("timed_out") or result.get("route_refused"):
@@ -62915,6 +62933,7 @@ class JobLauncher:
             plan["restyle"].clear()
             implement_retry_unmet(plan, spec, implement_live_unmet(asset_status, spec), assets)
         plan["update"] = implement_app_update_outputs(plan, asset_status)
+        build_started = time.time()
         self._implement_update(key, status="filling", change_classes=",".join(plan["classes"]),
                                status_message=implement_plan_message(plan),
                                asset_status=asset_status, **carried)
@@ -63111,7 +63130,7 @@ class JobLauncher:
                 self._implement_keep_edits_setting(uc_id, result_table, spec, warnings)
                 use_case["_implement_vibe_state"] = {"asset_status": asset_status, "vibes_split": vibes_split, "notebook_before": notebook_before}
                 outcome, job_id, fill = self._implement_fill_and_preview(uc_id, key, use_case, spec, basis, notebook_path,
-                                                                         widget_names, runner, plan["refill"])
+                                                                         widget_names, runner, plan["refill"], build_started)
                 if fill:
                     self._implement_update(key, genie_widgets=fill.get("widgets"), data_profiles=fill.get("profiles"),
                                            suggested_schedule=fill.get("schedule"))
@@ -63194,6 +63213,7 @@ class JobLauncher:
         allowed += [info["table"] for info in (kind_spec or {}).get("tables", {}).values() if info["table"].lower() not in {a.lower() for a in allowed}]
         summary_table = self._implement_summary_table(result_table, warnings) if shown else ""
         context = {"uc_id": uc_id, "key": key, "use_case": use_case, "spec": spec, "result_table": result_table, "allowed": allowed,
+                   "build_started": build_started,
                    "reasons_view": reasons_view, "summary_table": summary_table, "run_log": run_log, "writer_current": bool(writer_current),
                    "run_id": outcome.get("run_id"),
                    "side": tuple(side),
@@ -64085,7 +64105,8 @@ class JobLauncher:
         "readiness value the readiness step measured, and each change from the instruction's method or settings with why. "
         + IMPLEMENT_GENIE_CAUSE_RULE + "{feedback}")
 
-    def _implement_fill_and_preview(self, uc_id, key, use_case, spec, previous_spec, notebook_path, widget_names, runner, refill):
+    def _implement_fill_and_preview(self, uc_id, key, use_case, spec, previous_spec, notebook_path, widget_names, runner, refill,
+                                    build_started=None):
         spec_nb, vibes = self._genie_notebook_spec(use_case), use_case.get("_implement_vibe_state")
         feedback, fill, outcome, job_id, step, checkpoint = use_case.get("_implement_repair_note") or "", {}, {}, None, None, None
         rounds, tried, ran = IMPLEMENT_MAX_GENIE_ROUNDS if refill else 1, {}, 0
@@ -64118,7 +64139,16 @@ class JobLauncher:
 
         round_no, last_failure, resumed, cut_off = 0, "", 0, None
         refused_gates = []
+        stage_started = time.time()
+        build_started = build_started or stage_started
         while round_no < rounds:
+            left = implement_budget_left(stage_started, build_started)[0]
+            if refill and round_no and left < IMPLEMENT_STAGE_MIN_ROUND_S:
+                used = implement_budget_used("The Genie build of the notebook", round_no)
+                self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} Genie build: {used}")
+                self._implement_emit(uc_id, "Genie build", used, "ended_error", {"spec_version": key[2], "round": round_no}, step_id=step)
+                return ended((dict(outcome, status="failed", error=used) if outcome else {"status": "failed", "launched": False, "error": used},
+                              job_id, fill))
             round_no += 1
             problems, reply = [], []
             if refill:
@@ -64134,6 +64164,7 @@ class JobLauncher:
                 if cut_off:
                     implement_carry_files(cut_off, work)
                 ran, held, before = round_no, implement_work_state(work), self._implement_notebook_modified_at(notebook_path)
+                implement_bound_round(runner, left)
                 result = runner.run(prompt, work, GENIE_FILL_RESULT_SCHEMA, label="build")
                 extra = bool(result.get("timed_out")) and resumed < IMPLEMENT_TIMEOUT_RESUME_ROUNDS
                 cut = self._implement_cut_off(uc_id, "Genie build", result, work, held, runner, extra, notebook_path, before)
@@ -65134,11 +65165,10 @@ class JobLauncher:
         base = (context.get("bases") or {}).get(name) or {}
         context.setdefault("round_vibes", {}).pop(name, None)
         round_no, resumed, busy_rounds = 0, 0, 0
-        stage_started, round_cap = time.time(), getattr(runner, "timeout_s", None)
+        stage_started = time.time()
         build_started = context.setdefault("build_started", stage_started)
         while round_no < rounds:
-            build_left = IMPLEMENT_BUILD_BUDGET_S - (time.time() - build_started)
-            left = min(IMPLEMENT_STAGE_BUDGET_S - (time.time() - stage_started), build_left)
+            left, build_left = implement_budget_left(stage_started, build_started)
             if (round_no or build_left < IMPLEMENT_STAGE_MIN_ROUND_S) and left < IMPLEMENT_STAGE_MIN_ROUND_S:
                 self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} {label}: {IMPLEMENT_STAGE_BUDGET_S / 60:.0f} min stage budget or {IMPLEMENT_BUILD_BUDGET_S / 60:.0f} min build budget used after round {round_no}")
                 last_error = last_error or f"the {IMPLEMENT_BUILD_BUDGET_S // 60} min budget of this MVP build was used by the stages before"
@@ -65156,8 +65186,7 @@ class JobLauncher:
                                         "started", {"spec_version": key[2], "round": round_no, "rounds": most}, step_id=step)
             held = implement_work_state(work)
             round_started = time.time()
-            if round_cap:
-                runner.timeout_s = min(round_cap, max(int(left), IMPLEMENT_STAGE_MIN_ROUND_S))
+            implement_bound_round(runner, left)
             result = runner.run(prompt + feedback, work, GENIE_ARTIFACT_RESULT_SCHEMA, label=label)
             round_min = (time.time() - round_started) / 60
             self.logger.info(f"[GENIE-ROUND] {uc_id} {label} round {round_no} of up to {most}: {round_min:.1f} min, "
