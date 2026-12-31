@@ -6,12 +6,18 @@ export const BANNED = /\b(NPV|CAGR|IRR|ROI|WACC|CAPEX|OPEX|EBITDA|amortiz\w*|dis
 export const MAX_WORDS = 20;
 export const MAX_TILES = 3; // the chosen wireframe (option A): payback, profit, trust
 export const longSentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(/\s+/).filter(Boolean).length > MAX_WORDS);
+const closePermission = async (page) => {
+  const dlg = page.locator('[data-permission-dialog]');
+  for (let i = 0; i < 5 && await dlg.count(); i += 1) { await dlg.last().getByRole('button', { name: /^close/i }).first().click(); await page.waitForTimeout(500); }
+};
 export const spec = {
   id: 'REQ-1540', title: 'Value page: one big number, plain short sentences, no jargon', needs: ['session', 'uc', 'uc-id'],
   route: (a) => `/#/build/${a.session}/${a['uc-id']}`,
   async steps(page, a) {
     const pane = page.locator('[data-use-case-pane]').filter({ has: page.getByRole('heading', { name: a.uc, exact: true }) }).first();
     try {
+      for (let i = 0; i < 20 && !(await pane.count()); i += 1) { await closePermission(page); await page.waitForTimeout(1000); }
+      await closePermission(page);
       await pane.waitFor();
       const change = pane.getByRole('button', { name: /^Change choices/ }).first();
       if (await change.count()) await change.click();
@@ -22,8 +28,10 @@ export const spec = {
     } catch (e) { throw new Error(`REQ-1540: could not open the build wizard of use case ${a['uc-id']} "${a.uc}" (Change choices, or Add or change features then Open all settings): ${e.message}`); }
     const panel = page.locator('[data-mvp-value]');
     for (let i = 0; i < 14 && !(await panel.count()); i += 1) {
+      await closePermission(page);
       const next = page.getByRole('button', { name: /^Next/ }).first();
-      await next.waitFor({ timeout: 60000 });
+      await next.or(panel).first().waitFor({ timeout: 60000 });
+      if (await panel.count()) break;
       for (let w = 0; w < 40 && (await next.isDisabled().catch(() => false)); w += 1) await page.waitForTimeout(3000);
       await next.click(); await page.waitForTimeout(700);
     }
