@@ -13,7 +13,7 @@ const wsGet = async (path) => { const r = await fetch(String(process.env.WALK_HO
 const fontOf = (e) => { const s = getComputedStyle(e); return `${s.fontFamily}|${s.fontSize}`; };
 const cleanText = (page) => page.evaluate(() => { const b = document.body.cloneNode(true); b.querySelectorAll('button,a,nav,header').forEach((e) => e.remove()); return b.innerText.replace(/\s+/g, ' '); });
 const MAGIC = { pdf: '%PDF', xlsx: 'PK\u0003\u0004', pptx: 'PK\u0003\u0004', docx: 'PK\u0003\u0004' };
-const stepCounts = (t) => [...t.matchAll(/^.*\bfilter\b.*$/gim)].map((m) => m[0]).filter((l) => /\d/.test(l));
+const stepCounts = (t) => [...t.matchAll(/^.*\bfilter(?:\s+step)?\s*\d*\s*:.*$/gim)].map((m) => m[0]).filter((l) => /\d/.test(l));
 const pathBoxes = (page) => page.split('\n').filter((l) => /^q .* (?:f|S|B) Q$/.test(l)).map((l) => { const xs = []; const ys = []; let n = []; for (const t of l.split(' ')) { if (/^-?[\d.]+$/.test(t)) n.push(Number(t)); else { if (t === 'm' || t === 'l') n.slice(-2).forEach((v, i) => (i ? ys : xs).push(v)); else if (t === 'c') n.slice(-6).forEach((v, i) => (i % 2 ? ys : xs).push(v)); n = []; } } return xs.length ? { x0: Math.min(...xs), x1: Math.max(...xs), h: Math.max(...ys) - Math.min(...ys) } : null; }).filter(Boolean);
 function vectorDiagram(streams, W) {
   let best = null;
@@ -366,7 +366,7 @@ const logRow = (id, title, re, check) => row(id, title, ['session'], (a) => `/#/
   async (page) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } },
   async (page) => { const c = mk(); const t = await text(page); c.ok(re.test(t), `Monitor has no ${re}`); check(c, t); say(c, 'monitor text asserted'); return done(c); });
 row('REQ-1549', 'Every filter step strict, counts dropped per step', ['session'], (a) => `/#/monitor/${a.session}`,
-  async (page) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } },
+  async (page) => { const l = findButton(page, /^Every step/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); const g = page.getByRole('button', { name: /Use Case Prioritization/ }); if (await g.count()) { await g.first().click(); await page.waitForTimeout(1500); await g.last().click(); await page.waitForTimeout(2500); } } },
   async (page) => { const c = mk(); const t = await text(page); const steps = stepCounts(await page.locator('body').innerText()); c.ok(steps.length >= 2, `Monitor shows ${steps.length} filter steps with counts, wanted every step`);
     for (const s of steps) c.ok(/dropped\D{0,12}\d+|\d+\s+dropped/i.test(s), `filter step shows no dropped count: ${s.trim().slice(0, 90)}`); c.ok(t.length > 0, 'empty Monitor'); say(c, `${steps.length} filter steps`); return done(c); });
 logRow('REQ-1556', 'One stage label Use Case Generation', /Use Case Generation/, (c, t) => { c.ok(!/Case variants/i.test(t), 'Monitor still shows Case variants'); c.ok((t.match(/Use Case Generation/g) || []).length >= 1, 'label missing'); });
