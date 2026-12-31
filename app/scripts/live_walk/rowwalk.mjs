@@ -86,7 +86,7 @@ const appGet = async (path) => {
   const r = await fetch(`${String(process.env.WALK_APP || '').replace(/\/$/, '')}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` } }).catch(() => null);
   return r && r.ok ? r.json().catch(() => ({})) : {};
 };
-export const pdfPathIn = (listing) => ((listing?.files || []).find((f) => !f.is_directory && /\.pdf$/i.test(f.name || f.path || '')) || {}).path || '';
+export const pdfPathIn = (listing) => { const pdfs = (listing?.files || []).filter((f) => !f.is_directory && /\.pdf$/i.test(f.name || f.path || '')); return (pdfs.find((f) => /_strategy\.pdf$/i.test(f.name || f.path || '')) || pdfs[0] || {}).path || ''; };
 export async function findPdf(dir, list = (p) => appGet(`/api/workspace/list?path=${encodeURIComponent(p)}`), depth = 3) {
   const listing = await list(dir);
   const hit = pdfPathIn(listing);
