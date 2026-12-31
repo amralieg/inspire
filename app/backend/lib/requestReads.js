@@ -1,10 +1,11 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
+const { parseExactJson } = require('./exactJson');
 
 function createRequestReads(dbFetch) {
   const scope = new AsyncLocalStorage();
   const answerOf = async (resp) => {
     const text = await resp.text();
-    return { ok: resp.ok, status: resp.status, headers: resp.headers, text: async () => text, json: async () => JSON.parse(text) };
+    return { ok: resp.ok, status: resp.status, headers: resp.headers, text: async () => text, json: async () => parseExactJson(text) };
   };
   const fetchOnce = (host, token, path, opts = {}) => {
     const reads = scope.getStore();
