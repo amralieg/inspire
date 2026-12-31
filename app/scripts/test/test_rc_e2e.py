@@ -344,13 +344,13 @@ class RcE2e(unittest.TestCase):
             self.assertTrue((out / f"install_{p}.log").exists())
             self.assertTrue((out / f"health_{p}.log").exists())
 
-    def run_main(self, runner, grant=None):
+    def run_main(self, runner, grant=None, fixture=None):
         import tempfile
         from unittest import mock
         out = pathlib.Path(tempfile.mkdtemp())
         cfg = pathlib.Path(tempfile.mkdtemp()) / "c.json"
         cfg.write_text(json.dumps({"all": {"user": "u", "warehouse": "w", "catalog": "c", "database": "d", "app_url": "http://a", "session": "s", "use_case": "uc"}}))
-        with mock.patch.object(rc_e2e, "grant_walk_tables", grant or (lambda *a, **k: [])), mock.patch.object(rc_e2e, "store_for", lambda *a, **k: {"app_session": True}), mock.patch.object(rc_e2e, "app_sp", lambda *a, **k: "sp"), mock.patch.object(rc_e2e, "make_fixture", lambda *a, **k: True), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: False):
+        with mock.patch.object(rc_e2e, "grant_walk_tables", grant or (lambda *a, **k: [])), mock.patch.object(rc_e2e, "store_for", lambda *a, **k: {"app_session": True}), mock.patch.object(rc_e2e, "app_sp", lambda *a, **k: "sp"), mock.patch.object(rc_e2e, "make_fixture", fixture or (lambda *a, **k: True)), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: False):
             rc = rc_e2e.main(["--tag", "v1.6.3-rc.4", "--release", "rel", "--out", str(out), "--config", str(cfg), "--jobs", "4"], runner=runner)
         return rc, [l.split("\t") for l in (out / "table.tsv").read_text().splitlines()] if (out / "table.tsv").exists() else None
 
@@ -390,8 +390,8 @@ class RcE2e(unittest.TestCase):
             if "submit_walk.py" in text and "hz14probe.mjs" not in text:
                 log("walk", argv[argv.index("--profile") + 1])
             return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
-        with mock.patch.object(rc_e2e, "make_fixture", fixture), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: True):
-            rc, table = self.run_main(runner, grant)
+        with mock.patch.object(rc_e2e, "fixture_wanted", lambda v: True):
+            rc, table = self.run_main(runner, grant, fixture)
         self.assertEqual(rc, 1)
         for p in rc_e2e.PROFILES:
             mine = [e for e in events if e[1] == p]
