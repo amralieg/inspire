@@ -2,10 +2,13 @@
 // Usage: walkreq_vibe.mjs <name> -- --session <id> --uc-id AI010UC001 --vp desktop|laptop --phase start|check
 // start: Add or change features, type the vibe, Rebuild (REQ-1088: never waits on the build). check (after the build job ends): read the scoreboard, open the App, compare.
 import { vibeScoreboardVerdict } from './mvpChecks.mjs';
+import { findUseCase } from './walk432.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const VIBE = 'Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise';
 const a = args();
+const found = await findUseCase(a);
+Object.assign(a, { session: found.session || a.session, 'uc-id': found.id, 'uc-title': found.title });
 const res = results(a.out, { walk: 'req-vibe', session: a.session, phase: a.phase });
 const browser = await launch();
 const { page, log, viewport, theme } = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
