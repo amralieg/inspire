@@ -19,6 +19,8 @@ const res = results(out, { walk: `journey-${phase}${a.matrix ? '-matrix' : ''}`,
 const browser = await launch();
 // --tables catalog.schema.t1,catalog.schema.t2,...  (required for the start phase; the tables the wizard ticks)
 const TABLES = String(a.tables || '').split(',').filter(Boolean);
+const PATH = a.path === 'match' ? 'match' : 'discover';
+const MATCH_USE_CASES = String(a.usecases || 'Order revenue by customer: total order value per customer over time\nOrder item mix: which products appear together in orders').replace(/\\n/g, '\n');
 const [CAT, SCH] = (TABLES[0] || '..').split('.');
 const CELLS = a.matrix ? Object.keys(VIEWPORTS).flatMap((v) => THEMES.map((t) => [v, t])).filter(([v, t]) => !(v === 'desktop' && t === 'light')) : [[a.vp || 'desktop', 'light']];
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
@@ -82,16 +84,17 @@ async function wizard(ctx, launchRun) {
     await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await settle(page, 2000);
     await page.getByLabel('Business Name', { exact: true }).fill(a.business || 'Live walk');
     await visible(page.locator('[data-wiz-step=start]'));
-    if (await page.locator('[data-wiz-path=discover]').count()) await page.locator('[data-wiz-path=discover]').click(); // older build: path buttons live on the Start step
+    if (await page.locator(`[data-wiz-path=${PATH}]`).count()) await page.locator(`[data-wiz-path=${PATH}]`).click(); // older build: path buttons live on the Start step
   });
-  await row(ctx, 'W02_path', 'Wizard: Path step (Discover use cases from data)', async () => {
+  await row(ctx, 'W02_path', `Wizard: Path step (${PATH === 'match' ? 'Match use cases to existing data' : 'Discover use cases from data'})`, async () => {
     await next('W01_start');
-    if (await page.locator('[data-wiz-step=path]').count()) { await page.locator('[data-wiz-path=discover]').click(); await next('W02_path'); } // newer build: Path is its own step
+    if (await page.locator('[data-wiz-step=path]').count()) { await page.locator(`[data-wiz-path=${PATH}]`).click(); await next('W02_path'); } // newer build: Path is its own step
+    if (PATH === 'match') { await visible(page.locator('[data-wiz-step=usecases]')); await page.getByLabel('Your use cases', { exact: true }).fill(MATCH_USE_CASES); await settle(page, 1000); await next('W02_path'); }
     await visible(page.locator('[data-wiz-step=data]'));
   });
   await row(ctx, 'W03_data', pickTablesTitle(TABLES), async () => {
     if (phase === 'start' && tablesProblem(TABLES)) throw new Error(tablesProblem(TABLES));
-    await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
+    if (PATH !== 'match') { await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000); } // Match has only the pick grid
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
@@ -285,6 +288,25 @@ async function rowGroupsCheck(page, col) {
   return { openToList, tickBoxes: n, chips, rag: !openToList && n >= 1 && chips >= 1 ? 'PASS' : 'FAIL' };
 }
 
+// the run is finished when the Monitor job line leaves Running/Queued/Pending (same end check for Discover and Match)
+async function waitFinished(ctx0) {
+  // wait for the Discover run: poll the Monitor until the job line leaves Running/Queued/Pending
+  const { page } = ctx0;
+  await page.goto(`${APP}/#/monitor/${session}${a.run ? '/' + a.run : ''}`, { waitUntil: 'domcontentloaded' });
+  const t0 = Date.now(); let last = '';
+  while (Date.now() - t0 < 95 * 60000) {
+    await page.waitForTimeout(60000);
+    if (signedOut(page.url())) { meta.discoverEnd = 'signed out (token expired)'; break; }
+    const t = await text(page);
+    const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
+    if (jl !== last || (Date.now() - t0) % 600000 < 60000) note(`monitor ${Math.round((Date.now() - t0) / 60000)} min: job=${jl}`);
+    last = jl;
+    const end = discoverEnd(jl, meta.lastSession); // REQ-357: no run id in the URL means no job line, so a finished session ends the wait
+    if (end) { meta.discoverEnd = end; break; }
+  }
+  await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: discoverEndedWell(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
+}
+
 // ---------- review phase ----------
 const dlg = (page) => page.locator('[role=dialog]');
 const ucTitles = async (page) => (await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
@@ -425,23 +447,7 @@ if (phase === 'review') {
   ctx0.bodies = []; ctx0.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx0.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
   ctx0.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /use.?case|results|session/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); (meta.api ||= []).push(u.pathname); if (u.pathname.endsWith('/api/inspire/session')) { try { meta.lastSession = JSON.parse(b).session || meta.lastSession; } catch (e) { /* not JSON */ } } writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}.json`, b.slice(0, 400000)); } } catch (e) { /* body gone */ } });
   {
-    if (a.wait) {
-      // wait for the Discover run: poll the Monitor until the job line leaves Running/Queued/Pending
-      const { page } = ctx0;
-      await page.goto(`${APP}/#/monitor/${session}${a.run ? '/' + a.run : ''}`, { waitUntil: 'domcontentloaded' });
-      const t0 = Date.now(); let last = '';
-      while (Date.now() - t0 < 95 * 60000) {
-        await page.waitForTimeout(60000);
-        if (signedOut(page.url())) { meta.discoverEnd = 'signed out (token expired)'; break; }
-        const t = await text(page);
-        const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
-        if (jl !== last || (Date.now() - t0) % 600000 < 60000) note(`monitor ${Math.round((Date.now() - t0) / 60000)} min: job=${jl}`);
-        last = jl;
-        const end = discoverEnd(jl, meta.lastSession); // REQ-357: no run id in the URL means no job line, so a finished session ends the wait
-        if (end) { meta.discoverEnd = end; break; }
-      }
-      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: discoverEndedWell(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
-    }
+    if (a.wait) await waitFinished(ctx0);
     await openReview(ctx0);
     const uc = await pickUc(ctx0);
     meta.uc = uc; note(`picked use case: ${uc}`);
@@ -468,6 +474,7 @@ if (phase === 'start') {
         const good = tabs.length === 2 && /^active:Active/.test(tabs[0]) && /^deferred:Deferred/.test(tabs[1]) && deferredRows === r648.expectDeferred && activeRows >= 1;
         return { runsPage648: r648, rag: good ? 'PASS' : 'FAIL', error: good ? undefined : `REQ-648 runs page checks failed: ${JSON.stringify(r648)}` };
       });
+      if (PATH === 'match') await waitFinished(ctx);
       await row(ctx, 'M01_monitor', 'Monitor of the launched run', async () => {
         await page.waitForTimeout(a.req648 ? 5000 : 120000);
         writeFileSync(`${out}/monitor_text.txt`, await text(page));

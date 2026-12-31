@@ -14,6 +14,7 @@ SCOPE = ROOT / "app" / "docs" / "requirements" / "rc1_scope.txt"
 LIVE = ROOT / "app" / "scripts" / "live_walk"
 PROFILES = ("my-aws", "my-gcp", "my-uae", "my-adp")
 FULL_E2E = ("journey.mjs", ["--phase", "start", "--tables", "{tables}", "--ttfuc"])
+MATCH_E2E = ("journey.mjs", ["--phase", "start", "--path", "match", "--tables", "{tables}"])
 SESSION = ["--session", "{session}"]
 MVP = ["--", "--uc", "{uc}", "--phase", "build", "--database", "{database}", "--warehouse", "{warehouse}", "--session", "{session}"]
 MVP_REBUILD = ["rebuild" if x == "build" else x for x in MVP]
@@ -97,6 +98,11 @@ def plan(tag, cfg, installer="install_release.py", release="release", assets="as
     for i, row in enumerate(order):
         script, extra = FULL_E2E if row == "E2E" else WALKS[row]
         p = PROFILES[(order.index(AFTER[row]) if row in AFTER and AFTER[row] in order else i) % len(PROFILES)]
+        if row == "E2E":
+            for q in PROFILES:
+                steps.append({"kind": "walk", "profile": q, "row": "E2E", "argv": walk_argv(q, app, script, extra)})
+                steps.append({"kind": "walk", "profile": q, "row": "E2E-MATCH", "argv": walk_argv(q, app, *MATCH_E2E)})
+            continue
         if "{nm_scope}" in extra:
             p = next((q for q in PROFILES if cfg.get(q, {}).get("nm_scope")), p)
         steps.append({"kind": "walk", "profile": p, "row": row, "argv": walk_argv(p, app, script, extra)})
@@ -278,10 +284,10 @@ def grant_walk_tables(profile, vals, app, runner=subprocess.run, walker=False):
     return sqls
 
 
-def run_after(first, step, values, out):
+def run_after(first, step, values, out, runner=subprocess.run):
     if first:
         first.result()
-    return run_walk(step, values, out)
+    return run_walk(step, values, out, runner)
 
 
 def store_for(profile, vals, runner=subprocess.run):
@@ -355,12 +361,15 @@ def main(argv=None, runner=subprocess.run):
     if any(v != "PASS" for _, _, _, v in table):
         print("\n".join("\t".join(t) for t in table))
         return 1
-    store, broken = {}, {}
+    store, broken, ungranted = {}, {}, {}
     for p in PROFILES:
         v = step_values({"profile": p}, cfg, app_name(a.tag))
         if v.get("warehouse"):
-            grant_walk_tables(p, v, app_name(a.tag), runner)
-            grant_walk_tables(p, v, app_name(a.tag), runner, walker=True)
+            try:
+                grant_walk_tables(p, v, app_name(a.tag), runner)
+                grant_walk_tables(p, v, app_name(a.tag), runner, walker=True)
+            except Exception as e:
+                ungranted[p] = str(e)
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
         store.setdefault(p, {})["app_sp"] = app_sp(p, app_name(a.tag), runner)
@@ -372,15 +381,18 @@ def main(argv=None, runner=subprocess.run):
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs, by_row = [], {}
         for s in sorted((x for x in steps if x["kind"] == "walk"), key=lambda x: x["row"] in AFTER):
+            if s["profile"] in ungranted:
+                table.append(("walk", s["profile"], s["row"], "FAIL grant: " + ungranted[s["profile"]]))
+                continue
             vals = step_values(s, cfg, app_name(a.tag), store)
             miss = unresolved(fill(s["argv"], vals))
-            if "{unreadable}" in s["argv"] and s["profile"] in broken:
+            if s["profile"] in broken:
                 table.append(("walk", s["profile"], s["row"], "FAIL fixture: " + broken[s["profile"]]))
             elif miss:
                 table.append(("walk", s["profile"], s["row"], "BLOCKED " + ",".join(miss)))
             else:
-                after = by_row.get(AFTER.get(s["row"]))
-                futs.append(by_row.setdefault(s["row"], pool.submit(run_after, after, s, vals, out)))
+                after = by_row.get((AFTER.get(s["row"]), s["profile"]))
+                futs.append(by_row.setdefault((s["row"], s["profile"]), pool.submit(run_after, after, s, vals, out, runner)))
         table += [("walk", s["profile"], s["row"], v) for s, v in (f.result() for f in futs)]
     text = "\n".join("\t".join(t) for t in table)
     (out / "table.tsv").write_text(text + "\n")

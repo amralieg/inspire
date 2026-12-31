@@ -67,10 +67,22 @@ class RcE2e(unittest.TestCase):
         steps = rc_e2e.plan("v1.6.3-rc.4", {})
         walks = [s for s in steps if s["kind"] == "walk"]
         covered = {s["row"] for s in walks} | {r for r in rc_e2e.scope_rows() if rc_e2e.WALKS[r] == rc_e2e.FULL_E2E}
-        self.assertEqual(covered - {"E2E"}, set(rc_e2e.scope_rows()))
+        self.assertEqual(covered - {"E2E", "E2E-MATCH"}, set(rc_e2e.scope_rows()))
         self.assertIn("E2E", {s["row"] for s in walks})
         self.assertEqual({s["profile"] for s in steps}, {"my-aws", "my-gcp", "my-uae", "my-adp"})
         self.assertEqual({s["kind"] for s in steps}, {"build", "install", "health", "walk"})
+
+    def test_both_wizard_paths_are_walked_on_every_profile(self):
+        walks = [s for s in rc_e2e.plan("v1.6.3-rc.4", {}) if s["kind"] == "walk"]
+        for p in rc_e2e.PROFILES:
+            argv = {s["row"]: s["argv"] for s in walks if s["profile"] == p}
+            self.assertIn("E2E", argv, p)
+            self.assertIn("E2E-MATCH", argv, p)
+            self.assertIn("--path", argv["E2E-MATCH"], p)
+            self.assertEqual(argv["E2E-MATCH"][argv["E2E-MATCH"].index("--path") + 1], "match", p)
+            self.assertNotIn("--path", argv["E2E"], p)
+        src = (HERE / "live_walk" / "journey.mjs").read_text()
+        self.assertIn("a.path === 'match'", src)
 
     def test_my_adp_is_an_e2e_profile_with_install_and_health(self):
         self.assertIn("my-adp", rc_e2e.PROFILES)
@@ -214,6 +226,23 @@ class RcE2e(unittest.TestCase):
                                 "grant select on table `k`.`s`.`orders` to `walk-1`", "grant select on table `k`.`s`.`items` to `walk-1`"])
         self.assertEqual(calls, sqls)
 
+    def test_docs_walk_gets_the_app_sp_and_runs_after_it_on_its_profile(self):
+        self.assertEqual(rc_e2e.WALKS["REQ-1601"][1][-2:], ["--app-sp", "{app_sp}"])
+        self.assertEqual(rc_e2e.fill(rc_e2e.WALKS["REQ-1601"][1], {"session": "9"}), ["--session", "9"])
+        self.assertEqual(rc_e2e.fill(rc_e2e.WALKS["REQ-1601"][1], {"session": "9", "app_sp": "sp"}), ["--session", "9", "--app-sp", "sp"])
+        walks = {s["row"]: s["profile"] for s in rc_e2e.plan("v1.6.3-rc.4", {}) if s["kind"] == "walk"}
+        for later, first in rc_e2e.AFTER.items():
+            self.assertEqual(walks[later], walks[first])
+
+    def test_docs_walk_derives_the_run_folder_to_grant_from_the_app(self):
+        js = ("import { resolveFromApp } from %s;"
+              "process.env.WALK_APP = 'http://x'; process.env.WALK_TOKEN = 't';"
+              "globalThis.fetch = async (u) => ({ ok: true, json: async () => (String(u).includes('/api/inspire/results') ? { generation_path: '/Workspace/Users/u/inspire_output/run' } : {}) });"
+              "const a = await resolveFromApp({ session: '5', 'app-sp': 'sp' }, ['session', 'grant-folder']);"
+              "console.log(a['grant-folder']);") % json.dumps((HERE / "live_walk" / "rowwalk.mjs").as_uri())
+        out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), "/Workspace/Users/u/inspire_output/run", out.stderr)
+
     def test_req330_passes_its_use_case_id(self):
         self.assertEqual(rc_e2e.WALKS["REQ-330"][1][:2], ["--uc-id", "{uc_id}"])
 
@@ -331,6 +360,99 @@ class RcE2e(unittest.TestCase):
         for p in rc_e2e.PROFILES[1:]:
             self.assertTrue((out / f"install_{p}.log").exists())
             self.assertTrue((out / f"health_{p}.log").exists())
+
+    def run_main(self, runner, grant=None, fixture=None):
+        import tempfile
+        from unittest import mock
+        out = pathlib.Path(tempfile.mkdtemp())
+        cfg = pathlib.Path(tempfile.mkdtemp()) / "c.json"
+        cfg.write_text(json.dumps({"all": {"user": "u", "warehouse": "w", "catalog": "c", "database": "d", "app_url": "http://a", "session": "s", "use_case": "uc"}}))
+        with mock.patch.object(rc_e2e, "grant_walk_tables", grant or (lambda *a, **k: [])), mock.patch.object(rc_e2e, "store_for", lambda *a, **k: {"app_session": True}), mock.patch.object(rc_e2e, "app_sp", lambda *a, **k: "sp"), mock.patch.object(rc_e2e, "make_fixture", fixture or (lambda *a, **k: True)), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: bool(fixture)):
+            rc = rc_e2e.main(["--tag", "v1.6.3-rc.4", "--release", "rel", "--out", str(out), "--config", str(cfg), "--jobs", "4"], runner=runner)
+        return rc, [l.split("\t") for l in (out / "table.tsv").read_text().splitlines()] if (out / "table.tsv").exists() else None
+
+    def test_grant_failure_fails_that_profiles_walks_and_still_writes_the_table(self):
+        import types
+        bad = rc_e2e.PROFILES[0]
+        def grant(p, v, app, runner=None, walker=False):
+            if p == bad:
+                raise RuntimeError("secret inspire_walk/client_id missing")
+            return []
+        def runner(argv, **kw):
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        rc, table = self.run_main(runner, grant)
+        self.assertEqual(rc, 1)
+        walks = [t for t in table if t[0] == "walk"]
+        self.assertTrue([t for t in walks if t[1] == bad])
+        self.assertTrue(all(t[3].startswith("FAIL grant: secret") for t in walks if t[1] == bad))
+        self.assertTrue([t for t in walks if t[1] != bad and t[3] == "PASS"])
+
+    def test_every_profile_is_granted_then_sampled_before_its_first_walk_and_a_failed_step_is_never_walked(self):
+        import types, threading
+        from unittest import mock
+        bad = rc_e2e.PROFILES[1]
+        lock, events = threading.Lock(), []
+        def log(*e):
+            with lock:
+                events.append(e)
+        def grant(p, v, app, runner=None, walker=False):
+            log("grant", p, walker)
+            return []
+        def fixture(p, v, app, runner=None):
+            log("sample", p)
+            if p == bad:
+                raise RuntimeError("sample data refused")
+        def runner(argv, **kw):
+            text = " ".join(map(str, argv))
+            if "submit_walk.py" in text and "hz14probe.mjs" not in text:
+                log("walk", argv[argv.index("--profile") + 1])
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        rc, table = self.run_main(runner, grant, fixture)
+        self.assertEqual(rc, 1)
+        for p in rc_e2e.PROFILES:
+            mine = [e for e in events if e[1] == p]
+            self.assertIn(("grant", p, False), mine)
+            self.assertIn(("grant", p, True), mine)
+            self.assertIn(("sample", p), mine)
+            first = next((i for i, e in enumerate(mine) if e[0] == "walk"), None)
+            if p == bad:
+                self.assertIsNone(first)
+            else:
+                self.assertTrue(all(e in mine[:first] for e in (("grant", p, False), ("grant", p, True), ("sample", p))))
+        walks = [t for t in table if t[0] == "walk" and t[1] == bad]
+        self.assertTrue(walks)
+        self.assertTrue(all(t[3].startswith("FAIL") for t in walks))
+
+    def test_after_walks_are_submitted_only_after_req_199_finishes_on_their_profile(self):
+        import types, threading, time
+        lock, events = threading.Lock(), []
+        def runner(argv, **kw):
+            text = " ".join(map(str, argv))
+            if "mvp_build.mjs" in text and "req199" in text:
+                time.sleep(0.4)
+                with lock:
+                    events.append(("end199", text))
+            elif any(f in text for f in ("req067", "req1549", "req1558")) and not any(k in text for k in ("install", "health")):
+                with lock:
+                    events.append(("after", text))
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        rc, table = self.run_main(runner)
+        kinds = [k for k, _ in events]
+        self.assertIn("after", kinds)
+        self.assertIn("end199", kinds)
+        self.assertLess(max(i for i, k in enumerate(kinds) if k == "end199"), kinds.index("after"))
+
+    def test_req_199_failing_still_yields_a_row_for_each_dependent_walk(self):
+        import types
+        def runner(argv, **kw):
+            text = " ".join(map(str, argv))
+            return types.SimpleNamespace(returncode=1 if "req199" in text else 0, stdout="", stderr="")
+        rc, table = self.run_main(runner)
+        self.assertEqual(rc, 1)
+        rows = {(t[1], t[2]) for t in table if t[0] == "walk"}
+        for dep in rc_e2e.AFTER:
+            self.assertTrue([r for r in rows if r[1] == dep], dep)
+        self.assertTrue([t for t in table if t[2] == "REQ-199" and t[3] == "FAIL"])
 
     def test_red_walk_is_not_retried_and_fails(self):
         import types, tempfile
