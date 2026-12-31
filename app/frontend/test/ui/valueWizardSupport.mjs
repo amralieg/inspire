@@ -124,7 +124,11 @@ export const openWizard = async (page, card) => {
   await dialog.waitFor();
   return dialog;
 };
-export const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true }).click();
+export async function next(dialog) {
+  const from = await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => null);
+  await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+  if (from) await dialog.page().waitForFunction((p) => document.querySelector('[role=dialog] [data-wizard-page]')?.getAttribute('data-wizard-page') !== p, from, { timeout: 3000 }).catch(() => {});
+}
 // REQ-544/REQ-782: the dialog has 8 pages: data, kinds, driver:<id>, market, adjustments, economics, story, terms. The older page names still mark the sections inside them
 // (scope:facts, scope:choice and filter on Data; factors and macro:* on Market and public data; economics:ramp and economics:cost on Over time and cost;
 // story:draft, story:params on the Value story; save once saved),

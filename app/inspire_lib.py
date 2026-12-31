@@ -62545,7 +62545,7 @@ class JobLauncher:
 
     def _implement_attempts(self, target: dict, uc_id: str, key: tuple) -> str:
         inflight, history, transport = {}, [], []
-        attempt = 0
+        attempt, target = 0, dict(target, _implement_build_started=target.get("_implement_build_started") or time.time())
         while attempt < IMPLEMENT_BUILD_ATTEMPTS:
             attempt += 1
             inflight = {}
@@ -62567,8 +62567,12 @@ class JobLauncher:
                 if self._implement_transport_retry(uc_id, key, "the MVP build", error, transport, self._implement_stopped_fields(key, inflight)):
                     attempt -= 1
                     continue
+                spent = implement_budget_left(time.time(), target["_implement_build_started"])[1] < IMPLEMENT_STAGE_MIN_ROUND_S
+                if spent:
+                    self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} the MVP build: no attempt {attempt + 1} starts, "
+                                        f"the {IMPLEMENT_BUILD_BUDGET_S // 60} min budget of this MVP build was used")
                 repair = (self._implement_repair(uc_id, "the MVP build", error, message, attempt, history)
-                          if attempt < IMPLEMENT_BUILD_ATTEMPTS else {"kind": "stop"})
+                          if attempt < IMPLEMENT_BUILD_ATTEMPTS and not spent else {"kind": "stop"})
                 history.append(dict(repair, error=message))
                 if repair["kind"] == "stop":
                     break
@@ -62933,7 +62937,7 @@ class JobLauncher:
             plan["restyle"].clear()
             implement_retry_unmet(plan, spec, implement_live_unmet(asset_status, spec), assets)
         plan["update"] = implement_app_update_outputs(plan, asset_status)
-        build_started = time.time()
+        build_started = target.get("_implement_build_started") or time.time()
         self._implement_update(key, status="filling", change_classes=",".join(plan["classes"]),
                                status_message=implement_plan_message(plan),
                                asset_status=asset_status, **carried)
@@ -64142,8 +64146,8 @@ class JobLauncher:
         stage_started = time.time()
         build_started = use_case.get("_implement_build_started") or stage_started
         while round_no < rounds:
-            left = implement_budget_left(stage_started, build_started)[0]
-            if refill and round_no and left < IMPLEMENT_STAGE_MIN_ROUND_S:
+            left, build_left = implement_budget_left(stage_started, build_started)
+            if refill and (round_no or build_left < IMPLEMENT_STAGE_MIN_ROUND_S) and left < IMPLEMENT_STAGE_MIN_ROUND_S:
                 used = implement_budget_used("The Genie build of the notebook", round_no)
                 self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} Genie build: {used}")
                 self._implement_emit(uc_id, "Genie build", used, "ended_error", {"spec_version": key[2], "round": round_no}, step_id=step)
