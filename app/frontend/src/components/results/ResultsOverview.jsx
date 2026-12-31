@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, ListChecks, Download, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
-import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseDocFiles } from '../../lib/artifactFiles';
+import { artifactTreeFiles, appDocsFolder, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseDocFiles } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import OverviewTable from './OverviewTable';
 import { isViewable } from '../../lib/docView';
@@ -69,7 +69,7 @@ function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileI
 
 /** Documents: the overall documents (Excel, PDF, PowerPoint) with generate and download, then every use case that has documents. Reads the run's own file listing. */
 function OverviewDocuments({
-  allUseCases, docsMadeIds, artifactsRootFiles, artifactTree, artifactsLoading, generationPath, selectedSessionId, loadArtifacts, loadFolder, showcase = '',
+  allUseCases, docsMadeIds, artifactsRootFiles, artifactTree, artifactsLoading, generationPath, selectedSessionId, loadArtifacts, loadFolder, showcase = '', notebookPath = '',
   assetFocus, viewFile, openFileInTab, downloadFile, onGenerateAll, openUseCase, strategyDoc, pendingArtifacts = [],
 }) {
   const docsPending = pendingArtifacts.some((p) => p && p.kind === 'docs');
@@ -77,8 +77,10 @@ function OverviewDocuments({
   const focusRef = useRef(null);
   // The run's own docs_<id> folder is loaded when the panel opens, so its files list (REQ-621).
   useEffect(() => { const folder = generationPath && selectedSessionId && artifactsRootFiles && loadFolder ? docsFolderToList({ generationPath, rootFiles: artifactsRootFiles, sessionId: selectedSessionId, showcase }) : ''; if (folder) loadFolder(folder); }, [generationPath, selectedSessionId, artifactsRootFiles?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const folder = !showcase && selectedSessionId && loadFolder ? appDocsFolder(notebookPath, selectedSessionId) : ''; if (folder) loadFolder(folder, { optional: true }); }, [notebookPath, selectedSessionId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { focusRef.current?.scrollIntoView?.({ block: 'center' }); }, [assetFocus, artifactsRootFiles, artifactTree]);
-  const files = sessionOwnFiles(artifactTreeFiles(artifactsRootFiles, artifactTree), selectedSessionId);
+  const appDocs = appDocsFolder(notebookPath, selectedSessionId);
+  const files = sessionOwnFiles([...artifactTreeFiles(artifactsRootFiles, artifactTree), ...(appDocs ? (artifactTree?.[appDocs]?.files || []).filter((f) => !f.is_directory) : [])], selectedSessionId);
   const formats = overallDocsByFormat(files, allUseCases.map(trackingIdOf));
   const withDocs = allUseCases.filter((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)));
   return (
