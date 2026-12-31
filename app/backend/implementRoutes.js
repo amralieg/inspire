@@ -4149,8 +4149,8 @@ function registerImplementRoutes(app, deps) {
       if (refused) throw I.badRequest(refused.error, refused.status);
       // REQ-621: a run's documents go into their own docs_<session id> folder, so a listing of the business folder can tell runs apart.
       const dir = `${folder.trim().split('/').filter((x) => x && x !== '.').join('/')}/docs_${sid}`;
-      const target = `/${dir}/${name}`;
-      await oneSavePerRun(String(sid), async () => {
+      let target = `/${dir}/${name}`;
+      const writeTo = async () => {
         const volume = target.startsWith('/Volumes/');
         const refuseDocSave = async (resp, lead) => {
           const why = await resp.text().catch(() => '');
@@ -4176,6 +4176,15 @@ function registerImplementRoutes(app, deps) {
           ? await dbFetch(req.dbHost, token, `/api/2.0/fs/files${target.split('/').map(encodeURIComponent).join('/')}?overwrite=true`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes })
           : await dbFetch(req.dbHost, token, '/api/2.0/workspace/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target, format: 'AUTO', content: encoded, overwrite: true }) });
         if (!saved.ok) await refuseDocSave(saved, 'The file could not be saved');
+      };
+      const appFolder = String(process.env.NOTEBOOK_PATH || '').trim().replace(/\/[^/]*$/, '');
+      await oneSavePerRun(String(sid), async () => {
+        try { await writeTo(); } catch (err) {
+          // REQ-1374: the person's run folder can refuse the App's identity; the App's own `mvp` folder is the one the installer always grants it.
+          if (err.statusCode !== 403 || !appFolder) throw err;
+          target = `${appFolder}/mvp/docs_${sid}/${name}`;
+          await writeTo();
+        }
         if (useCaseIds.length) {
           const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
           const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, { name: 'ids', value: JSON.stringify(useCaseIds), type: 'STRING' }];
