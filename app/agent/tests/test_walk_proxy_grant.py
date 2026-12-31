@@ -397,6 +397,35 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
         self.assertEqual(seen, [("/api/inspire/implement/submit", []), ("/api/inspire/implement/submit", []), ("/api/inspire/implement/uninstall-one", []),
                                 ("/api/inspire/implement/create-schema", []), ("/api/run", ["1"])])
 
+    def test_origin_and_referer_the_page_sent_to_the_proxy_reach_the_app_as_its_own_origin(self):
+        seen = []
+
+        class App(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                seen.append((self.headers.get("Origin"), self.headers.get("Referer")))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        app = LoopbackServer(("::1", 0), App)
+        threading.Thread(target=app.serve_forever, daemon=True).start()
+        app_origin = f"http://[::1]:{app.server_address[1]}"
+        _, hp, ap = start_walk(self.ws.origin, app_origin, lambda: REAL)
+        try:
+            c = http.client.HTTPConnection("::1", int(ap.origin.rsplit(":", 1)[1]), timeout=10)
+            c.request("POST", "/api/demo-data/start", b"{}", {"Content-Type": "application/json", "Origin": ap.origin, "Referer": ap.origin + "/x"})
+            c.getresponse().read()
+            c.close()
+        finally:
+            hp.close()
+            ap.close()
+            app.shutdown()
+        self.assertEqual(seen, [(app_origin, app_origin + "/x")])
+
     def test_dir_acl_patch_only_on_a_folder_the_walk_made_and_only_can_manage(self):
         out = self.node("""
 const call = async (m, p, b) => (await fetch(process.env.WALK_HOST + p, { method: m, body: JSON.stringify(b) })).status;

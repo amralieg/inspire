@@ -313,6 +313,9 @@ class WalkProxy:
                 headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() not in {x.lower() for x in proxy.extra}}
                 headers.update({} if proxy.bare(path) else proxy.extra)
                 headers["Authorization"] = f"Bearer {up.token()}"
+                for k in list(headers):
+                    if k.lower() in ("origin", "referer"):
+                        headers[k] = headers[k].replace(proxy.origin, up.origin)
                 headers["Content-Length"] = str(len(body))
                 c = up.connect()
                 c.request(self.command, urllib.parse.quote(path, safe="/:@!$&'()*+,;=-._~") + (f"?{query}" if query else ""), body, headers)
