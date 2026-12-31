@@ -20,3 +20,15 @@ test('REQ-1601: the walk guard lets walkbatch4 run its pdf and zip readers', () 
   assert.match(r.stdout, /pdf RAN/, r.stdout + r.stderr);
   assert.match(r.stdout, /zip RAN/, r.stdout + r.stderr);
 });
+test('REQ-067: the walk guard lets the money walk run the App money rule helper', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wsp-')); const probe = join(dir, 'probe.mjs');
+  writeFileSync(probe, `import { moneySql } from ${JSON.stringify(here('moneyParity.mjs'))}; console.log(moneySql({ table: 'c.s.t', amount: 'a', date: 'd', anchor: '2025-12-17' }));`);
+  const r = spawnSync(process.execPath, ['--import', here('walkSql.mjs'), probe], { encoding: 'utf8', env: { ...process.env, WALK_HOST: 'http://127.0.0.1:9', WALK_TOKEN: 't' } });
+  assert.match(r.stdout, /DATE '2025-12-17'/, r.stdout + r.stderr);
+});
+test('REQ-067: the walk guard lets the money walk run the App KPI query helper', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wsp-')); const probe = join(dir, 'probe.mjs');
+  writeFileSync(probe, `import { kpiSql } from ${JSON.stringify(here('moneyParity.mjs'))}; console.log(kpiSql({ datasets: [{ name: 'd', sql: 'SELECT * FROM c.s.t' }], filters: [], kpis: [{ id: 'k', dataset: 'd', expression: 'SUM(a)', format: 'number' }] }, 'k'));`);
+  const r = spawnSync(process.execPath, ['--import', here('walkSql.mjs'), probe], { encoding: 'utf8', env: { ...process.env, WALK_HOST: 'http://127.0.0.1:9', WALK_TOKEN: 't' } });
+  assert.match(r.stdout, /SUM\(a\) AS value FROM \(SELECT \* FROM c\.s\.t\)/, r.stdout + r.stderr);
+});
