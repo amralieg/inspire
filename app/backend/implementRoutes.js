@@ -565,7 +565,7 @@ function registerImplementRoutes(app, deps) {
     const { inspire_database, catalog, schema } = dbOf(req, splitInspireDatabase);
     if (!I.sameTable(table, I.sharedDefaultResultTable(inspire_database, useCaseId))) return null;
     const sid = sessionIdOf(req);
-    const rows = history || await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
+    const rows = (await history) || await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
     if (!I.carriesSharedDefault(table, rows, inspire_database, useCaseId)) return null;
     const holder = await loadResultTableHolder(req, warehouseId, catalog, schema, table);
     return I.resultTableMove(table, holder, { inspireDatabase: inspire_database, sessionId: sid, useCaseId, history: rows });
@@ -616,10 +616,12 @@ function registerImplementRoutes(app, deps) {
     const held = I.resultTableHolderProblem(table, holder, sid, useCaseId);
     if (held) safety = { ok: false, detail: held };
     else if (access.exists && access.write.ok) {
+      const countRead = sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId));
+      countRead.catch(() => {});
       const columns = await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)));
       let problem = I.resultTableProblem(access.table, columns, 0);
       if (!problem && columns.length) {
-        const counted = await sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId));
+        const counted = await countRead;
         problem = I.resultTableProblem(access.table, columns, counted[0] && counted[0].others);
       }
       if (problem) safety = { ok: false, detail: problem };
@@ -1437,7 +1439,7 @@ function registerImplementRoutes(app, deps) {
       const outputStage = probe('output', async () => {
         try {
           const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
-          const held = await movedResultTable(req, warehouseId, useCaseId, resultTable);
+          const held = await movedResultTable(req, warehouseId, useCaseId, resultTable, historyStage.then((done) => (done === UNKNOWN ? null : done)));
           const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
             { principals, warehouseName, viewed, appWarehouse, useCase: useCaseRow }, resultTable);
           return { output: checked.output, outputError: '', moved: checked.moved || held };
