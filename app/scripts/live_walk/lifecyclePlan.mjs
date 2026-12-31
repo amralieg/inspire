@@ -180,6 +180,8 @@ export function docsVerdict(res) {
   return res && res.ok ? [] : [`documents save ${res ? res.status : 'unreachable'}`];
 }
 
+export const chainOutputs = (email) => ({ dashboard: true, genie_space: true, alert: true, alert_recipients: email ? [email] : [] });
+
 export function dashboardVerdict(assets, ucId) {
   const flags = assets?.use_cases?.[ucId];
   return flags?.dashboard === true ? [] : [`no dashboard on the built use case ${ucId}`];

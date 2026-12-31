@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, vibeInPlace, uninstallSpec, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { chainOutputs, STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, vibeInPlace, uninstallSpec, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { recordSession } from './recordSession.mjs';
 import { ownRunFolder, fixtureSchema } from './fixture.mjs';
@@ -127,7 +127,7 @@ const handlers = {
     return { failures: [...(r.ok ? [] : [`estimate ${r.status}`]), ...valueVerdict(r.json)], asserted: ['valueGenerated'], detail: `estimate ${r.status}` };
   },
   async 'L06c-chain'() {
-    const r = await submit(specOf({ dashboard: true, genie_space: true, alert: true }, 'Add a dashboard and an alert for this use case'));
+    const r = await submit(specOf(chainOutputs(a['alert-email'] || process.env.WALK_ALERT_EMAIL), 'Add a dashboard and an alert for this use case'));
     if (!r.ok) return fail(`dashboard submit ${r.status} ${r.text}`);
     const s = await waitBuilt('dashboard build', ctx.version + 1); ctx.version = s.ver;
     const j = await jobsOk();
