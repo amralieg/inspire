@@ -4529,9 +4529,11 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_session\``;
 
     let sql;
+    let pendingRead = null;
     if (session_id) {
       if (await refuseHiddenSession(req, res, session_id)) return;
       sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${session_id} LIMIT 1`;
+      pendingRead = readPendingArtifacts(req, warehouse_id, table, session_id);
     } else {
       // Get the latest completed session this person may see (SEC-02 F4): the newest ones are checked in order.
       const latest = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id,
@@ -4560,7 +4562,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
       results = { ...cleaned, executive_summary: executiveSummaryOf(cleaned) };
     }
 
-    const pending_artifacts = await readPendingArtifacts(req, warehouse_id, table, rows[0].session_id);
+    const pending_artifacts = await (pendingRead || readPendingArtifacts(req, warehouse_id, table, rows[0].session_id));
     res.json({
       results,
       found: true,

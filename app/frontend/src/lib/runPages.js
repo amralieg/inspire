@@ -234,3 +234,9 @@ function capital(text) {
   const value = String(text || '').trim();
   return value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : '';
 }
+
+export function preloadLanding(hash, pages) {
+  const page = hashLink(hash)?.page;
+  const load = page && Object.hasOwn(pages, page) ? pages[page] : null;
+  return load ? load() : null;
+}

@@ -8,7 +8,7 @@ import SetupWizard from './pages/SetupWizard';
 import { ROUTE_ENTER, ROUTE_EXIT } from './theme';
 import ChoosePage from './pages/ChoosePage';
 import {
-  BUILD_TAB, HOME_PAGE, showsBuildNext, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
+  BUILD_TAB, HOME_PAGE, showsBuildNext, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, preloadLanding, queryLink,
 } from './lib/runPages';
 import ScrollProgressRing from './components/ScrollProgressRing';
 import ParticleField from './components/ParticleField';
@@ -37,6 +37,7 @@ const LATER_PAGES = {
   run: () => import('./pages/RunPage'),
   runs: () => import('./pages/RunsPage'),
 };
+if (typeof window !== 'undefined') preloadLanding(window.location.hash, LATER_PAGES)?.catch?.(() => {});
 const LaunchPage = lazy(LATER_PAGES.launch);
 const GenerateDataPage = lazy(LATER_PAGES.generate);
 const MonitorPage = lazy(LATER_PAGES.monitor);
