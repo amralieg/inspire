@@ -14,6 +14,7 @@ SCOPE = ROOT / "app" / "docs" / "requirements" / "rc1_scope.txt"
 LIVE = ROOT / "app" / "scripts" / "live_walk"
 PROFILES = ("my-aws", "my-gcp", "my-uae", "my-adp")
 FULL_E2E = ("journey.mjs", ["--phase", "start", "--tables", "{tables}", "--ttfuc"])
+MATCH_E2E = ("journey.mjs", ["--phase", "start", "--path", "match", "--tables", "{tables}"])
 SESSION = ["--session", "{session}"]
 MVP = ["--", "--uc", "{uc}", "--phase", "build", "--database", "{database}", "--warehouse", "{warehouse}", "--session", "{session}"]
 MVP_REBUILD = ["rebuild" if x == "build" else x for x in MVP]
@@ -47,18 +48,18 @@ WALKS = {
     "REQ-1571": ("walknew2.mjs", ["--only", "REQ-1571"]),
     "REQ-1572": ("walknew2.mjs", ["--only", "REQ-1572", "--walk-scope", "{nm_scope}", "--demo-run", "{demo_run}"]),
     "REQ-1533": ("walknew2.mjs", ["--only", "REQ-1533", "--session", "{foreign_session}", "--owner", "{owner}"]),
-    "REQ-1601": ("journey_docs.mjs", SESSION),
+    "REQ-1601": ("journey_docs.mjs", [*SESSION, "--app-sp", "{app_sp}"]),
     "REQ-1636": FULL_E2E,
     "REQ-1640": ("mvp_build.mjs", ["req1640", *MVP, "--grouping", "{grouping}"]),
     "REQ-1635": ("mvp_build.mjs", ["req1635", *MVP_REBUILD, "--grouping", "{grouping}"]),
 }
-AFTER = {"REQ-067": "REQ-199", "REQ-1549": "REQ-199", "REQ-1558": "REQ-199"}
+AFTER = {"REQ-067": "REQ-199", "REQ-1549": "REQ-199", "REQ-1558": "REQ-199", "REQ-1537": "REQ-1601"}
 HEALTH = ("hz14probe.mjs", ["hz14", "--"])
 CAP_MARK = "the cap is"
 CAP_WAIT = 60
 CAP_TRIES = 120
 RUNTIME = ("session", "uc", "uc_id")
-OPTIONAL = ("grouping", "pdf", "mvp_url", "demo_run")
+OPTIONAL = ("grouping", "pdf", "mvp_url", "demo_run", "app_sp")
 FIXTURE = "rc_e2e_unreadable"
 DENIED = ("INSUFFICIENT_PERMISSIONS", "PERMISSION_DENIED", "DOES NOT HAVE SELECT")
 MISSING = ("TABLE_OR_VIEW_NOT_FOUND", "SCHEMA_NOT_FOUND")
@@ -93,9 +94,15 @@ def plan(tag, cfg, installer="install_release.py", release="release", assets="as
     for p in PROFILES:
         steps.append({"kind": "health", "profile": p, "row": "-", "argv": walk_argv(p, app, *HEALTH)})
     own = [r for r in scope_rows() if WALKS[r] != FULL_E2E]
-    for i, row in enumerate([*own, "E2E"]):
+    order = [*own, "E2E"]
+    for i, row in enumerate(order):
         script, extra = FULL_E2E if row == "E2E" else WALKS[row]
-        p = PROFILES[i % len(PROFILES)]
+        p = PROFILES[(order.index(AFTER[row]) if row in AFTER and AFTER[row] in order else i) % len(PROFILES)]
+        if row == "E2E":
+            for q in PROFILES:
+                steps.append({"kind": "walk", "profile": q, "row": "E2E", "argv": walk_argv(q, app, script, extra)})
+                steps.append({"kind": "walk", "profile": q, "row": "E2E-MATCH", "argv": walk_argv(q, app, *MATCH_E2E)})
+            continue
         if "{nm_scope}" in extra:
             p = next((q for q in PROFILES if cfg.get(q, {}).get("nm_scope")), p)
         steps.append({"kind": "walk", "profile": p, "row": row, "argv": walk_argv(p, app, script, extra)})
@@ -277,6 +284,12 @@ def grant_walk_tables(profile, vals, app, runner=subprocess.run, walker=False):
     return sqls
 
 
+def run_after(first, step, values, out, runner=subprocess.run):
+    if first:
+        first.result()
+    return run_walk(step, values, out, runner)
+
+
 def store_for(profile, vals, runner=subprocess.run):
     return resolve_store(profile, vals, runner) or {"app_session": True}
 
@@ -348,33 +361,38 @@ def main(argv=None, runner=subprocess.run):
     if any(v != "PASS" for _, _, _, v in table):
         print("\n".join("\t".join(t) for t in table))
         return 1
-    store, broken = {}, {}
+    store, broken, ungranted = {}, {}, {}
     for p in PROFILES:
         v = step_values({"profile": p}, cfg, app_name(a.tag))
         if v.get("warehouse"):
-            grant_walk_tables(p, v, app_name(a.tag), runner)
-            grant_walk_tables(p, v, app_name(a.tag), runner, walker=True)
+            try:
+                grant_walk_tables(p, v, app_name(a.tag), runner)
+                grant_walk_tables(p, v, app_name(a.tag), runner, walker=True)
+            except Exception as e:
+                ungranted[p] = str(e)
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
+        store.setdefault(p, {})["app_sp"] = app_sp(p, app_name(a.tag), runner)
         if fixture_wanted(v):
             try:
                 make_fixture(p, v, app_name(a.tag), runner)
             except RuntimeError as e:
                 broken[p] = str(e)
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
-        futs, done = [], {}
+        futs, by_row = [], {}
         for s in sorted((x for x in steps if x["kind"] == "walk"), key=lambda x: x["row"] in AFTER):
-            if s["row"] in AFTER and AFTER[s["row"]] in done:
-                done[AFTER[s["row"]]].result()
+            if s["profile"] in ungranted:
+                table.append(("walk", s["profile"], s["row"], "FAIL grant: " + ungranted[s["profile"]]))
+                continue
             vals = step_values(s, cfg, app_name(a.tag), store)
             miss = unresolved(fill(s["argv"], vals))
-            if "{unreadable}" in s["argv"] and s["profile"] in broken:
+            if s["profile"] in broken:
                 table.append(("walk", s["profile"], s["row"], "FAIL fixture: " + broken[s["profile"]]))
             elif miss:
                 table.append(("walk", s["profile"], s["row"], "BLOCKED " + ",".join(miss)))
             else:
-                futs.append(pool.submit(run_walk, s, vals, out))
-                done[s["row"]] = futs[-1]
+                after = by_row.get((AFTER.get(s["row"]), s["profile"]))
+                futs.append(by_row.setdefault((s["row"], s["profile"]), pool.submit(run_after, after, s, vals, out, runner)))
         table += [("walk", s["profile"], s["row"], v) for s, v in (f.result() for f in futs)]
     text = "\n".join("\t".join(t) for t in table)
     (out / "table.tsv").write_text(text + "\n")

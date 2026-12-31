@@ -552,7 +552,7 @@ function indexTable(rows, m, b) {
     const cells = {
       rank: esc(v.rank), id: link(url, esc(v.id), true), title: `${flag ? `<span class="ixflag">${esc(flag)}</span> ` : ''}${link(url, b.html(v.title), true)}`,
       domain: b.html(v.domain), quality: `<span class="pill" style="background:#${qualityColor(v.quality).toLowerCase()}">${b.html(v.quality || T('doc_not_scored'))}</span>`,
-      inspire_score: m.rtl ? `<span dir="ltr">${esc(v.metrics[1][2])}</span>` : esc(v.metrics[1][2]),
+      inspire_score: m.rtl ? `<span dir="ltr">${esc(v.inspireScore)}</span>` : esc(v.inspireScore),
     };
     const h = 11 + Math.max(...cols.map(([k, , w]) => textH(k === 'title' ? `${flag} ${v.title}` : k === 'quality' ? v.quality : k === 'domain' ? v.domain : k === 'id' ? v.id : '0', F.small, CW * w - 12)));
     return { html: `<tr>${cols.map(([k]) => `<td class="ix-${k}">${cells[k]}</td>`).join('')}</tr>`, h };
