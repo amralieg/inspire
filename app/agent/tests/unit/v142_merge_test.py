@@ -1024,3 +1024,17 @@ def test_a_use_case_whose_pages_live_in_another_app_adds_its_people_to_it_and_re
                                          {"group_name": "users", "permission_level": "CAN_USE"}]}], \
         "only this use case's people are added; the App's other users are never part of the change"
     assert not any(method in ("PUT", "DELETE") and "permissions" in path for method, path, _b in calls)
+
+
+def test_req1421_a_build_into_an_app_whose_page_table_another_principal_owns_is_refused_naming_the_table(agent_ns, tmp_path, monkeypatch):
+    page = dict(_host_page(agent_ns), result_table="main.inspire.sales_out")
+    files = _host_files(agent_ns, tmp_path, pages=[page])
+    inst, context, seen, _calls = _merge_flow(agent_ns, tmp_path, monkeypatch, files=files)
+    inst._implement_principal = lambda: "build-principal"
+    inst._implement_table_owner = lambda table: "another-principal"
+    with pytest.raises(_blocked(agent_ns), match="the App sales-desk holds pages whose tables another principal owns \\(main.inspire.sales_out is owned by another-principal\\)"):
+        inst._implement_app(context, None)
+    assert seen["deployed"] == [], "nothing is deployed to an App whose tables this build cannot grant"
+    inst._implement_table_owner = lambda table: "build-principal"
+    inst._implement_app(context, None)
+    assert seen["deployed"], "the same App with the build's own tables is built"
