@@ -13,6 +13,7 @@ SCOPE = ROOT / "app" / "docs" / "requirements" / "rc1_scope.txt"
 LIVE = ROOT / "app" / "scripts" / "live_walk"
 PROFILES = ("my-aws", "my-gcp", "my-uae", "my-adp")
 FULL_E2E = ("journey.mjs", ["--phase", "start", "--tables", "{tables}", "--ttfuc"])
+MATCH_E2E = ("journey.mjs", ["--phase", "start", "--path", "match", "--tables", "{tables}"])
 SESSION = ["--session", "{session}"]
 MVP = ["--", "--uc", "{uc}", "--phase", "build", "--database", "{database}", "--warehouse", "{warehouse}", "--session", "{session}"]
 MVP_REBUILD = ["rebuild" if x == "build" else x for x in MVP]
@@ -94,6 +95,11 @@ def plan(tag, cfg, installer="install_release.py", release="release", assets="as
     for i, row in enumerate([*own, "E2E"]):
         script, extra = FULL_E2E if row == "E2E" else WALKS[row]
         p = PROFILES[i % len(PROFILES)]
+        if row == "E2E":
+            for q in PROFILES:
+                steps.append({"kind": "walk", "profile": q, "row": "E2E", "argv": walk_argv(q, app, script, extra)})
+                steps.append({"kind": "walk", "profile": q, "row": "E2E-MATCH", "argv": walk_argv(q, app, *MATCH_E2E)})
+            continue
         if "{nm_scope}" in extra:
             p = next((q for q in PROFILES if cfg.get(q, {}).get("nm_scope")), p)
         steps.append({"kind": "walk", "profile": p, "row": row, "argv": walk_argv(p, app, script, extra)})
