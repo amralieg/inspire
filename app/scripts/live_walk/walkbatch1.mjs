@@ -9,7 +9,7 @@ import { findSession } from './walk432.mjs';
 import { checks, applyExpected } from './rowwalk.mjs';
 import { compareMoney, moneySql } from './moneyParity.mjs';
 import { REMOVED_TAB_LABELS } from '../../frontend/src/lib/tabs.js';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
+import { args, launch, openContext, settle, showScreen, results, mark, since, APP, currentToken } from './walklib.mjs';
 import { walkSqlExecutor } from './walkSql.mjs';
 
 const a = args();
@@ -340,6 +340,7 @@ const NO_MVP = 'no published MVP App for the use case (Open App link absent; MVP
 step('REQ-067', async ({ page }) => {
   if (!['table', 'amount', 'currency', 'date', 'warehouse'].every((k) => a[k] || a[`money-${k}`])) return blocked('--table --amount --currency --date --warehouse not given');
   if (!(await mvpPage(page))) return blocked(NO_MVP);
+  await showScreen(page);
   const c = checks();
   await page.locator('section.kpis .kpi-v').first().waitFor({ timeout: 90000 }).catch(() => c.failures.push('no KPI tiles'));
   const want = new RegExp(a.kpi || 'revenue|sales|amount|value|total|money|cost|spend', 'i');

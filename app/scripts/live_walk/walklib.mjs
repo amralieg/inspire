@@ -87,6 +87,17 @@ export async function settle(page, ms = 1500) {
   await page.waitForTimeout(ms);
 }
 
+export async function showScreen(page) {
+  const ack = page.locator('[data-mvp-ack]').first();
+  if (await ack.waitFor({ timeout: 8000 }).then(() => true, () => false)) {
+    await ack.check();
+    await page.locator('[data-mvp-continue]').first().click();
+    await page.locator('[data-mvp-continue]').first().waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+  }
+  const screen = page.locator('[data-mode-switch] [data-mode="screen"]').first();
+  if (await screen.count()) await screen.click();
+}
+
 export function results(out, meta) {
   mkdirSync(`${out}/shots`, { recursive: true });
   const r = { ...meta, app: APP, started: new Date().toISOString(), rows: [] };

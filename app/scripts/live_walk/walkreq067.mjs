@@ -2,7 +2,7 @@
 // Usage: walkreq067.mjs <name> -- --session <id> --uc-id AI010UC001 --table cat.schema.t --amount col --currency col --date col --warehouse <id> [--kpi <label regex>] [--months 12] [--vp desktop|laptop]
 // Screenshots shots/REQ-067_<width>.png (1440 and 1280). The SQL runs through the SQL statements API with the walk token (WALK_HOST).
 import { compareMoney, moneySql } from './moneyParity.mjs';
-import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { args, launch, openContext, settle, showScreen, results, mark, since, APP } from './walklib.mjs';
 import { walkSqlExecutor } from './walkSql.mjs';
 
 const a = args();
@@ -27,6 +27,7 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
     await settle(page, 5000);
     const href = await page.locator('a:has-text("Open App")').first().getAttribute('href', { timeout: 30000 });
     await page.goto(href, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await showScreen(page);
     await page.locator('section.kpis .kpi-v').first().waitFor({ timeout: 90000 });
     await settle(page, 6000);
     const want = new RegExp(a.kpi || 'revenue|sales|amount|value|total|money|cost|spend', 'i');
