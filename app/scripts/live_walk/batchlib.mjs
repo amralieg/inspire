@@ -18,7 +18,7 @@ export async function appGet(base, path) {
   const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
   return { status: r.status, json, text };
 }
-export async function session() { return (state.session ??= await findSession(a)); }
+export async function session(needs = null) { return needs ? findSession(a, needs) : (state.session ??= await findSession(a)); }
 export async function reviewPage(page) { const sid = await session(); if (!sid) return false; await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); await page.locator('[data-run-box]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 1500); return true; }
 export async function useCase(page) {
   if (state.uc) return state.uc;

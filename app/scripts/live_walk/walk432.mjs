@@ -24,15 +24,18 @@ export function finishedSessions(body, cap = SESSION_PROBE_CAP) {
   return list.filter((x) => (x.session_id || x.id) && String(x.processing_status || '').toLowerCase() === 'done').map((x) => String(x.session_id || x.id)).slice(0, cap);
 }
 
-export async function findSession(a) {
+export async function firstSessionWith(sids, has) {
+  for (const sid of sids) if (await has(sid)) return sid;
+  return '';
+}
+
+export async function findSession(a, needs = null) {
   if (a.session) return String(a.session);
   const d = (await get('/api/defaults')).body || {};
   if (!d.inspireDatabase || !d.warehouseId) return '';
   const q = `inspire_database=${encodeURIComponent(d.inspireDatabase)}&warehouse_id=${encodeURIComponent(d.warehouseId)}`;
-  for (const sid of finishedSessions((await get(`/api/inspire/sessions?${q}`)).body)) {
-    if (useCaseList((await get(`/api/inspire/usecases?${q}&session_id=${encodeURIComponent(sid)}`)).body).length) return sid;
-  }
-  return '';
+  const has = async (sid) => useCaseList((await get(`/api/inspire/usecases?${q}&session_id=${encodeURIComponent(sid)}`)).body).length > 0 && (!needs || await needs(q, sid));
+  return firstSessionWith(finishedSessions((await get(`/api/inspire/sessions?${q}`)).body), has);
 }
 
 export function firstUseCase(list) {

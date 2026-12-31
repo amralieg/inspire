@@ -96,9 +96,14 @@ export const judge1533 = (f) => fails((c) => {
   c.ok(f.text.trim().length > 60 && f.alerts === 0, 'no plan shown in the dialog or an error alert is shown');
 });
 
+export const DEEP_VALUE_STEP = /Valuing the Shortlisted|Deep Value/i;
+export const hasDeepValueRow = (rows) => (rows || []).some((x) => DEEP_VALUE_STEP.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
+const withDeepValue = async (q, sid) => hasDeepValueRow(((await appGet(APP, `/api/inspire/steps?${q}&session_id=${sid}`)).json || {}).steps);
+const NO_DEEP_SESSION = 'no finished session has a deep value step row (Valuing the Shortlisted Use Cases): run Discover on this install first';
+
 export const judge1558 = (f) => fails((c) => {
   const rows = [...f.rows].filter((x) => x.last_updated).sort((p, q) => Date.parse(p.last_updated) - Date.parse(q.last_updated));
-  const dv = rows.findIndex((x) => /Valuing the Shortlisted|Deep Value/i.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
+  const dv = rows.findIndex((x) => DEEP_VALUE_STEP.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
   c.ok(dv >= 0, 'no progress step names deep value (Valuing the Shortlisted Use Cases)');
   if (dv >= 0) {
     const tail = rows.slice(dv); let gap = 0;
@@ -237,7 +242,7 @@ step('REQ-1533', async ({ page }) => {
 }, API_ONLY);
 
 step('REQ-1558', async ({ page }) => {
-  const sid = await session(); if (!sid) return blocked('no Discover session to read');
+  const sid = await session(withDeepValue); if (!sid) return blocked(NO_DEEP_SESSION);
   const d = (await appGet(APP, '/api/defaults')).json || {};
   const st = await appGet(APP, `/api/inspire/steps?inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(a.warehouse || d.warehouseId || '')}&session_id=${sid}`);
   const rows = (st.json?.steps || []).filter((x) => x.last_updated);

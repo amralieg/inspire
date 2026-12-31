@@ -49856,7 +49856,7 @@ Only include entries for subdomains that need renaming. Start your response with
                 def progress(finished, count):  # REQ-1558: a step at least every INSPIRE_PROGRESS_STEP_SECONDS
                     row = self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
                                                      message=f"go/inspire has valued {finished} of {inspire_plural(count, 'shortlisted use case')}",
-                                                     step_id=run.step_id)
+                                                     step_id=run.step_id, keep_detail=True)
                     return row
                 results = inspire_run_bounded(use_cases, value, "Deep value", logger=self.logger, progress=progress)
                 for uc, deep in zip(use_cases, results):
