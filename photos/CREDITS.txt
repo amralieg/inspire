@@ -1,0 +1,5 @@
+s1.png | Ashkelon Marina Breakwater Light at night, 2008.jpg | Task | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Ashkelon_Marina_Breakwater_Light_at_night,_2008.jpg
+s2.png | Racks Amravati Data Center.jpg | PiDatacenters | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Racks_Amravati_Data_Center.jpg
+s3.png | Toolkits.jpg | Mitakada | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Toolkits.jpg
+s4.png | 1 singapore city skyline dusk panorama 2011.jpg | chenisyuan | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:1_singapore_city_skyline_dusk_panorama_2011.jpg
+s5.png | Sonnenaufgang Tempelhofer Feld.jpg | Lukas Beck | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Sonnenaufgang_Tempelhofer_Feld.jpg
