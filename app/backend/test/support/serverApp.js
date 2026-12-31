@@ -203,7 +203,7 @@ function answerSql(body) {
     return sqlResult(['session_id'], asked.filter((sid) => state.knownSessions.includes(sid)).map((sid) => [sid]));
   }
   if (/^\s*SELECT\b/i.test(sql) && sql.includes('AS business_rank') && sql.includes('__inspire_session')) {
-    const columns = ['session_id', 'business_name', 'completed_percent', 'create_at', 'business_runs', 'business_rank'];
+    const columns = ['session_id', 'business_name', 'completed_percent', 'create_at', 'business_runs', 'business_rank', ...['catalogs', 'schemas_str', 'tables_str'].filter((c) => state.sessionList.some((s) => s[c] != null))];
     return sqlResult(columns, state.sessionList.map((s) => columns.map((c) => (s[c] == null ? null : String(s[c])))));
   }
   if (/^SELECT .+ FROM `[^`]+`\.`information_schema`\.`\w+`/.test(sql)) return sqlResult(['x'], []); // the snapshot reads (REQ-593a)
