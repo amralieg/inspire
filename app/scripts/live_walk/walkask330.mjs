@@ -1,7 +1,7 @@
 // REQ-330 (Ask Genie answer: headers match columns, one table, no "Asked Genie:" text) on a built Agentic App.
 // Usage: --mvp-url <built App URL> [--question "..."] ; runs both viewports (1440x900, 1280x800), one shot per viewport named REQ-330_<vp>.png.
 // Own file; the walk token reaches the built App the same way it reaches the Inspire App.
-import { args, launch, openContext, settle, results, mark, since } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, ackMvpNotice } from './walklib.mjs';
 
 export const SCREENS = ['desktop', 'laptop'];
 
@@ -46,7 +46,9 @@ export async function run(argv = process.argv.slice(2)) {
     const m = mark(log);
     try {
       await page.goto(a['mvp-url'], { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
-      const open = page.getByRole('button', { name: /Ask Genie/ }).first();
+      await ackMvpNotice(page);
+      const open = page.locator('[data-mode="genie"]').or(page.getByRole('button', { name: /Ask Genie/ })).first();
+      await open.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
       if (await open.count()) { await open.click(); await settle(page, 2000); }
       const pick = page.locator('[aria-label="Use cases with a Genie Agent"] button').first();
       if (await pick.count()) { await pick.click(); await settle(page, 1500); }

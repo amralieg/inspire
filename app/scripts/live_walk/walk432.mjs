@@ -16,14 +16,22 @@ export async function servedAssets() {
   return [...text.matchAll(/\/assets\/(index-[A-Za-z0-9_-]+\.(?:js|css))/g)].map((m) => m[1]).sort();
 }
 
+export const useCaseList = (body) => (Array.isArray(body) ? body : body?.usecases || body?.use_cases || []);
+export const SESSION_PROBE_CAP = 10;
+export function finishedSessions(body, cap = SESSION_PROBE_CAP) {
+  const list = Array.isArray(body) ? body : (body?.sessions || []);
+  return list.filter((x) => (x.session_id || x.id) && String(x.processing_status || '').toLowerCase() === 'done').map((x) => String(x.session_id || x.id)).slice(0, cap);
+}
+
 export async function findSession(a) {
   if (a.session) return String(a.session);
   const d = (await get('/api/defaults')).body || {};
   if (!d.inspireDatabase || !d.warehouseId) return '';
-  const s = await get(`/api/inspire/sessions?inspire_database=${encodeURIComponent(d.inspireDatabase)}&warehouse_id=${encodeURIComponent(d.warehouseId)}`);
-  const list = Array.isArray(s.body) ? s.body : (s.body?.sessions || []);
-  const withUcs = list.find((x) => Number(x.use_case_count ?? x.useCaseCount ?? x.total_use_cases ?? x.usecases ?? 1) > 0 && (x.session_id || x.id));
-  return withUcs ? String(withUcs.session_id || withUcs.id) : '';
+  const q = `inspire_database=${encodeURIComponent(d.inspireDatabase)}&warehouse_id=${encodeURIComponent(d.warehouseId)}`;
+  for (const sid of finishedSessions((await get(`/api/inspire/sessions?${q}`)).body)) {
+    if (useCaseList((await get(`/api/inspire/usecases?${q}&session_id=${encodeURIComponent(sid)}`)).body).length) return sid;
+  }
+  return '';
 }
 
 export const spec = {
