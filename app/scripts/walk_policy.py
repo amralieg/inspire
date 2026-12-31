@@ -178,3 +178,12 @@ def refuse_walk_script(path):
 def redispatch_name(name):
     base = name.rstrip("0123456789")
     return base + str(int(name[len(base):] or 1) + 1)
+
+
+def claim_first_attempt(out):
+    claim = os.path.join(out, "attempt.started")
+    if os.path.exists(claim):
+        return f"a platform retry of a walk that already ran in {out}: refused, so it repeats no build or start the first attempt made"
+    os.makedirs(out, exist_ok=True)
+    open(claim, "w").close()
+    return ""

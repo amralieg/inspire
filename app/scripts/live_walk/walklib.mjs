@@ -36,6 +36,20 @@ export function withBearer(url, appHost, headers, token) {
   return new URL(url).host === appHost ? { ...headers, Authorization: `Bearer ${token}` } : headers;
 }
 
+export async function ackMvpNotice(page) {
+  const notice = page.locator('[data-mvp-notice]').first();
+  if (!(await notice.isVisible().catch(() => false))) return false;
+  await notice.locator('[data-mvp-ack]').check();
+  await notice.locator('[data-mvp-continue]').click();
+  await notice.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+  return true;
+}
+
+export function viaAppProxy(url, app = APP, domain = process.env.WALK_APPS_DOMAIN || '') {
+  const u = new URL(url);
+  return app && domain && u.protocol === 'https:' && u.hostname.endsWith(`.${domain}`) ? { url: `${app}${u.pathname}${u.search}`, headers: { 'X-Walk-Upstream': u.origin } } : null;
+}
+
 export function signedInState(env = process.env, exists = existsSync) {
   const f = env.WALK_WS_STORAGE_STATE;
   return f && exists(f) ? f : undefined;
@@ -50,7 +64,12 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     colorScheme: theme,
     ...(signedInState() ? { storageState: signedInState() } : {}),
   });
-  await context.route('**/*', (route) => route.continue({ headers: withBearer(route.request().url(), appHost, route.request().headers(), currentToken()) }));
+  await context.route('**/*', async (route) => {
+    const req = route.request(); const via = viaAppProxy(req.url());
+    if (!via) return route.continue({ headers: withBearer(req.url(), appHost, req.headers(), currentToken()) });
+    const response = await context.request.fetch(via.url, { method: req.method(), headers: { ...req.headers(), ...via.headers }, data: req.postDataBuffer() || undefined, maxRedirects: 0 }).catch(() => null);
+    return response ? route.fulfill({ response }) : route.abort('connectionfailed');
+  });
   await context.addInitScript((t) => { try { if (!localStorage.getItem('inspire_theme')) localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
   const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };
   const page = await context.newPage();

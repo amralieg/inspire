@@ -1,6 +1,7 @@
 // wkmvp2sr13: walk REQ-269 (dated Ask matches the source count), REQ-330 (answer table headers match values, one table, no internal prompt text) and REQ-214 (vibe adds a bar chart and a filter) on the built MVP App (WALK_APP = the delivered MVP App).
 // Usage: --rows 269,330,214 [--vp desktop|laptop]; expected values come from fixture counts passed as --n-week 119 --from 2026-09-01 --to 2026-09-07 --pm-count 1000
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { appPage } from './mvp_build.mjs';
 const a = args();
 const rows = String(a.rows || '269,330,214').split(',');
 const res = results(a.out, { walk: 'mvpapp-reqs' });
@@ -28,8 +29,9 @@ async function tablesOf(page) {
   return page.evaluate(() => [...document.querySelectorAll('table')].map((t) => ({ heads: [...t.querySelectorAll('th')].map((h) => h.innerText.trim()), rows: [...t.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.innerText.trim())) })));
 }
 for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
-  const { page, log } = await openContext(browser, { viewport, theme: 'light' });
-  await page.goto(`${APP}/#/ai001uc011/genie`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const { page, log, context } = await openContext(browser, { viewport, theme: 'light' });
+  const home = await appPage(context, a.uc);
+  await page.goto(`${APP}/#/${home}/genie`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await settle(page, 6000);
   const finish = async (id, title, m, r) => {
     r.id = `REQ-${id}_${viewport}`; r.title = title; r.viewport = viewport;
@@ -84,14 +86,14 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
   if (rows.includes('214')) {
     const m = mark(log); const r = { rag: 'PASS' };
     try {
-      await page.goto(`${APP}/#/ai001uc011`, { waitUntil: 'domcontentloaded' }); await settle(page, 5000);
+      await page.goto(`${APP}/#/${home}`, { waitUntil: 'domcontentloaded' }); await settle(page, 5000);
       const hasInput = await input(page).count();
       r.screenTabInput = hasInput;
       const q = 'Add a bar chart of total amount by payment method, and a filter on payment method';
       if (!hasInput) { await page.getByRole('button', { name: 'Genie' }).first().click(); await settle(page, 3000); }
       const o = await ask(page, q);
       res.meta.texts[`214_${viewport}`] = o.after.slice(-1800);
-      await page.goto(`${APP}/#/ai001uc011`, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+      await page.goto(`${APP}/#/${home}`, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
       const chart = await page.locator('svg.recharts-surface, .recharts-bar, [role=img], canvas, svg rect').count();
       const filter = await page.locator('select, [role=combobox], input[aria-label*=ilter i], [aria-label*=ilter i]').count();
       r.chart = chart; r.filter = filter; r.bodyTail = (await bodyText(page)).slice(0, 700);
