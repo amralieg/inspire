@@ -226,4 +226,5 @@ def spark_session():
     spark = getattr(pytest, "ci_spark", None) or SparkSession.getActiveSession()
     if spark is None:
         pytest.skip("no Spark session: serverless_ci_runner hands the notebook session to tests that take spark_session")
-    return spark
+    with _nbload.real_types_restored():
+        yield spark
