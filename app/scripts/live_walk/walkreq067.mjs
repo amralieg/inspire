@@ -8,7 +8,7 @@ import { walkSqlExecutor } from './walkSql.mjs';
 const a = args();
 const res = results(a.out, { walk: 'req-067', session: a.session });
 const browser = await launch();
-for (const k of ['session', 'uc-id', 'table', 'amount', 'currency', 'date', 'warehouse']) if (!a[k]) throw new Error(`--${k} required`);
+for (const k of ['session', 'uc-id', 'table', 'amount', 'date', 'warehouse']) if (!a[k]) throw new Error(`--${k} required`);
 
 async function sqlRows() {
   const host = (process.env.WALK_HOST || '').replace(/\/$/, '');

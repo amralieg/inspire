@@ -882,11 +882,7 @@ def duplicates_rows(head: str, body: list, genie: list) -> bool:
     return False
 
 
-def drop_tab_blocks(text: str, genie=None) -> str:
-    """A raw tab-separated dump (two or more lines with the same number of tabs) after the Genie table repeats its rows unformatted (REQ-330),
-    so it is dropped when the App shows Genie rows; with no Genie rows there is no table to repeat and the text is kept."""
-    if not any(isinstance(g, dict) and g.get("rows") for g in genie or []):
-        return text
+def tab_blocks(text: str, keep) -> str:
     lines, out, at = str(text or "").replace("\r\n", "\n").split("\n"), [], 0
     while at < len(lines):
         end = at + 1
@@ -895,8 +891,23 @@ def drop_tab_blocks(text: str, genie=None) -> str:
         if end - at < 2 or "\t" not in lines[at]:
             end = at + 1
             out.append(lines[at])
+        else:
+            out += keep(lines[at:end])
         at = end
     return "\n".join(out)
+
+
+def tab_rows_table(block: list) -> list:
+    cells = [[c.strip() for c in line.split("\t")] for line in block]
+    return ["| " + " | ".join(cells[0]) + " |", "|" + "---|" * len(cells[0])] + ["| " + " | ".join(row) + " |" for row in cells[1:]]
+
+
+def drop_tab_blocks(text: str, genie=None) -> str:
+    """A raw tab-separated dump (two or more lines with the same number of tabs) after the Genie table repeats its rows unformatted (REQ-330),
+    so it is dropped when the App shows Genie rows; with no Genie rows there is no table to repeat and the text is kept."""
+    if not any(isinstance(g, dict) and g.get("rows") for g in genie or []):
+        return text
+    return tab_blocks(text, lambda block: [])
 
 
 def drop_tables(text: str, genie=None) -> str:
@@ -998,7 +1009,8 @@ STEP_RELAY = re.compile(r"^[ \t>*_]*(?:Asked Genie\b[*_]*\s*:|Looked at \S+ reco
 
 
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
-    text = drop_tables(plain_words(STEP_RELAY.sub("", str(text or "")).strip()), genie)
+    text = plain_words(STEP_RELAY.sub("", str(text or "")).strip())
+    text = drop_tables(text if any(isinstance(g, dict) and g.get("rows") for g in genie or []) else tab_blocks(text, tab_rows_table), genie)
     if asks_one(question):
         lines, found = markdown_tables(text)
         text = "\n".join(line for n, line in enumerate(lines) if not any(a <= n < b for a, b, _, _ in found)) or text

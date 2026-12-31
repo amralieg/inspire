@@ -34,5 +34,6 @@ export function compareMoney(shownText, sqlRows) {
 export function moneySql({ table, amount, currency, date, months = 12 }) {
   const id = (s) => '`' + String(s).replace(/`/g, '') + '`';
   const t = String(table).split('.').map(id).join('.');
-  return `SELECT ${id(currency)} AS currency, SUM(${id(amount)}) AS value FROM ${t} WHERE ${id(date)} IS NOT NULL AND ${id(date)} >= add_months(date_trunc('month', current_date()), -${Number(months)}) AND ${id(date)} < date_trunc('month', current_date()) GROUP BY ${id(currency)} ORDER BY 1`;
+  const cur = currency ? id(currency) : "''";
+  return `SELECT ${cur} AS currency, SUM(${id(amount)}) AS value FROM ${t} WHERE ${id(date)} IS NOT NULL AND ${id(date)} >= add_months(date_trunc('month', current_date()), -${Number(months)}) AND ${id(date)} < date_trunc('month', current_date())${currency ? ` GROUP BY ${cur}` : ''} ORDER BY 1`;
 }

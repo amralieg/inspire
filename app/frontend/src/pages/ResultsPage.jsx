@@ -734,6 +734,7 @@ export default function ResultsPage({
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
   const runDoneIds = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'done').map((r) => String(r.id))), [bulkHere]);
+  const runRowValued = valuedNowOf(runDoneIds, valueTotals, String);
   const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
@@ -2297,12 +2298,12 @@ export default function ResultsPage({
               {calcAsk && <BulkCalculateDialog total={calcAsk.all.length} have={calcAsk.have.length} edited={calcAsk.edited} onCancel={() => setCalcAsk(null)}
                 onStart={(all) => { startCalc(all ? calcAsk.all : calcAsk.none); setCalcAsk(null); }} />}
               {docsRun.run && <DocsRunProgress />}
-              <ValueRunProgress sessionId={selectedSessionId} />
+              <ValueRunProgress sessionId={selectedSessionId} valued={runRowValued} />
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
                   onGenerate={mayEdit ? () => setDocsUcs(pickedUseCases()) : null} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
                   onUninstall={canImplement && mayEdit ? () => setUninstallAsk(pickedUseCases().filter((uc) => builtOnly([trackingIdOf(uc)], implementLatestById).length)) : null} uninstallCount={builtOnly(bulkIds, implementLatestById).length}
-                  onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows).done} of ${runProgress(bulkHere.rows).total}` : ''}
+                  onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows, runRowValued).done} of ${runProgress(bulkHere.rows, runRowValued).total}` : ''}
                   onClear={() => setBulkPicked(new Set())}
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
               )}

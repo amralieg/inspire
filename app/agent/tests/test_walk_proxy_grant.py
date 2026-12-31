@@ -459,6 +459,25 @@ console.log('STATUS dropnever', await call('DELETE', S + '/main.walk_fixture_zz'
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")
         self.assertEqual(quote_key("`a``b`.s"), "`a``b`.`s`")
 
+    def test_built_apps_on_the_app_domain_reach_through_the_app_proxy_and_nothing_else_does(self):
+        _, hp, ap = start_walk(self.ws.origin, "https://inspire-x-7.aws.example.com", lambda: REAL)
+        try:
+            self.assertIs(ap.up.pick(None), ap.up)
+            mvp = ap.up.pick("https://lifecycle-revenue-7.aws.example.com")
+            self.assertEqual((mvp.origin, mvp.token()), ("https://lifecycle-revenue-7.aws.example.com", REAL))
+            for bad in ("https://evil.example", "http://mvp-7.aws.example.com", "https://aws.example.com.evil.io"):
+                self.assertRaises(ValueError, ap.up.pick, bad)
+            self.assertRaises(ValueError, hp.up.pick, "https://mvp-7.aws.example.com")
+            self.assertEqual(child_env({}, hp, ap)["WALK_APPS_DOMAIN"], "aws.example.com")
+        finally:
+            hp.close()
+            ap.close()
+        c = http.client.HTTPConnection(self.ap.origin.split("//")[1].rsplit(":", 1)[0].strip("[]"), int(self.ap.origin.rsplit(":", 1)[1]), timeout=10)
+        c.request("GET", "/api/filters", headers={"X-Walk-Upstream": "https://evil.example"})
+        r = c.getresponse()
+        self.assertEqual((r.status, b"outside the App domain" in r.read()), (403, True))
+        c.close()
+
 
 if __name__ == "__main__":
     unittest.main()

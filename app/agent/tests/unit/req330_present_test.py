@@ -28,3 +28,14 @@ def test_req330_must_fail_a_stub_that_keeps_the_models_text_shows_a_second_misal
     monkeypatch.setattr(shell_agent, "drop_tables", lambda text, genie=None: text)
     text = shell_agent.finish_text(TAB_DUMP, QUESTION, genie=GENIE, rows=len(ROWS))
     assert "|" in text and "$3.00" in text, "the planted stub is the REQ-330 defect: a second, misaligned table"
+
+
+def test_req330_a_tab_separated_result_without_genie_rows_is_a_table_with_headers_and_rows_not_tab_text():
+    dump = "Region\tRevenue\nEast\t120\nWest\t40"
+    text = shell_agent.finish_text(f"Revenue by region.\n\n{dump}", "Revenue by region?", genie=[], rows=0)
+    assert "\t" not in text
+    lines, found = shell_agent.markdown_tables(text)
+    assert len(found) == 1
+    _start, _end, head, body = found[0]
+    assert shell_agent.table_cells(head) == ["Region", "Revenue"]
+    assert [shell_agent.table_cells(r) for r in body] == [["East", "120"], ["West", "40"]]
