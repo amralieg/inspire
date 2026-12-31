@@ -1,5 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from walk_token import split_scope
 from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS, platform_failure, run_walk_bounded
 
 
@@ -85,6 +86,10 @@ class JobSpec(unittest.TestCase):
     # REQ-515 (run 644130057920765): the walk principal needs CAN MANAGE on the App or its uninstall is refused 403.
     def test_walk_principal_gets_manage_on_the_app(self):
         self.assertEqual(app_grant_body("w1"), {"access_control_list": [{"service_principal_name": "w1", "permission_level": "CAN_MANAGE"}]})
+
+    def test_walk_scope_names_the_secret_scope_and_is_not_passed_to_the_walk(self):
+        self.assertEqual(split_scope(["--tables", "a", "--walk-scope", "s2", "--vp", "desktop"]), ("s2", ["--tables", "a", "--vp", "desktop"]))
+        self.assertEqual(split_scope(["--tables", "a"]), ("inspire_walk", ["--tables", "a"]))
 
     def test_walk_principal_manages_the_app_named_by_its_url_when_no_app_name_is_passed(self):
         self.assertEqual(app_name_of("https://inspire-c178-walkb-8259555029405006.gcp.databricksapps.com"), "inspire-c178-walkb")

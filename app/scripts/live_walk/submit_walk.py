@@ -176,7 +176,7 @@ if __name__ == "__main__":
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
-    a.app_name = app_name_of(a.app, a.app_name)
+    a.app_name = None if "--walk-scope" in a.extra else app_name_of(a.app, a.app_name)
     if a.app_name:
         import base64
         sec = json.loads(subprocess.run(["databricks", "secrets", "get-secret", "inspire_walk", "client_id", "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
