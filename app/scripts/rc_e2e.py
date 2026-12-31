@@ -11,7 +11,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCOPE = ROOT / "app" / "docs" / "requirements" / "rc1_scope.txt"
 LIVE = ROOT / "app" / "scripts" / "live_walk"
-PROFILES = ("my-aws", "my-gcp", "my-uae")
+PROFILES = ("my-aws", "my-gcp", "my-uae", "my-adp")
 FULL_E2E = ("journey.mjs", ["--phase", "start", "--tables", "{tables}", "--ttfuc"])
 SESSION = ["--session", "{session}"]
 MVP = ["--", "--uc", "{uc}", "--phase", "build", "--database", "{database}", "--warehouse", "{warehouse}", "--session", "{session}"]

@@ -34,8 +34,14 @@ class RcE2e(unittest.TestCase):
         covered = {s["row"] for s in walks} | {r for r in rc_e2e.scope_rows() if rc_e2e.WALKS[r] == rc_e2e.FULL_E2E}
         self.assertEqual(covered - {"E2E"}, set(rc_e2e.scope_rows()))
         self.assertIn("E2E", {s["row"] for s in walks})
-        self.assertEqual({s["profile"] for s in steps}, {"my-aws", "my-gcp", "my-uae"})
+        self.assertEqual({s["profile"] for s in steps}, {"my-aws", "my-gcp", "my-uae", "my-adp"})
         self.assertEqual({s["kind"] for s in steps}, {"build", "install", "health", "walk"})
+
+    def test_my_adp_is_an_e2e_profile_with_install_and_health(self):
+        self.assertIn("my-adp", rc_e2e.PROFILES)
+        steps = rc_e2e.plan("v1.6.3-rc.4", {})
+        for kind in ("install", "health"):
+            self.assertIn("my-adp", {s["profile"] for s in steps if s["kind"] == kind})
 
     def test_dry_run_prints_and_submits_nothing(self):
         out = subprocess.run([sys.executable, str(HERE / "rc_e2e.py"), "--tag", "v1.6.3-rc.4", "--dry-run"], capture_output=True, text=True)
@@ -108,7 +114,7 @@ class RcE2e(unittest.TestCase):
 
     def test_walks_count_every_profile_toward_the_live_cap(self):
         argv = rc_e2e.walk_argv("my-aws", "inspire-rc5", "x.mjs", [])
-        self.assertEqual([argv[i + 1] for i, t in enumerate(argv) if t == "--also-profile"], ["my-gcp", "my-uae"])
+        self.assertEqual([argv[i + 1] for i, t in enumerate(argv) if t == "--also-profile"], ["my-gcp", "my-uae", "my-adp"])
 
     def test_walk_queues_while_the_live_cap_refuses(self):
         import types, tempfile
