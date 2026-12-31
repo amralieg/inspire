@@ -91,10 +91,11 @@ export function verdict1635({ buttons = [], typed = '', posts = [] }) {
   const why = adds.length ? `the vibe dialog still shows ${adds.map((b) => `"${b}"`).join(', ')}` : sent.length ? `no Add vibe button among ${buttons.length} dialog buttons; Rebuild sent the typed text to ${sent.map((p) => p.url.replace(/\?.*$/, '')).join(', ')}` : `no request after Rebuild carried the typed text (${posts.length} requests seen)`;
   return { ok, evidence: why };
 }
-export function verdict1640({ selfOpened = [], steps = [], reachedStart = false, cleared = [] }) {
+export function verdict1640({ selfOpened = [], steps = [], reachedStart = false, cleared = [], choice = '' }) {
   const ok = !selfOpened.length && reachedStart;
-  const why = selfOpened.length ? `the use case details drawer opened by itself after Next on ${selfOpened.map((s) => `"${s}"`).join(', ')}` : reachedStart ? `Next moved through ${steps.length} steps to the build button with no drawer opening` : `Next did not reach the build button after ${steps.length} steps`;
-  return { ok, evidence: cleared.length ? `${why}; before Next the walk left ${cleared.join(', ')}` : why };
+  const why = selfOpened.length ? `the use case details drawer opened by itself after Next on ${selfOpened.map((s) => `"${s}"`).join(', ')}` : reachedStart ? `Next moved through ${steps.length} steps (${steps.map((x) => `"${x}"`).join(', ')}) to the build button with no drawer opening` : `Next did not reach the build button after ${steps.length} steps`;
+  const said = choice ? `with How to build "${choice}", ${why}` : why;
+  return { ok, evidence: cleared.length ? `${said}; before Next the walk left ${cleared.join(', ')}` : said };
 }
 export function wizardLoading(text = '') { return /Loading the steps|Loading the use case/.test(text); }
 export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }

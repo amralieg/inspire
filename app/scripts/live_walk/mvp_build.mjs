@@ -158,13 +158,16 @@ export async function run(argv = process.argv.slice(2)) {
       await dlg.waitFor({ state: 'visible', timeout: 30000 });
       const start = dlg.getByRole('button', { name: /All Good, Build it Now/ });
       const steps = []; const selfOpened = []; const cleared = [];
-      if (a['clear-details']) {
+      const clearOn = a['clear-details'] && a['clear-details'] !== '1' ? new RegExp(a['clear-details'], 'i') : null;
+      const clearDetails = async (at) => {
         await page.locator('[data-use-case-details-open]').first().click();
         const d = page.locator('[data-use-case-drawer]').first(); await d.waitFor({ timeout: 20000 });
-        for (const l of ['Goal sentence', 'Decision owner']) { await d.getByLabel(l).first().fill(''); cleared.push(`${l} "${await d.getByLabel(l).first().inputValue()}"`); }
+        for (const l of ['Goal sentence', 'Decision owner']) { await d.getByLabel(l).first().fill(''); cleared.push(`${l} "${await d.getByLabel(l).first().inputValue()}"${at ? ` on "${at}"` : ''}`); }
         await d.getByRole('button', { name: 'Close details' }).first().click(); await page.waitForTimeout(1500);
-      }
+      };
+      if (a['clear-details'] && !clearOn) await clearDetails('');
       for (let k = 0; k < 14 && !(await start.count()); k++) {
+        if (a['build-choice'] && await dlg.locator('[data-build-choice]').count()) { await dlg.locator(`[data-build-choice="${a['build-choice']}"] input`).first().check(); await page.waitForTimeout(1000); }
         const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
         if (await gone.count()) await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {});
         const g = dlg.locator('[data-grouping-choice]');
@@ -177,11 +180,13 @@ export async function run(argv = process.argv.slice(2)) {
         const n = dlg.getByRole('button', { name: /^Next/ });
         for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
         if (!(await n.count())) break;
-        steps.push(`step ${k + 1}`);
+        const at = (await dlg.locator('li[aria-current="step"]').first().innerText().catch(() => '')).replace(/^\d+\.\s*/, '').trim() || `step ${k + 1}`;
+        if (clearOn && !cleared.length && clearOn.test(at)) await clearDetails(at);
+        steps.push(at);
         await n.first().click(); await page.waitForTimeout(2500);
         const drawer = page.locator('[data-use-case-drawer]').first();
         if (await drawer.isVisible().catch(() => false)) {
-          selfOpened.push(`step ${k + 1}`);
+          selfOpened.push(at);
           await shot('REQ-1640_drawer');
           const goal = drawer.getByLabel('Goal sentence').first();
           if (!(await goal.inputValue().catch(() => '')).trim()) await goal.fill(`Decide the next actions for ${a.uc} each week`);
@@ -194,7 +199,7 @@ export async function run(argv = process.argv.slice(2)) {
       const free = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
       if (await free.count()) await free.click().catch(() => {});
       const reachedStart = await start.first().waitFor({ state: 'visible', timeout: 90000 }).then(() => true, () => false);
-      const v1640 = verdict1640({ selfOpened, steps, reachedStart, cleared });
+      const v1640 = verdict1640({ selfOpened, steps, reachedStart, cleared, choice: a['build-choice'] });
       rowLine('REQ-1640', v1640.ok ? 'PROVEN' : 'FAIL', `${v1640.evidence} shot=shots/${selfOpened.length ? 'REQ-1640_drawer' : 'REQ-329_wizard'}.png`);
       if (!reachedStart) throw new Error('the wizard never showed All Good, Build it Now');
       await shot('REQ-329_wizard');
