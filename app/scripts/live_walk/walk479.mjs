@@ -5,6 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
+import { uninstallSpec } from './lifecyclePlan.mjs';
 import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant, buildFailure } from './walk479lib.mjs';
 
 const a = args();
@@ -117,7 +118,7 @@ async function main() {
   }
 
   // D-33: uninstall what the Build created.
-  const un = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: { ...spec(), uninstall: true } });
+  const un = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: uninstallSpec(spec()) });
   const done = un.ok ? await until('uninstall', async () => { const x = await statusOf(); return /uninstalled/i.test(x.st) || x.st === 'failed' ? x : null; }).catch((e) => ({ st: e.message })) : { st: `submit ${un.status}` };
   row('R479-cleanup', /uninstalled/i.test(done.st) ? [] : [`uninstall status ${done.st}`], 'use case assets');
 }

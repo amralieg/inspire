@@ -1345,8 +1345,8 @@ export function defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessi
   const id = caseIdOf(uc);
   const resultTable = nameOrEmpty(() => defaultResultTable(inspireDatabase, id, sessionId, businessName));
   const measures = listOf(uc?.measures_of_success || uc?._v130?.measuresOfSuccess).slice(0, 3).map(placeholderWords);
-  const goal = placeholderWords(uc?.statement || uc?.Statement || uc?.business_value || '').trim().slice(0, 500);
-  const decisionOwner = String(owner || uc?.sponsor || uc?.Sponsor || '').trim();
+  const goal = placeholderWords(uc?.statement || uc?.Statement || uc?.business_value || uc?.['Business Value'] || '').trim().slice(0, 500);
+  const decisionOwner = String(owner || uc?.beneficiary || uc?.Beneficiary || uc?.sponsor || uc?.Sponsor || '').trim();
   const useCaseName = nameOfUseCase(uc);
   return {
     use_case_id: id,
@@ -1483,8 +1483,22 @@ export function specFromLatest(latest, fallback, assets = {}) {
   const held = specFromHeld(latest);
   const spec = held ? withStoredLeaves(edited, held) : edited;
   if (isSpecMap(spec.config?.widgets)) spec.config = { ...spec.config, widgets: latestRunScope({ ...latest, spec_json: spec }).values };
-  const noted = withSettingsNote(spec, '');
+  const noted = withBlanksFilled(withSettingsNote(spec, ''), fallback);
   return noted.money ? withMoneyRule(noted, noted.money) : noted;
+}
+
+const blankText = (value) => !String(value ?? '').trim();
+
+export function withBlanksFilled(spec, fallback) {
+  const owned = blankText(spec.use_case?.decision_owner) ? withDecisionOwner(spec, fallback.use_case.decision_owner) : spec;
+  const kept = owned.use_case || {};
+  const useCase = {
+    ...kept,
+    goal: blankText(kept.goal) ? fallback.use_case.goal : kept.goal,
+    success_measures: (kept.success_measures || []).some((m) => !blankText(m)) ? kept.success_measures : fallback.use_case.success_measures,
+  };
+  const config = blankText(owned.config?.result_table) ? { ...owned.config, result_table: fallback.config.result_table } : owned.config;
+  return { ...owned, use_case: useCase, config };
 }
 
 const PER_USE_CASE_OUTPUTS = {
@@ -2112,6 +2126,10 @@ function stepOf(id, mode, spec, scope) {
   const step = wizardSteps(mode, spec, scope).find((s) => s.id === id);
   if (!step) throw new Error(`unknown wizard step '${id}'`);
   return step;
+}
+
+export function stepAsks(step, section, spec, extras = {}, mode = 'mvp') {
+  return stepOf(step, mode, spec, extras.scopeSteps).sections.includes(section);
 }
 
 export function stepErrors(step, spec, extras = {}, mode = 'mvp') {

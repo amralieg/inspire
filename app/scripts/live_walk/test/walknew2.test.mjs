@@ -116,6 +116,15 @@ test('REQ-1589: 200 JSON with a run id passes; non-200, non-JSON, parse error te
   bad(W.judge1589, { ...f, seen: [{ status: 200, json: null }] }, 'not json'); bad(W.judge1589, { ...f, text: 'Unexpected token <' }, 'parse error'); bad(W.judge1589, { ...f, started: {} }, 'no run id');
 });
 
+test('REQ-1589: a 202 start counts as its followed launch answer: resolved 200 passes, unresolved or failed fails', () => {
+  const f = { text: '', started: { run_id: '7' } };
+  const run = (seen, launches) => W.judge1589({ ...f, seen: W.finalStarts(seen, launches) });
+  const slow = [{ status: 202, json: { launch_id: 'L1' }, launch: 'L1' }];
+  assert.deepEqual(run(slow, { L1: { status: 200, json: { run_id: '7' } } }), []);
+  assert.ok(run(slow, {}).length > 0, 'an unresolved 202 must fail');
+  assert.ok(run(slow, { L1: { status: 500, json: {} } }).length > 0, 'a failed launch must fail');
+});
+
 test('REQ-1591: a non-manager launcher reads the run and may cancel it; managers, 403s, refusals fail', () => {
   const f = { id: '5', manager: false, run: 200, out: 200, cancel: { allowed: true }, monitor: 'Run 5', controls: 2 };
   good(W.judge1591, f);
@@ -126,4 +135,11 @@ test('REQ-1591: a non-manager launcher reads the run and may cancel it; managers
 
 test('walknew2 BLOCKED, never PASS, without the inputs that prove the row', async () => {
   for (const req of ['REQ-1485', 'REQ-1573']) assert.match((await STEPS.find((s) => s.req === req).fn({ page: null })).evidence, /^BLOCKED: /, req);
+});
+
+test('REQ-1558: the walk reads the newest finished session that has a deep value row, never the first session', async () => {
+  const { firstSessionWith } = await import('../walk432.mjs');
+  const rows = { 9: [{ step_name: 'Other' }], 8: [{ step_name: 'go/inspire is working on valuing the shortlisted use cases' }], 7: [{ step_name: 'Deep Value' }] };
+  assert.equal(await firstSessionWith(['9', '8', '7'], async (sid) => W.hasDeepValueRow(rows[sid])), '8');
+  assert.equal(await firstSessionWith(['9'], async (sid) => W.hasDeepValueRow(rows[sid])), '');
 });

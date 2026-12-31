@@ -3,6 +3,7 @@
 // Without --session the walk takes the first run of the App that has use cases; a fresh App with no run fails the row with that reason.
 import { checks, main } from './rowwalk.mjs';
 import { APP } from './walklib.mjs';
+import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
 
 const TOKEN = process.env.WALK_TOKEN || '';
 const get = async (path) => {
@@ -16,14 +17,39 @@ export async function servedAssets() {
   return [...text.matchAll(/\/assets\/(index-[A-Za-z0-9_-]+\.(?:js|css))/g)].map((m) => m[1]).sort();
 }
 
-export async function findSession(a) {
+export const useCaseList = (body) => (Array.isArray(body) ? body : body?.usecases || body?.use_cases || []);
+export const SESSION_PROBE_CAP = 10;
+export function finishedSessions(body, cap = SESSION_PROBE_CAP) {
+  const list = Array.isArray(body) ? body : (body?.sessions || []);
+  return list.filter((x) => (x.session_id || x.id) && String(x.processing_status || '').toLowerCase() === 'done').map((x) => String(x.session_id || x.id)).slice(0, cap);
+}
+
+export async function firstSessionWith(sids, has) {
+  for (const sid of sids) if (await has(sid)) return sid;
+  return '';
+}
+
+export async function findSession(a, needs = null) {
   if (a.session) return String(a.session);
   const d = (await get('/api/defaults')).body || {};
   if (!d.inspireDatabase || !d.warehouseId) return '';
-  const s = await get(`/api/inspire/sessions?inspire_database=${encodeURIComponent(d.inspireDatabase)}&warehouse_id=${encodeURIComponent(d.warehouseId)}`);
-  const list = Array.isArray(s.body) ? s.body : (s.body?.sessions || []);
-  const withUcs = list.find((x) => Number(x.use_case_count ?? x.useCaseCount ?? x.total_use_cases ?? x.usecases ?? 1) > 0 && (x.session_id || x.id));
-  return withUcs ? String(withUcs.session_id || withUcs.id) : '';
+  const q = `inspire_database=${encodeURIComponent(d.inspireDatabase)}&warehouse_id=${encodeURIComponent(d.warehouseId)}`;
+  const has = async (sid) => useCaseList((await get(`/api/inspire/usecases?${q}&session_id=${encodeURIComponent(sid)}`)).body).length > 0 && (!needs || await needs(q, sid));
+  return firstSessionWith(finishedSessions((await get(`/api/inspire/sessions?${q}`)).body), has);
+}
+
+export function firstUseCase(list) {
+  const x = (list || []).find((u) => u.id || u.use_case_id);
+  return x ? { id: String(x.id || x.use_case_id), title: storedNameOfUseCase(x) || '' } : { id: '', title: '' };
+}
+
+export async function findUseCase(a) {
+  const sid = await findSession(a);
+  const d = (await get('/api/defaults')).body || {};
+  if (!sid || !d.inspireDatabase || !d.warehouseId) return { id: '', title: '' };
+  const q = `inspire_database=${encodeURIComponent(d.inspireDatabase)}&warehouse_id=${encodeURIComponent(d.warehouseId)}&session_id=${encodeURIComponent(sid)}`;
+  const got = firstUseCase(useCaseList((await get(`/api/inspire/usecases?${q}`)).body));
+  return { ...got, id: a['uc-id'] || got.id, title: a['uc-title'] || got.title, session: sid };
 }
 
 export const spec = {

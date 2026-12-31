@@ -1,6 +1,7 @@
 // REQ-285 / REQ-288 on a built entity-matching MVP App: bulk "Resolve" changes status only (merge count unchanged);
 // Unmerge works from the row; Recent changes lists and undoes a batch. Writes only the scratch MVP's own records.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { appPage } from './mvp_build.mjs';
 const a = args();
 const res = results(a.out, { walk: 'mvp285-288' });
 const browser = await launch();
@@ -15,7 +16,7 @@ for (const vp of ['desktop', 'laptop']) {
     r.shot = `shots/${id}_${vp}.png`; await page.screenshot({ path: `${a.out}/${r.shot}` }).catch(() => {});
     r.log = since(log, m); r.rag = r.pass && !r.log.consoleErrors.length && !r.log.badResponses.length ? 'PASS' : 'FAIL'; res.rows.push(r); res.save();
   };
-  await page.goto(`${APP}/#/ai015uc001/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
+  await page.goto(`${APP}/#/${await appPage(context, a.uc)}/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
   await page.locator('tbody tr').first().waitFor({ timeout: 90000 });
   await row('REQ285', async (r) => {
     const c0 = await counts(page); r.c0 = c0;

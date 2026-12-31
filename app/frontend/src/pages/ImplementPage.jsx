@@ -1112,8 +1112,11 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setCollected({ at: refreshKey, entries: next });
     setCollectError(saveCollectedVibes(collectedKey, next) ? '' : COLLECT_LOST);
   };
-  const addAsk = (text, replaces = []) => keepCollected(rephrasedAsk(text, replaces)
-    .reduce((list, out) => collectRemoval(list, out.id, out.label, out.text), collectAsk(vibes, text)));
+  const addAsk = (text, replaces = []) => {
+    const next = rephrasedAsk(text, replaces).reduce((list, out) => collectRemoval(list, out.id, out.label, out.text), collectAsk(vibes, text));
+    keepCollected(next);
+    return next;
+  };
   const removeAsk = (asset, ask) => keepCollected(collectRemoval(vibes, asset.id, asset.label, ask));
   const dropAsk = (entry) => keepCollected(dropCollected(vibes, entry));
   const openFeatures = (seed = null) => {
@@ -1121,16 +1124,22 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setFeatures((prev) => ({ at: (prev?.at || 0) + 1, seed }));
   };
   const addFeature = (text, replaces) => {
-    addAsk(text, replaces);
+    const next = addAsk(text, replaces);
     const reported = features?.seed?.feedback;
-    if (!reported) return;
+    if (!reported) return next;
     setFeatures((prev) => (prev ? { ...prev, seed: { ...prev.seed, feedback: null } } : prev));
     issues.setStatus(reported, 'vibe', text.trim()).catch((e) => setError(`The vibe is added, but go/inspire could not mark the reported issue: ${e.message}`));
+    return next;
   };
-  const closeFeatures = () => setFeatures(null);
-  const openSettings = () => {
+  const keepTyped = (typed, replaces = []) => (typeof typed === 'string' && typed.trim() ? addFeature(typed, replaces) : vibes);
+  const closeFeatures = (typed, replaces) => {
+    keepTyped(typed, replaces);
     setFeatures(null);
-    onEdit({ step: 'vibes', collected: vibes }, live);
+  };
+  const openSettings = (typed, replaces) => {
+    const collected = keepTyped(typed, replaces);
+    setFeatures(null);
+    onEdit({ step: 'vibes', collected }, live);
   };
   const openDrawer = (id) => {
     setCardFailed(false);
@@ -1260,7 +1269,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   // RC6-D-05: the uninstall row is the newest version; the version it uninstalled is the newest built one before it.
   const builtBefore = uninstalled ? ([...history].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0)).find((r) => IMPLEMENT_DONE_STATUSES.includes(String(r?.status)))?.spec_version ?? null) : null;
   const nextSpec = built && latest ? rebuildSpec(latest, vibes) : null;
-  const choices = builtOn != null && String(nextSpec?.vibes ?? '').trim()
+  const choices = builtOn != null && nextSpec
     ? vibePreviousChoices(liveVersionForVibes(history), (latest?.spec_version ?? 0) + 1, Boolean(nextSpec.outputs?.alert), liveAppVersion(history) != null) : [];
   const versionLines = appVersionLines(history);
   const buildAgain = canBuildAgain(latest, { edited, missing });
@@ -1281,8 +1290,11 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setRebuildError(TERMINAL_NEEDS_CHANGE);
     return false;
   };
-  const rebuild = async () => {
+  const rebuild = async (typed, replaces) => {
     setRebuildError('');
+    return rebuildAsks(keepTyped(typed, replaces));
+  };
+  const rebuildAsks = async (vibes) => {
     if (!vibes.length) {
       if (await sendAgain()) setFeatures(null);
       return;
@@ -2109,7 +2121,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       {features && !readOnly && built && (
         <VibeFeatures key={features.at} name={item.name} entries={vibes} assets={pickable} seed={features.seed} active={active} busy={submitBusy}
           error={rebuildError || error} built={builtOn} choices={choices} previous={previous} blocked={rebuildBlocked}
-          onPrevious={setPrevious} onAdd={addFeature} onDrop={dropAsk} onRemoveAsk={removeAsk} onRebuild={rebuild} onOpenSettings={onEdit ? openSettings : null} onClose={closeFeatures} />
+          onPrevious={setPrevious} onDrop={dropAsk} onRemoveAsk={removeAsk} onRebuild={rebuild} onOpenSettings={onEdit ? openSettings : null} onClose={closeFeatures} />
       )}
     </div>
     </>

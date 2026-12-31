@@ -324,7 +324,7 @@ async function triggerDemoDataPipeline(
   if (!createResp.ok) {
     const refusalBody = await createResp.text();
     logApiBody('Demo job create', createResp.status, refusalBody);
-    throw new Error(apiRefusalText('create the demo job', createResp.status, refusalBody));
+    throw Object.assign(new Error(apiRefusalText('create the demo job', createResp.status, refusalBody)), createResp.status === 403 ? { statusCode: 403 } : {});
   }
   const { job_id: jobId } = await createResp.json();
   const viewer = await grantJobViewer(dbFetch, host, token, jobId, launchedBy);

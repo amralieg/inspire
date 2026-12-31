@@ -33,7 +33,7 @@ SUITE_ROOT = {
     "appzip": ("app/scripts/test", ("*.test.mjs",)),
     "livewalk": ("app/scripts/live_walk/test", ("*.test.mjs",)),
 }
-DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend"), "livewalk": ("app/frontend",)}
+DEPS_DIRS = {"backend": ("app/backend", "app/frontend"), "shell": ("app/agent/agent/app_shell/web",), "frontend": ("app/frontend", "app/backend"), "appzip": ("app/backend", "app/frontend"), "livewalk": ("app/frontend", "app/backend")}
 NODE_ONLY_SUITES = ("py",)
 BROWSER_FILE_CONCURRENCY = 3
 NODE_TEST_TIMEOUT_MS = 300000  # REQ-1227: 120 s killed contrast, trackpad and recording-walk tests on loaded shards
@@ -334,6 +334,25 @@ def suite_shard_count(suite, paths, durations=None):
 BROWSER_SUITES = ("frontend", "shell")
 TIMED_ASSERT = re.compile(r"waitFor\(\{ timeout: 1000 \}\)|assert[^;\n]*\b\w*(?:ms|Ms|MS)\b[^;\n]*[<>]|\b\w*(?:ms|Ms|MS)\b\s*<=?\s*[\w.]+\s*\*")
 TIMED_IMPORT = re.compile(r"""^import\s+['"](\./[^'"]+\.test\.mjs)['"]""", re.M)
+ELAPSED_VAR = re.compile(r"\b(\w+)\s*=\s*(?:performance|Date)\.now\(\)\s*-")
+
+
+def asserts_elapsed(src):
+    return bool(TIMED_ASSERT.search(src)) or any(re.search(r"assert[^;\n]*\b%s\b\s*<" % re.escape(n), src) for n in set(ELAPSED_VAR.findall(src)))
+
+
+def cpu_quota(path="/sys/fs/cgroup/cpu.max"):
+    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+    try:
+        with open(path, encoding="utf-8") as f:
+            quota, period = f.read().split()[:2]
+        return max(1, min(cpus, int(quota) // int(period)))
+    except (OSError, ValueError):
+        return cpus
+
+
+def browser_cmd(cmd, cpus):
+    return [("--test-concurrency=%d" % max(1, min(BROWSER_FILE_CONCURRENCY, cpus))) if a.startswith("--test-concurrency=") else a for a in cmd]
 
 
 def timed_files(root, files):
@@ -347,7 +366,7 @@ def timed_files(root, files):
     out = []
     for f in files:
         src = text(f)
-        if TIMED_ASSERT.search(src) or any(TIMED_ASSERT.search(text(os.path.join(os.path.dirname(f), m))) for m in TIMED_IMPORT.findall(src)):
+        if asserts_elapsed(src) or any(asserts_elapsed(text(os.path.join(os.path.dirname(f), m))) for m in TIMED_IMPORT.findall(src)):
             out.append(f)
     return out
 
@@ -578,13 +597,29 @@ def run(cmd, cwd, env=None, progress=None, shares=None, root=None, files=()):
         return code, out
 
 
+GIT_SHIP = ".ci_git"
+
+
 def init_git(root):
-    """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
-    for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "commit", "-q", "--no-verify", "-m", "snapshot"]):
+    """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree.
+    REQ-RC-CI: the submitter ships the commit graph and tags (GIT_SHIP) so rc_status proof checks run on real history."""
+    ship = os.path.join(root, GIT_SHIP)
+    steps = [["git", "init", "-q"]]
+    if os.path.isdir(ship):
+        with open(os.path.join(ship, "refs")) as f:
+            refs = [ln.split() for ln in f if ln.strip()]
+        steps += [["sh", "-c", "git unpack-objects -q < %s/commits.pack" % GIT_SHIP]]
+        steps += [["git", "update-ref", ref, sha] for ref, sha in refs]
+        steps += [["git", "add", "-A", "--", ".", ":!" + GIT_SHIP], ["git", "write-tree"]]
+    else:
+        steps += [["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "commit", "-q", "--no-verify", "-m", "snapshot"]]
+    for cmd in steps:
         code, out = run(cmd, root)
         if code:
             print("git setup failed: " + out[-500:])
             return False
+    if os.path.isdir(ship):
+        shutil.rmtree(ship)
     return True
 
 
@@ -706,6 +741,10 @@ def main(sha, suite, shard, files_globs, snapshot, deps="", collect_only="", spa
             detail = "pytest died on signal rc=%d" % code
     else:
         sub, pre, cmd = NODE_CMD[use]
+        if use in BROWSER_SUITES:
+            cpus = cpu_quota()
+            cmd = browser_cmd(cmd, cpus)
+            print("cpu quota %d: %s" % (cpus, cmd[2]))
         cwd = os.path.join(root, sub)
         env = test_host_env(node_env or dict(os.environ))
         code, out = run(list(pre), cwd, env) if pre else (0, "")

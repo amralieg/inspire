@@ -57,3 +57,16 @@ def test_the_unreadable_source_sentence_names_no_table_and_shows_no_grant_comman
 def test_the_lakebase_schema_denied_sentence_shows_no_grant_command_or_raw_error(agent_ns):
     text = agent_ns["implement_lakebase_schema_denied"]("main.s.orders_synced", "sample-builder")
     assert "GRANT" not in text and "TABLE_OR_VIEW_NOT_FOUND" not in text and "orders_synced" not in text and "[" not in text, text
+
+
+def test_req260_the_unreadable_table_and_lakebase_denied_texts_show_no_grant_command_or_error_code(agent_ns):
+    texts = [
+        agent_ns["inspire_unreadable_text"](["main.s.orders", "main.s.items"], "the app identity", "label"),
+        agent_ns["inspire_unreadable_text"](["main.s.orders"], "the app identity"),
+        agent_ns["implement_lakebase_schema_denied"]("main.s.orders", "builder-id"),
+        agent_ns["implement_lakebase_schema_denied"]("main.s.orders"),
+    ]
+    for text in texts:
+        for bad in ("GRANT ", "TABLE_OR_VIEW_NOT_FOUND", "INSUFFICIENT_PERMISSIONS", "[", "main.s.orders", "main.s.items"):
+            assert bad not in text, (bad, text)
+        assert internal_hits(text) == [], text

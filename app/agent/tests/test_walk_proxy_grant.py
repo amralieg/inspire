@@ -1,9 +1,10 @@
 import glob, http.client, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, unittest
 from collections import Counter
+from unittest import mock
 
 LIVE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "live_walk")
 sys.path.insert(0, LIVE)
-from walk_proxy import NO_PERSON_GRANTS, LoopbackServer, app_policy, child_env, quote_key, start_walk
+from walk_proxy import NO_PERSON_GRANTS, LoopbackServer, Upstream, app_policy, child_env, quote_key, start_walk
 
 REAL = "real-walk-token-0123456789"
 GRANT_BODY = json.dumps({"warehouse_id": "w", "statement": "GRANT ALL PRIVILEGES ON CATALOG c TO `u`"})
@@ -397,6 +398,66 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
         self.assertEqual(seen, [("/api/inspire/implement/submit", []), ("/api/inspire/implement/submit", []), ("/api/inspire/implement/uninstall-one", []),
                                 ("/api/inspire/implement/create-schema", []), ("/api/run", ["1"])])
 
+    def test_origin_and_referer_the_page_sent_to_the_proxy_reach_the_app_as_its_own_origin(self):
+        seen = []
+
+        class App(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                seen.append((self.headers.get("Origin"), self.headers.get("Referer")))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        app = LoopbackServer(("::1", 0), App)
+        threading.Thread(target=app.serve_forever, daemon=True).start()
+        app_origin = f"http://[::1]:{app.server_address[1]}"
+        _, hp, ap = start_walk(self.ws.origin, app_origin, lambda: REAL)
+        try:
+            c = http.client.HTTPConnection("::1", int(ap.origin.rsplit(":", 1)[1]), timeout=10)
+            c.request("POST", "/api/demo-data/start", b"{}", {"Content-Type": "application/json", "Origin": ap.origin, "Referer": ap.origin + "/x"})
+            c.getresponse().read()
+            c.close()
+        finally:
+            hp.close()
+            ap.close()
+            app.shutdown()
+        self.assertEqual(seen, [(app_origin, app_origin + "/x")])
+
+    def test_origin_and_referer_to_a_sibling_upstream_stay_the_app_origin(self):
+        seen = []
+
+        class Sib(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                seen.append((self.headers.get("Origin"), self.headers.get("Referer")))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        sib = LoopbackServer(("::1", 0), Sib)
+        threading.Thread(target=sib.serve_forever, daemon=True).start()
+        port = sib.server_address[1]
+        app_origin = "https://inspire-x-7.aws.example.com"
+        _, hp, ap = start_walk(self.ws.origin, app_origin, lambda: REAL)
+        try:
+            with mock.patch.object(Upstream, "connect", lambda self: http.client.HTTPConnection("::1", port, timeout=10)):
+                c = http.client.HTTPConnection("::1", int(ap.origin.rsplit(":", 1)[1]), timeout=10)
+                c.request("POST", "/api/demo-data/start", b"{}", {"Content-Type": "application/json", "X-Walk-Upstream": "https://sib-7.aws.example.com", "Origin": ap.origin, "Referer": ap.origin + "/x"})
+                c.getresponse().read()
+                c.close()
+        finally:
+            hp.close()
+            ap.close()
+            sib.shutdown()
+        self.assertEqual(seen, [(app_origin, app_origin + "/x")])
+
     def test_dir_acl_patch_only_on_a_folder_the_walk_made_and_only_can_manage(self):
         out = self.node("""
 const call = async (m, p, b) => (await fetch(process.env.WALK_HOST + p, { method: m, body: JSON.stringify(b) })).status;
@@ -458,6 +519,25 @@ console.log('STATUS dropnever', await call('DELETE', S + '/main.walk_fixture_zz'
     def test_quote_key_quotes_every_part(self):
         self.assertEqual(quote_key("c.s.t"), "`c`.`s`.`t`")
         self.assertEqual(quote_key("`a``b`.s"), "`a``b`.`s`")
+
+    def test_built_apps_on_the_app_domain_reach_through_the_app_proxy_and_nothing_else_does(self):
+        _, hp, ap = start_walk(self.ws.origin, "https://inspire-x-7.aws.example.com", lambda: REAL)
+        try:
+            self.assertIs(ap.up.pick(None), ap.up)
+            mvp = ap.up.pick("https://lifecycle-revenue-7.aws.example.com")
+            self.assertEqual((mvp.origin, mvp.token()), ("https://lifecycle-revenue-7.aws.example.com", REAL))
+            for bad in ("https://evil.example", "http://mvp-7.aws.example.com", "https://aws.example.com.evil.io"):
+                self.assertRaises(ValueError, ap.up.pick, bad)
+            self.assertRaises(ValueError, hp.up.pick, "https://mvp-7.aws.example.com")
+            self.assertEqual(child_env({}, hp, ap)["WALK_APPS_DOMAIN"], "aws.example.com")
+        finally:
+            hp.close()
+            ap.close()
+        c = http.client.HTTPConnection(self.ap.origin.split("//")[1].rsplit(":", 1)[0].strip("[]"), int(self.ap.origin.rsplit(":", 1)[1]), timeout=10)
+        c.request("GET", "/api/filters", headers={"X-Walk-Upstream": "https://evil.example"})
+        r = c.getresponse()
+        self.assertEqual((r.status, b"outside the App domain" in r.read()), (403, True))
+        c.close()
 
 
 if __name__ == "__main__":

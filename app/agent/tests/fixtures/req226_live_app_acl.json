@@ -1,0 +1,44 @@
+{
+ "object_type": "apps",
+ "access_control_list": [
+  {
+   "group_name": "users",
+   "all_permissions": [
+    {
+     "permission_level": "CAN_USE",
+     "inherited": false
+    }
+   ]
+  },
+  {
+   "user_name": "builder@example.com",
+   "all_permissions": [
+    {
+     "permission_level": "CAN_MANAGE",
+     "inherited": false
+    }
+   ]
+  },
+  {
+   "service_principal_name": "0d4c78d5-d396-495b-ba46-10076e4dfad9",
+   "all_permissions": [
+    {
+     "permission_level": "CAN_MANAGE",
+     "inherited": false
+    }
+   ]
+  },
+  {
+   "group_name": "admins",
+   "all_permissions": [
+    {
+     "permission_level": "CAN_MANAGE",
+     "inherited": true,
+     "inherited_from_object": [
+      "/apps"
+     ]
+    }
+   ]
+  }
+ ]
+}

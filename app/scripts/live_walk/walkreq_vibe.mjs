@@ -1,15 +1,18 @@
 // REQ-214: vibe "Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise" on a built MVP; the scoreboard must match what the published App serves.
 // Usage: walkreq_vibe.mjs <name> -- --session <id> --uc-id AI010UC001 --vp desktop|laptop --phase start|check
-// start: Add or change features, type the vibe, Add vibe, Rebuild (REQ-1088: never waits on the build). check (after the build job ends): read the scoreboard, open the App, compare.
+// start: Add or change features, type the vibe, Rebuild (REQ-1088: never waits on the build). check (after the build job ends): read the scoreboard, open the App, compare.
 import { vibeScoreboardVerdict } from './mvpChecks.mjs';
-import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { findUseCase } from './walk432.mjs';
+import { args, launch, openContext, settle, results, mark, since, vibeDialog, APP } from './walklib.mjs';
 
 const VIBE = 'Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise';
 const a = args();
+const found = await findUseCase(a);
+Object.assign(a, { session: found.session || a.session, 'uc-id': found.id, 'uc-title': found.title });
 const res = results(a.out, { walk: 'req-vibe', session: a.session, phase: a.phase });
 const browser = await launch();
 const { page, log, viewport, theme } = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
-const dlg = page.locator('[role=dialog]');
+const dlg = vibeDialog(page);
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, viewport, theme };
   try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); r.pageText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 600); }
@@ -33,10 +36,6 @@ if ((a.phase || 'start') === 'start') {
     await page.getByRole('button', { name: /Add or change features/ }).first().click();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     await dlg.locator('textarea').first().fill(VIBE);
-    await dlg.getByRole('button', { name: /Add vibe/ }).click();
-    await settle(page, 1500);
-    const waiting = (await dlg.locator('[data-waiting=ask]').allInnerTexts()).join(' | ');
-    if (!/franchise/i.test(waiting)) return { rag: 'FAIL', cause: `vibe not listed under Changes waiting: ${waiting.slice(0, 200)}` };
     await dlg.locator('[data-rebuild]').click(); await page.waitForTimeout(6000);
     res.meta = { ...(res.meta || {}), afterStart: (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300) };
   });

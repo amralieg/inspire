@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Hammer, Loader2, RotateCcw, Settings2, Trash2, Undo2, Wand2 } from 'lucide-react';
+import { Hammer, Loader2, RotateCcw, Settings2, Trash2, Undo2 } from 'lucide-react';
 import DrawerShell from './DrawerShell';
 import VibesEditor, { VibePrevious } from './VibesEditor';
 import { OPEN_ALL_SETTINGS, VIBES_MAX, VIBE_FEATURES_LABEL, VIBE_ROUTING, heldAsks, vibesLength, vibesProblem } from '../lib/implementWizard';
@@ -95,7 +95,7 @@ function BuiltWith({ assets, entries, onRemove, onKeep }) {
 
 export default function VibeFeatures({
   name, entries, assets = [], seed = null, active, busy, error = '', notice = '', built = null, choices = [], previous = '', blocked = '',
-  onPrevious, onAdd, onDrop, onRemoveAsk, onRebuild, onOpenSettings, onClose,
+  onPrevious, onDrop, onRemoveAsk, onRebuild, onOpenSettings, onClose,
 }) {
   const [text, setText] = useState(seed?.text || '');
   const [replaces, setReplaces] = useState(seed?.replaces || []);
@@ -107,29 +107,29 @@ export default function VibeFeatures({
   const own = vibesProblem('mvp', text, 'MVP');
   const length = vibesLength([...waiting, text.trim()].filter(Boolean).join('\n'));
   const total = !own && text.trim() && length > VIBES_MAX ? `with the asks waiting, the MVP vibes would be ${plural(length, 'character')}; at most ${VIBES_MAX.toLocaleString('en-US')} are allowed` : '';
-  const add = () => {
-    onAdd(text, replaces);
-    setText('');
-    setReplaces([]);
-  };
+  const typed = text.trim();
   const out = replaces.length;
-  const stopped = active || busy || Boolean(blocked);
+  const stopped = active || busy || Boolean(own || total) || (Boolean(blocked) && !typed);
+  const rebuild = () => onRebuild(text, replaces);
+  const ownWords = typed && text !== (seed?.text || '');
+  const close = () => (ownWords ? onClose(text, replaces) : onClose());
+  const settings = () => (ownWords ? onOpenSettings(text, replaces) : onOpenSettings());
   const footer = (
     <>
       {onOpenSettings && (
-        <button data-variant="secondary" type="button" onClick={onOpenSettings} className={`me-auto ${OUTLINE_BUTTON}`}>
+        <button data-variant="secondary" type="button" onClick={settings} className={`me-auto ${OUTLINE_BUTTON}`}>
           <Settings2 size={14} /> Need more than words? {OPEN_ALL_SETTINGS}
         </button>
       )}
-      <button data-variant="secondary" type="button" onClick={onClose} className={OUTLINE_BUTTON}>Close</button>
-      <button type="button" data-rebuild="" disabled={stopped} aria-disabled={stopped} title={active ? REBUILD_WAITS : blocked || undefined} onClick={onRebuild}
+      <button data-variant="secondary" type="button" onClick={close} className={OUTLINE_BUTTON}>Close</button>
+      <button type="button" data-rebuild="" disabled={stopped} aria-disabled={stopped} title={active ? REBUILD_WAITS : (!typed && blocked) || undefined} onClick={rebuild}
         className={stopped ? GREYED : PRIMARY_BUTTON}>
-        {busy ? <Loader2 size={14} className="animate-spin" /> : <Hammer size={14} />} {rebuildLabel(entries)}
+        {busy ? <Loader2 size={14} className="animate-spin" /> : <Hammer size={14} />} {rebuildLabel(typed ? [...entries, typed] : entries)}
       </button>
     </>
   );
   return (
-    <DrawerShell center data-vibe-features-dialog="" label={`${VIBE_FEATURES_LABEL}: ${name}`} closeLabel={`Close ${VIBE_FEATURES_LABEL}`} onClose={onClose} footer={footer}
+    <DrawerShell center data-vibe-features-dialog="" label={`${VIBE_FEATURES_LABEL}: ${name}`} closeLabel={`Close ${VIBE_FEATURES_LABEL}`} onClose={close} footer={footer}
       title={(
         <>
           <h2 className="text-base font-bold text-text-primary">{VIBE_FEATURES_LABEL}: {name}</h2>
@@ -142,21 +142,18 @@ export default function VibeFeatures({
           {total && <p role="alert" className="text-caption text-error-fg">{total}</p>}
           {out > 0 && (
             <p data-rephrasing="" className="text-caption font-medium text-text-primary">
-              Add vibe takes out the {out === 1 ? 'ask that was not met' : `${out} asks that were not met`} and keeps your new words instead.
+              Rebuild takes out the {out === 1 ? 'ask that was not met' : `${out} asks that were not met`} and keeps your new words instead.
             </p>
           )}
-          <button data-variant="secondary" type="button" disabled={!text.trim() || Boolean(own || total)} onClick={add} className={`${OUTLINE_BUTTON} disabled:cursor-not-allowed`}>
-            <Wand2 size={14} /> Add vibe
-          </button>
         </div>
         <section aria-label="Changes waiting" className="space-y-2">
           <h3 className="text-[13px] font-semibold text-text-primary">Changes waiting</h3>
           <Waiting entries={entries} onDrop={onDrop} />
         </section>
         <BuiltWith assets={assets} entries={entries} onRemove={onRemoveAsk} onKeep={onDrop} />
-        {!active && waiting.length > 0 && <VibePrevious built={built} choices={choices} value={previous} onPick={onPrevious} />}
+        {!active && (waiting.length > 0 || typed) && <VibePrevious built={built} choices={choices} value={previous} onPick={onPrevious} />}
         {active && <p data-rebuild-waits="" className="rounded-lg border border-border bg-bg-subtle px-3 py-2 text-[12px] font-medium text-text-primary">{REBUILD_WAITS}</p>}
-        {!active && blocked && <p data-rebuild-blocked="" className="text-[12px] text-text-secondary">{blocked}</p>}
+        {!active && !typed && blocked && <p data-rebuild-blocked="" className="text-[12px] text-text-secondary">{blocked}</p>}
         {notice && <p role="status" className="text-[12px] text-text-secondary">{notice}</p>}
         {error && <PlainMessage text={error} role="alert" className="text-xs text-error-fg bg-error-bg border border-error/20 rounded-lg px-3 py-2" />}
       </div>

@@ -348,6 +348,13 @@ class CoordConductCheck(unittest.TestCase):
         self.assertEqual(only({"passed": True, "done": 1, "required": 1}), [])
         self.assertEqual(only({"passed": False, "done": 0, "required": 1}), [])
 
+    def test_req0834_no_live_builder_on_a_paused_project(self):
+        only = lambda s: [v for v in violations(s) if "REQ-0834" in v]
+        paused = ["semunity"]
+        self.assertEqual(len(only({"paused_projects": paused, "builders": [{"name": "w", "state": "running", "run_id": "r", "project": "semunity"}]})), 1)
+        self.assertEqual(only({"paused_projects": paused, "builders": [{"name": "w", "state": "closed", "project": "semunity"}]}), [])
+        self.assertEqual(only({"paused_projects": paused, "builders": [{"name": "w", "state": "running", "run_id": "r", "project": "inspire"}]}), [])
+
     def test_req1047_beat_sent_and_no_builder_paused_or_stopped(self):
         only = lambda s: [v for v in violations(s) if "REQ-1047" in v]
         self.assertTrue(only({"beat": {"due_passed": True, "sent": False}}))

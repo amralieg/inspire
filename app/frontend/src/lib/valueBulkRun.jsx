@@ -37,7 +37,7 @@ export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, sh
 export function ValueBulkRunProvider({ children }) {
   const [run, setRun] = useState(null);
   const [shown, setShown] = useState(false);
-  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [] });
+  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [], flushers: new Set(), pool: { inFlight: 0, pumps: new Set() } });
 
   const track = useCallback((token, items, onlyRows) => {
     const L = live.current;
@@ -48,17 +48,22 @@ export function ValueBulkRunProvider({ children }) {
     };
     L.active += 1;
     // REQ-806: a 600 use case run reports after every use case; one render per 150 ms takes the newest rows instead of 600 renders of the whole page.
-    let latest = null; let timer = 0; let flushedAt = 0;
+    let latest = null; let last = null; let timer = 0; let flushedAt = 0;
+    const publish = (next) => setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev));
     const flush = () => {
       clearTimeout(timer); timer = 0; flushedAt = Date.now();
       const next = latest; latest = null;
       if (!next || L.token !== token) return;
       // REQ-619 d: the progress of a background run is a transition, so a click on the page (Show all, a tab) renders first and is never queued behind a run's render.
-      startTransition(() => setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev)));
+      startTransition(() => publish(next));
     };
-    const merge = (next) => { latest = next; timer ||= setTimeout(flush, Math.max(0, 150 - (Date.now() - flushedAt))); };
-    runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
+    // REQ-443: opening the run dialog shows the rows as they are now, not the last throttled or still pending transition render.
+    const now = () => { if (!last || L.token !== token) return; clearTimeout(timer); timer = 0; latest = null; flushedAt = Date.now(); publish(last); };
+    L.flushers.add(now);
+    const merge = (next) => { latest = next; last = next; timer ||= setTimeout(flush, Math.max(0, 150 - (Date.now() - flushedAt))); };
+    runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null, pool: L.pool }).then(() => {
       L.active -= 1;
+      L.flushers.delete(now);
       flush();
       if (L.token === token) setRun((prev) => (prev ? { ...prev, running: L.active > 0 } : prev));
     });
@@ -69,6 +74,7 @@ export function ValueBulkRunProvider({ children }) {
     L.token += 1;
     L.ctl = new AbortController();
     L.active = 0;
+    L.pool = { inFlight: 0, pumps: new Set() };
     L.gots = {};
     L.worker = worker;
     L.items = items;
@@ -92,7 +98,7 @@ export function ValueBulkRunProvider({ children }) {
   // REQ-443: Stop ends the waiting rows (the ones in flight finish); a fresh signal lets later use cases still join. Dismiss clears a finished run's bar.
   const stop = useCallback(() => { const L = live.current; L.ctl?.abort(); L.ctl = new AbortController(); }, []);
   const dismiss = useCallback(() => { const L = live.current; L.items = []; L.sessionId = ''; setRun(null); setShown(false); }, []);
-  const show = useCallback(() => setShown(true), []);
+  const show = useCallback(() => { live.current.flushers.forEach((now) => now()); setShown(true); }, []);
   const hide = useCallback(() => setShown(false), []);
   const value = useMemo(() => ({ run, shown, start, enqueue, stop, dismiss, show, hide }), [run, shown, start, enqueue, stop, dismiss, show, hide]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -100,10 +106,10 @@ export function ValueBulkRunProvider({ children }) {
 
 // REQ-769, REQ-443: at the top of the use cases: the box with the total of the values finished so far and the run's bar (the docs run's BackgroundRunBar: Open, Stop, Dismiss).
 // Open takes you to the use case being calculated (or the first one not done).
-export function ValueRunProgress({ sessionId }) {
+export function ValueRunProgress({ sessionId, valued }) {
   const { run, shown, stop, dismiss, show, hide } = useValueBulkRun();
   if (!run || run.sessionId !== String(sessionId ?? '') || !run.rows.length) return null; // REQ-1552: a first run of one use case shows its "n of N" too
-  const { done, total, label, totals } = runProgress(run.rows);
+  const { done, total, label, totals } = runProgress(run.rows, valued);
   const open = () => {
     const at = run.rows.find((r) => r.state === 'working') || run.rows.find((r) => r.state === 'waiting' || r.state === 'failed') || run.rows[0];
     const card = [...document.querySelectorAll('[data-use-case-id]')].find((el) => el.getAttribute('data-use-case-id') === String(at.id));

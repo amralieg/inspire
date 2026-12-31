@@ -43,9 +43,11 @@ async function planClient() {
   return load();
 }
 
+const GUIDED_LOADED = {};
+const GUIDED_PRELOAD = Promise.all(Object.entries(GUIDED_FILES).map(([file, load]) => load().then((mod) => { GUIDED_LOADED[file] = mod.default; }).catch(() => {})));
 function GuidedStep({ id, props }) {
   const load = GUIDED_FILES[GUIDED_FILE[id]];
-  const [Loaded, setLoaded] = useState(null);
+  const [Loaded, setLoaded] = useState(() => GUIDED_LOADED[GUIDED_FILE[id]] || null);
   useEffect(() => {
     let live = true;
     if (load) load().then((mod) => { if (live && mod.default) setLoaded(() => mod.default); }).catch(() => {});
@@ -297,13 +299,15 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
   const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && steps.findIndex((x) => x.id === 'data') <= steps.indexOf(step) && steps.indexOf(step) >= 0, step.id); // REQ-AUD-04: from Data to Review, asked on entering each step
   const named = Boolean((draft.businessName || '').trim());
+  const [guidedUp, setGuidedUp] = useState(Object.keys(GUIDED_FILES).every((f) => GUIDED_LOADED[f]));
+  useEffect(() => { GUIDED_PRELOAD.then(() => setGuidedUp(true)); }, []);
   const canNext = !checked.pending.length && (() => {
     switch (step.id) {
       case 'start': return named;
       case 'path': return Boolean(draft.path);
       case 'data': return ready.data === true;
       case 'tree': case 'links': return ready[step.id] === true; // loading or an error leaves the step's onReady false
-      case 'domains': return ready.domainsSettled === true; // loading or an error; invalid names do not block Next
+      case 'domains': return ready.domainsSettled === true && guidedUp; // loading or an error; invalid names do not block Next
       case 'usecases': return ready.usecases === true;
       case 'filters': return true;
       default: return false;

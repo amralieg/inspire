@@ -15,7 +15,7 @@ dbutils.widgets.text("inspire_database", "", "3. Inspire tracking: catalog._insp
 dbutils.widgets.text("session_id", "", "4. Session ID")
 dbutils.widgets.text("business_name", "Demo", "5. Business display name (fallback display_name)")
 dbutils.widgets.text("demo_schema", "", "6. Demo schema name (under inspire_catalog)")
-dbutils.widgets.text("warehouse_id", "", "7. SQL warehouse (SP CAN_USE)")
+dbutils.widgets.text("warehouse_id", "", "7. SQL warehouse (SP CAN_MANAGE)")
 dbutils.widgets.text("app_sp_application_id", "", "8. Inspire App service principal applicationId")
 dbutils.widgets.text("plant_kind_signals", "yes", "9. Add the tables that show every use-case kind (yes or no)")
 dbutils.widgets.text("chat_model", "", "10. Chat model to try first (empty: the best one this workspace serves)")
@@ -112,7 +112,7 @@ def _resolve_app_sp_application_id(explicit_id):
     return None
 
 
-def _grant_warehouse_can_use(sp_app_id, wh_id):
+def _grant_warehouse_can_manage(sp_app_id, wh_id):
     if not sp_app_id or not wh_id:
         return
     try:
@@ -128,13 +128,13 @@ def _grant_warehouse_can_use(sp_app_id, wh_id):
             },
             json={
                 "access_control_list": [
-                    {"service_principal_name": sp_app_id, "permission_level": "CAN_USE"}
+                    {"service_principal_name": sp_app_id, "permission_level": "CAN_MANAGE"}
                 ]
             },
             timeout=60,
         )
         if resp.status_code == 200:
-            print(f"  ✓ CAN_USE on warehouse {wh_id}")
+            print(f"  ✓ CAN_MANAGE on warehouse {wh_id}")
         else:
             print(f"  warehouse grant note: {resp.status_code} {resp.text[:200]}")
     except Exception as e:
@@ -185,7 +185,7 @@ def _grant_inspire_app_service_principal(sp_app_id, catalog, track_schema, demo_
     except Exception as e:
         print(f"  browse-other-catalogs note: {e}")
 
-    _grant_warehouse_can_use(sp_app_id, warehouse_id)
+    _grant_warehouse_can_manage(sp_app_id, warehouse_id)
     print("Service principal grants complete.")
 
 
@@ -1365,7 +1365,8 @@ def _complete_with_chat_model(host, token, prompt, preferred="", http=None, slee
     if not models:
         raise RuntimeError("No chat model is served to this run: the workspace lists no ready serving endpoint for chat "
                            f"({CHAT_TASK}). Ask a workspace admin to enable a Foundation Model API chat model, or name a "
-                           "chat endpoint in the chat_model widget.")
+                           "chat endpoint in the chat_model widget. On a workspace that enforces Unity Gateway, grant this run's identity EXECUTE "
+                           "on a system.ai model service (with USE CATALOG on system and USE SCHEMA on system.ai).")
     url = f"{host}/serving-endpoints/chat/completions"
     gateway_url = f"{host}{GATEWAY_CHAT_PATH}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}

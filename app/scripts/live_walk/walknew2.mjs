@@ -96,9 +96,14 @@ export const judge1533 = (f) => fails((c) => {
   c.ok(f.text.trim().length > 60 && f.alerts === 0, 'no plan shown in the dialog or an error alert is shown');
 });
 
+export const DEEP_VALUE_STEP = /Valuing the Shortlisted|Deep Value/i;
+export const hasDeepValueRow = (rows) => (rows || []).some((x) => DEEP_VALUE_STEP.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
+const withDeepValue = async (q, sid) => hasDeepValueRow(((await appGet(APP, `/api/inspire/steps?${q}&session_id=${sid}`)).json || {}).steps);
+const NO_DEEP_SESSION = 'no finished session has a deep value step row (Valuing the Shortlisted Use Cases): run Discover on this install first';
+
 export const judge1558 = (f) => fails((c) => {
   const rows = [...f.rows].filter((x) => x.last_updated).sort((p, q) => Date.parse(p.last_updated) - Date.parse(q.last_updated));
-  const dv = rows.findIndex((x) => /Valuing the Shortlisted|Deep Value/i.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
+  const dv = rows.findIndex((x) => DEEP_VALUE_STEP.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
   c.ok(dv >= 0, 'no progress step names deep value (Valuing the Shortlisted Use Cases)');
   if (dv >= 0) {
     const tail = rows.slice(dv); let gap = 0;
@@ -237,7 +242,7 @@ step('REQ-1533', async ({ page }) => {
 }, API_ONLY);
 
 step('REQ-1558', async ({ page }) => {
-  const sid = await session(); if (!sid) return blocked('no Discover session to read');
+  const sid = await session(withDeepValue); if (!sid) return blocked(NO_DEEP_SESSION);
   const d = (await appGet(APP, '/api/defaults')).json || {};
   const st = await appGet(APP, `/api/inspire/steps?inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(a.warehouse || d.warehouseId || '')}&session_id=${sid}`);
   const rows = (st.json?.steps || []).filter((x) => x.last_updated);
@@ -251,7 +256,7 @@ step('REQ-1571', async ({ page }) => {
   const totals = [];
   for (let i = 0; i < 4; i += 1) {
     await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); if (i) await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('[data-run-value]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 6000);
+    await page.locator('[data-run-value]').first().waitFor({ timeout: 60000 }).catch(() => {}); await page.locator('[data-run-value-state="loading"]').first().waitFor({ state: 'detached', timeout: 60000 }).catch(() => {}); await settle(page, 6000);
     totals.push((await page.locator('[data-run-value]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim());
   }
   return verdict({ failures: judge1571(totals) }, `total ${totalOf(totals[0])} on 4 loads (first plus 3 reloads)`);
@@ -279,9 +284,16 @@ step('REQ-1573', async () => {
   return verdict({ failures: judge1573(f) }, `upgraded from rc.8, Discover started: ${r.state}, inspire_discover found`);
 }, API_ONLY);
 
+export const finalStarts = (seen, launches) => seen.map((x) => (x.launch && launches[x.launch]) || x);
+
 step('REQ-1589', async ({ page }) => {
-  const seen = []; let started = null;
-  page.on('response', async (r) => { if (/\/api\/demo-data\/start/.test(r.url())) { const t = await r.text().catch(() => ''); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } seen.push({ status: r.status(), json: j }); if (j) started = j; } });
+  const raw = []; const launches = {};
+  const read = async (r) => { const t = await r.text().catch(() => ''); try { return JSON.parse(t); } catch { return null; } };
+  page.on('response', async (r) => {
+    if (/\/api\/demo-data\/start/.test(r.url())) { const j = await read(r); raw.push({ status: r.status(), json: j, launch: r.status() === 202 ? j?.launch_id : undefined }); }
+    const m = /\/api\/run\/launch\/([^/?]+)/.exec(r.url());
+    if (m && r.status() !== 202) launches[m[1]] = { status: r.status(), json: await read(r) };
+  });
   await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
   await page.locator('[data-start-new]').first().click({ timeout: 20000 });
   await page.locator('[data-wiz-no-data]').first().click({ timeout: 20000 });
@@ -290,6 +302,8 @@ step('REQ-1589', async ({ page }) => {
   await page.getByPlaceholder(/demo for an airline/).first().fill('A small retailer: stores, products and daily sales.', { timeout: 20000 });
   await page.getByRole('button', { name: /Generate data/ }).first().click({ timeout: 20000 });
   await page.waitForTimeout(15000);
+  for (let n = 0; n < 24 && raw.some((x) => x.launch && !launches[x.launch]); n += 1) await page.waitForTimeout(5000);
+  const seen = finalStarts(raw, launches); const started = [...seen].reverse().find((x) => x.json)?.json || null;
   const out = judge1589({ seen, started, text: await body(page) });
   demo.run = String(started?.inspire_run_id || started?.run_id || demo.run || ''); demo.session = String(started?.session_id || '');
   return verdict({ failures: out }, `POST /api/demo-data/start 200 JSON, run ${demo.run} started`);

@@ -134,7 +134,7 @@ def _save(path: str, lines: list, nb: dict = None) -> None:
             handle.write("".join(lines))
         return
     with open(path, "w", encoding="utf-8") as handle:
-        json.dump(nb, handle, indent=2, ensure_ascii=False)
+        json.dump(nb, handle, indent=1, ensure_ascii=False)
         handle.write("\n")
 
 

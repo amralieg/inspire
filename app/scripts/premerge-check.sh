@@ -8,7 +8,8 @@ python3 scripts/check_repo_root.py
 # REQ-294: a merge commit must keep every notebook line either parent added since the merge base.
 python3 scripts/merge_notebook_guard.py --repo .. --rev HEAD
 python3 scripts/conduct_check.py gates scripts/test/conduct_fixture --self-test
-(cd scripts/test && python3 -m unittest test_conduct_check test_coord_conduct_check test_req_1158_1160_1206_gates)
+(cd scripts/test && python3 -m unittest test_conduct_check test_coord_conduct_check test_req_1158_1160_1206_gates test_frozen_tests_check)
+python3 scripts/frozen_tests_check.py
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/builder_host_probe.py "$CONDUCT_STATE"; fi
 if [ -n "${CONDUCT_STATE:-}" ]; then python3 scripts/conduct_check.py gates "$CONDUCT_STATE"; fi
 python3 scripts/test_assertion_guard.py --repo .. --base HEAD^1
@@ -22,5 +23,6 @@ if git describe --exact-match --tags HEAD 2>/dev/null | grep -q rc; then python3
 python3 scripts/dist_fresh_check.py --repo . --src frontend/src --src frontend/index.html --dist frontend/dist
 [ -z "${REPORT_TSV:-}" ] || python3 scripts/blocked_tsv_check.py "$REPORT_TSV"
 [ -z "${RELAY_TEXT:-}" ] || python3 scripts/blocked_relay_check.py "$RELAY_TEXT"
+python3 scripts/rc_status.py --check
 python3 scripts/merge_decided_tests_guard.py --repo .. --rev HEAD
 (cd agent/agent && python3 app_shell/embed.py check && python3 gen_notebooks.py check)

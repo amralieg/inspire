@@ -88,7 +88,7 @@ const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
-const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
+const { SCOPE, loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, firstUseCaseAt, ttfucSeconds, runStartStatement, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
@@ -1966,9 +1966,11 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     console.log(`   📚 catalogs: REST=${raw.length} merged=${catalogs.length} warehouse=${warehouseId ? 'yes' : 'no'} (${source})`);
     // REQ-420: the App reads as its own service principal, so the list is the catalogs the person sees that the principal can read now.
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
-    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, Math.min(deadline, Date.now() + grantWaitMs()), null, ahead), Math.max(deadline - Date.now(), 0), LATE);
-    const granted = grantRead === LATE ? null : grantRead;
-    if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
+    const grantUntil = Math.min(deadline, Date.now() + grantWaitMs());
+    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, grantUntil, null, ahead), Math.max(deadline - Date.now(), 0), LATE);
+    const spent = grantRead === LATE || Boolean(grantRead && grantRead.cut && grantUntil === deadline);
+    const granted = spent ? null : grantRead;
+    if (spent) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
     if (granted) {
       const offered = grantedCatalogList(catalogs, granted);
       // SEC-18: `picked` (comma-separated catalog names) narrows the ask to the catalogs the person is asking about.
@@ -1983,7 +1985,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
       source,
       truncated: restCut && byName.size === countAfterRest,
       restError: restErr && catalogs.length === 0 ? restErr : undefined,
-      ...(grantRead === LATE ? PICKER_PARTIAL : {}),
+      ...(spent ? PICKER_PARTIAL : {}),
     });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
@@ -2288,11 +2290,11 @@ const NO_DEMO_CHAT_MODEL = 'Sample data needs a chat model, and none is served t
 async function demoChatModelName(req) {
   try {
     const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, req.dbToken, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-    const { names, listed } = await appChatModels(call, {}, {});
-    if (names && names[0]) return names[0];
-    return listed && listed.ok ? null : '';
+    const { names, listed, reason } = await appChatModels(call, {}, {});
+    if (names && names[0]) return { name: names[0] };
+    return listed && listed.ok ? { name: null, reason: reason || '' } : { name: '' };
   } catch (err) {
-    return '';
+    return { name: '' };
   }
 }
 app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (req, res) => {
@@ -2334,9 +2336,12 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
     const output = await outputWriteVerdict(req, writes);
     if (output.refused) return res.status(output.refused.status).json(writeRefusalBody(req.policyKey, output.refused));
 
-    const chatModel = String(askedChatModel || '').trim() || (await demoChatModelName(req));
+    const asked = String(askedChatModel || '').trim();
+    const found = asked ? { name: asked } : await demoChatModelName(req);
+    const chatModel = found.name;
     if (chatModel === null) {
-      return res.status(424).json({ error: NO_DEMO_CHAT_MODEL, code: 'no_chat_model' });
+      const gatewayRefused = /refused/i.test(found.reason || '');
+      return res.status(424).json({ error: gatewayRefused ? `${NO_DEMO_CHAT_MODEL} ${found.reason}` : NO_DEMO_CHAT_MODEL, code: 'no_chat_model' });
     }
 
     const pipelineClusterId =
@@ -2923,12 +2928,14 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   const ids = [...new Set(sessions.map((s) => String(s.session_id)).filter((id) => /^\d+$/.test(id)))];
   if (!ids.length) return [];
   isManager(req).catch(() => {});
+  const carried = new Map(sessions.filter((s) => s[SCOPE]).map((s) => [String(s.session_id), s[SCOPE]]));
+  const unread = ids.filter((id) => !carried.has(id));
   const [scopeRows, launchers] = await Promise.all([
-    executeSql(req.dbHost, await appOwnToken(), warehouseId,
-      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`).then(sqlResultToObjects),
+    unread.length ? executeSql(req.dbHost, await appOwnToken(), warehouseId,
+      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${unread.join(', ')})`).then(sqlResultToObjects) : [],
     launchersOf(req, ids),
   ]);
-  const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
+  const scopes = new Map([...carried, ...scopeRows.map((r) => [String(r.session_id), r])]);
   const checked = new Map();
   // RC11KF-K15-01: the scopes of the runs the person did not launch are checked together before the per-run verdicts read them.
   if (launchers && forwardedTokenOf(req)) {
@@ -3461,11 +3468,27 @@ async function outputTaskRunId(req, runId) {
   }
 }
 
+async function onlyTaskRunId(req, runId) {
+  try {
+    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(runId)}`);
+    const task = response.ok ? ((await response.json()).tasks || []).find((t) => t && t.run_id) : null;
+    return task ? String(task.run_id) : '';
+  } catch (_) {
+    return '';
+  }
+}
+
 app.get('/api/run/:runId/output', requireToken, async (req, res) => {
   try {
     if (await refuseHiddenRun(req, res, req.params.runId)) return;
     const outputRunId = await outputTaskRunId(req, req.params.runId);
-    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(outputRunId)}`);
+    let response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(outputRunId)}`);
+    if (response.status === 400 && outputRunId === req.params.runId) {
+      const refusal = await response.text();
+      const only = /multiple tasks/i.test(refusal) ? await onlyTaskRunId(req, outputRunId) : '';
+      if (!only) response = new Response(refusal, { status: 400 });
+      else response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(only)}`);
+    }
     if (!response.ok) {
       const action = `read the output of run ${req.params.runId}`;
       const refusalBody = await response.text();

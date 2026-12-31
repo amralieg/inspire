@@ -79,6 +79,24 @@ export function mvpStorageStep({ steps = [] }) {
 // B02: a bare --alert-email parses to true; never type "true" into the recipient box (invalid address, Next stays disabled).
 export function alertRecipient(v) { return typeof v === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : 'walk-alert@example.com'; }
 // B02: the wizard shows "Loading the steps" until its use case arrives (it retries by itself); that is a wait, not a missing Next button.
+export function startBlockedReason({ disabled = false, alerts = [] }) {
+  if (!disabled) return '';
+  return alerts.map((t) => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | ').slice(0, 400) || 'the build button stayed disabled and the wizard named no reason';
+}
+export const ADD_VIBE_LABEL = /^\s*add( a)? (vibe|ask|feature|change)s?\s*$|^\s*\+\s*add\s*$/i;
+export function verdict1635({ buttons = [], typed = '', posts = [] }) {
+  const adds = buttons.map((b) => String(b || '').trim()).filter((b) => ADD_VIBE_LABEL.test(b));
+  const sent = posts.filter((p) => typed && String(p.body || '').includes(typed));
+  const ok = !adds.length && sent.length > 0;
+  const why = adds.length ? `the vibe dialog still shows ${adds.map((b) => `"${b}"`).join(', ')}` : sent.length ? `no Add vibe button among ${buttons.length} dialog buttons; Rebuild sent the typed text to ${sent.map((p) => p.url.replace(/\?.*$/, '')).join(', ')}` : `no request after Rebuild carried the typed text (${posts.length} requests seen)`;
+  return { ok, evidence: why };
+}
+export function verdict1640({ selfOpened = [], steps = [], reachedStart = false, cleared = [], choice = '' }) {
+  const ok = !selfOpened.length && reachedStart;
+  const why = selfOpened.length ? `the use case details drawer opened by itself after Next on ${selfOpened.map((s) => `"${s}"`).join(', ')}` : reachedStart ? `Next moved through ${steps.length} steps (${steps.map((x) => `"${x}"`).join(', ')}) to the build button with no drawer opening` : `Next did not reach the build button after ${steps.length} steps`;
+  const said = choice ? `with How to build "${choice}", ${why}` : why;
+  return { ok, evidence: cleared.length ? `${said}; before Next the walk left ${cleared.join(', ')}` : said };
+}
 export function wizardLoading(text = '') { return /Loading the steps|Loading the use case/.test(text); }
 export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
@@ -117,3 +135,9 @@ export function vibeScoreboardVerdict({ checks = [], served = {} }) {
 
 // c119b1: a walk whose rows include a FAIL exits nonzero, so the job and its watcher see red (walk 630019816050904 said rc=0 with B01-B06 all FAIL).
 export const walkExitCode = (rows = []) => (rows.length === 0 || rows.some((r) => r.rag === 'FAIL') ? 1 : 0);
+
+export function verdictAppWalk(pages = []) {
+  if (!pages.length) return { state: 'FAIL', evidence: 'the generated App lists no page' };
+  const bad = pages.map((p) => (p.status >= 400 || !p.status ? `"${p.id}" HTTP ${p.status || 'none'}` : !p.dataChars ? `"${p.id}" has no data` : p.errors?.length ? `"${p.id}" shows error "${p.errors[0]}"` : '')).filter(Boolean);
+  return { state: bad.length ? 'FAIL' : 'PASS', evidence: `${pages.length - bad.length} of ${pages.length} pages loaded with data and no error${bad.length ? `; failing: ${bad.join('; ')}` : ''}` };
+}

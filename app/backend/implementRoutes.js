@@ -47,6 +47,7 @@ const {
 const { canonicalDiscoveryType } = require('../frontend/src/lib/discoveryType.js');
 const { runWithRequestDeadline } = require('./lib/sqlStatements');
 const { createPreflightProbes, PREFLIGHT_BUDGET_MS, CONTEXT_FEATURES_BUDGET_MS, UNKNOWN } = require('./lib/preflightProbe');
+const { createRequestReads } = require('./lib/requestReads');
 const { fsApiPath } = require('./lib/workspacePaths');
 const { int64Id, isInt64Id, requireInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { parseExactJson } = require('./lib/exactJson');
@@ -170,6 +171,7 @@ async function jsonOf(dbFetch, host, token, path, opts = {}) {
 
 function registerImplementRoutes(app, deps) {
   const preflightBudgetMs = deps.preflightBudgetMs || PREFLIGHT_BUDGET_MS;
+  const historySoftMs = deps.preflightHistoryMs || 2400;
   const contextFeaturesBudgetMs = deps.contextFeaturesBudgetMs || CONTEXT_FEATURES_BUDGET_MS;
   // REQ-354 follow-up: one delete per Uninstall all run's own build job, per running App (see I.settleUninstallRunJob).
   const uninstallJobCache = new Map();
@@ -177,7 +179,7 @@ function registerImplementRoutes(app, deps) {
     requireToken: requireIdentity,
     executeSql,
     sqlResultToObjects,
-    dbFetch,
+    dbFetch: workspaceFetch,
     fetchInspireSessionWidgetRow,
     notebookParamsFromSessionForGenerateRun,
     triggerInspireNotebookJob,
@@ -196,6 +198,8 @@ function registerImplementRoutes(app, deps) {
     appBaseUrl = (req) => I.inspireBaseUrl(process.env.DATABRICKS_APP_URL)
       || I.inspireBaseUrl(String(req.headers['x-forwarded-host'] || '').split(',')[0]),
   } = deps;
+  const requestReads = createRequestReads(workspaceFetch);
+  const dbFetch = requestReads.fetch;
 
   const sqlRows = (host, token, warehouseId, statement) =>
     rowsOf(executeSql, sqlResultToObjects, host, token, warehouseId, statement);
@@ -268,7 +272,7 @@ function registerImplementRoutes(app, deps) {
   const fetchJsonFor = (req) => (path) => jsonOf(dbFetch, req.dbHost, req.dbToken, path);
 
   const readMeFor = (req) => (token) => jsonOf(dbFetch, req.dbHost, token, P.SCIM_ME_PATH);
-  const { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, runPersonGrants, sourceAccess } = SA.createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken });
+  const { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, runPersonGrants, sourceAccess, warmListings } = SA.createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken });
 
   async function loadTokenPrincipal(req) {
     const got = await readMeFor(req)(req.dbToken);
@@ -565,7 +569,7 @@ function registerImplementRoutes(app, deps) {
     const { inspire_database, catalog, schema } = dbOf(req, splitInspireDatabase);
     if (!I.sameTable(table, I.sharedDefaultResultTable(inspire_database, useCaseId))) return null;
     const sid = sessionIdOf(req);
-    const rows = history || await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
+    const rows = (await history) || await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
     if (!I.carriesSharedDefault(table, rows, inspire_database, useCaseId)) return null;
     const holder = await loadResultTableHolder(req, warehouseId, catalog, schema, table);
     return I.resultTableMove(table, holder, { inspireDatabase: inspire_database, sessionId: sid, useCaseId, history: rows });
@@ -573,25 +577,29 @@ function registerImplementRoutes(app, deps) {
 
   async function checkOutput(req, warehouseId, table, useCaseId, options = {}) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
-    const statement = I.outputAccessStatement(table);
+    if (I.resultTableNameError(table)) throw I.badRequest(I.resultTableNameError(table));
     const asked = q(req, 'model_name');
     if (asked && I.resultTableNameError(asked, 'model_name')) throw I.badRequest(I.resultTableNameError(asked, 'model_name'));
     const modelName = asked || I.defaultModelName(table);
     const elsewhere = !I.sameSchema(modelName, table);
     const sid = sessionIdOf(req);
-    // REQ-1260: the builder name and the warehouse checks need nothing from the access rows, so they ride the same round.
-    const [rows, useCase, modelRows, holder, builderPrincipal, warehouse, ownRead] = await Promise.all([
-      sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
-      options.useCase || loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
-      elsewhere ? sqlRows(req.dbHost, req.dbToken, warehouseId, I.outputAccessStatement(modelName)) : null,
-      loadResultTableHolder(req, warehouseId, catalog, schema, table),
-      loadBuilderPrincipal(req),
-      appWarehouseCheck(req, warehouseId, options.warehouseName),
-      options.appWarehouse && options.appWarehouse !== warehouseId ? appWarehouseCheck(req, options.appWarehouse, '', true) : null,
-    ]);
+    const read = (asked) => sqlRows(req.dbHost, req.dbToken, warehouseId, asked);
     // REQ-418: whether the person can grant the App access is read with their own sign-in (the grant authority); the App reads the rest.
     // SEC-02 (AT5b, REQ-518): with no person sign-in nothing stands in for it, so no grant rows are read and the offer is copy-only (fail closed).
     const person = P.forwardedTokenOf(req);
+    // REQ-1260: the person's access rows need nothing from the App's, so they are read in the same round and used only when the App has gaps.
+    const personRows = person ? accessRowsOf(req, person, warehouseId, table) : null;
+    // REQ-1260: the builder name and the warehouse checks need nothing from the access rows, so they ride the same round.
+    const [rows, useCase, modelRows, holder, builderPrincipal, warehouse, ownRead] = await Promise.all([
+      I.readOutputAccess(read, table),
+      options.useCase || loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
+      elsewhere ? I.readOutputAccess(read, modelName) : null,
+      loadResultTableHolder(req, warehouseId, catalog, schema, table),
+      loadBuilderPrincipal(req),
+      appWarehouseCheck(req, warehouseId, typeof options.warehouseName === 'string' ? options.warehouseName : ''),
+      options.appWarehouse && options.appWarehouse !== warehouseId ? appWarehouseCheck(req, options.appWarehouse, '', true) : null,
+    ]);
+    const warehouseName = await options.warehouseName;
     // REQ-418: every build runs as the App's service principal, so the App is the builder of the result table.
     const builder = true;
     const createsSchema = I.schemaNotCreated(rows) ? await createsUseCaseSchema(req, warehouseId, table, useCaseId) : false;
@@ -602,12 +610,12 @@ function registerImplementRoutes(app, deps) {
     const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
     const appWarehouse = own ? ownRead : warehouse;
     const warnings = [...I.shareWarnings(table, rows, options.principals, { createsSchema }),
-      ...I.shareWarehouseWarnings(warehouse, options.principals, options.viewed, options.warehouseName)];
+      ...I.shareWarehouseWarnings(warehouse, options.principals, options.viewed, warehouseName)];
     if (warnings.length) access.grant = { ...access.grant, warn: joinSentences(...warnings) };
     access.app = I.appAccessCheck(access.app, own ? null : warehouse);
     const appGaps = I.accessPlan(table, rows, '', { createsSchema }).gaps;
     if (appGaps.length && builder) {
-      const offer = I.newAppsAccessOffer(table, person ? await accessRowsOf(req, person, warehouseId, table) : [], appGaps);
+      const offer = I.newAppsAccessOffer(table, person ? await personRows : [], appGaps);
       if (offer) access.app = { ...access.app, offer };
     }
     access.app_warehouse = appWarehouse;
@@ -616,10 +624,12 @@ function registerImplementRoutes(app, deps) {
     const held = I.resultTableHolderProblem(table, holder, sid, useCaseId);
     if (held) safety = { ok: false, detail: held };
     else if (access.exists && access.write.ok) {
+      const countRead = sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId));
+      countRead.catch(() => {});
       const columns = await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)));
       let problem = I.resultTableProblem(access.table, columns, 0);
       if (!problem && columns.length) {
-        const counted = await sqlRows(req.dbHost, req.dbToken, warehouseId, I.otherUseCaseRowsStatement(table, useCaseId));
+        const counted = await countRead;
         problem = I.resultTableProblem(access.table, columns, counted[0] && counted[0].others);
       }
       if (problem) safety = { ok: false, detail: problem };
@@ -1365,6 +1375,7 @@ function registerImplementRoutes(app, deps) {
     if (!sourcesReadBy(spec, history)) return { refusal: null, reads: NO_READS, app_unreadable: null };
     // REQ-324: the App's probes and the person's read plan are independent, so they run together.
     const tables = I.sourceTables(spec, I.useCaseTables(useCase));
+    warmListings(req, tables);
     const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', () => buildScopeOf(req, warehouseId), perTable), U.runReadPlan(dbFetch, req, { tables })]);
     const blocking = I.blockingMissingTables(sourced.missing, spec, useCase);
     const refusal = sourced.app_unreadable
@@ -1416,30 +1427,29 @@ function registerImplementRoutes(app, deps) {
       const useCaseRow = loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
       useCaseRow.catch(() => {});
       const useCaseStage = probe('use_case', () => useCaseRow);
-      const historyStage = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      const historyProbe = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      let historyTimer = null;
+      const historyLate = new Promise((resolve) => {
+        historyTimer = setTimeout(() => { unknown.push({ probe: 'build_history', why: `did not answer within ${(historySoftMs / 1000).toFixed(1)} s` }); resolve(UNKNOWN); }, historySoftMs);
+      });
+      const historyStage = Promise.race([historyProbe, historyLate]);
+      historyStage.then(() => clearTimeout(historyTimer), () => clearTimeout(historyTimer));
+      historyProbe.catch(() => {});
       const builderStage = probe('builder_identity', async () => { const me = await loadBuilderPrincipal(req); return (me && me.displayName) || builderLabelOf(me); });
       const capabilitiesStage = q(req, 'capabilities') === '1'
         ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
         : null;
       // A stage that fails after the route already answered an error must not surface as an unhandled rejection.
       [useCaseStage, historyStage, builderStage, capabilitiesStage].forEach((stage) => stage && stage.catch(() => {}));
-      const [principalRead, features, warehousesRead, appRead] = await Promise.all([
-        probe('identity', () => loadTokenPrincipal(req)),
-        loadFeatures(req, probe),
-        probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`)),
-        appName ? probe('app', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`)) : null,
-      ]);
-      const principal = seen(principalRead, {});
-      const warehouses = seen(warehousesRead, { ok: false, status: 0, data: {} });
-      const existingApp = seen(appRead, null);
-      const warehouseName = warehouses.ok ? (warehouses.data.name || warehouseId) : warehouseId;
+      const warehouseStage = probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`));
+      const warehouseNameOf = (read) => { const got = seen(read, { ok: false, status: 0, data: {} }); return got.ok ? (got.data.name || warehouseId) : warehouseId; };
       // REQ-324: the output check and the use case and build record reads do not depend on each other, so they run together.
       const outputStage = probe('output', async () => {
         try {
           const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
-          const held = await movedResultTable(req, warehouseId, useCaseId, resultTable);
+          const held = await movedResultTable(req, warehouseId, useCaseId, resultTable, historyStage.then((done) => (done === UNKNOWN ? null : done)));
           const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
-            { principals, warehouseName, viewed, appWarehouse, useCase: useCaseRow }, resultTable);
+            { principals, warehouseName: warehouseStage.then(warehouseNameOf), viewed, appWarehouse, useCase: useCaseRow }, resultTable);
           return { output: checked.output, outputError: '', moved: checked.moved || held };
         } catch (err) {
           return { output: null, outputError: err.message || String(err), moved: null };
@@ -1447,13 +1457,28 @@ function registerImplementRoutes(app, deps) {
       });
       // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
       const specSentOf = (history) => (req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((history[0] && history[0].spec_json) || {}));
-      const sourcesStage = Promise.all([useCaseStage, historyStage]).then(async ([useCaseDone, historyDone]) => {
+      const firstSpec = I.withResultTable(specSentOf([]), resultTable || (specSentOf([]).config && specSentOf([]).config.result_table) || '');
+      const firstSources = useCaseStage.then((useCaseDone) => (useCaseDone === UNKNOWN || useCaseDone === null
+        ? UNKNOWN : probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, firstSpec, [], false))));
+      firstSources.catch(() => {});
+      const sourcesStage = Promise.all([useCaseStage, historyStage, firstSources]).then(async ([useCaseDone, historyDone, firstRead]) => {
         const history = seen(historyDone, []);
         const sent = specSentOf(history);
         const checkSpec = I.withResultTable(sent, resultTable || (sent.config && sent.config.result_table) || '');
+        if (useCaseDone !== UNKNOWN && useCaseDone !== null && sourcesReadBy(checkSpec, history)
+          && JSON.stringify(I.sourceTables(checkSpec, I.useCaseTables(useCaseDone))) === JSON.stringify(I.sourceTables(firstSpec, I.useCaseTables(useCaseDone)))) return { checkSpec, sourcesRead: firstRead };
         return { checkSpec, sourcesRead: useCaseDone === UNKNOWN || useCaseDone === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, checkSpec, history, false)) };
       });
       sourcesStage.catch(() => {});
+      const [principalRead, features, warehousesRead, appRead] = await Promise.all([
+        probe('identity', () => loadTokenPrincipal(req)),
+        loadFeatures(req, probe),
+        warehouseStage,
+        appName ? probe('app', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`)) : null,
+      ]);
+      const principal = seen(principalRead, {});
+      const existingApp = seen(appRead, null);
+      const warehouseName = warehouseNameOf(warehousesRead);
       const [outputRead, useCaseRead, historyRead] = await Promise.all([
         outputStage, useCaseStage, historyStage,
       ]);
@@ -1536,7 +1561,7 @@ function registerImplementRoutes(app, deps) {
       sendError(res, err);
     }
   }
-  const preflightWithin = (req, res) => runWithRequestDeadline(() => preflightOf(req, res), preflightBudgetMs);
+  const preflightWithin = (req, res) => requestReads.within(() => runWithRequestDeadline(() => preflightOf(req, res), preflightBudgetMs));
   app.get('/api/inspire/implement/preflight', requireToken, preflightWithin);
   app.post('/api/inspire/implement/preflight', requireToken, preflightWithin);
 
@@ -4127,8 +4152,8 @@ function registerImplementRoutes(app, deps) {
       if (refused) throw I.badRequest(refused.error, refused.status);
       // REQ-621: a run's documents go into their own docs_<session id> folder, so a listing of the business folder can tell runs apart.
       const dir = `${folder.trim().split('/').filter((x) => x && x !== '.').join('/')}/docs_${sid}`;
-      const target = `/${dir}/${name}`;
-      await oneSavePerRun(String(sid), async () => {
+      let target = `/${dir}/${name}`;
+      const writeTo = async () => {
         const volume = target.startsWith('/Volumes/');
         const refuseDocSave = async (resp, lead) => {
           const why = await resp.text().catch(() => '');
@@ -4154,6 +4179,15 @@ function registerImplementRoutes(app, deps) {
           ? await dbFetch(req.dbHost, token, `/api/2.0/fs/files${target.split('/').map(encodeURIComponent).join('/')}?overwrite=true`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes })
           : await dbFetch(req.dbHost, token, '/api/2.0/workspace/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target, format: 'AUTO', content: encoded, overwrite: true }) });
         if (!saved.ok) await refuseDocSave(saved, 'The file could not be saved');
+      };
+      const appFolder = String(process.env.NOTEBOOK_PATH || '').trim().replace(/\/[^/]*$/, '');
+      await oneSavePerRun(String(sid), async () => {
+        try { await writeTo(); } catch (err) {
+          // REQ-1374: the person's run folder can refuse the App's identity; the App's own `mvp` folder is the one the installer always grants it.
+          if (err.statusCode !== 403 || !appFolder) throw err;
+          target = `${appFolder}/mvp/docs_${sid}/${name}`;
+          await writeTo();
+        }
         if (useCaseIds.length) {
           const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
           const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, { name: 'ids', value: JSON.stringify(useCaseIds), type: 'STRING' }];

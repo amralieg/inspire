@@ -129,6 +129,8 @@ export function timeoutDetail(what, last) {
 export function authLost(r) {
   return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
 }
+export const vibeInPlace = (spec, built) => (built && spec.vibes ? { ...spec, vibe_previous: 'remove' } : spec);
+export const uninstallSpec = (spec) => { const { vibes, vibe_previous, ...rest } = spec; return { ...rest, uninstall: true }; };
 // REQ-189: the built App serves the vibe when the status body's app_status shows it running, its deployment succeeded, and it is the vibe's version (the vibe text itself is checked in L05 on the built spec).
 export function appServedVerdict(statusBody, version) {
   const a = (statusBody || {}).app_status;

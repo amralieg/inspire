@@ -38,3 +38,11 @@ test('REQ-1571: the run header shows the Provisional note on the value total onl
   assert.match(html(b.RunHeader, { ...base, live: true }), /data-run-value-live-note/);
   assert.doesNotMatch(html(b.RunHeader, { ...base, live: false }), /data-run-value-live-note/);
 });
+
+test('REQ-1571: while the run total is still being read the header says it is loading, never "Not calculated" read as final', () => {
+  const base = { title: 'T', business: 'B', dateText: '', stats: [], counts: {}, live: false };
+  const loading = html(b.RunHeader, { ...base, value: null, valueLoading: true });
+  assert.match(loading, /data-run-value-state="loading"/);
+  assert.doesNotMatch(loading, /Not calculated/);
+  assert.match(html(b.RunHeader, { ...base, value: null }), /Not calculated/);
+});

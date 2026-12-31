@@ -1,7 +1,7 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--app-name APP] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, re, shutil, subprocess, tempfile, time, urllib.parse
+import argparse, json, os, re, secrets, shutil, subprocess, tempfile, time, urllib.parse
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 MAX_LIVE_WALKS = 6
@@ -10,6 +10,10 @@ MAX_LIVE_WALKS = 6
 def live_walks(listed):
     runs = listed.get("runs", []) if isinstance(listed, dict) else (listed or [])
     return sum(1 for r in runs if str(r.get("run_name", "")).startswith("live walk"))
+
+
+def walk_folder(base, name, now=None, nonce=None):
+    return f"{base}/{name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(now))}_{nonce or secrets.token_hex(3)}"
 
 
 def over_cap(profile_listings, cap=MAX_LIVE_WALKS):
@@ -80,6 +84,39 @@ def redispatch_name(report):
     return m.group(1) + chr(ord(m.group(2)) + 1)
 
 
+PLATFORM_FAULT = re.compile(r"INTERNAL_ERROR|CLOUD_FAILURE|CLUSTER_ERROR|TEMPORARILY_UNAVAILABLE|REQUEST_LIMIT_EXCEEDED|cluster\b[^\n]{0,40}\b(?:lost|terminated unexpectedly)", re.I)
+PLATFORM_STATUS = re.compile(r"\b(?:429|503)\b")
+TERMINAL_STATES = ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
+
+
+def platform_failure(run):
+    st = run.get("state") or {}
+    if st.get("result_state") == "SUCCESS":
+        return False
+    if st.get("life_cycle_state") == "INTERNAL_ERROR":
+        return True
+    td = (run.get("status") or {}).get("termination_details") or {}
+    if td.get("type") == "CLIENT_ERROR":
+        return False
+    return td.get("type") in ("INTERNAL_ERROR", "CLOUD_FAILURE") or bool(PLATFORM_STATUS.search(str(td.get("code", "")))) or bool(PLATFORM_FAULT.search(f"{td.get('code', '')} {st.get('state_message', '')}"))
+
+
+def run_walk_bounded(submit, get_run, sleep=time.sleep, poll=30, retries=1):
+    run_id = submit()
+    while True:
+        run = get_run(run_id)
+        if (run.get("state") or {}).get("life_cycle_state") in TERMINAL_STATES:
+            if retries > 0 and platform_failure(run):
+                retries, run_id = retries - 1, submit()
+                continue
+            return run_id, run
+        sleep(poll)
+
+
+def exit_status(run):
+    return 0 if (run.get("state") or {}).get("result_state") == "SUCCESS" else 1
+
+
 def grant_body(app_sp):
     # The results folder belongs to the submitter; the walk principal cannot read or change its permissions (HTTP 403 at L02, run 754266005338011),
     # so the submitter gives the App service principal CAN MANAGE (the App writes the run's files there with its own token, REQ-620).
@@ -130,6 +167,7 @@ if __name__ == "__main__":
     ap.add_argument("--upload-only", action="store_true", help="upload the walk scripts once to <base>/_scripts_<stamp>, print SCRIPTS <path> and stop")
     ap.add_argument("--scripts-dir", help="workspace folder of an earlier --upload-only: skips the per-walk upload, which took 30-90 s")
     ap.add_argument("--max-live-walks", type=int, default=MAX_LIVE_WALKS)
+    ap.add_argument("--wait", action="store_true", help="wait for the run and submit it once more when the Databricks platform (not the walk) failed it")
     ap.add_argument("--redispatch-from", help="walk report of a walk BLOCKED off the serverless runner; submits its next letter on serverless")
     ap.add_argument("script")
     ap.add_argument("name", nargs="?")
@@ -145,20 +183,19 @@ if __name__ == "__main__":
     refused = over_cap(listings, a.max_live_walks)
     if refused:
         raise SystemExit(refused)
-    stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
     if a.upload_only:
-        dest = f"{a.base}/_scripts_{stamp}"
+        dest = walk_folder(a.base, "_scripts")
         upload_scripts(a.profile, dest)
         print("SCRIPTS", dest)
         raise SystemExit(0)
-    ws = f"{a.base}/{a.name}_{stamp}"
+    ws = walk_folder(a.base, a.name)
     if not a.scripts_dir:
         upload_scripts(a.profile, ws + "/_scripts")
     if a.grant_app_sp:
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
-    a.app_name = app_name_of(a.app, a.app_name)
+    a.app_name = None if "--walk-scope" in a.extra else app_name_of(a.app, a.app_name)
     if a.app_name:
         import base64
         sec = json.loads(subprocess.run(["databricks", "secrets", "get-secret", "inspire_walk", "client_id", "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
@@ -168,6 +205,18 @@ if __name__ == "__main__":
     classic = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version} if a.classic_node_type else None
     spec = job_spec(a.name, ws, a.app, a.script, walk_extra(a.extra, a.grant_app_sp), classic, a.scripts_dir)
     f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); json.dump(spec, f); f.close()
-    out = subprocess.run(["databricks", "jobs", "submit", "--no-wait", "--json", "@" + f.name, "--profile", a.profile, "-o", "json"],
-                         capture_output=True, text=True)
-    print(out.stdout, out.stderr, "RESULTS", ws)
+    def submit():
+        out = subprocess.run(["databricks", "jobs", "submit", "--no-wait", "--json", "@" + f.name, "--profile", a.profile, "-o", "json"],
+                             capture_output=True, text=True)
+        print(out.stdout, out.stderr, "RESULTS", ws)
+        return json.loads(out.stdout or "{}").get("run_id")
+
+    def get_run(run_id):
+        return json.loads(subprocess.run(["databricks", "jobs", "get-run", str(run_id), "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
+
+    if a.wait:
+        run_id, run = run_walk_bounded(submit, get_run)
+        print("RUN", run_id, run.get("state"))
+        raise SystemExit(exit_status(run))
+    else:
+        submit()

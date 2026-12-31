@@ -175,7 +175,7 @@ class Deck {
       const flag = v.coverage ? `${v.coverage[0]} · ` : '';
       const base = { fill: { color: i % 2 ? C.sand3 : C.page }, align: center(k) ? 'center' : this.align() };
       if (k === 'quality') return { text: v.quality || T('doc_not_scored'), options: { ...base, bold: true, color: C.on_teal, fill: { color: qualityColor(v.quality) } } };
-      const val = { rank: String(v.rank), id: v.id, title: `${flag}${v.title}`, domain: v.domain, inspire_score: this.ltr(v.metrics[1][2]) }[k];
+      const val = { rank: String(v.rank), id: v.id, title: `${flag}${v.title}`, domain: v.domain, inspire_score: this.ltr(v.inspireScore) }[k];
       const style = { rank: [C.teal, true], id: [C.coral, true], title: [C.ink, false], domain: [C.body, false], inspire_score: [METRIC_HEX.score, true] }[k];
       return { text: val, options: { ...base, color: style[0], bold: style[1] } };
     }));
@@ -316,7 +316,7 @@ function domainSlide(d, m, dom) {
   d.text(s, 0.85, 0.55, 1.8, 1.4, number, { size: S.numeral, color: C.mint2, bold: true, anchor: 'middle' });
   const stats = dom.stats.slice(0, 3); const top = dom.top.slice(0, 3);
   const fixed = nWords(number) + nWords(T('doc_top_opportunities')) + SLIDE_NUMBER + stats.reduce((n, q) => n + nWords(q[0]), 0);
-  const [dname, ...rest] = within(LIMIT - fixed, [{ t: dom.name, cap: 5 }, ...stats.map((q) => ({ t: q[1], cap: 5 })), { t: dom.overview, cap: 18, drop: true }, ...top.map((q) => ({ t: q.title, cap: 6, words: true, entry: true, extra: nWords(String(q.rank)) + nWords(d.ltr(q.metrics[1][2])) }))]);
+  const [dname, ...rest] = within(LIMIT - fixed, [{ t: dom.name, cap: 5 }, ...stats.map((q) => ({ t: q[1], cap: 5 })), { t: dom.overview, cap: 18, drop: true }, ...top.map((q) => ({ t: q.title, cap: 6, words: true, entry: true, extra: nWords(String(q.rank)) + nWords(d.ltr(q.inspireScore)) }))]);
   const [labels, overview, allTitles] = [rest.slice(0, stats.length), rest[stats.length], rest.slice(stats.length + 1)];
   const kept = top.filter((_, i) => allTitles[i] !== null); const titles = allTitles.filter((t) => t !== null);
   if (kept.length < top.length) s.addNotes(top.map((q) => q.title).join('\n')); // an opportunity the 60-word slide had no room for stays in the notes
@@ -333,7 +333,7 @@ function domainSlide(d, m, dom) {
     d.badge(s, x + 0.3, one ? y + (h - 0.8) / 2 : y + 0.35, 0.8, ACCENTS()[i % ACCENTS().length], String(kept[i].rank));
     if (one) d.text(s, x + 1.4, y + 0.2, w - 4.4, h - 0.3, titles[i], { size: S.display, color: C.ink, bold: true, anchor: 'middle' });
     else d.text(s, x + 0.3, y + 1.3, w - 0.6, h - 2.2, titles[i], { size: 18, color: C.ink, bold: true });
-    d.text(s, one ? x + w - 3.0 : x + 0.3, one ? y + 0.2 : y + h - 0.8, one ? 2.7 : w - 0.6, one ? h - 0.3 : 0.6, d.ltr(kept[i].metrics[1][2]), { size: S.display, color: METRIC_HEX.score, bold: true, anchor: 'middle', align: one ? 'end' : 'start' });
+    d.text(s, one ? x + w - 3.0 : x + 0.3, one ? y + 0.2 : y + h - 0.8, one ? 2.7 : w - 0.6, one ? h - 0.3 : 0.6, d.ltr(kept[i].inspireScore), { size: S.display, color: METRIC_HEX.score, bold: true, anchor: 'middle', align: one ? 'end' : 'start' });
   });
 }
 
