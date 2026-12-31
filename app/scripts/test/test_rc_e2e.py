@@ -63,6 +63,17 @@ class RcE2e(unittest.TestCase):
         bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="denied")
         self.assertEqual(rc_e2e.resolve_store("p", {"warehouse": "w", "database": "d"}, runner=bad), {})
 
+    def test_refused_store_read_lets_the_walk_resolve_the_session_through_the_app(self):
+        import types
+        bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="PERMISSION_DENIED")
+        got = rc_e2e.store_for("p", {"warehouse": "w", "database": "d"}, runner=bad)
+        argv = rc_e2e.fill(["w.mjs", "--session", "{session}", "--uc", "{uc}"], got)
+        self.assertEqual(argv, ["w.mjs", "--uc", "{uc}"])
+        self.assertEqual(rc_e2e.unresolved(argv), ["uc"])
+
+    def test_session_stays_required_when_nothing_resolves_it(self):
+        self.assertEqual(rc_e2e.fill(["w.mjs", "--session", "{session}"], {}), ["w.mjs", "--session", "{session}"])
+
     def test_runtime_keys_block_only_without_a_store_to_read(self):
         argv = ["x", "{session}", "{uc}", "{tables}"]
         self.assertEqual(rc_e2e.unresolved(argv, {"warehouse": "w", "database": "d"}, True), ["tables"])

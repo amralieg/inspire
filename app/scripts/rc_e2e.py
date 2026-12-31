@@ -122,10 +122,11 @@ def walk_argv(profile, app, script, extra):
 
 def fill(argv, values):
     out = []
+    drop = {"{%s}" % k for k in OPTIONAL + (("session",) if values.get("app_session") else ()) if k not in values}
     for i, a in enumerate(argv):
-        if a.startswith("--") and i + 1 < len(argv) and argv[i + 1] in {"{%s}" % k for k in OPTIONAL if k not in values}:
+        if a.startswith("--") and i + 1 < len(argv) and argv[i + 1] in drop:
             continue
-        if a in {"{%s}" % k for k in OPTIONAL if k not in values}:
+        if a in drop:
             continue
         out.append(re.sub(r"\{(\w+)\}", lambda m: str(values.get(m.group(1), m.group(0))), a))
     return out
@@ -152,6 +153,10 @@ def resolve_store(profile, vals, runner=subprocess.run):
     except (ValueError, KeyError, IndexError, TypeError):
         return {}
     return dict(zip(RUNTIME, (row[0], row[1], row[2])))
+
+
+def store_for(profile, vals, runner=subprocess.run):
+    return resolve_store(profile, vals, runner) or {"app_session": True}
 
 
 def run_walk(step, values, out, runner=subprocess.run, sleep=time.sleep):
@@ -222,7 +227,7 @@ def main(argv=None):
     for p in PROFILES:
         v = step_values({"profile": p}, cfg, app_name(a.tag))
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
-            store[p] = resolve_store(p, v)
+            store[p] = store_for(p, v)
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs = []
         for s in (x for x in steps if x["kind"] == "walk"):
