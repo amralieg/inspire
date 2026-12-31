@@ -280,6 +280,13 @@ class PlatformRetry(unittest.TestCase):
         self.assertFalse(platform_failure(red))
         self.assertEqual(self.drive(red), (1, 1))
 
+    def test_app_error_text_with_503_or_429_is_never_resubmitted(self):
+        for msg in ("App returned HTTP 503 from upstream", "429 Too Many Requests from the App"):
+            run = {"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED", "state_message": msg}}
+            self.assertFalse(platform_failure(run))
+            self.assertEqual(self.drive(run), (1, 1))
+        self.assertTrue(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED"}, "status": {"termination_details": {"code": "503", "type": "SERVICE_ERROR"}}}))
+
     def test_busy_and_cloud_failures_are_platform(self):
         self.assertTrue(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED", "state_message": "HTTP 429 REQUEST_LIMIT_EXCEEDED"}}))
         self.assertTrue(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED"}, "status": {"termination_details": {"type": "CLOUD_FAILURE"}}}))
