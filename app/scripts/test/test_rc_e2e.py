@@ -278,6 +278,17 @@ class RcE2e(unittest.TestCase):
         bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="denied")
         self.assertEqual(rc_e2e.resolve_store("p", {"warehouse": "w", "database": "d"}, runner=bad), {})
 
+    def test_store_session_is_one_this_app_created_not_the_shared_stores_older_session(self):
+        import types, json
+        seen = []
+        def runner(argv, **kw):
+            seen.append(argv)
+            if "apps" in argv:
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps({"create_time": "2026-12-31T17:35:41Z"}))
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps({"result": {"data_array": [["9", "T", "U1"]]}}))
+        rc_e2e.resolve_store("p", {"warehouse": "w", "database": "c._inspire", "app": "a"}, runner=runner)
+        self.assertIn("s.create_at >= timestamp'2026-12-31 17:35:41'", seen[-1][-1])
+
     def test_refused_store_read_lets_the_walk_resolve_the_session_through_the_app(self):
         import types
         bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="PERMISSION_DENIED")

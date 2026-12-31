@@ -69,7 +69,7 @@ MISSING = ("TABLE_OR_VIEW_NOT_FOUND", "SCHEMA_NOT_FOUND")
 
 def fixture_name(database):
     return database.split(".")[0] + "." + FIXTURE + ".t"
-STORE_SQL = "select s.session_id, u.use_case, u.id from {database}.__inspire_session s join {database}.__inspire_usecases u on u.session_id = s.session_id where s.processing_status = 'done' order by s.create_at desc, u.id limit 1"
+STORE_SQL = "select s.session_id, u.use_case, u.id from {database}.__inspire_session s join {database}.__inspire_usecases u on u.session_id = s.session_id where s.processing_status = 'done'{since} order by s.create_at desc, u.id limit 1"
 
 
 def scope_rows(path=SCOPE):
@@ -243,8 +243,18 @@ def probe(profile, warehouse, sql, runner):
     raise RuntimeError(f"{sql}: {st}")
 
 
+def app_created(profile, app, runner):
+    got = runner(["databricks", "apps", "get", app, "-o", "json", "--profile", profile], capture_output=True, text=True)
+    try:
+        return json.loads(got.stdout)["create_time"].replace("T", " ").rstrip("Z")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return ""
+
+
 def resolve_store(profile, vals, runner=subprocess.run):
-    done = post_sql(profile, vals["warehouse"], STORE_SQL.format(database=vals["database"]), runner)
+    created = app_created(profile, vals["app"], runner) if vals.get("app") else ""
+    since = f" and s.create_at >= timestamp'{created}'" if created else ""
+    done = post_sql(profile, vals["warehouse"], STORE_SQL.format(database=vals["database"], since=since), runner)
     try:
         res = json.loads(done.stdout)
         row = res["result"]["data_array"][0]
