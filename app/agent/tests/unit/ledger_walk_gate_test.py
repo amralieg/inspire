@@ -85,3 +85,18 @@ def test_ledger_totals_line_matches_table():
     section = text[text.index("## Hand-off"):text.index("\n## Ledger\n")]
     assert lp.table_totals(text).strip() in section.splitlines()
     assert len(re.findall(r"^Ledger totals: ", section, re.M)) == 1
+
+
+def test_refresh_rewrites_the_handoff_section_from_the_table(tmp_path):
+    text = LEDGER.read_text(encoding="utf-8")
+    head, table = text.split("\n## Ledger\n", 1)
+    row = next(line for line in table.splitlines() if re.match(r"^\| (REQ|D)-", line) and line[2:-2].split(" | ")[7] == lp.RELEASE_RC2)
+    cells = row[2:-2].split(" | ")
+    stale = "| " + " | ".join(cells[:3] + ["BLOCKED zz"] + cells[4:]) + " |"
+    out = tmp_path / "ledger.md"
+    out.write_text(head + "\n## Ledger\n" + table.replace(row, stale, 1), encoding="utf-8")
+    assert lp.main(["--refresh-totals", "--out", str(out)]) == 0
+    refreshed = out.read_text(encoding="utf-8")
+    section = refreshed[refreshed.index("## Hand-off"):refreshed.index("\n## Ledger\n")]
+    assert f"- {cells[0]} | RC2 | BLOCKED zz | " in section
+    assert lp.table_totals(refreshed).strip() in section.splitlines()

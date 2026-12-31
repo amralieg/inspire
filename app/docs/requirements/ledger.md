@@ -381,7 +381,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-323 | RC2 | DEV | Important
 - REQ-324 | RC2 | DEV | Important
 - REQ-325 | RC2 | DEV | Important
-- REQ-328 | RC2 | OPEN | Important
+- REQ-328 | RC2 | DEV | Important
 - REQ-329 | RC2 | DEV | Important
 - REQ-330 | RC2 | DEV | Important
 - REQ-331 | RC2 | DEV | Important
@@ -678,7 +678,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 
 Hand-off totals: 637 rows (66 HANDOFF, 571 RC2 not DONE).
 
-Ledger totals: features 219/484 done, issues 400/1076 done, open issues by severity: Critical 10, High 158, Medium 199, Low 115, Very Low 170, unlabelled 181.
+Ledger totals: features 219/484 done, issues 400/1099 done, open issues by severity: Critical 10, High 158, Medium 206, Low 129, Very Low 172, unlabelled 181.
 
 ## Ledger
 
