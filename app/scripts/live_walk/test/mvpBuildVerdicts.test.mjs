@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331 } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody } from '../mvp_build.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
 test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
@@ -50,4 +50,9 @@ test('REQ-331 reads the repair round the Build page shows and what it fixed, and
   assert.match(v.evidence, /fixed "a query read too much/);
   assert.equal(verdict331(page, ['all'], 'payment_method').state, 'FAIL');
   assert.equal(verdict331('Build\nBuilt on attempt 1 of 3\nOpen MVP', ['payment method'], 'payment_method').state, 'NOT-TRIGGERED');
+});
+
+test('REQ-331: --fault adds test_fault: true to the posted build spec and keeps the rest', () => {
+  const sent = JSON.parse(faultBody(JSON.stringify({ session_id: '7', spec: { use_case_id: 'N01-U01' } })));
+  assert.deepEqual(sent, { session_id: '7', spec: { use_case_id: 'N01-U01', test_fault: true } });
 });

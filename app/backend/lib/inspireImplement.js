@@ -691,6 +691,7 @@ function validateImplementSpec(input, { shell = null, legacyAccess = '', impact 
     }
   }
   out.sharing = { principals };
+  if (flagField(spec.test_fault, 'test_fault', errors)) out.test_fault = true;
   return { spec: out, errors };
 }
 

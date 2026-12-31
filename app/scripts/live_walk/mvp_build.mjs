@@ -1,7 +1,8 @@
 // REQ-329 / REQ-199 / REQ-330 / REQ-331 (Critical): MVP App build journey on one use case, one phase per run (a build takes minutes).
-// Usage: mvp_build.mjs <name> -- [--session ID] [--uc "<use case title>"] --phase build|rebuild [--grouping <column>] [--wait-min N]
+// Usage: mvp_build.mjs <name> -- [--session ID] [--uc "<use case title>"] --phase build|rebuild [--grouping <column>] [--wait-min N] [--fault]
 //   build:   Build MVP with a Grouping other than the recommended one (or --grouping <column>), wait for a new finished build in the build record (spec_version or run id), read the built App's /api/filters grouping (REQ-329),
 //            ask Genie a table question through walkask330.mjs (REQ-330), scan the build page for a repair round (REQ-331).
+//            --fault (test only, off by default) adds test_fault: true to the build spec, so the first attempt fails with "result is too large" and the repair round runs.
 //   rebuild: Add or change features, vibe "Use Global grouping: fit one model for all groups", Rebuild, wait for a new finished build; PROVEN only when the App had column grouping before, has none after, and the build group_by setting is all (REQ-199).
 // Writes ${out}/rows.txt: ROW <REQ> PROVEN|FAIL|NOT-TRIGGERED <evidence>.
 import { writeFileSync } from 'node:fs';
@@ -63,6 +64,10 @@ export function findUseCase(list, title) {
 export function repairLine(text) {
   const m = String(text).match(/Built on attempt \d+(?: of \d+)?[^\n.]*\. What (?:go\/inspire|Inspire) fixed: [^\n]+|[^\n]*a repair tried to change it[^\n]*/i);
   return m ? trim(m[0], 240) : '';
+}
+export function faultBody(postData) {
+  const body = JSON.parse(postData || '{}');
+  return JSON.stringify({ ...body, spec: { ...body.spec, test_fault: true } });
 }
 export function verdict331(text, labels, chosen) {
   const line = repairLine(text);
@@ -136,6 +141,7 @@ export async function run(argv = process.argv.slice(2)) {
     const prior = await status(); const before = buildMark(prior);
     const beforeLabels = groupLabels((await filtersOf(prior.latest?.app_url)).json);
     if (phase === 'build') {
+      if (a.fault) await page.route('**/api/inspire/implement/submit', (route) => route.continue({ postData: faultBody(route.request().postData()) }));
       await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
       await dlg.waitFor({ state: 'visible', timeout: 30000 });
       const start = dlg.getByRole('button', { name: /All Good, Build it Now/ });
