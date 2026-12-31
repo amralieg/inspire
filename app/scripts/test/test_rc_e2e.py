@@ -300,8 +300,8 @@ class RcE2e(unittest.TestCase):
             rows = {s["row"]: s["profile"] for s in rc_e2e.plan("v1.6.3-rc.5", cfg) if s["kind"] == "walk"}
             for r, dep in rc_e2e.AFTER.items():
                 self.assertEqual(rows[r], rows[dep], r)
-        self.assertEqual(set(rc_e2e.AFTER), {"REQ-067", "REQ-1549", "REQ-1558"})
-        self.assertEqual(set(rc_e2e.AFTER.values()), {"REQ-199"})
+        self.assertEqual(set(rc_e2e.AFTER), {"REQ-067", "REQ-1549", "REQ-1558", "REQ-1537"})
+        self.assertEqual(set(rc_e2e.AFTER.values()), {"REQ-199", "REQ-1601"})
 
     def test_rows_that_read_a_sample_data_run_get_the_run_id_of_their_own_profile(self):
         steps = rc_e2e.plan("v1.6.3-rc.5", {"my-gcp": {"nm_scope": "s", "demo_run": "77"}})
@@ -369,6 +369,43 @@ class RcE2e(unittest.TestCase):
         self.assertTrue([t for t in walks if t[1] == bad])
         self.assertTrue(all(t[3].startswith("FAIL grant: secret") for t in walks if t[1] == bad))
         self.assertTrue([t for t in walks if t[1] != bad and t[3] == "PASS"])
+
+    def test_every_profile_is_granted_then_sampled_before_its_first_walk_and_a_failed_step_is_never_walked(self):
+        import types, threading
+        from unittest import mock
+        bad = rc_e2e.PROFILES[1]
+        lock, events = threading.Lock(), []
+        def log(*e):
+            with lock:
+                events.append(e)
+        def grant(p, v, app, runner=None, walker=False):
+            log("grant", p, walker)
+            return []
+        def fixture(p, v, app, runner=None):
+            log("sample", p)
+            if p == bad:
+                raise RuntimeError("sample data refused")
+        def runner(argv, **kw):
+            text = " ".join(map(str, argv))
+            if "submit_walk.py" in text:
+                log("walk", argv[argv.index("--profile") + 1])
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        with mock.patch.object(rc_e2e, "make_fixture", fixture):
+            rc, table = self.run_main(runner, grant)
+        self.assertEqual(rc, 1)
+        for p in rc_e2e.PROFILES:
+            mine = [e for e in events if e[1] == p]
+            self.assertIn(("grant", p, False), mine)
+            self.assertIn(("grant", p, True), mine)
+            self.assertIn(("sample", p), mine)
+            first = next((i for i, e in enumerate(mine) if e[0] == "walk"), None)
+            if p == bad:
+                self.assertIsNone(first)
+            else:
+                self.assertTrue(all(e in mine[:first] for e in (("grant", p, False), ("grant", p, True), ("sample", p))))
+        walks = [t for t in table if t[0] == "walk" and t[1] == bad]
+        self.assertTrue(walks)
+        self.assertTrue(all(t[3].startswith("FAIL") for t in walks))
 
     def test_after_walks_are_submitted_only_after_req_199_finishes_on_their_profile(self):
         import types, threading, time
