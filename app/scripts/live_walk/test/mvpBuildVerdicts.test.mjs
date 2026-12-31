@@ -25,6 +25,10 @@ test('verdict329 matches the exact label, not a substring', () => {
   assert.equal(verdict329(['plan tier'], 'plan_tier').ok, true);
   assert.equal(verdict329(['plan tier extra'], 'plan_tier').ok, false);
 });
+test('verdict329 takes a wizard pick or a missing setting and names why it fails', () => {
+  assert.equal(verdict329(['plan tier'], '@picked:plan_tier').ok, true);
+  assert.match(verdict329(['plan tier'], null).evidence, /no group_by setting/);
+});
 test('verdict329 accepts a real column whose name starts with all or global', () => {
   assert.equal(verdict329(['allocation'], 'allocation').ok, true);
   assert.equal(verdict329(['global region'], 'global_region').ok, true);

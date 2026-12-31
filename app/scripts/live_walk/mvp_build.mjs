@@ -18,9 +18,10 @@ export function groupLabels(json) {
   return (json?.grouping?.group_by || []).map((g) => String(g.label || g.name || g.column || '').toLowerCase()).filter(Boolean);
 }
 export const norm = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-export function verdict329(labels, chosen) {
+export function verdict329(labels, picked) {
+  const chosen = String(picked ?? '').replace(/^@picked:/, '');
   const want = norm(chosen);
-  if (!want) return { ok: false, evidence: 'no chosen grouping recorded' };
+  if (!want) return { ok: false, evidence: 'no chosen grouping recorded: the walk picked none and the build has no group_by setting' };
   return { ok: groupingMode(chosen) === 'all' ? !labels.length : labels.some((g) => norm(g) === want), evidence: `chosen "${chosen}", built App grouping [${labels.join(', ')}]` };
 }
 export function groupingMode(text) {
@@ -213,12 +214,12 @@ export async function run(argv = process.argv.slice(2)) {
       const f = await filtersOf(href);
       const labels = groupLabels(f.json);
       if (phase === 'check' && !chosen) chosen = groupBySetting(done.latest);
-      const v = phase !== 'rebuild' ? verdict329(labels, chosen.replace(/^@picked:/, '')) : verdict199({ before: beforeLabels, after: labels, setting: groupBySetting(done.latest) });
+      const v = phase !== 'rebuild' ? verdict329(labels, chosen) : verdict199({ before: beforeLabels, after: labels, setting: groupBySetting(done.latest) });
       await shot(`${req}_built`);
       rowLine(req, f.status === 200 && v.ok ? 'PROVEN' : 'FAIL', `HTTP ${f.status} build v${buildMark(done).version} ${v.evidence} shot=shots/${req}_built.png`);
       if (phase !== 'rebuild') {
         const rl = repairLine(body);
-        rowLine('REQ-331', rl ? (labels.length && verdict329(labels, chosen.replace(/^@picked:/, '')).ok ? 'PROVEN' : 'FAIL') : 'NOT-TRIGGERED', rl || 'no repair round or GENIE-RULE-METHODS line on the build page');
+        rowLine('REQ-331', rl ? (labels.length && verdict329(labels, chosen).ok ? 'PROVEN' : 'FAIL') : 'NOT-TRIGGERED', rl || 'no repair round or GENIE-RULE-METHODS line on the build page');
         const ask = spawnSync('node', ['walkask330.mjs', '--mvp-url', href, '--out', a.out], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8', timeout: 600000, env: process.env });
         const askLines = String(ask.stdout).split('\n').filter((l) => /REQ-330_/.test(l));
         rowLine('REQ-330', ask.status === 0 ? 'PROVEN' : 'FAIL', `${askLines.join(' ; ')} shot=shots/REQ-330_desktop.png`);
