@@ -171,6 +171,11 @@ class GrantLedger:
             paths = sorted(self.folders)
         return any(str(self.up.get("/api/2.0/workspace/get-status?" + urllib.parse.urlencode({"path": f})).get("object_id")) == folder_id for f in paths)
 
+    def manages_folder(self, folder_id):
+        self.me = self.me or self.up.get("/api/2.0/preview/scim/v2/Me").get("userName")
+        acl = self.up.get(f"/api/2.0/permissions/directories/{folder_id}").get("access_control_list") or []
+        return bool(self.me) and any(self.me in (a.get("user_name"), a.get("service_principal_name")) and any(x.get("permission_level") in ("CAN_MANAGE", "IS_OWNER") for x in a.get("all_permissions") or []) for a in acl)
+
     def own_manage_grant(self, body):
         try:
             j = json.loads(body)
@@ -234,7 +239,7 @@ def host_policy(ledger):
         if d and method == "PATCH":
             if not ledger.own_manage_grant(body):
                 return f"{method} {path}: not a CAN_MANAGE grant to a service principal"
-            if not ledger.own_folder(d.group(1)):
+            if not (ledger.own_folder(d.group(1)) or ledger.manages_folder(d.group(1))):
                 return f"{method} {path}: not a folder the walk created"
             return None
         if p == MKDIRS:
