@@ -73,4 +73,5 @@ test('REQ-288 walk opens the built App page listed by /api/app, not a fixed use 
   const src = (await import('node:fs')).readFileSync(new URL('../mvpwalk288.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /#\/ai\d+uc\d+/i);
   assert.match(src, /builtPage\(/);
+  assert.match(src, /ackMvpNotice\(page\)/);
 });
