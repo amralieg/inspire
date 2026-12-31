@@ -87,6 +87,14 @@ const appGet = async (path) => {
   return r && r.ok ? r.json().catch(() => ({})) : {};
 };
 export const pdfPathIn = (listing) => ((listing?.files || []).find((f) => !f.is_directory && /\.pdf$/i.test(f.name || f.path || '')) || {}).path || '';
+export async function findPdf(dir, list = (p) => appGet(`/api/workspace/list?path=${encodeURIComponent(p)}`), depth = 3) {
+  const listing = await list(dir);
+  const hit = pdfPathIn(listing);
+  if (hit || depth <= 0) return hit;
+  const dirs = (listing?.files || []).filter((f) => f.is_directory && f.path).sort((x, y) => (/\/docs$/.test(y.path) ? 1 : 0) - (/\/docs$/.test(x.path) ? 1 : 0));
+  for (const d of dirs) { const p = await findPdf(d.path, list, depth - 1); if (p) return p; }
+  return '';
+}
 export const liveAppUrlIn = (body, ucId = '') => {
   const rows = (Array.isArray(body) ? body : body?.history || body?.usecases || []).filter((x) => x && x.live_app_url);
   const own = ucId ? rows.filter((x) => String(x.use_case_id) === String(ucId)) : rows;
@@ -101,7 +109,7 @@ export async function resolveFromApp(a, needs) {
     const d = await appGet('/api/defaults');
     const sid = a.session || await (await import('./walk432.mjs')).findSession(a);
     const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(sid)}`;
-    if (needs.includes('pdf') && !a.pdf) { const dir = (await appGet(`/api/inspire/results?${q}`)).generation_path; const p = dir ? pdfPathIn(await appGet(`/api/workspace/list?path=${encodeURIComponent(dir)}`)) : ''; a.pdf = p && `/api/workspace/export?path=${encodeURIComponent(p)}`; }
+    if (needs.includes('pdf') && !a.pdf) { const dir = (await appGet(`/api/inspire/results?${q}`)).generation_path; const p = dir ? await findPdf(dir) : ''; a.pdf = p && `/api/workspace/export?path=${encodeURIComponent(p)}`; }
     if (needs.includes('mvp-url') && !a['mvp-url']) a['mvp-url'] = liveAppUrlIn(await appGet(`/api/inspire/implement/history?${q}`), a['uc-id']);
   }
   return a;

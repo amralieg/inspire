@@ -101,31 +101,89 @@ class RcE2e(unittest.TestCase):
         self.assertIn("--inspire https://inspire-rc11-1.example", [l for l in walk if "REQ-226" in l][0])
         self.assertIn("--schema rc_e2e_unreadable --unreadable c.rc_e2e_unreadable.t", [l for l in walk if "REQ-1284" in l][0])
         for r in ("REQ-1538", "REQ-330"):
-            self.assertNotIn("{", [l for l in walk if r in l][0])
+            line = [l for l in walk if r in l][0]
+            self.assertEqual([k for k in __import__("re").findall(r"\{(\w+)\}", line) if k not in rc_e2e.RUNTIME], [], line)
 
-    def test_unreadable_fixture_belongs_to_the_app_identity_in_its_own_schema_and_failure_stays_loud(self):
-        import types, json
-        calls = []
+    def sql_runner(self, probes, listed=True, fail=()):
+        import types
+        calls, left = [], list(probes)
         def runner(argv, **kw):
-            calls.append(argv[-1])
-            out = {"service_principal_client_id": "sp-1"} if "apps" in argv else {"status": {"state": "SUCCEEDED"}}
-            return types.SimpleNamespace(returncode=0, stdout=json.dumps(out))
-        vals = {"warehouse": "w", "unreadable": "c.rc_e2e_unreadable.t"}
-        self.assertTrue(rc_e2e.make_fixture("p", vals, "inspire-rc11", runner))
-        self.assertTrue(any("create or replace table `c`.`rc_e2e_unreadable`.`t`" in c for c in calls))
-        self.assertTrue(any("alter table `c`.`rc_e2e_unreadable`.`t` set owner to `sp-1`" in c for c in calls))
-        bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="denied")
-        self.assertFalse(rc_e2e.make_fixture("p", vals, "inspire-rc11", bad))
+            if "apps" in argv:
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps({"service_principal_client_id": "sp-1"}), stderr="")
+            sql = json.loads(argv[-1])["statement"]
+            calls.append(sql)
+            if sql.startswith("select 1"):
+                code = left.pop(0)
+                st = {"state": "SUCCEEDED"} if code is None else {"state": "FAILED", "error": {"error_code": "BAD_REQUEST", "message": code}}
+                out = {"status": st}
+            elif sql.startswith("show tables"):
+                out = {"status": {"state": "SUCCEEDED"}, "result": {"data_array": [["rc_e2e_unreadable", "t", "false"]] if listed else []}}
+            else:
+                out = {"status": {"state": "FAILED" if any(f in sql for f in fail) else "SUCCEEDED"}}
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps(out), stderr="")
+        return calls, runner
 
-    def test_fixture_rerun_skips_when_the_table_is_already_unreadable(self):
-        import types, json
-        calls = []
-        def runner(argv, **kw):
-            calls.append(argv[-1])
-            out = {"service_principal_client_id": "sp-1"} if "apps" in argv else {"status": {"state": "FAILED"}}
-            return types.SimpleNamespace(returncode=0, stdout=json.dumps(out))
-        self.assertTrue(rc_e2e.make_fixture("p", {"warehouse": "w", "unreadable": "c.rc_e2e_unreadable.t"}, "a", runner))
+    VALS = {"warehouse": "w", "unreadable": "c.rc_e2e_unreadable.t"}
+    DENY = "[INSUFFICIENT_PERMISSIONS] User does not have SELECT on Table 'c.rc_e2e_unreadable.t'."
+
+    def test_fixture_not_found_is_created_owned_by_the_app_identity_and_verified(self):
+        calls, runner = self.sql_runner(["[TABLE_OR_VIEW_NOT_FOUND] The table `c`.`rc_e2e_unreadable`.`t` cannot be found.", self.DENY])
+        self.assertTrue(rc_e2e.make_fixture("p", self.VALS, "inspire-rc11", runner))
+        self.assertIn("create or replace table `c`.`rc_e2e_unreadable`.`t` (id int)", calls)
+        self.assertIn("alter table `c`.`rc_e2e_unreadable`.`t` set owner to `sp-1`", calls)
+        self.assertFalse(any("alter schema" in c for c in calls))
+        self.assertEqual(calls[-1], "show tables in `c`.`rc_e2e_unreadable`")
+
+    def test_fixture_rerun_skips_setup_when_the_probe_is_a_permission_denial(self):
+        calls, runner = self.sql_runner([self.DENY, self.DENY])
+        self.assertTrue(rc_e2e.make_fixture("p", self.VALS, "a", runner))
         self.assertFalse(any("create" in c for c in calls))
+
+    def test_fixture_probe_with_another_error_raises(self):
+        for code in ("[WAREHOUSE_NOT_RUNNING] warehouse stopped", ""):
+            calls, runner = self.sql_runner([code])
+            with self.assertRaises(RuntimeError):
+                rc_e2e.make_fixture("p", self.VALS, "a", runner)
+            self.assertFalse(any("create" in c for c in calls))
+
+    def test_fixture_post_check_failing_raises_with_the_reason(self):
+        _, runner = self.sql_runner([None, None])
+        with self.assertRaisesRegex(RuntimeError, "still readable"):
+            rc_e2e.make_fixture("p", self.VALS, "a", runner)
+        _, runner = self.sql_runner([self.DENY, self.DENY], listed=False)
+        with self.assertRaisesRegex(RuntimeError, "not listed"):
+            rc_e2e.make_fixture("p", self.VALS, "a", runner)
+        _, runner = self.sql_runner([None], fail=("set owner",))
+        with self.assertRaises(RuntimeError):
+            rc_e2e.make_fixture("p", self.VALS, "a", runner)
+
+    def test_fixture_identifiers_escape_backticks(self):
+        self.assertEqual(rc_e2e.quoted("a`b.s.t"), "`a``b`.`s`.`t`")
+
+    def test_app_sp_gets_exactly_use_catalog_use_schema_and_select_on_the_walk_tables(self):
+        calls, runner = self.sql_runner([])
+        vals = {"warehouse": "w", "tables": "k.s.orders, k.s.items,k.s2.x,bad"}
+        sqls = rc_e2e.grant_walk_tables("p", vals, "inspire-rc11", runner)
+        self.assertEqual(calls, sqls)
+        self.assertEqual(sqls, ["grant use catalog on catalog `k` to `sp-1`", "grant use schema on schema `k`.`s` to `sp-1`", "grant use schema on schema `k`.`s2` to `sp-1`",
+                                "grant select on table `k`.`s`.`orders` to `sp-1`", "grant select on table `k`.`s`.`items` to `sp-1`", "grant select on table `k`.`s2`.`x` to `sp-1`"])
+        self.assertFalse(any("revoke" in c or "all privileges" in c for c in calls))
+        self.assertEqual(rc_e2e.grant_walk_tables("p", {"warehouse": "w"}, "a", runner), [])
+        _, runner = self.sql_runner([], fail=("grant select",))
+        with self.assertRaises(RuntimeError):
+            rc_e2e.grant_walk_tables("p", vals, "a", runner)
+
+    def test_req330_passes_its_use_case_id(self):
+        self.assertEqual(rc_e2e.WALKS["REQ-330"][1][:2], ["--uc-id", "{uc_id}"])
+
+    def test_pdf_lookup_searches_the_docs_subfolder(self):
+        js = ("import { findPdf } from %s;"
+              "const tree = { '/g': [{ path: '/g/a', is_directory: true }, { path: '/g/docs', is_directory: true }], '/g/a': [], '/g/docs': [{ path: '/g/docs/x', is_directory: true }, { path: '/g/docs/r.pdf', name: 'r.pdf' }] };"
+              "const seen = []; const p = await findPdf('/g', async (d) => { seen.push(d); return { files: tree[d] || [{ path: d + '/n', is_directory: true }] }; });"
+              "const deep = []; await findPdf('/z', async (d) => { deep.push(d); return { files: [{ path: d + '/n', is_directory: true }] }; });"
+              "console.log(JSON.stringify([p, seen, deep.length]));") % json.dumps((HERE / "live_walk" / "rowwalk.mjs").as_uri())
+        out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True)
+        self.assertEqual(json.loads(out.stdout or "null"), ["/g/docs/r.pdf", ["/g", "/g/docs"], 4], out.stderr)
 
     def test_fixture_is_only_made_for_a_derived_name(self):
         self.assertEqual(rc_e2e.fixture_name("c._inspire"), "c.rc_e2e_unreadable.t")

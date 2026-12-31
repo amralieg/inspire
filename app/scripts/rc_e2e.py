@@ -19,7 +19,7 @@ MVP_REBUILD = ["rebuild" if x == "build" else x for x in MVP]
 WALKS = {
     "REQ-1589": ("walknew2.mjs", ["--only", "REQ-1589"]),
     "REQ-067": ("walkreq067.mjs", [*SESSION, "--uc-id", "{uc_id}", "--warehouse", "{warehouse}"]),
-    "REQ-330": ("walkask330.mjs", ["--mvp-url", "{mvp_url}"]),
+    "REQ-330": ("walkask330.mjs", ["--uc-id", "{uc_id}", "--mvp-url", "{mvp_url}"]),
     "REQ-329": ("mvp_build.mjs", ["req329", *MVP]),
     "REQ-331": ("mvp_build.mjs", ["req331", *MVP, "--grouping", "{grouping}", "--fault"]),
     "REQ-199": ("mvp_build.mjs", ["req199", *MVP, "--grouping", "{grouping}"]),
@@ -58,6 +58,8 @@ CAP_TRIES = 120
 RUNTIME = ("session", "uc", "uc_id")
 OPTIONAL = ("grouping", "pdf", "mvp_url")
 FIXTURE = "rc_e2e_unreadable"
+DENIED = ("INSUFFICIENT_PERMISSIONS", "PERMISSION_DENIED", "DOES NOT HAVE SELECT")
+MISSING = ("TABLE_OR_VIEW_NOT_FOUND", "SCHEMA_NOT_FOUND")
 
 
 def fixture_name(database):
@@ -173,9 +175,52 @@ def unresolved(argv, vals=None, runtime=False):
     return [k for k in keys if not (ready and k in RUNTIME)]
 
 
+def post_sql(profile, warehouse, sql, runner):
+    body = {"warehouse_id": warehouse, "statement": sql, "wait_timeout": "50s"}
+    return runner(["databricks", "--profile", profile, "api", "post", "/api/2.0/sql/statements", "--json", json.dumps(body)], capture_output=True, text=True)
+
+
+def sql_json(profile, warehouse, sql, runner):
+    done = post_sql(profile, warehouse, sql, runner)
+    try:
+        res = json.loads(done.stdout)
+        res["status"]["state"]
+        return res
+    except (ValueError, KeyError, TypeError):
+        raise RuntimeError(f"{sql}: {done.stdout}{getattr(done, 'stderr', '')}")
+
+
+def run_sql(profile, warehouse, sql, runner):
+    st = sql_json(profile, warehouse, sql, runner)["status"]
+    if st["state"] != "SUCCEEDED":
+        raise RuntimeError(f"{sql}: {st}")
+
+
+def quoted(name):
+    return ".".join("`" + x.replace("`", "``") + "`" for x in name.split("."))
+
+
+def app_sp(profile, app, runner):
+    got = runner(["databricks", "apps", "get", app, "-o", "json", "--profile", profile], capture_output=True, text=True)
+    try:
+        return json.loads(got.stdout)["service_principal_client_id"]
+    except (ValueError, KeyError, TypeError):
+        raise RuntimeError(f"no service principal for app {app}: {got.stdout}{getattr(got, 'stderr', '')}")
+
+
+def probe(profile, warehouse, sql, runner):
+    st = sql_json(profile, warehouse, sql, runner)["status"]
+    if st["state"] == "SUCCEEDED":
+        return "readable"
+    err = json.dumps(st.get("error", {})).upper()
+    for kind, marks in (("denied", DENIED), ("missing", MISSING)):
+        if any(m in err for m in marks):
+            return kind
+    raise RuntimeError(f"{sql}: {st}")
+
+
 def resolve_store(profile, vals, runner=subprocess.run):
-    body = {"warehouse_id": vals["warehouse"], "statement": STORE_SQL.format(database=vals["database"]), "wait_timeout": "50s"}
-    done = runner(["databricks", "--profile", profile, "api", "post", "/api/2.0/sql/statements", "--json", json.dumps(body)], capture_output=True, text=True)
+    done = post_sql(profile, vals["warehouse"], STORE_SQL.format(database=vals["database"]), runner)
     try:
         res = json.loads(done.stdout)
         row = res["result"]["data_array"][0]
@@ -189,23 +234,31 @@ def fixture_wanted(vals):
 
 
 def make_fixture(profile, vals, app, runner=subprocess.run):
-    got = runner(["databricks", "apps", "get", app, "-o", "json", "--profile", profile], capture_output=True, text=True)
-    try:
-        sp = json.loads(got.stdout)["service_principal_client_id"]
-    except (ValueError, KeyError, TypeError):
-        return False
-    cat, sch, tbl = (f"`{x}`" for x in vals["unreadable"].split("."))
-    run = lambda sql: runner(["databricks", "--profile", profile, "api", "post", "/api/2.0/sql/statements", "--json", json.dumps({"warehouse_id": vals["warehouse"], "statement": sql, "wait_timeout": "50s"})], capture_output=True, text=True)
-    state = lambda done: json.loads(done.stdout)["status"]["state"]
-    try:
-        if state(run(f"select 1 from {cat}.{sch}.{tbl} limit 1")) == "FAILED":
-            return True
-        for sql in (f"create schema if not exists {cat}.{sch}", f"create or replace table {cat}.{sch}.{tbl} (id int)", f"alter table {cat}.{sch}.{tbl} set owner to `{sp}`", f"alter schema {cat}.{sch} set owner to `{sp}`"):
-            if state(run(sql)) != "SUCCEEDED":
-                return False
-    except (ValueError, KeyError, TypeError):
-        return False
+    sp, wh, name = app_sp(profile, app, runner), vals["warehouse"], vals["unreadable"]
+    schema, table = name.rsplit(".", 1)
+    select = f"select 1 from {quoted(name)} limit 1"
+    if probe(profile, wh, select, runner) != "denied":
+        for sql in (f"create schema if not exists {quoted(schema)}", f"create or replace table {quoted(name)} (id int)", f"alter table {quoted(name)} set owner to {quoted(sp)}"):
+            run_sql(profile, wh, sql, runner)
+        if probe(profile, wh, select, runner) != "denied":
+            raise RuntimeError(f"{name} is still readable to the walking identity")
+    listing = sql_json(profile, wh, f"show tables in {quoted(schema)}", runner)
+    if listing["status"]["state"] != "SUCCEEDED" or not any(table in r for r in (listing.get("result") or {}).get("data_array") or []):
+        raise RuntimeError(f"{name} is not listed to the walking identity")
     return True
+
+
+def grant_walk_tables(profile, vals, app, runner=subprocess.run):
+    tables = [t.strip() for t in str(vals.get("tables") or "").split(",") if t.strip().count(".") == 2]
+    if not tables:
+        return []
+    sp = quoted(app_sp(profile, app, runner))
+    sqls = [*dict.fromkeys(f"grant use catalog on catalog {quoted(t.split('.')[0])} to {sp}" for t in tables),
+            *dict.fromkeys(f"grant use schema on schema {quoted(t.rsplit('.', 1)[0])} to {sp}" for t in tables),
+            *dict.fromkeys(f"grant select on table {quoted(t)} to {sp}" for t in tables)]
+    for sql in sqls:
+        run_sql(profile, vals["warehouse"], sql, runner)
+    return sqls
 
 
 def store_for(profile, vals, runner=subprocess.run):
@@ -279,19 +332,26 @@ def main(argv=None, runner=subprocess.run):
     if any(v != "PASS" for _, _, _, v in table):
         print("\n".join("\t".join(t) for t in table))
         return 1
-    store = {}
+    store, broken = {}, {}
     for p in PROFILES:
         v = step_values({"profile": p}, cfg, app_name(a.tag))
+        if v.get("warehouse"):
+            grant_walk_tables(p, v, app_name(a.tag), runner)
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
-        if fixture_wanted(v) and not make_fixture(p, v, app_name(a.tag)):
-            store.setdefault(p, {})["unreadable"] = "{unreadable}"
+        if fixture_wanted(v):
+            try:
+                make_fixture(p, v, app_name(a.tag), runner)
+            except RuntimeError as e:
+                broken[p] = str(e)
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs = []
         for s in (x for x in steps if x["kind"] == "walk"):
             vals = step_values(s, cfg, app_name(a.tag), store)
             miss = unresolved(fill(s["argv"], vals))
-            if miss:
+            if "{unreadable}" in s["argv"] and s["profile"] in broken:
+                table.append(("walk", s["profile"], s["row"], "FAIL fixture: " + broken[s["profile"]]))
+            elif miss:
                 table.append(("walk", s["profile"], s["row"], "BLOCKED " + ",".join(miss)))
             else:
                 futs.append(pool.submit(run_walk, s, vals, out))
