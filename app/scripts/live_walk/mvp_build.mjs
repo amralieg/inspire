@@ -7,7 +7,7 @@
 // Writes ${out}/rows.txt: ROW <REQ> PROVEN|FAIL|NOT-TRIGGERED <evidence>.
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken, viaAppProxy } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP, currentToken, viaAppProxy, closePermission } from './walklib.mjs';
 import { wizardLoading, startBlockedReason, verdict1635, verdict1640, verdictAppWalk } from './mvpChecks.mjs';
 import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
@@ -45,6 +45,8 @@ export function buildMark(body) {
   const l = body?.latest || null;
   return l ? { version: Number(l.spec_version || 0), run: String(l.implement_run_id || ''), status: String(l.status || '').toLowerCase(), at: String(l.updated_at || l.created_at || '') } : null;
 }
+export const WAIT_MIN = 60;
+export const waitMs = (a) => (Number(a['wait-min']) || WAIT_MIN) * 60000;
 export const BUILT = ['ready', 'ready_with_warnings'];
 export function isNewBuild(before, after) {
   if (!after || !BUILT.includes(after.status)) return false;
@@ -143,7 +145,7 @@ export async function run(argv = process.argv.slice(2)) {
   }
   const status = async () => (await appGet(APP, `/api/inspire/implement/status?${dbq}`)).json || {};
   async function waitNewBuild(before) {
-    const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000;
+    const t0 = Date.now(); const limit = waitMs(a);
     while (Date.now() - t0 < limit) {
       const body = await status(); const now = buildMark(body);
       if (isNewBuild(before, now) && (!a.run || now.run === String(a.run))) return body;
@@ -198,7 +200,7 @@ export async function run(argv = process.argv.slice(2)) {
         await d.getByRole('button', { name: 'Close details' }).first().click(); await page.waitForTimeout(1500);
       };
       if (a['clear-details'] && !clearOn) await clearDetails('');
-      for (let k = 0; k < 14 && !(await start.count()); k++) {
+      for (let k = 0; k < 14 && (await closePermission(page), !(await start.count())); k++) {
         if (a['build-choice'] && await dlg.locator('[data-build-choice]').count()) { await dlg.locator(`[data-build-choice="${a['build-choice']}"] input`).first().check(); await page.waitForTimeout(1000); }
         const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
         if (await gone.count()) await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {});
@@ -228,6 +230,7 @@ export async function run(argv = process.argv.slice(2)) {
           await page.waitForTimeout(1500);
         }
       }
+      await closePermission(page);
       const free = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
       if (await free.count()) await free.click().catch(() => {});
       const reachedStart = await start.first().waitFor({ state: 'visible', timeout: 90000 }).then(() => true, () => false);
@@ -257,7 +260,7 @@ export async function run(argv = process.argv.slice(2)) {
     const req = phase !== 'rebuild' ? 'REQ-329' : 'REQ-199';
     const ui = done ? await (page.goto(buildUrl, { waitUntil: 'domcontentloaded' }).then(() => settle(page, 4000)).then(builtApp)).catch(() => ({ href: '', body: '' })) : { href: '', body: '' };
     const href = String(done?.latest?.app_url || ui.href || '').replace(/#.*$/, '').replace(/\/$/, ''); const body = ui.body;
-    if (!done || !href) rowLine(req, 'FAIL', `no new finished build (before ${JSON.stringify(before)}, now ${JSON.stringify(buildMark(done || await status()))})${done ? ' with an App URL' : ''} in ${a['wait-min'] || 25} min`);
+    if (!done || !href) rowLine(req, 'FAIL', `no new finished build (before ${JSON.stringify(before)}, now ${JSON.stringify(buildMark(done || await status()))})${done ? ' with an App URL' : ''} in ${a['wait-min'] || WAIT_MIN} min`);
     else {
       const f = await filtersOf(href);
       const labels = groupLabels(f.json);

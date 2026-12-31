@@ -36,6 +36,12 @@ export function withBearer(url, appHost, headers, token) {
   return new URL(url).host === appHost ? { ...headers, Authorization: `Bearer ${token}` } : headers;
 }
 
+export async function closePermission(page) {
+  const dlg = page.locator('[data-permission-dialog]');
+  let closed = 0;
+  for (let i = 0; i < 5 && await dlg.count(); i += 1) { await dlg.last().getByRole('button', { name: /^close/i }).first().click(); closed += 1; await page.waitForTimeout(500); }
+  return closed;
+}
 export async function ackMvpNotice(page) {
   const notice = page.locator('[data-mvp-notice]').first();
   if (!(await notice.isVisible().catch(() => false))) return false;
