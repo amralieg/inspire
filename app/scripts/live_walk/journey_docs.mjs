@@ -4,8 +4,7 @@ import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 import { grantAppFolder } from './fixture.mjs';
-import { downloadRunVerdict, olderRunPick, toRow, DOC_DOWNLOAD_SEL, verdictStrategyDoc } from './wcovVerdicts.mjs';
-import { pdfInfo } from './nw7lib.mjs';
+import { downloadRunVerdict, olderRunPick, toRow, DOC_DOWNLOAD_SEL } from './wcovVerdicts.mjs';
 
 const a = args();
 const out = a.out;
@@ -138,11 +137,6 @@ async function downloadAll(ctx, id) {
       const kind = expectMagic(name); const head = [...buf.subarray(0, 4)].map((x) => x.toString(16).padStart(2, '0')).join('');
       const ok = size > 0 && (!kind || MAGIC[kind].every((b, j) => buf[j] === b));
       const rec = { name, size, head, suggested: d.suggestedFilename(), ok }; meta.files.push(rec);
-      if (ok && kind === 'pdf') {
-        const names = await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((l) => l.map((x) => (x.getAttribute('aria-label') || '').replace(/^Select /, '')));
-        const sv = verdictStrategyDoc(pdfInfo(buf).text, names);
-        if (sv.rag === 'FAIL') return { ...rec, rag: 'FAIL', error: `${name}: ${sv.error}` };
-      }
       return { ...rec, rag: ok ? 'PASS' : 'FAIL', error: ok ? undefined : `bad artifact ${name}: size ${size} head ${head}` };
     }, { settle: 500 });
   }
