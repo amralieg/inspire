@@ -2640,6 +2640,7 @@ const SCOPE_PROBE_CEILING = 5000;
 // C65-CLS5K (REQ-793): live, a 500-table LIMIT 0 statement took 3.4 s and a 50-table one 1.1-2.8 s, so 5,000 tables are 10 statements per reader, not 100
 // that queue on a warehouse the wizard's listings and Classify also use. A refused chunk is bisected down to its tables as before.
 const SCOPE_PROBE_CHUNK = 500;
+const SCOPE_PROBE_SINGLES = 64; // a refused chunk this small is probed table by table in one wave, not halved level by level (each level is a warehouse round)
 const SCOPE_PROBE_PARALLEL = 12; // a 5,000-table scope is 10 statements: one wave per reader
 const UNCHECKED_SCOPE = { status: 403, request: 'person', permissions: [], unreadable: [] };
 // SEC-02 (c23): the check fails closed for a launch as well as for a session. A launch with no sign-in token of the person, a scope that cannot be
@@ -2708,6 +2709,8 @@ async function probeScopeTables(req, person, warehouseId, tables) {
         notChecked = true;
       } else if (chunk.length === 1) {
         lost.push(chunk[0]);
+      } else if (chunk.length <= SCOPE_PROBE_SINGLES) {
+        await Promise.all(chunk.map((table) => probe([table])));
       } else {
         const half = Math.ceil(chunk.length / 2);
         await Promise.all([probe(chunk.slice(0, half)), probe(chunk.slice(half))]);
