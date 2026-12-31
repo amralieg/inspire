@@ -313,22 +313,26 @@ def main(argv=None, runner=subprocess.run):
             print("build\tmy-aws\t-\tFAIL")
             return 1
         steps = plan(a.tag, cfg, a.installer, a.release)
-    table = []
-    for kind in ("install", "health"):
-        for s in (x for x in steps if x["kind"] == kind):
-            vals = step_values(s, cfg, app_name(a.tag))
-            if unresolved(fill(s["argv"], vals)):
-                table.append((s["kind"], s["profile"], s["row"], "BLOCKED " + ",".join(unresolved(fill(s["argv"], vals)))))
-                continue
-            if kind == "health" and (("install", s["profile"], "-", "PASS") not in table):
-                table.append((kind, s["profile"], "-", "SKIPPED install failed"))
-            elif kind == "install":
-                r = runner(fill(s["argv"], vals), capture_output=True, text=True)
-                (out / f"install_{s['profile']}.log").write_text(r.stdout + r.stderr)
-                table.append((kind, s["profile"], "-", "PASS" if r.returncode == 0 else "FAIL"))
-            else:
-                _, v = run_walk(s, vals, out, runner)
-                table.append((kind, s["profile"], "-", v))
+    def profile_steps(p):
+        table = []
+        for kind in ("install", "health"):
+            for s in (x for x in steps if x["kind"] == kind and x["profile"] == p):
+                vals = step_values(s, cfg, app_name(a.tag))
+                if unresolved(fill(s["argv"], vals)):
+                    table.append((s["kind"], s["profile"], s["row"], "BLOCKED " + ",".join(unresolved(fill(s["argv"], vals)))))
+                    continue
+                if kind == "health" and (("install", s["profile"], "-", "PASS") not in table):
+                    table.append((kind, s["profile"], "-", "SKIPPED install failed"))
+                elif kind == "install":
+                    r = runner(fill(s["argv"], vals), capture_output=True, text=True)
+                    (out / f"install_{s['profile']}.log").write_text(r.stdout + r.stderr)
+                    table.append((kind, s["profile"], "-", "PASS" if r.returncode == 0 else "FAIL"))
+                else:
+                    _, v = run_walk(s, vals, out, runner)
+                    table.append((kind, s["profile"], "-", v))
+        return table
+    with concurrent.futures.ThreadPoolExecutor(len(PROFILES)) as pool:
+        table = [t for part in pool.map(profile_steps, PROFILES) for t in part]
     if any(v != "PASS" for _, _, _, v in table):
         print("\n".join("\t".join(t) for t in table))
         return 1
