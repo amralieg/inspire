@@ -28,7 +28,7 @@ WALKS = {
     "REQ-214": ("walkreq_vibe.mjs", ["--phase", "start", "--uc-title", "{uc}", "--uc-id", "{uc_id}", *SESSION]),
     "REQ-288": ("mvpwalk288.mjs", SESSION),
     "REQ-226": ("walk1146_1151.mjs", ["--inspire", "{app_url}"]),
-    "REQ-1284": ("walkreq1284.mjs", ["--catalog", "{catalog}", "--schema", "{schema}", "--unreadable", "{unreadable}"]),
+    "REQ-1284": ("walkreq1284.mjs", ["--catalog", "{fixture_catalog}", "--schema", "{schema}", "--unreadable", "{unreadable}"]),
     "REQ-1591": ("walknew2.mjs", ["--only", "REQ-1591", "--walk-scope", "{nm_scope}", "--demo-run", "{demo_run}"]),
     "REQ-294": ("walkx1.mjs", SESSION),
     "REQ-136": FULL_E2E,
@@ -61,12 +61,11 @@ CAP_TRIES = 120
 RUNTIME = ("session", "uc", "uc_id")
 OPTIONAL = ("grouping", "pdf", "mvp_url", "demo_run", "app_sp")
 FIXTURE = "rc_e2e_unreadable"
-DENIED = ("INSUFFICIENT_PERMISSIONS", "PERMISSION_DENIED", "DOES NOT HAVE SELECT")
-MISSING = ("TABLE_OR_VIEW_NOT_FOUND", "SCHEMA_NOT_FOUND")
+READERS = ("SELECT", "ALL PRIVILEGES")
 
 
-def fixture_name(database):
-    return database.split(".")[0] + "." + FIXTURE + ".t"
+def fixture_name(database, catalog=None):
+    return (catalog or database.split(".")[0]) + "." + FIXTURE + ".t"
 STORE_SQL = "select s.session_id, u.use_case, u.id from {database}.__inspire_session s join {database}.__inspire_usecases u on u.session_id = s.session_id where s.processing_status = 'done' order by s.create_at desc, u.id limit 1"
 
 
@@ -179,7 +178,8 @@ def step_values(step, cfg, app, store=None):
     vals.setdefault("app", app)
     if vals.get("database") and "." in str(vals["database"]):
         vals.setdefault("schema", FIXTURE)
-        vals.setdefault("unreadable", fixture_name(vals["database"]))
+        vals.setdefault("fixture_catalog", vals["database"].split(".")[0])
+        vals.setdefault("unreadable", fixture_name(vals["database"], vals["fixture_catalog"]))
     return {**vals, "app_url": fill([str(vals.get("app_url", "{app_url}"))], vals)[0]}
 
 
@@ -230,17 +230,6 @@ def walk_sp(profile, runner):
         raise RuntimeError(f"no walk principal in secret inspire_walk/client_id: {got.stdout}{getattr(got, 'stderr', '')}")
 
 
-def probe(profile, warehouse, sql, runner):
-    st = sql_json(profile, warehouse, sql, runner)["status"]
-    if st["state"] == "SUCCEEDED":
-        return "readable"
-    err = json.dumps(st.get("error", {})).upper()
-    for kind, marks in (("denied", DENIED), ("missing", MISSING)):
-        if any(m in err for m in marks):
-            return kind
-    raise RuntimeError(f"{sql}: {st}")
-
-
 def resolve_store(profile, vals, runner=subprocess.run):
     done = post_sql(profile, vals["warehouse"], STORE_SQL.format(database=vals["database"]), runner)
     try:
@@ -252,19 +241,24 @@ def resolve_store(profile, vals, runner=subprocess.run):
 
 
 def fixture_wanted(vals):
-    return bool(vals.get("warehouse") and vals.get("database") and vals.get("unreadable") == fixture_name(vals["database"]))
+    return bool(vals.get("warehouse") and vals.get("database") and vals.get("unreadable") == fixture_name(vals["database"], vals.get("fixture_catalog")))
+
+
+def walker_reads(profile, wh, catalog, walker, runner):
+    grants = sql_json(profile, wh, f"show grants on catalog {quoted(catalog)}", runner)
+    if grants["status"]["state"] != "SUCCEEDED":
+        raise RuntimeError(f"cannot read the grants on catalog {catalog}: {grants['status']}")
+    return any(r[0] in (walker, "account users") and r[1] in READERS for r in (grants.get("result") or {}).get("data_array") or [])
 
 
 def make_fixture(profile, vals, app, runner=subprocess.run):
     sp, wh, name = app_sp(profile, app, runner), vals["warehouse"], vals["unreadable"]
     schema, table = name.rsplit(".", 1)
-    select = f"select 1 from {quoted(name)} limit 1"
-    if probe(profile, wh, select, runner) != "denied":
-        for sql in (f"create schema if not exists {quoted(schema)}", f"create or replace table {quoted(name)} (id int)", f"alter table {quoted(name)} set owner to {quoted(sp)}"):
-            run_sql(profile, wh, sql, runner)
-        if probe(profile, wh, select, runner) != "denied":
-            raise RuntimeError(f"{name} is still readable to the walking identity")
-    run_sql(profile, wh, f"grant browse on catalog {quoted(schema.split('.')[0])} to {quoted(walk_sp(profile, runner))}", runner)
+    catalog, walker = schema.split(".")[0], walk_sp(profile, runner)
+    if walker_reads(profile, wh, catalog, walker, runner):
+        raise RuntimeError(f"{name} is still readable to the walking identity: it inherits SELECT on catalog {catalog}")
+    for sql in (f"create schema if not exists {quoted(schema)}", f"create table if not exists {quoted(name)} (id int)", f"alter table {quoted(name)} set owner to {quoted(sp)}", f"grant browse on catalog {quoted(catalog)} to {quoted(walker)}"):
+        run_sql(profile, wh, sql, runner)
     listing = sql_json(profile, wh, f"show tables in {quoted(schema)}", runner)
     if listing["status"]["state"] != "SUCCEEDED" or not any(table in r for r in (listing.get("result") or {}).get("data_array") or []):
         raise RuntimeError(f"{name} is not listed to the walking identity")

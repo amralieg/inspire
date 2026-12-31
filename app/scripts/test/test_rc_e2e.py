@@ -123,9 +123,9 @@ class RcE2e(unittest.TestCase):
             line = [l for l in walk if r in l][0]
             self.assertEqual([k for k in __import__("re").findall(r"\{(\w+)\}", line) if k not in rc_e2e.RUNTIME], [], line)
 
-    def sql_runner(self, probes, listed=True, fail=()):
+    def sql_runner(self, grants=(), listed=True, fail=()):
         import types
-        calls, left = [], list(probes)
+        calls = []
         def runner(argv, **kw):
             if "apps" in argv:
                 return types.SimpleNamespace(returncode=0, stdout=json.dumps({"service_principal_client_id": "sp-1"}), stderr="")
@@ -133,10 +133,8 @@ class RcE2e(unittest.TestCase):
                 return types.SimpleNamespace(returncode=0, stdout=json.dumps({"value": base64.b64encode(b"walk-1").decode()}), stderr="")
             sql = json.loads(argv[-1])["statement"]
             calls.append(sql)
-            if sql.startswith("select 1"):
-                code = left.pop(0)
-                st = {"state": "SUCCEEDED"} if code is None else {"state": "FAILED", "error": {"error_code": "BAD_REQUEST", "message": code}}
-                out = {"status": st}
+            if sql.startswith("show grants"):
+                out = {"status": {"state": "FAILED" if "show grants" in fail else "SUCCEEDED"}, "result": {"data_array": [[p, k, "CATALOG"] for p, k in grants]}}
             elif sql.startswith("show tables"):
                 out = {"status": {"state": "SUCCEEDED"}, "result": {"data_array": [["rc_e2e_unreadable", "t", "false"]] if listed else []}}
             else:
@@ -145,45 +143,46 @@ class RcE2e(unittest.TestCase):
         return calls, runner
 
     VALS = {"warehouse": "w", "unreadable": "c.rc_e2e_unreadable.t"}
-    DENY = "[INSUFFICIENT_PERMISSIONS] User does not have SELECT on Table 'c.rc_e2e_unreadable.t'."
+    OWNER = [("me", "ALL PRIVILEGES"), ("walk-1", "USE CATALOG"), ("other", "SELECT")]
 
-    def test_fixture_not_found_is_created_owned_by_the_app_identity_and_verified(self):
-        calls, runner = self.sql_runner(["[TABLE_OR_VIEW_NOT_FOUND] The table `c`.`rc_e2e_unreadable`.`t` cannot be found.", self.DENY])
+    def test_fixture_is_created_owned_by_the_app_identity_and_verified(self):
+        calls, runner = self.sql_runner(self.OWNER)
         self.assertTrue(rc_e2e.make_fixture("p", self.VALS, "inspire-rc11", runner))
-        self.assertIn("create or replace table `c`.`rc_e2e_unreadable`.`t` (id int)", calls)
+        self.assertIn("create table if not exists `c`.`rc_e2e_unreadable`.`t` (id int)", calls)
         self.assertIn("alter table `c`.`rc_e2e_unreadable`.`t` set owner to `sp-1`", calls)
-        self.assertFalse(any("alter schema" in c for c in calls))
+        self.assertFalse(any("alter schema" in c or "revoke" in c for c in calls))
         self.assertEqual(calls[-1], "show tables in `c`.`rc_e2e_unreadable`")
 
     def test_fixture_lets_the_walk_principal_browse_the_catalog_so_the_unreadable_table_is_listed_not_hidden(self):
-        for denials in ([self.DENY, self.DENY], ["[TABLE_OR_VIEW_NOT_FOUND] gone", self.DENY]):
-            calls, runner = self.sql_runner(denials)
-            self.assertTrue(rc_e2e.make_fixture("p", self.VALS, "a", runner))
-            self.assertIn("grant browse on catalog `c` to `walk-1`", calls)
-            self.assertLess(calls.index("grant browse on catalog `c` to `walk-1`"), calls.index("show tables in `c`.`rc_e2e_unreadable`"))
-
-    def test_fixture_rerun_skips_setup_when_the_probe_is_a_permission_denial(self):
-        calls, runner = self.sql_runner([self.DENY, self.DENY])
+        calls, runner = self.sql_runner(self.OWNER)
         self.assertTrue(rc_e2e.make_fixture("p", self.VALS, "a", runner))
-        self.assertFalse(any("create" in c for c in calls))
+        self.assertIn("grant browse on catalog `c` to `walk-1`", calls)
+        self.assertLess(calls.index("grant browse on catalog `c` to `walk-1`"), calls.index("show tables in `c`.`rc_e2e_unreadable`"))
 
-    def test_fixture_probe_with_another_error_raises(self):
-        for code in ("[WAREHOUSE_NOT_RUNNING] warehouse stopped", ""):
-            calls, runner = self.sql_runner([code])
-            with self.assertRaises(RuntimeError):
+    def test_fixture_changes_no_existing_grant_and_refuses_a_catalog_the_walker_inherits_select_on(self):
+        for grants in ([("walk-1", "SELECT")], [("account users", "SELECT")], [("walk-1", "ALL PRIVILEGES")]):
+            calls, runner = self.sql_runner(grants)
+            with self.assertRaisesRegex(RuntimeError, "still readable"):
                 rc_e2e.make_fixture("p", self.VALS, "a", runner)
-            self.assertFalse(any("create" in c for c in calls))
+            self.assertFalse(any(c.startswith(("create", "alter", "grant", "revoke")) for c in calls))
 
-    def test_fixture_post_check_failing_raises_with_the_reason(self):
-        _, runner = self.sql_runner([None, None])
-        with self.assertRaisesRegex(RuntimeError, "still readable"):
-            rc_e2e.make_fixture("p", self.VALS, "a", runner)
-        _, runner = self.sql_runner([self.DENY, self.DENY], listed=False)
+    def test_fixture_errors_raise_with_the_reason(self):
+        _, runner = self.sql_runner(self.OWNER, listed=False)
         with self.assertRaisesRegex(RuntimeError, "not listed"):
             rc_e2e.make_fixture("p", self.VALS, "a", runner)
-        _, runner = self.sql_runner([None], fail=("set owner",))
+        _, runner = self.sql_runner(self.OWNER, fail=("set owner",))
         with self.assertRaises(RuntimeError):
             rc_e2e.make_fixture("p", self.VALS, "a", runner)
+        _, runner = self.sql_runner(self.OWNER, fail=("show grants",))
+        with self.assertRaisesRegex(RuntimeError, "cannot read the grants"):
+            rc_e2e.make_fixture("p", self.VALS, "a", runner)
+
+    def test_fixture_catalog_defaults_to_the_database_catalog_and_can_be_set_apart(self):
+        v = rc_e2e.step_values({"profile": "p"}, {"p": {"database": "c._inspire"}}, "a")
+        self.assertEqual((v["fixture_catalog"], v["unreadable"]), ("c", "c.rc_e2e_unreadable.t"))
+        v = rc_e2e.step_values({"profile": "p"}, {"p": {"database": "c._inspire", "fixture_catalog": "z"}}, "a")
+        self.assertEqual((v["fixture_catalog"], v["unreadable"]), ("z", "z.rc_e2e_unreadable.t"))
+        self.assertTrue(rc_e2e.fixture_wanted({**v, "warehouse": "w"}))
 
     def test_fixture_identifiers_escape_backticks(self):
         self.assertEqual(rc_e2e.quoted("a`b.s.t"), "`a``b`.`s`.`t`")
