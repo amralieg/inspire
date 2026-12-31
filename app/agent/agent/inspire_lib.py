@@ -63129,8 +63129,9 @@ class JobLauncher:
             if plan["preview"] or plan["refill"]:
                 self._implement_keep_edits_setting(uc_id, result_table, spec, warnings)
                 use_case["_implement_vibe_state"] = {"asset_status": asset_status, "vibes_split": vibes_split, "notebook_before": notebook_before}
+                use_case["_implement_build_started"] = build_started
                 outcome, job_id, fill = self._implement_fill_and_preview(uc_id, key, use_case, spec, basis, notebook_path,
-                                                                         widget_names, runner, plan["refill"], build_started)
+                                                                         widget_names, runner, plan["refill"])
                 if fill:
                     self._implement_update(key, genie_widgets=fill.get("widgets"), data_profiles=fill.get("profiles"),
                                            suggested_schedule=fill.get("schedule"))
@@ -64105,8 +64106,7 @@ class JobLauncher:
         "readiness value the readiness step measured, and each change from the instruction's method or settings with why. "
         + IMPLEMENT_GENIE_CAUSE_RULE + "{feedback}")
 
-    def _implement_fill_and_preview(self, uc_id, key, use_case, spec, previous_spec, notebook_path, widget_names, runner, refill,
-                                    build_started=None):
+    def _implement_fill_and_preview(self, uc_id, key, use_case, spec, previous_spec, notebook_path, widget_names, runner, refill):
         spec_nb, vibes = self._genie_notebook_spec(use_case), use_case.get("_implement_vibe_state")
         feedback, fill, outcome, job_id, step, checkpoint = use_case.get("_implement_repair_note") or "", {}, {}, None, None, None
         rounds, tried, ran = IMPLEMENT_MAX_GENIE_ROUNDS if refill else 1, {}, 0
@@ -64140,7 +64140,7 @@ class JobLauncher:
         round_no, last_failure, resumed, cut_off = 0, "", 0, None
         refused_gates = []
         stage_started = time.time()
-        build_started = build_started or stage_started
+        build_started = use_case.get("_implement_build_started") or stage_started
         while round_no < rounds:
             left = implement_budget_left(stage_started, build_started)[0]
             if refill and round_no and left < IMPLEMENT_STAGE_MIN_ROUND_S:

@@ -187,8 +187,8 @@ def test_REQ_1576_a_late_notebook_build_shares_the_mvp_build_budget_with_the_sta
     runner = _FakeRunner([{"exit": 0, "final": _fill()}] * 3)
     spec = agent_ns["validate_implement_spec"](VALID)[0]
     started = clock[0] - agent_ns["IMPLEMENT_BUILD_BUDGET_S"]
-    outcome, _job, _fill_out = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, spec, None, "/W/nb",
-                                                                ["result_table", "run_profile"], runner, True, started)
+    outcome, _job, _fill_out = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {"_implement_build_started": started},
+                                                                spec, None, "/W/nb", ["result_table", "run_profile"], runner, True)
     assert len(runner.prompts) == 1 and "budget of this MVP build" in outcome["error"], (runner.prompts, outcome)
 
 
