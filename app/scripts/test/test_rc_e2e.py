@@ -20,6 +20,34 @@ class RcE2e(unittest.TestCase):
             script, extra = rc_e2e.WALKS[r]
             self.assertTrue((HERE / "live_walk" / script).is_file(), r)
 
+    def required_args(self, script, extra):
+        import re
+        src = "\n".join(l for l in (HERE / "live_walk" / script).read_text().splitlines() if not l.lstrip().startswith("//"))
+        if "--row" in extra:
+            row = extra[extra.index("--row") + 1]
+            m = re.search(r"row\('%s',.*?\[([^\]]*)\]" % row, src)
+            return set(re.findall(r"'([\w-]+)'", m.group(1))) if m else set()
+        need = set(re.findall(r"--([\w-]+) required", src)) | set(re.findall(r"if \(!a\['([\w-]+)'\]\) throw", src))
+        for m in re.finditer(r"needs: \[([^\]]*)\]", src):
+            need |= set(re.findall(r"'([\w-]+)'", m.group(1)))
+        for m in re.finditer(r"for \(const k of \[([^\]]*)\]\) if \(!a\[k\]\)", src):
+            need |= set(re.findall(r"'([\w-]+)'", m.group(1)))
+        return need
+
+    def test_every_walk_argv_supplies_the_args_its_script_requires(self):
+        for row, (script, extra) in rc_e2e.WALKS.items():
+            if row == "REQ-1539" or rc_e2e.WALKS[row] == rc_e2e.FULL_E2E:
+                continue
+            flags = {x[2:] for x in extra if x.startswith("--")}
+            self.assertEqual(sorted(self.required_args(script, extra) - flags), [], row)
+
+    def test_required_args_never_hold_a_literal_value(self):
+        for row, (script, extra) in rc_e2e.WALKS.items():
+            for i, x in enumerate(extra):
+                if x.startswith("--") and i + 1 < len(extra) and not extra[i + 1].startswith("--"):
+                    v = extra[i + 1]
+                    self.assertTrue(v.startswith("{") or v in (row, "build", "rebuild", "start", "review", "hz14"), (row, x, v))
+
     def test_wizard_drawer_and_vibe_text_box_rows_are_walked_by_mvp_build(self):
         rows = rc_e2e.scope_rows()
         for r, phase in (("REQ-1640", "build"), ("REQ-1635", "rebuild")):

@@ -81,6 +81,14 @@ export async function waitDiscoverEnd({ runId, getState, sleep = (ms) => new Pro
   throw new Error(`Discover run ${runId} did not end within ${Math.round((timeoutMs + (decided ? extendMs : 0)) / 60000)} minutes; the wizard rows were not walked`);
 }
 
+export async function resolveFromApp(a, needs) {
+  if (!needs.some((k) => ['session', 'uc', 'uc-id'].includes(k) && !a[k])) return a;
+  const { findUseCase } = await import('./walk432.mjs');
+  const f = await findUseCase(a);
+  a.session ||= f.session; a.uc ||= f.title; a['uc-id'] ||= f.id;
+  return a;
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const a = (await import('./walklib.mjs')).args(argv);
@@ -88,6 +96,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
   if (a.vp) a.viewport = a.vp;
   const lib = await import('./walklib.mjs');
   const out = a.out || process.env.WALK_OUT || '.';
+  await resolveFromApp(a, spec.needs || []);
   for (const k of spec.needs || []) if (!a[k]) throw new Error(`--${k} required`);
   if (a['wait-discover']) await waitDiscoverEnd({ runId: a['wait-discover'], getState: async (id) => { const r = await fetch(`${lib.APP}/api/run/${id}`, { headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}` } }); return r.ok ? r.json() : {}; } });
   const res = lib.results(out, { walk: spec.id, title: spec.title });
