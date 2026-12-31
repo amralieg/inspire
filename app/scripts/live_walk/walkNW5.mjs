@@ -360,11 +360,16 @@ logRow('REQ-1556', 'One stage label Use Case Generation', /Use Case Generation/,
 
 row('REQ-1547', 'Over 100 use cases: dedupe aggressive, count and list consistent', ['session'], (a) => `/#/monitor/${a.session}`,
   async (page, a) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } a.mon = await text(page);
-    await page.goto(`${origin(page)}${reviewHash(a)}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3500); a.rows = await page.locator('[data-use-case-row]').count(); a.rev = await text(page); },
+    await page.goto(`${origin(page)}${reviewHash(a)}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3500); a.rows = await page.locator('[data-use-case-row]').count(); a.rev = await text(page);
+    a.cand = await call('GET', `/api/inspire/candidates?session_id=${a.session}&inspire_database=${encodeURIComponent(a.database)}&warehouse_id=${a.warehouse}`); },
   async (_p, a) => { const c = mk(); const d = a.mon.match(/dedup\w*[^\n]*?(\d+)\s+(?:removed|dropped|duplicates?)/i); const g = a.mon.match(/(\d+)\s+use cases?\s+(?:generated|before)/i); const n = a.rev.match(/(\d+)\s+use cases/i);
     c.ok(!!g && Number(g[1]) > 100, `run generated ${g ? g[1] : 'unknown'} use cases, the row needs a run over 100`); c.ok(!!d, 'Monitor log has no dedupe line with a removed count'); c.ok(!!n, 'no use case count on Review');
     if (g && d && n) { c.ok(Number(g[1]) - Number(d[1]) === Number(n[1]), `generated ${g[1]} - removed ${d[1]} != Review count ${n[1]}`); c.ok(a.rows > 0 && a.rows <= Number(n[1]), `list shows ${a.rows} rows vs count ${n[1]}`); }
-    c.ok(false, 'BLOCKED: "only true duplicates removed" needs a ground-truth duplicate list that the UI does not expose'); say(c, `${g && g[1]} generated, ${d && d[1]} removed, ${n && n[1]} listed`); return done(c); });
+    const cands = (a.cand && a.cand.json && a.cand.json.candidates) || []; const byId = new Map(cands.map((x) => [String(x.candidate_id), x])); const merged = cands.filter((x) => x.merged_into);
+    c.ok(a.cand && a.cand.status === 200 && cands.length > 0, `candidates list answered ${a.cand && a.cand.status} with ${cands.length} rows, wanted the session's merge record`);
+    for (const m of merged) { const t = byId.get(String(m.merged_into)); c.ok(!!t && t !== m && !t.merged_into, `removed use case ${m.candidate_id} names ${m.merged_into} as its twin, which is not a kept use case: not a true duplicate`); }
+    if (d) c.ok(merged.length >= Number(d[1]), `Monitor says ${d[1]} removed but only ${merged.length} removed use cases name the kept twin they duplicate`);
+    say(c, `${g && g[1]} generated, ${d && d[1]} removed, ${n && n[1]} listed`); return done(c); });
 
 row('REQ-155', 'Renamed use case: Build card title clean once, Genie instruction no joined name', ['session', 'old-name', 'new-name'], buildHash,
   async () => {},
