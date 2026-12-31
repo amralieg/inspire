@@ -258,11 +258,11 @@ def make_fixture(profile, vals, app, runner=subprocess.run):
     return True
 
 
-def grant_walk_tables(profile, vals, app, runner=subprocess.run):
+def grant_walk_tables(profile, vals, app, runner=subprocess.run, walker=False):
     tables = [t.strip() for t in str(vals.get("tables") or "").split(",") if t.strip().count(".") == 2]
     if not tables:
         return []
-    sp = quoted(app_sp(profile, app, runner))
+    sp = quoted(walk_sp(profile, runner) if walker else app_sp(profile, app, runner))
     sqls = [*dict.fromkeys(f"grant use catalog on catalog {quoted(t.split('.')[0])} to {sp}" for t in tables),
             *dict.fromkeys(f"grant use schema on schema {quoted(t.rsplit('.', 1)[0])} to {sp}" for t in tables),
             *dict.fromkeys(f"grant select on table {quoted(t)} to {sp}" for t in tables)]
@@ -347,6 +347,7 @@ def main(argv=None, runner=subprocess.run):
         v = step_values({"profile": p}, cfg, app_name(a.tag))
         if v.get("warehouse"):
             grant_walk_tables(p, v, app_name(a.tag), runner)
+            grant_walk_tables(p, v, app_name(a.tag), runner, walker=True)
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
         if fixture_wanted(v):
