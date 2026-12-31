@@ -187,11 +187,11 @@ def run_walk(step, values, out, runner=subprocess.run, sleep=time.sleep):
         if done.returncode == 0 or CAP_MARK not in done.stdout + done.stderr:
             break
         sleep(CAP_WAIT)
-    (out / f"{step['row']}_{step['profile']}.log").write_text(done.stdout + done.stderr)
+    (out / f"{step['kind'] if step['row'] == '-' else step['row']}_{step['profile']}.log").write_text(done.stdout + done.stderr)
     return step, "PASS" if done.returncode == 0 else "FAIL"
 
 
-def main(argv=None):
+def main(argv=None, runner=subprocess.run):
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True)
     ap.add_argument("--dry-run", action="store_true")
@@ -235,11 +235,14 @@ def main(argv=None):
             if unresolved(fill(s["argv"], vals)):
                 table.append((s["kind"], s["profile"], s["row"], "BLOCKED " + ",".join(unresolved(fill(s["argv"], vals)))))
                 continue
-            if kind == "install":
-                r = subprocess.run(fill(s["argv"], vals), capture_output=True, text=True)
+            if kind == "health" and (("install", s["profile"], "-", "PASS") not in table):
+                table.append((kind, s["profile"], "-", "SKIPPED install failed"))
+            elif kind == "install":
+                r = runner(fill(s["argv"], vals), capture_output=True, text=True)
+                (out / f"install_{s['profile']}.log").write_text(r.stdout + r.stderr)
                 table.append((kind, s["profile"], "-", "PASS" if r.returncode == 0 else "FAIL"))
             else:
-                _, v = run_walk(s, vals, out)
+                _, v = run_walk(s, vals, out, runner)
                 table.append((kind, s["profile"], "-", v))
     if any(v != "PASS" for _, _, _, v in table):
         print("\n".join("\t".join(t) for t in table))

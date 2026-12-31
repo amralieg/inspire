@@ -126,6 +126,26 @@ class RcE2e(unittest.TestCase):
         _, verdict = rc_e2e.run_walk(step, {}, pathlib.Path(tempfile.mkdtemp()), runner=runner, sleep=naps.append)
         self.assertEqual((verdict, len(calls), len(naps)), ("PASS", 3, 2))
 
+    def test_install_and_health_logs_are_kept_per_profile_and_failed_install_skips_health(self):
+        import types, tempfile
+        out = pathlib.Path(tempfile.mkdtemp())
+        cfg = pathlib.Path(tempfile.mkdtemp()) / "c.json"
+        cfg.write_text(json.dumps({"all": {"user": "u", "warehouse": "w", "catalog": "c", "database": "d", "app_url": "http://a"}}))
+        bad = rc_e2e.PROFILES[0]
+        ran = []
+        def runner(argv, **kw):
+            ran.append(argv)
+            if "--release" in argv and bad in argv:
+                return types.SimpleNamespace(returncode=1, stdout="", stderr="INSTALL BOOM")
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        rc = rc_e2e.main(["--tag", "v1.6.3-rc.4", "--release", "rel", "--out", str(out), "--config", str(cfg)], runner=runner)
+        self.assertEqual(rc, 1)
+        self.assertIn("INSTALL BOOM", (out / f"install_{bad}.log").read_text())
+        self.assertFalse((out / f"health_{bad}.log").exists())
+        for p in rc_e2e.PROFILES[1:]:
+            self.assertTrue((out / f"install_{p}.log").exists())
+            self.assertTrue((out / f"health_{p}.log").exists())
+
     def test_red_walk_is_not_retried_and_fails(self):
         import types, tempfile
         calls = []
