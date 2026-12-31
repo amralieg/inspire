@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
+import { afterOpenedRun, holdForOpenedRun } from '../lib/openedRunGate';
 import { sortMarker } from '../lib/sortMarker';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
@@ -240,6 +241,7 @@ export default function ResultsPage({
   const [isProgressive, setIsProgressive] = useState(false);
   const [usecases, setUsecases] = useState(null);
   const linkRef = useRef(link);
+  const [releaseOpened] = useState(() => (propSessionId && !link ? holdForOpenedRun() : null));
   const pendingUseCase = useRef('');
   const [linkNote, setLinkNote] = useState('');
 
@@ -560,8 +562,8 @@ export default function ResultsPage({
   useEffect(() => {
     if (autoLoaded.current || !inspireDb || !warehouseId) return;
     autoLoaded.current = true;
-    if (propSessionId && !linkRef.current) { setSelectedSessionId(propSessionId); loadResults(propSessionId); } // the opened run reads first; the list fills in beside it
-    handleLoadSessions(true);
+    if (propSessionId && !linkRef.current) { setSelectedSessionId(propSessionId); loadResults(propSessionId).finally(() => releaseOpened?.()); } // the opened run reads first; the list fills in after it
+    afterOpenedRun().then(() => handleLoadSessions(true));
     if (linkRef.current) openLinkedRun(linkRef.current);
   }, [inspireDb, warehouseId]); // eslint-disable-line react-hooks/exhaustive-deps
 
