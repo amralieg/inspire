@@ -9,7 +9,7 @@ import { resolveFromApp } from './rowwalk.mjs';
 import { openScreen } from './openScreen.mjs';
 
 const a = args();
-await resolveFromApp(a, ['session', 'uc-id']);
+await resolveFromApp(a, ['session', 'uc-id', 'mvp-url']);
 const res = results(a.out, { walk: 'req-067', session: a.session });
 const browser = await launch();
 for (const k of ['session', 'uc-id', 'warehouse']) if (!a[k]) throw new Error(`--${k} required`);
@@ -32,9 +32,12 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
   const width = viewport === 'desktop' ? 1440 : 1280;
   const m = mark(log); const r = { id: `REQ-067_${width}`, title: 'Money KPI equals the SQL figure, currencies apart', viewport, theme };
   try {
-    await page.goto(`${APP}/#/build/${a.session}/${a['uc-id']}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await settle(page, 5000);
-    const href = await page.locator('a:has-text("Open App")').first().getAttribute('href', { timeout: 30000 });
+    let href = a['mvp-url'];
+    if (!href) {
+      await page.goto(`${APP}/#/build/${a.session}/${a['uc-id']}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await settle(page, 5000);
+      href = await page.locator('a:has-text("Open App")').first().getAttribute('href', { timeout: 30000 });
+    }
     await page.goto(href, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.locator('[data-mvp-notice]').first().waitFor({ timeout: 15000 }).catch(() => {});
     await ackMvpNotice(page);
