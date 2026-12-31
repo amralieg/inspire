@@ -1,3 +1,4 @@
+import base64
 import importlib.util
 import json
 import pathlib
@@ -110,6 +111,8 @@ class RcE2e(unittest.TestCase):
         def runner(argv, **kw):
             if "apps" in argv:
                 return types.SimpleNamespace(returncode=0, stdout=json.dumps({"service_principal_client_id": "sp-1"}), stderr="")
+            if "secrets" in argv:
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps({"value": base64.b64encode(b"walk-1").decode()}), stderr="")
             sql = json.loads(argv[-1])["statement"]
             calls.append(sql)
             if sql.startswith("select 1"):
@@ -133,6 +136,13 @@ class RcE2e(unittest.TestCase):
         self.assertIn("alter table `c`.`rc_e2e_unreadable`.`t` set owner to `sp-1`", calls)
         self.assertFalse(any("alter schema" in c for c in calls))
         self.assertEqual(calls[-1], "show tables in `c`.`rc_e2e_unreadable`")
+
+    def test_fixture_lets_the_walk_principal_browse_the_catalog_so_the_unreadable_table_is_listed_not_hidden(self):
+        for denials in ([self.DENY, self.DENY], ["[TABLE_OR_VIEW_NOT_FOUND] gone", self.DENY]):
+            calls, runner = self.sql_runner(denials)
+            self.assertTrue(rc_e2e.make_fixture("p", self.VALS, "a", runner))
+            self.assertIn("grant browse on catalog `c` to `walk-1`", calls)
+            self.assertLess(calls.index("grant browse on catalog `c` to `walk-1`"), calls.index("show tables in `c`.`rc_e2e_unreadable`"))
 
     def test_fixture_rerun_skips_setup_when_the_probe_is_a_permission_denial(self):
         calls, runner = self.sql_runner([self.DENY, self.DENY])
