@@ -577,26 +577,29 @@ function registerImplementRoutes(app, deps) {
 
   async function checkOutput(req, warehouseId, table, useCaseId, options = {}) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
-    const statement = I.outputAccessStatement(table);
+    if (I.resultTableNameError(table)) throw I.badRequest(I.resultTableNameError(table));
     const asked = q(req, 'model_name');
     if (asked && I.resultTableNameError(asked, 'model_name')) throw I.badRequest(I.resultTableNameError(asked, 'model_name'));
     const modelName = asked || I.defaultModelName(table);
     const elsewhere = !I.sameSchema(modelName, table);
     const sid = sessionIdOf(req);
+    const read = (asked) => sqlRows(req.dbHost, req.dbToken, warehouseId, asked);
+    // REQ-418: whether the person can grant the App access is read with their own sign-in (the grant authority); the App reads the rest.
+    // SEC-02 (AT5b, REQ-518): with no person sign-in nothing stands in for it, so no grant rows are read and the offer is copy-only (fail closed).
+    const person = P.forwardedTokenOf(req);
+    // REQ-1260: the person's access rows need nothing from the App's, so they are read in the same round and used only when the App has gaps.
+    const personRows = person ? accessRowsOf(req, person, warehouseId, table) : null;
     // REQ-1260: the builder name and the warehouse checks need nothing from the access rows, so they ride the same round.
     const [rows, useCase, modelRows, holder, builderPrincipal, warehouse, ownRead] = await Promise.all([
-      sqlRows(req.dbHost, req.dbToken, warehouseId, statement),
+      I.readOutputAccess(read, table),
       options.useCase || loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
-      elsewhere ? sqlRows(req.dbHost, req.dbToken, warehouseId, I.outputAccessStatement(modelName)) : null,
+      elsewhere ? I.readOutputAccess(read, modelName) : null,
       loadResultTableHolder(req, warehouseId, catalog, schema, table),
       loadBuilderPrincipal(req),
       appWarehouseCheck(req, warehouseId, typeof options.warehouseName === 'string' ? options.warehouseName : ''),
       options.appWarehouse && options.appWarehouse !== warehouseId ? appWarehouseCheck(req, options.appWarehouse, '', true) : null,
     ]);
     const warehouseName = await options.warehouseName;
-    // REQ-418: whether the person can grant the App access is read with their own sign-in (the grant authority); the App reads the rest.
-    // SEC-02 (AT5b, REQ-518): with no person sign-in nothing stands in for it, so no grant rows are read and the offer is copy-only (fail closed).
-    const person = P.forwardedTokenOf(req);
     // REQ-418: every build runs as the App's service principal, so the App is the builder of the result table.
     const builder = true;
     const createsSchema = I.schemaNotCreated(rows) ? await createsUseCaseSchema(req, warehouseId, table, useCaseId) : false;
@@ -612,7 +615,7 @@ function registerImplementRoutes(app, deps) {
     access.app = I.appAccessCheck(access.app, own ? null : warehouse);
     const appGaps = I.accessPlan(table, rows, '', { createsSchema }).gaps;
     if (appGaps.length && builder) {
-      const offer = I.newAppsAccessOffer(table, person ? await accessRowsOf(req, person, warehouseId, table) : [], appGaps);
+      const offer = I.newAppsAccessOffer(table, person ? await personRows : [], appGaps);
       if (offer) access.app = { ...access.app, offer };
     }
     access.app_warehouse = appWarehouse;
