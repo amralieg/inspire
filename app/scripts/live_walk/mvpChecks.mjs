@@ -135,3 +135,9 @@ export function vibeScoreboardVerdict({ checks = [], served = {} }) {
 
 // c119b1: a walk whose rows include a FAIL exits nonzero, so the job and its watcher see red (walk 630019816050904 said rc=0 with B01-B06 all FAIL).
 export const walkExitCode = (rows = []) => (rows.length === 0 || rows.some((r) => r.rag === 'FAIL') ? 1 : 0);
+
+export function verdictAppWalk(pages = []) {
+  if (!pages.length) return { state: 'FAIL', evidence: 'the generated App lists no page' };
+  const bad = pages.map((p) => (p.status >= 400 || !p.status ? `"${p.id}" HTTP ${p.status || 'none'}` : !p.dataChars ? `"${p.id}" has no data` : p.errors?.length ? `"${p.id}" shows error "${p.errors[0]}"` : '')).filter(Boolean);
+  return { state: bad.length ? 'FAIL' : 'PASS', evidence: `${pages.length - bad.length} of ${pages.length} pages loaded with data and no error${bad.length ? `; failing: ${bad.join('; ')}` : ''}` };
+}
