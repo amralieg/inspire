@@ -59,7 +59,7 @@ test('REQ-1538: measured, not assumed, width and height', async () => { const { 
   assert.ok((await expectOn(by('REQ-1538'), M, { status: 404, buf: Buffer.from('x') })).length > 0); });
 const mon = 'Use case generation 140 use cases generated. Dedupe removed 6 duplicates. kept';
 const cd = (id, m) => ({ candidate_id: id, merged_into: m || null });
-const f47 = { mon, rev: '134 use cases', rows: 20, cand: { status: 200, json: { candidates: [cd('1'), cd('2'), cd('3', '1'), cd('4', '1'), cd('5', '2'), cd('6', '2')] } } };
+const f47 = { mon, rev: '134 use cases', rows: 20, cand: { status: 200, json: { candidates: [cd('1'), cd('2'), cd('3', '1'), cd('4', '1'), cd('5', '2'), cd('6', '2'), cd('7', '1'), cd('8', '2')] } } };
 test('REQ-1547: consistency and true-duplicate record hold, every break fails', async () => { const { expectOn } = await import('./dryRun.mjs'); assert.deepEqual(await expectOn(by('REQ-1547'), M, f47), []);
   const bad = [{ rev: '120 use cases' }, { mon: 'Dedupe removed 6 duplicates. 80 use cases generated' }, { mon: 'nothing' }, { rev: 'no count' }, { rows: 0 },
     { cand: { status: 200, json: { candidates: [cd('1'), cd('3', '9')] } } }, { cand: { status: 200, json: { candidates: [cd('1', '2'), cd('2', '1')] } } }, { cand: { status: 200, json: { candidates: [cd('1'), cd('2'), cd('3', '1')] } } }, { cand: { status: 500, json: {} } }];
