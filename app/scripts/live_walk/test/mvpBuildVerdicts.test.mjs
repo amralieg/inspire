@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331 } from '../mvp_build.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
 test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
@@ -42,4 +42,12 @@ test('the walk picks a use case title, never the Select all header', () => {
   assert.equal(findUseCase(list, 'Churn risk by plan').id, 7);
   assert.equal(findUseCase(list, 'Store demand').id, 9);
   assert.equal(findUseCase(list, 'all'), undefined);
+});
+test('REQ-331 reads the repair round the Build page shows and what it fixed, and needs the grouping kept', () => {
+  const page = 'Build\nBuilt on attempt 2 of 3. What go/inspire fixed: a query read too much, so Genie rewrites it to aggregate in SQL and read fewer rows\nOpen MVP';
+  const v = verdict331(page, ['payment method'], 'payment_method');
+  assert.equal(v.state, 'PROVEN');
+  assert.match(v.evidence, /fixed "a query read too much/);
+  assert.equal(verdict331(page, ['all'], 'payment_method').state, 'FAIL');
+  assert.equal(verdict331('Build\nBuilt on attempt 1 of 3\nOpen MVP', ['payment method'], 'payment_method').state, 'NOT-TRIGGERED');
 });

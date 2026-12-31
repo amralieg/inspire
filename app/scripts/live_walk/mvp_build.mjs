@@ -61,8 +61,15 @@ export function findUseCase(list, title) {
   return want ? (list || []).find((x) => norm(storedNameOfUseCase(x)) === want || [x.name, x.Name, x.title, x.use_case_name].some((v) => v && norm(v) === want)) : undefined;
 }
 export function repairLine(text) {
-  const m = String(text).match(/[^/\n]*(GENIE-RULE-METHODS FIRED|a repair tried to change it|repair round)[^/\n]*/i);
+  const m = String(text).match(/Built on attempt \d+(?: of \d+)?[^\n.]*\. What (?:go\/inspire|Inspire) fixed: [^\n]+|[^\n]*a repair tried to change it[^\n]*/i);
   return m ? trim(m[0], 240) : '';
+}
+export function verdict331(text, labels, chosen) {
+  const line = repairLine(text);
+  const fixed = trim(line.match(/fixed: (.+)$/i)?.[1] || '', 200);
+  if (!line) return { state: 'NOT-TRIGGERED', evidence: 'no "Built on attempt N. What go/inspire fixed" line or repair refusal on the build page' };
+  const kept = labels.length > 0 && verdict329(labels, chosen).ok;
+  return { state: kept && fixed ? 'PROVEN' : 'FAIL', evidence: `${line}; fixed "${fixed}"; ${verdict329(labels, chosen).evidence}` };
 }
 
 async function appGet(base, path) {
@@ -173,8 +180,8 @@ export async function run(argv = process.argv.slice(2)) {
       await shot(`${req}_built`);
       rowLine(req, f.status === 200 && v.ok ? 'PROVEN' : 'FAIL', `HTTP ${f.status} build v${buildMark(done).version} ${v.evidence} shot=shots/${req}_built.png`);
       if (phase === 'build') {
-        const rl = repairLine(body);
-        rowLine('REQ-331', rl ? (labels.length && verdict329(labels, chosen.replace(/^@picked:/, '')).ok ? 'PROVEN' : 'FAIL') : 'NOT-TRIGGERED', rl || 'no repair round or GENIE-RULE-METHODS line on the build page');
+        const v331 = verdict331(body, labels, chosen.replace(/^@picked:/, ''));
+        rowLine('REQ-331', v331.state, v331.evidence);
         const ask = spawnSync('node', ['walkask330.mjs', '--mvp-url', href, '--out', a.out], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8', timeout: 600000, env: process.env });
         const askLines = String(ask.stdout).split('\n').filter((l) => /REQ-330_/.test(l));
         rowLine('REQ-330', ask.status === 0 ? 'PROVEN' : 'FAIL', `${askLines.join(' ; ')} shot=shots/REQ-330_desktop.png`);
