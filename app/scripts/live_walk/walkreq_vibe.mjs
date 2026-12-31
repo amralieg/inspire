@@ -3,7 +3,7 @@
 // start: Add or change features, type the vibe, Rebuild (REQ-1088: never waits on the build). check (after the build job ends): read the scoreboard, open the App, compare.
 import { vibeScoreboardVerdict } from './mvpChecks.mjs';
 import { findUseCase } from './walk432.mjs';
-import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, vibeDialog, APP } from './walklib.mjs';
 
 const VIBE = 'Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise';
 const a = args();
@@ -12,7 +12,7 @@ Object.assign(a, { session: found.session || a.session, 'uc-id': found.id, 'uc-t
 const res = results(a.out, { walk: 'req-vibe', session: a.session, phase: a.phase });
 const browser = await launch();
 const { page, log, viewport, theme } = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
-const dlg = page.locator('[role=dialog]');
+const dlg = vibeDialog(page);
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, viewport, theme };
   try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); r.pageText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 600); }
