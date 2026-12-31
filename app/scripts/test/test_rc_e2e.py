@@ -242,6 +242,13 @@ class RcE2e(unittest.TestCase):
         rows = {s["row"]: s["profile"] for s in steps if s["kind"] == "walk"}
         self.assertEqual((rows["REQ-1591"], rows["REQ-1572"]), ("my-gcp", "my-gcp"))
 
+    def test_rows_that_read_a_sample_data_run_get_the_run_id_of_their_own_profile(self):
+        steps = rc_e2e.plan("v1.6.3-rc.5", {"my-gcp": {"nm_scope": "s", "demo_run": "77"}})
+        for s in steps:
+            if s["row"] in ("REQ-1591", "REQ-1572"):
+                argv = rc_e2e.fill(s["argv"], rc_e2e.step_values(s, {"my-gcp": {"nm_scope": "s", "demo_run": "77"}}, "a"))
+                self.assertEqual(argv[argv.index("--demo-run") + 1], "77")
+
     def test_walks_count_every_profile_toward_the_live_cap(self):
         argv = rc_e2e.walk_argv("my-aws", "inspire-rc5", "x.mjs", [])
         self.assertEqual([argv[i + 1] for i, t in enumerate(argv) if t == "--also-profile"], ["my-gcp", "my-uae", "my-adp"])

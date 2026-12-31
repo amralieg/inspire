@@ -27,7 +27,7 @@ WALKS = {
     "REQ-288": ("mvpwalk288.mjs", SESSION),
     "REQ-226": ("walk1146_1151.mjs", ["--inspire", "{app_url}"]),
     "REQ-1284": ("walkreq1284.mjs", ["--catalog", "{catalog}", "--schema", "{schema}", "--unreadable", "{unreadable}"]),
-    "REQ-1591": ("walknew2.mjs", ["--only", "REQ-1591", "--walk-scope", "{nm_scope}"]),
+    "REQ-1591": ("walknew2.mjs", ["--only", "REQ-1591", "--walk-scope", "{nm_scope}", "--demo-run", "{demo_run}"]),
     "REQ-294": ("walkx1.mjs", SESSION),
     "REQ-136": FULL_E2E,
     "REQ-336": FULL_E2E,
@@ -44,7 +44,7 @@ WALKS = {
     "REQ-1557": FULL_E2E,
     "REQ-1558": ("walknew2.mjs", ["--only", "REQ-1558"]),
     "REQ-1571": ("walknew2.mjs", ["--only", "REQ-1571"]),
-    "REQ-1572": ("walknew2.mjs", ["--only", "REQ-1572", "--walk-scope", "{nm_scope}"]),
+    "REQ-1572": ("walknew2.mjs", ["--only", "REQ-1572", "--walk-scope", "{nm_scope}", "--demo-run", "{demo_run}"]),
     "REQ-1533": ("walknew2.mjs", ["--only", "REQ-1533", "--session", "{foreign_session}", "--owner", "{owner}"]),
     "REQ-1601": ("journey_docs.mjs", SESSION),
     "REQ-1636": FULL_E2E,
@@ -56,7 +56,7 @@ CAP_MARK = "the cap is"
 CAP_WAIT = 60
 CAP_TRIES = 120
 RUNTIME = ("session", "uc", "uc_id")
-OPTIONAL = ("grouping", "pdf", "mvp_url")
+OPTIONAL = ("grouping", "pdf", "mvp_url", "demo_run")
 FIXTURE = "rc_e2e_unreadable"
 DENIED = ("INSUFFICIENT_PERMISSIONS", "PERMISSION_DENIED", "DOES NOT HAVE SELECT")
 MISSING = ("TABLE_OR_VIEW_NOT_FOUND", "SCHEMA_NOT_FOUND")

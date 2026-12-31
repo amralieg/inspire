@@ -1,7 +1,7 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from walk_token import split_scope
-from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS, platform_failure, run_walk_bounded
+from submit_walk import walk_folder, over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS, platform_failure, run_walk_bounded
 
 
 class LiveWalkCap(unittest.TestCase):
@@ -301,6 +301,13 @@ class WaitExitStatus(unittest.TestCase):
         self.assertEqual(exit_status({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED"}}), 1)
         self.assertEqual(exit_status({"state": {"life_cycle_state": "INTERNAL_ERROR"}}), 1)
         self.assertEqual(exit_status({}), 1)
+
+
+class WalkFolder(unittest.TestCase):
+    def test_two_walks_of_one_name_submitted_in_the_same_second_get_their_own_folder(self):
+        a, b = walk_folder("/w", "mvp_build", 1767000000), walk_folder("/w", "mvp_build", 1767000000)
+        self.assertNotEqual(a, b)
+        self.assertRegex(a, r"^/w/mvp_build_\d{8}T\d{6}Z_[0-9a-f]{6}$")
 
 
 if __name__ == "__main__":

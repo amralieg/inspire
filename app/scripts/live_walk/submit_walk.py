@@ -1,7 +1,7 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--app-name APP] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, re, shutil, subprocess, tempfile, time, urllib.parse
+import argparse, json, os, re, secrets, shutil, subprocess, tempfile, time, urllib.parse
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 MAX_LIVE_WALKS = 6
@@ -10,6 +10,10 @@ MAX_LIVE_WALKS = 6
 def live_walks(listed):
     runs = listed.get("runs", []) if isinstance(listed, dict) else (listed or [])
     return sum(1 for r in runs if str(r.get("run_name", "")).startswith("live walk"))
+
+
+def walk_folder(base, name, now=None, nonce=None):
+    return f"{base}/{name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(now))}_{nonce or secrets.token_hex(3)}"
 
 
 def over_cap(profile_listings, cap=MAX_LIVE_WALKS):
@@ -161,7 +165,7 @@ if __name__ == "__main__":
     refused = over_cap(listings, a.max_live_walks)
     if refused:
         raise SystemExit(refused)
-    ws = f"{a.base}/{a.name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
+    ws = walk_folder(a.base, a.name)
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
                    check=True, stdout=subprocess.DEVNULL)
