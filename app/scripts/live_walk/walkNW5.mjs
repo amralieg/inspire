@@ -14,11 +14,24 @@ const fontOf = (e) => { const s = getComputedStyle(e); return `${s.fontFamily}|$
 const cleanText = (page) => page.evaluate(() => { const b = document.body.cloneNode(true); b.querySelectorAll('button,a,nav,header').forEach((e) => e.remove()); return b.innerText.replace(/\s+/g, ' '); });
 const MAGIC = { pdf: '%PDF', xlsx: 'PK\u0003\u0004', pptx: 'PK\u0003\u0004', docx: 'PK\u0003\u0004' };
 const stepCounts = (t) => [...t.matchAll(/^.*\bfilter\b.*$/gim)].map((m) => m[0]).filter((l) => /\d/.test(l));
+const pathBoxes = (page) => page.split('\n').filter((l) => /^q .* (?:f|S|B) Q$/.test(l)).map((l) => { const xs = []; const ys = []; let n = []; for (const t of l.split(' ')) { if (/^-?[\d.]+$/.test(t)) n.push(Number(t)); else { if (t === 'm' || t === 'l') n.slice(-2).forEach((v, i) => (i ? ys : xs).push(v)); else if (t === 'c') n.slice(-6).forEach((v, i) => (i % 2 ? ys : xs).push(v)); n = []; } } return xs.length ? { x0: Math.min(...xs), x1: Math.max(...xs), h: Math.max(...ys) - Math.min(...ys) } : null; }).filter(Boolean);
+function vectorDiagram(streams, W) {
+  let best = null;
+  for (const st of streams.filter((x) => x.includes('(Use case priority) Tj'))) {
+    const k = st.match(/^([\d.]+) 0 0 -\1 0 [\d.]+ cm/m); const sc = k ? Number(k[1]) : 1; const pw = W / sc;
+    const bs = pathBoxes(st).filter((b) => b.x1 - b.x0 < pw * 0.99); if (!bs.length) continue;
+    const d = bs.reduce((a, b) => (b.h > a.h ? b : a)); const left = Math.min(...bs.map((b) => b.x0)) * sc;
+    if (!best || d.h * sc > best.box.h) best = { box: { w: (d.x1 - d.x0) * sc, h: d.h * sc }, textW: W - 2 * left };
+  }
+  return best;
+}
 export function pdfBoxes(buf) {
   const raw = buf.toString('latin1'); const mb = raw.match(/\/MediaBox\s*\[\s*([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s*\]/);
   const W = mb ? Number(mb[3]) - Number(mb[1]) : 0; const H = mb ? Number(mb[4]) - Number(mb[2]) : 0; const ops = [];
   for (const m of raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) { const b = Buffer.from(m[1], 'latin1'); try { ops.push(inflateSync(b).toString('latin1')); } catch { ops.push(m[1]); } }
   const all = ops.join('\n'); const num = '(-?[\\d.]+)';
+  const vec = vectorDiagram(ops, W);
+  if (vec) return { W, H, ...vec };
   const imgs = [...all.matchAll(new RegExp(`${num} 0 0 ${num} ${num} ${num} cm\\s*/\\w+ Do`, 'g'))].map((m) => ({ w: Math.abs(Number(m[1])), h: Math.abs(Number(m[2])) }));
   const tx = [...all.matchAll(new RegExp(`${num} ${num} (?:Td|Tm)`, 'g'))].map((m) => Number(m[1]));
   const pts = [...all.matchAll(new RegExp(`${num} ${num} (?:m|l)\\b`, 'g'))].map((m) => [Number(m[1]), Number(m[2])]);
