@@ -387,10 +387,10 @@ class RcE2e(unittest.TestCase):
                 raise RuntimeError("sample data refused")
         def runner(argv, **kw):
             text = " ".join(map(str, argv))
-            if "submit_walk.py" in text:
+            if "submit_walk.py" in text and "hz14probe.mjs" not in text:
                 log("walk", argv[argv.index("--profile") + 1])
             return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
-        with mock.patch.object(rc_e2e, "make_fixture", fixture):
+        with mock.patch.object(rc_e2e, "make_fixture", fixture), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: True):
             rc, table = self.run_main(runner, grant)
         self.assertEqual(rc, 1)
         for p in rc_e2e.PROFILES:
