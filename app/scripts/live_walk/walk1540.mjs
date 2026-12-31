@@ -30,7 +30,8 @@ export const spec = {
     for (let i = 0; i < 14 && !(await panel.count()); i += 1) {
       await closePermission(page);
       const next = page.getByRole('button', { name: /^Next/ }).first();
-      await next.waitFor({ timeout: 60000 });
+      await next.or(panel).first().waitFor({ timeout: 60000 });
+      if (await panel.count()) break;
       for (let w = 0; w < 40 && (await next.isDisabled().catch(() => false)); w += 1) await page.waitForTimeout(3000);
       await next.click(); await page.waitForTimeout(700);
     }
