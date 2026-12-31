@@ -112,7 +112,8 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   const startedAt = deps.now();
   const readSql = (sql) => (deps.cached ? deps.cached(sql, () => deps.query(sql)) : deps.query(sql)); // the per-catalog reads: reused across the follow-ups of one session
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : REQUEST_CAP_MS;
-  const over = () => deps.now() - startedAt >= budget;
+  let cut = false;
+  const over = () => cut || deps.now() - startedAt >= budget;
   // a follow-up (picks) reads only the picked catalogs, so its reads may use more of the budget
   const readShare = (picks || []).length ? FOLLOW_READ_SHARE : READ_SHARE;
   const readOver = () => deps.now() - startedAt >= budget * readShare;
@@ -123,7 +124,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   // One model call; null when the budget is spent or the call failed (its nodes stay unsure or pending).
   const ask = async (prompt) => {
     if (over()) return { late: true };
-    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { return err.message === 'budget' || over() ? { late: true } : { failed: true }; } // the budget timer can fire a millisecond before the clock reads the budget: its cut is late, never failed
+    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { if (err.message === 'budget') cut = true; return err.message === 'budget' || over() ? { late: true } : { failed: true }; } // the budget timer can fire a millisecond before the clock reads the budget: its cut is late, never failed
   };
   const pool = async (items, run, size = AT_ONCE) => {
     let next = 0;
