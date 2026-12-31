@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, mvpPage, runSteps } from './batchlib.mjs';
+import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, ucRowOf, mvpPage, runSteps } from './batchlib.mjs';
 import { dashFailures, alertFailures, genieFailures, BAD } from './walk634.mjs';
 import { EMPTY_STATE } from './openScreen.mjs';
 
@@ -234,7 +234,7 @@ step('REQ-1533', async ({ page }) => {
   await reviewPage(page);
   const uc = await useCase(page);
   const d = page.locator('[role=dialog]');
-  await page.locator(`[data-row-key="${uc}"]`).first().click({ timeout: 15000 }).catch(() => {});
+  await page.locator(ucRowOf(uc)).first().click({ timeout: 15000 }).catch(() => {});
   await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 }).catch(() => {});
   await d.first().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(8000);
   const f = { owner: a.owner, me, seen, dialogs: await d.count(), text: await d.first().innerText().catch(() => ''), alerts: await d.locator('[role=alert]').count() };
@@ -269,7 +269,7 @@ step('REQ-1572', async ({ page }) => {
   const n = Number((/(\d+) reviewed calculations?/i.exec(head) || [])[1] ?? NaN);
   if (!Number.isFinite(n)) return blocked('Review header shows no reviewed-calculations count');
   if (n !== 0) return blocked(`session has ${n} reviewed calculations; this row needs a session with 0`);
-  await page.locator(`[data-row-key="${uc}"]`).first().click({ timeout: 15000 }).catch(() => {});
+  await page.locator(ucRowOf(uc)).first().click({ timeout: 15000 }).catch(() => {});
   await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click({ timeout: 20000 }).catch(() => {});
   const d = page.locator('[role=dialog]').first(); await d.waitFor({ timeout: 20000 }).catch(() => {}); await settle(page, 3000);
   return verdict({ failures: judge1572({ text: await d.innerText().catch(() => '') }) }, 'header 0 reviewed calculations; no Reviewed label in the wizard');
