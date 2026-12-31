@@ -67,10 +67,22 @@ class RcE2e(unittest.TestCase):
         steps = rc_e2e.plan("v1.6.3-rc.4", {})
         walks = [s for s in steps if s["kind"] == "walk"]
         covered = {s["row"] for s in walks} | {r for r in rc_e2e.scope_rows() if rc_e2e.WALKS[r] == rc_e2e.FULL_E2E}
-        self.assertEqual(covered - {"E2E"}, set(rc_e2e.scope_rows()))
+        self.assertEqual(covered - {"E2E", "E2E-MATCH"}, set(rc_e2e.scope_rows()))
         self.assertIn("E2E", {s["row"] for s in walks})
         self.assertEqual({s["profile"] for s in steps}, {"my-aws", "my-gcp", "my-uae", "my-adp"})
         self.assertEqual({s["kind"] for s in steps}, {"build", "install", "health", "walk"})
+
+    def test_both_wizard_paths_are_walked_on_every_profile(self):
+        walks = [s for s in rc_e2e.plan("v1.6.3-rc.4", {}) if s["kind"] == "walk"]
+        for p in rc_e2e.PROFILES:
+            argv = {s["row"]: s["argv"] for s in walks if s["profile"] == p}
+            self.assertIn("E2E", argv, p)
+            self.assertIn("E2E-MATCH", argv, p)
+            self.assertIn("--path", argv["E2E-MATCH"], p)
+            self.assertEqual(argv["E2E-MATCH"][argv["E2E-MATCH"].index("--path") + 1], "match", p)
+            self.assertNotIn("--path", argv["E2E"], p)
+        src = (HERE / "live_walk" / "journey.mjs").read_text()
+        self.assertIn("a.path === 'match'", src)
 
     def test_my_adp_is_an_e2e_profile_with_install_and_health(self):
         self.assertIn("my-adp", rc_e2e.PROFILES)
