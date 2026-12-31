@@ -15,6 +15,7 @@ const NO_PERSON_GRANTS_HEADER = 'x-inspire-no-person-grants';
 const grantsHeld = new AsyncLocalStorage();
 const GRANT_PATH = /\/(?:permissions|access-control|rule-sets)\/|\/scim\/v2\//i;
 const GRANTING_JOB = /dbx_generate_demo_data|"dbx_inspire_ai_(?:run_)?type"\s*:\s*"implement"/;
+const NO_GRANTS_JOB = /"no_person_grants"\s*:\s*"yes"/;
 const JOB_ID = /"job_id"\s*:\s*"?(\d+)/;
 const GRANT_SQL = /\b(?:GRANT|REVOKE|DENY)\b|\bOWNER\s+TO\b|\bSET\s+OWNER\b|\bEXECUTE\s+IMMEDIATE\b/i;
 const SQL_TEXT_OR_COMMENT = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`|--[^\n]*|\/\*[\s\S]*?\*\//g;
@@ -56,7 +57,7 @@ function grantNotRun(apiPath, options = {}) {
   const changes = GRANT_PATH.test(path) ? `${method} ${path}`
     : /\/sql\/statements\/?$/.test(path) && GRANT_SQL.test(sql) ? statement.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200)
     : /\/unity-catalog\//.test(path) && /"owner"\s*:/.test(String(options.body || '')) ? `${method} ${path} (owner)`
-    : /\/jobs\/(?:create|reset|update|runs\/submit)\/?$/.test(path) && GRANTING_JOB.test(String(options.body || '')) ? `${method} ${path} (a job whose code grants)`
+    : /\/jobs\/(?:create|reset|update|runs\/submit)\/?$/.test(path) && GRANTING_JOB.test(String(options.body || '')) && !NO_GRANTS_JOB.test(String(options.body || '')) ? `${method} ${path} (a job whose code grants)`
     : /\/jobs\/(?:run-now|runs\/repair)\/?$/.test(path) && !grantsHeld.getStore().jobs.has((JOB_ID.exec(String(options.body || '')) || [])[1]) ? `${method} ${path} (a job this request did not create)` : '';
   return changes ? `not run: ${changes} ${NO_GRANTS_ASKED}` : '';
 }

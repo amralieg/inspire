@@ -19,6 +19,7 @@ dbutils.widgets.text("warehouse_id", "", "7. SQL warehouse (SP CAN_MANAGE)")
 dbutils.widgets.text("app_sp_application_id", "", "8. Inspire App service principal applicationId")
 dbutils.widgets.text("plant_kind_signals", "yes", "9. Add the tables that show every use-case kind (yes or no)")
 dbutils.widgets.text("chat_model", "", "10. Chat model to try first (empty: the best one this workspace serves)")
+dbutils.widgets.text("no_person_grants", "no", "11. yes: run no GRANT")
 
 user_description = (dbutils.widgets.get("user_description") or "").strip()
 inspire_catalog = (dbutils.widgets.get("inspire_catalog") or "").strip()
@@ -30,6 +31,7 @@ warehouse_id = (dbutils.widgets.get("warehouse_id") or "").strip()
 app_sp_application_id = (dbutils.widgets.get("app_sp_application_id") or "").strip()
 plant_kind_signals = (dbutils.widgets.get("plant_kind_signals") or "yes").strip().lower() not in ("no", "false", "0", "off")
 chat_model = (dbutils.widgets.get("chat_model") or "").strip()
+no_person_grants = (dbutils.widgets.get("no_person_grants") or "no").strip().lower() == "yes"
 
 if not user_description:
     raise ValueError("user_description is required")
@@ -204,9 +206,11 @@ _runner = _current_uc_principal()
 
 _ensure_catalog_exists(inspire_catalog)
 spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{track_catalog}`.`{track_schema}`")
-_grant_schema_access(track_catalog, track_schema, _runner)
+if not no_person_grants:
+    _grant_schema_access(track_catalog, track_schema, _runner)
 spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{inspire_catalog}`.`{demo_schema}`")
-_grant_schema_access(inspire_catalog, demo_schema, _runner)
+if not no_person_grants:
+    _grant_schema_access(inspire_catalog, demo_schema, _runner)
 spark.sql(f"USE CATALOG `{inspire_catalog}`")
 spark.sql(f"USE SCHEMA `{demo_schema}`")
 print(f"Ensured schemas: {inspire_database} and {demo_schema_fq}")
@@ -1655,13 +1659,14 @@ print(f"uc_metadata ({len(tables)} tables): {uc_metadata}")
 # ── 5) Grant Inspire App service principal (inspire_installer parity) ──
 # REQ-418 (D-SL-10B): the job runs as the Inspire App's service principal, so the principal gets the grants on the tables it creates.
 _sp_id = _resolve_app_sp_application_id(app_sp_application_id)
-_grant_inspire_app_service_principal(
-    _sp_id,
-    inspire_catalog,
-    track_schema,
-    demo_schema,
-    warehouse_id,
-)
+if not no_person_grants:
+    _grant_inspire_app_service_principal(
+        _sp_id,
+        inspire_catalog,
+        track_schema,
+        demo_schema,
+        warehouse_id,
+    )
 
 # COMMAND ----------
 

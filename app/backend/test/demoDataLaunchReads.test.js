@@ -132,3 +132,42 @@ test('REQ-1597: a gateway that refuses its model list is a 424 that names the gr
   assert.equal(done.data.code, 'no_chat_model');
   assert.match(done.data.error, /EXECUTE on the system\.ai model service/);
 });
+
+test('REQ-1589: under the no-person-grants header the sample-data job is created and run with code that grants nothing; without it grants stay', async () => {
+  const P = require('../lib/requestPerson');
+  const start = async (headers) => {
+    const created = [];
+    let refused = '';
+    const fetcher = async (host, token, url, init) => {
+      if (url === '/api/2.1/jobs/create') {
+        refused = P.grantNotRun(url, init);
+        if (refused) return { ok: false, status: 403, text: async () => refused };
+        created.push(JSON.parse(init.body));
+        return { ok: true, json: async () => ({ job_id: 7 }), clone() { return { text: async () => '{"job_id":7}' }; }, text: async () => '{"job_id":7}' };
+      }
+      if (url === '/api/2.1/jobs/run-now') return { ok: true, json: async () => ({ run_id: 9 }) };
+      return { ok: true, json: async () => ({}) };
+    };
+    const run = () => triggerDemoDataPipeline(fetcher, () => 'https://h/run', 'https://h', 't', {
+      description: 'A sample business', businessName: 'Example Org', inspireDatabase: 'main._inspire', sessionId: '42',
+      cluster_id: '', resolveWorkspaceNotebookObjectPath: async (host, token, p) => p, launchedBy: 'pat',
+    });
+    const out = await new Promise((done, fail) => P.withoutGrantsWhenAsked({ headers }, {}, () => run().then(done, fail)));
+    return { out, params: created[0]?.tasks[0].notebook_task.base_parameters, refused };
+  };
+  const held = await start({ [P.NO_PERSON_GRANTS_HEADER]: '1' });
+  assert.equal(held.out.run_id, 9);
+  assert.equal(held.params.no_person_grants, 'yes');
+  const free = await start({});
+  assert.equal(free.out.run_id, 9);
+  assert.equal(free.params.no_person_grants, 'no');
+});
+
+test('REQ-1589: the generate notebook runs no GRANT when no_person_grants is yes', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../dbx_generate_demo_data.py'), 'utf8');
+  assert.match(source, /no_person_grants = \(dbutils\.widgets\.get\("no_person_grants"\)/);
+  for (const call of ['_grant_schema_access(track_catalog', '_grant_schema_access(inspire_catalog', '_grant_inspire_app_service_principal(\n        _sp_id']) {
+    const at = source.indexOf(call);
+    assert.ok(at > 0 && /if not no_person_grants:\n\s*$/.test(source.slice(0, at)), call);
+  }
+});

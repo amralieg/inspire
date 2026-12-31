@@ -5,6 +5,7 @@ const { inspireJobName } = require('./jobNames');
 const { buildDemoSchemaName } = require('./demoDataService');
 const { grantJobViewer, rememberViewer } = require('./jobViewer');
 const { apiRefusalText, logApiBody } = require('./apiRefusal');
+const { grantsAreHeld } = require('./requestPerson');
 const {
   buildDemoInspireDiscoveryParams,
   inspireJobEnvironments,
@@ -199,6 +200,7 @@ function demoPipelineSpec(values, { generateNotebookPath, inspireNotebookPath, c
           app_sp_application_id: values.appSp,
           plant_kind_signals: values.plantKindSignals,
           chat_model: values.chatModel,
+          no_person_grants: values.noPersonGrants,
         },
       },
       ...clusterSpec,
@@ -293,6 +295,7 @@ async function triggerDemoDataPipeline(
       appSp: String(app_sp_application_id || '').trim(),
       plantKindSignals: plantKindSignals ? 'yes' : 'no',
       chatModel: String(chatModel || '').trim(),
+      noPersonGrants: grantsAreHeld() ? 'yes' : 'no',
       discovery,
       generationPath,
       currencyParams,
