@@ -10,3 +10,6 @@ Deck photo b2.png: Mark Ledingham, CC BY 2.0, https://commons.wikimedia.org/wiki
 Deck photo b3.png: Revolution737, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:BS_0032.jpg
 Deck photo b4.png: Johannes Jansson, CC BY 2.5 DK, https://commons.wikimedia.org/wiki/File:Anteckningar_pa_whiteboard.jpg
 Deck photo b5.png: Sri Sankalpa Mishra, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Convention_hall_of_MSCB_University_2025.jpg
+p0.png | Panama City skyline | chromals | CC0 1.0 | https://wordpress.org/photos/photo/80869e65a8/
+p1.png | Bright conference room with two whiteboards | unknown | CC0 1.0 | https://www.rawpixel.com/image/3282916/free-photo-image-office-home-background
+p2.png | Bridge of Remembrance during the sunset, Christchurch, New Zealand.jpg | Michal Klajban | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bridge_of_Remembrance_during_the_sunset,_Christchurch,_New_Zealand.jpg
