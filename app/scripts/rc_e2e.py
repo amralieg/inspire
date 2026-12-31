@@ -1,3 +1,4 @@
+import base64
 import argparse
 import concurrent.futures
 import json
@@ -208,6 +209,14 @@ def app_sp(profile, app, runner):
         raise RuntimeError(f"no service principal for app {app}: {got.stdout}{getattr(got, 'stderr', '')}")
 
 
+def walk_sp(profile, runner):
+    got = runner(["databricks", "secrets", "get-secret", "inspire_walk", "client_id", "--profile", profile, "-o", "json"], capture_output=True, text=True)
+    try:
+        return base64.b64decode(json.loads(got.stdout)["value"]).decode()
+    except (ValueError, KeyError, TypeError):
+        raise RuntimeError(f"no walk principal in secret inspire_walk/client_id: {got.stdout}{getattr(got, 'stderr', '')}")
+
+
 def probe(profile, warehouse, sql, runner):
     st = sql_json(profile, warehouse, sql, runner)["status"]
     if st["state"] == "SUCCEEDED":
@@ -242,6 +251,7 @@ def make_fixture(profile, vals, app, runner=subprocess.run):
             run_sql(profile, wh, sql, runner)
         if probe(profile, wh, select, runner) != "denied":
             raise RuntimeError(f"{name} is still readable to the walking identity")
+    run_sql(profile, wh, f"grant browse on catalog {quoted(schema.split('.')[0])} to {quoted(walk_sp(profile, runner))}", runner)
     listing = sql_json(profile, wh, f"show tables in {quoted(schema)}", runner)
     if listing["status"]["state"] != "SUCCEEDED" or not any(table in r for r in (listing.get("result") or {}).get("data_array") or []):
         raise RuntimeError(f"{name} is not listed to the walking identity")
