@@ -217,7 +217,8 @@ function makeApp(overrides = {}, { mount } = {}) {
     },
     executeSql: traced(async (_h, token, warehouse, sql, parameters, options) => {
       if (options && options.signal && options.signal.aborted) throw sqlCancelledError(null);
-      if (state.sqlLatencyMs) await new Promise((done) => setTimeout(done, state.sqlLatencyMs));
+      const waitMs = state.sqlLatencyFor ? state.sqlLatencyFor(sql) : state.sqlLatencyMs;
+      if (waitMs) await new Promise((done) => setTimeout(done, waitMs));
       sqlCalls.push({ sql, parameters, token, warehouse, options });
       // A denial needle matches the statement text and its bound parameters (a picked table is often bound, not written, into the SQL).
       const denialText = `${sql} ${JSON.stringify(parameters || [])}`;
