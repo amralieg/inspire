@@ -157,7 +157,13 @@ export async function run(argv = process.argv.slice(2)) {
       await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
       await dlg.waitFor({ state: 'visible', timeout: 30000 });
       const start = dlg.getByRole('button', { name: /All Good, Build it Now/ });
-      const steps = []; const selfOpened = [];
+      const steps = []; const selfOpened = []; const cleared = [];
+      if (a['clear-details']) {
+        await page.locator('[data-use-case-details-open]').first().click();
+        const d = page.locator('[data-use-case-drawer]').first(); await d.waitFor({ timeout: 20000 });
+        for (const l of ['Goal sentence', 'Decision owner']) { await d.getByLabel(l).first().fill(''); cleared.push(`${l} "${await d.getByLabel(l).first().inputValue()}"`); }
+        await d.getByRole('button', { name: 'Close details' }).first().click(); await page.waitForTimeout(1500);
+      }
       for (let k = 0; k < 14 && !(await start.count()); k++) {
         const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
         if (await gone.count()) await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {});
@@ -188,7 +194,7 @@ export async function run(argv = process.argv.slice(2)) {
       const free = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
       if (await free.count()) await free.click().catch(() => {});
       const reachedStart = await start.first().waitFor({ state: 'visible', timeout: 90000 }).then(() => true, () => false);
-      const v1640 = verdict1640({ selfOpened, steps, reachedStart });
+      const v1640 = verdict1640({ selfOpened, steps, reachedStart, cleared });
       rowLine('REQ-1640', v1640.ok ? 'PROVEN' : 'FAIL', `${v1640.evidence} shot=shots/${selfOpened.length ? 'REQ-1640_drawer' : 'REQ-329_wizard'}.png`);
       if (!reachedStart) throw new Error('the wizard never showed All Good, Build it Now');
       await shot('REQ-329_wizard');

@@ -193,4 +193,5 @@ test('verdict1640 passes only when Next reaches the build button and no drawer o
   assert.equal(popped.ok, false);
   assert.match(popped.evidence, /opened by itself after Next on "Data"/);
   assert.equal(verdict1640({ steps: ['Data'], reachedStart: false }).ok, false);
+  assert.match(verdict1640({ steps: ['Data'], reachedStart: true, cleared: ['Goal sentence ""', 'Decision owner ""'] }).evidence, /left Goal sentence "", Decision owner ""$/);
 });
