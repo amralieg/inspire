@@ -105,10 +105,11 @@ export async function resolveFromApp(a, needs) {
     const f = await (await import('./walk432.mjs')).findUseCase(a);
     a.session ||= f.session; a.uc ||= f.title; a['uc-id'] ||= f.id;
   }
-  if (needs.some((k) => ['pdf', 'mvp-url'].includes(k) && !a[k])) {
+  if (needs.some((k) => ['pdf', 'mvp-url', 'grant-folder'].includes(k) && !a[k])) {
     const d = await appGet('/api/defaults');
     const sid = a.session || await (await import('./walk432.mjs')).findSession(a);
     const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(sid)}`;
+    if (needs.includes('grant-folder') && !a['grant-folder'] && a['app-sp']) a['grant-folder'] = (await appGet(`/api/inspire/results?${q}`)).generation_path || '';
     if (needs.includes('pdf') && !a.pdf) { const dir = (await appGet(`/api/inspire/results?${q}`)).generation_path; const p = dir ? await findPdf(dir) : ''; a.pdf = p && `/api/workspace/export?path=${encodeURIComponent(p)}`; }
     if (needs.includes('mvp-url') && !a['mvp-url']) a['mvp-url'] = liveAppUrlIn(await appGet(`/api/inspire/implement/history?${q}`), a['uc-id']);
   }

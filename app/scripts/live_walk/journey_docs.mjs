@@ -8,7 +8,7 @@ import { downloadRunVerdict, olderRunPick, toRow, DOC_DOWNLOAD_SEL } from './wco
 
 const a = args();
 const out = a.out;
-await (await import('./rowwalk.mjs')).resolveFromApp(a, ['session']);
+await (await import('./rowwalk.mjs')).resolveFromApp(a, ['session', 'grant-folder']);
 const session = a.session;
 if (!session) throw new Error('--session required');
 const res = results(out, { walk: 'journey-docs', session });

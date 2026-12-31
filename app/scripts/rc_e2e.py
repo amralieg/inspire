@@ -48,18 +48,18 @@ WALKS = {
     "REQ-1571": ("walknew2.mjs", ["--only", "REQ-1571"]),
     "REQ-1572": ("walknew2.mjs", ["--only", "REQ-1572", "--walk-scope", "{nm_scope}", "--demo-run", "{demo_run}"]),
     "REQ-1533": ("walknew2.mjs", ["--only", "REQ-1533", "--session", "{foreign_session}", "--owner", "{owner}"]),
-    "REQ-1601": ("journey_docs.mjs", SESSION),
+    "REQ-1601": ("journey_docs.mjs", [*SESSION, "--app-sp", "{app_sp}"]),
     "REQ-1636": FULL_E2E,
     "REQ-1640": ("mvp_build.mjs", ["req1640", *MVP, "--grouping", "{grouping}"]),
     "REQ-1635": ("mvp_build.mjs", ["req1635", *MVP_REBUILD, "--grouping", "{grouping}"]),
 }
-AFTER = {"REQ-067": "REQ-199", "REQ-1549": "REQ-199", "REQ-1558": "REQ-199"}
+AFTER = {"REQ-067": "REQ-199", "REQ-1549": "REQ-199", "REQ-1558": "REQ-199", "REQ-1537": "REQ-1601"}
 HEALTH = ("hz14probe.mjs", ["hz14", "--"])
 CAP_MARK = "the cap is"
 CAP_WAIT = 60
 CAP_TRIES = 120
 RUNTIME = ("session", "uc", "uc_id")
-OPTIONAL = ("grouping", "pdf", "mvp_url", "demo_run")
+OPTIONAL = ("grouping", "pdf", "mvp_url", "demo_run", "app_sp")
 FIXTURE = "rc_e2e_unreadable"
 DENIED = ("INSUFFICIENT_PERMISSIONS", "PERMISSION_DENIED", "DOES NOT HAVE SELECT")
 MISSING = ("TABLE_OR_VIEW_NOT_FOUND", "SCHEMA_NOT_FOUND")
@@ -94,9 +94,10 @@ def plan(tag, cfg, installer="install_release.py", release="release", assets="as
     for p in PROFILES:
         steps.append({"kind": "health", "profile": p, "row": "-", "argv": walk_argv(p, app, *HEALTH)})
     own = [r for r in scope_rows() if WALKS[r] != FULL_E2E]
-    for i, row in enumerate([*own, "E2E"]):
+    order = [*own, "E2E"]
+    for i, row in enumerate(order):
         script, extra = FULL_E2E if row == "E2E" else WALKS[row]
-        p = PROFILES[i % len(PROFILES)]
+        p = PROFILES[(order.index(AFTER[row]) if row in AFTER and AFTER[row] in order else i) % len(PROFILES)]
         if row == "E2E":
             for q in PROFILES:
                 steps.append({"kind": "walk", "profile": q, "row": "E2E", "argv": walk_argv(q, app, script, extra)})
@@ -365,6 +366,7 @@ def main(argv=None, runner=subprocess.run):
                 ungranted[p] = str(e)
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
+        store.setdefault(p, {})["app_sp"] = app_sp(p, app_name(a.tag), runner)
         if fixture_wanted(v):
             try:
                 make_fixture(p, v, app_name(a.tag), runner)

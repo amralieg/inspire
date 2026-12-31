@@ -209,6 +209,23 @@ class RcE2e(unittest.TestCase):
                                 "grant select on table `k`.`s`.`orders` to `walk-1`", "grant select on table `k`.`s`.`items` to `walk-1`"])
         self.assertEqual(calls, sqls)
 
+    def test_docs_walk_gets_the_app_sp_and_runs_after_it_on_its_profile(self):
+        self.assertEqual(rc_e2e.WALKS["REQ-1601"][1][-2:], ["--app-sp", "{app_sp}"])
+        self.assertEqual(rc_e2e.fill(rc_e2e.WALKS["REQ-1601"][1], {"session": "9"}), ["--session", "9"])
+        self.assertEqual(rc_e2e.fill(rc_e2e.WALKS["REQ-1601"][1], {"session": "9", "app_sp": "sp"}), ["--session", "9", "--app-sp", "sp"])
+        walks = {s["row"]: s["profile"] for s in rc_e2e.plan("v1.6.3-rc.4", {}) if s["kind"] == "walk"}
+        for later, first in rc_e2e.AFTER.items():
+            self.assertEqual(walks[later], walks[first])
+
+    def test_docs_walk_derives_the_run_folder_to_grant_from_the_app(self):
+        js = ("import { resolveFromApp } from %s;"
+              "process.env.WALK_APP = 'http://x'; process.env.WALK_TOKEN = 't';"
+              "globalThis.fetch = async (u) => ({ ok: true, json: async () => (String(u).includes('/api/inspire/results') ? { generation_path: '/Workspace/Users/u/inspire_output/run' } : {}) });"
+              "const a = await resolveFromApp({ session: '5', 'app-sp': 'sp' }, ['session', 'grant-folder']);"
+              "console.log(a['grant-folder']);") % json.dumps((HERE / "live_walk" / "rowwalk.mjs").as_uri())
+        out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), "/Workspace/Users/u/inspire_output/run", out.stderr)
+
     def test_req330_passes_its_use_case_id(self):
         self.assertEqual(rc_e2e.WALKS["REQ-330"][1][:2], ["--uc-id", "{uc_id}"])
 
