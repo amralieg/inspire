@@ -52,6 +52,7 @@ WALKS = {
     "REQ-1640": ("mvp_build.mjs", ["req1640", *MVP, "--grouping", "{grouping}"]),
     "REQ-1635": ("mvp_build.mjs", ["req1635", *MVP_REBUILD, "--grouping", "{grouping}"]),
 }
+AFTER = {"REQ-067": "REQ-199", "REQ-1549": "REQ-199", "REQ-1558": "REQ-199"}
 HEALTH = ("hz14probe.mjs", ["hz14", "--"])
 CAP_MARK = "the cap is"
 CAP_WAIT = 60
@@ -98,6 +99,11 @@ def plan(tag, cfg, installer="install_release.py", release="release", assets="as
         if "{nm_scope}" in extra:
             p = next((q for q in PROFILES if cfg.get(q, {}).get("nm_scope")), p)
         steps.append({"kind": "walk", "profile": p, "row": row, "argv": walk_argv(p, app, script, extra)})
+    home = {s["row"]: s["profile"] for s in steps if s["kind"] == "walk"}
+    for s in steps:
+        if s["row"] in AFTER and AFTER[s["row"]] in home and s["profile"] != home[AFTER[s["row"]]]:
+            s["profile"] = home[AFTER[s["row"]]]
+            s["argv"] = walk_argv(s["profile"], app, *WALKS[s["row"]])
     return steps
 
 
@@ -356,8 +362,10 @@ def main(argv=None, runner=subprocess.run):
             except RuntimeError as e:
                 broken[p] = str(e)
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
-        futs = []
-        for s in (x for x in steps if x["kind"] == "walk"):
+        futs, done = [], {}
+        for s in sorted((x for x in steps if x["kind"] == "walk"), key=lambda x: x["row"] in AFTER):
+            if s["row"] in AFTER and AFTER[s["row"]] in done:
+                done[AFTER[s["row"]]].result()
             vals = step_values(s, cfg, app_name(a.tag), store)
             miss = unresolved(fill(s["argv"], vals))
             if "{unreadable}" in s["argv"] and s["profile"] in broken:
@@ -366,6 +374,7 @@ def main(argv=None, runner=subprocess.run):
                 table.append(("walk", s["profile"], s["row"], "BLOCKED " + ",".join(miss)))
             else:
                 futs.append(pool.submit(run_walk, s, vals, out))
+                done[s["row"]] = futs[-1]
         table += [("walk", s["profile"], s["row"], v) for s, v in (f.result() for f in futs)]
     text = "\n".join("\t".join(t) for t in table)
     (out / "table.tsv").write_text(text + "\n")
