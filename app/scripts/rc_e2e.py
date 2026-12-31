@@ -3,8 +3,10 @@ import concurrent.futures
 import json
 import pathlib
 import re
+import os
 import subprocess
 import sys
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCOPE = ROOT / "app" / "docs" / "requirements" / "rc1_scope.txt"
@@ -47,6 +49,9 @@ WALKS = {
     "REQ-1636": FULL_E2E,
 }
 HEALTH = ("hz14probe.mjs", ["hz14", "--"])
+CAP_MARK = "the cap is"
+CAP_WAIT = 60
+CAP_TRIES = 120
 
 
 def scope_rows(path=SCOPE):
@@ -66,10 +71,7 @@ def app_name(tag):
 
 def plan(tag, params, installer="install_release.py", release="release", assets="assets"):
     app = app_name(tag)
-    steps = [{"kind": "build", "profile": PROFILES[0], "row": "-", "argv": [
-        "python3", "app/agent/release/build_assets_serverless.py", "submit", "--profile", PROFILES[0], "--ref", tag,
-        "&&", "python3", "app/agent/release/build_assets_serverless.py", "fetch", "--profile", PROFILES[0], "--run", "{build_run}", "--folder", "{build_folder}", "--out", assets,
-        "&&", "SKIP_BUILD=1", "python3", "app/installer/release.py", "build", "--assets", assets, "--out", release, "--tag", tag]}]
+    steps = [{"kind": "build", "profile": PROFILES[0], "row": "-", "argv": [t for c in build_cmds(tag, assets, release) for t in (*c, "&&")][:-1]}]
     for p in PROFILES:
         steps.append({"kind": "install", "profile": p, "row": "-", "argv": [
             "python3", installer, "--profile", p, "--release", release, "--folder", f"/Users/{{user}}/inspire-{app}", "--app", app, "--warehouse", "{warehouse}", "--catalog", "{catalog}"]})
@@ -83,21 +85,57 @@ def plan(tag, params, installer="install_release.py", release="release", assets=
     return steps
 
 
+def build_cmds(tag, assets, release, profile=PROFILES[0]):
+    rel = "app/agent/release/build_assets_serverless.py"
+    return [
+        ["python3", rel, "submit", "--profile", profile, "--ref", tag],
+        ["python3", rel, "fetch", "--profile", profile, "--run", "{build_run}", "--folder", "{build_folder}", "--out", assets],
+        ["SKIP_BUILD=1", "python3", "app/installer/release.py", "build", "--assets", assets, "--out", release, "--tag", tag],
+    ]
+
+
+def build(tag, assets, release, runner=subprocess.run):
+    vals = {}
+    for argv in build_cmds(tag, assets, release):
+        env = dict(os.environ)
+        while "=" in argv[0]:
+            k, v = argv[0].split("=", 1)
+            env[k] = v
+            argv = argv[1:]
+        done = runner(fill(argv, vals), capture_output=True, text=True, cwd=ROOT, env=env)
+        if done.returncode:
+            return False, done.stdout + done.stderr
+        m = re.search(r"^RUN (\S+) (\S+)", done.stdout, re.M)
+        if m:
+            vals = {"build_run": m.group(1), "build_folder": m.group(2)}
+    return True, ""
+
+
 def walk_argv(profile, app, script, extra):
-    return ["python3", "app/scripts/live_walk/submit_walk.py", "--profile", profile, "--app", "{app_url}", "--app-name", app, "--base", "/Workspace/Users/{user}/walks", "--wait", script, script.rsplit(".", 1)[0], *extra]
+    return ["python3", "app/scripts/live_walk/submit_walk.py", "--profile", profile, *[x for q in PROFILES if q != profile for x in ("--also-profile", q)], "--app", "{app_url}", "--app-name", app, "--base", "/Workspace/Users/{user}/walks", "--wait", script, script.rsplit(".", 1)[0], *extra]
 
 
 def fill(argv, values):
     return [re.sub(r"\{(\w+)\}", lambda m: str(values.get(m.group(1), m.group(0))), a) for a in argv]
 
 
+def step_values(step, cfg, app):
+    vals = {**cfg.get("all", {}), **cfg.get(step["profile"], {})}
+    vals.setdefault("app", app)
+    return {**vals, "app_url": fill([str(vals.get("app_url", "{app_url}"))], vals)[0]}
+
+
 def unresolved(argv):
     return sorted({m for a in argv for m in re.findall(r"\{(\w+)\}", a)})
 
 
-def run_walk(step, values, out):
+def run_walk(step, values, out, runner=subprocess.run, sleep=time.sleep):
     argv = fill(step["argv"], values)
-    done = subprocess.run(argv, capture_output=True, text=True)
+    for _ in range(CAP_TRIES):
+        done = runner(argv, capture_output=True, text=True, cwd=ROOT)
+        if done.returncode == 0 or CAP_MARK not in done.stdout + done.stderr:
+            break
+        sleep(CAP_WAIT)
     (out / f"{step['row']}_{step['profile']}.log").write_text(done.stdout + done.stderr)
     return step, "PASS" if done.returncode == 0 else "FAIL"
 
@@ -108,26 +146,39 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--config", help="JSON: {profile: {warehouse, catalog, database, session, app_url, ...}, \"all\": {uc, tables, owner, ...}}")
     ap.add_argument("--installer", default="install_release.py")
-    ap.add_argument("--release", default="release")
+    ap.add_argument("--release", help="built release dir; built from --tag when absent")
     ap.add_argument("--out", default="rc_e2e_out")
     ap.add_argument("--jobs", type=int, default=2)
     a = ap.parse_args(argv)
     cfg = json.loads(pathlib.Path(a.config).read_text()) if a.config else {}
-    steps = plan(a.tag, cfg.get("all", {}), a.installer, a.release)
+    steps = plan(a.tag, cfg.get("all", {}), a.installer, a.release or "release")
     rows = [s["row"] for s in steps if s["kind"] == "walk"]
     covered = len([r for r in scope_rows() if r in rows or WALKS[r] == FULL_E2E])
     if a.dry_run:
+        blocked = 0
         for s in steps:
-            print(f"{s['kind']:7} {s['profile']:7} {s['row']:9} " + " ".join(s["argv"]))
+            shown = s["argv"] if s["kind"] == "build" else fill(s["argv"], step_values(s, cfg, app_name(a.tag)))
+            miss = [] if s["kind"] == "build" else unresolved(shown)
+            blocked += bool(miss)
+            print(f"{s['kind']:7} {s['profile']:7} {s['row']:9} " + (("BLOCKED " + ",".join(miss) + " ") if miss else "") + " ".join(shown))
+        print(f"BLOCKED steps {blocked}")
         print("E2E walk also covers " + ",".join(r for r in scope_rows() if WALKS[r] == FULL_E2E))
         print(f"rows covered {covered}/{len(scope_rows())} plus E2E walk; profiles {','.join(PROFILES)}; nothing submitted")
         return 0
-    out = pathlib.Path(a.out)
+    out = pathlib.Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    if not a.release:
+        a.release = str(out / "release")
+        ok, log = build(a.tag, str(out / "assets"), a.release)
+        (out / "build.log").write_text(log)
+        if not ok:
+            print("build\tmy-aws\t-\tFAIL")
+            return 1
+        steps = plan(a.tag, cfg.get("all", {}), a.installer, a.release)
     table = []
     for kind in ("install", "health"):
         for s in (x for x in steps if x["kind"] == kind):
-            vals = {**cfg.get("all", {}), **cfg.get(s["profile"], {})}
+            vals = step_values(s, cfg, app_name(a.tag))
             if unresolved(fill(s["argv"], vals)):
                 table.append((s["kind"], s["profile"], s["row"], "BLOCKED " + ",".join(unresolved(fill(s["argv"], vals)))))
                 continue
@@ -143,7 +194,7 @@ def main(argv=None):
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs = []
         for s in (x for x in steps if x["kind"] == "walk"):
-            vals = {**cfg.get("all", {}), **cfg.get(s["profile"], {})}
+            vals = step_values(s, cfg, app_name(a.tag))
             miss = unresolved(fill(s["argv"], vals))
             if miss:
                 table.append(("walk", s["profile"], s["row"], "BLOCKED " + ",".join(miss)))

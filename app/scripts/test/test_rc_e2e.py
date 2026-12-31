@@ -34,6 +34,57 @@ class RcE2e(unittest.TestCase):
         self.assertIn("REQ-067", out.stdout)
         self.assertIn("rows covered 31/31", out.stdout)
 
+    def test_unresolved_values_show_as_blocked_in_dry_run(self):
+        import json, tempfile
+        cfg = {"my-aws": {"warehouse": "w", "catalog": "c", "user": "u@x", "app_url": "https://{app}-1.example"}}
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(cfg, f)
+        out = subprocess.run([sys.executable, str(HERE / "rc_e2e.py"), "--tag", "v1.6.3-rc.5", "--dry-run", "--config", f.name], capture_output=True, text=True).stdout
+        self.assertIn("BLOCKED steps ", out)
+        aws_install = [l for l in out.splitlines() if l.startswith("install") and "my-aws" in l][0]
+        self.assertNotIn("BLOCKED", aws_install)
+        self.assertIn("https://inspire-rc5-1.example", [l for l in out.splitlines() if l.startswith("health") and "my-aws" in l][0])
+        self.assertIn("BLOCKED", [l for l in out.splitlines() if l.startswith("install") and "my-gcp" in l][0])
+
+    def test_walks_count_every_profile_toward_the_live_cap(self):
+        argv = rc_e2e.walk_argv("my-aws", "inspire-rc5", "x.mjs", [])
+        self.assertEqual([argv[i + 1] for i, t in enumerate(argv) if t == "--also-profile"], ["my-gcp", "my-uae"])
+
+    def test_walk_queues_while_the_live_cap_refuses(self):
+        import types, tempfile
+        calls, naps = [], []
+        def runner(argv, **kw):
+            calls.append(argv)
+            return types.SimpleNamespace(returncode=1 if len(calls) < 3 else 0, stdout="", stderr="6 live walks are running, the cap is 6: wait")
+        step = {"row": "R", "profile": "my-aws", "argv": ["x"]}
+        _, verdict = rc_e2e.run_walk(step, {}, pathlib.Path(tempfile.mkdtemp()), runner=runner, sleep=naps.append)
+        self.assertEqual((verdict, len(calls), len(naps)), ("PASS", 3, 2))
+
+    def test_red_walk_is_not_retried_and_fails(self):
+        import types, tempfile
+        calls = []
+        def runner(argv, **kw):
+            calls.append(argv)
+            return types.SimpleNamespace(returncode=1, stdout="RUN 1 FAILED", stderr="")
+        _, verdict = rc_e2e.run_walk({"row": "R", "profile": "p", "argv": ["x"]}, {}, pathlib.Path(tempfile.mkdtemp()), runner=runner, sleep=lambda s: None)
+        self.assertEqual((verdict, len(calls)), ("FAIL", 1))
+
+    def test_build_runs_submit_fetch_release_from_the_tag(self):
+        import types
+        seen = []
+        def runner(argv, **kw):
+            seen.append((argv, kw["env"].get("SKIP_BUILD")))
+            return types.SimpleNamespace(returncode=0, stdout="RUN 77 /ws/folder source abc\n", stderr="")
+        ok, _ = rc_e2e.build("v1.6.3-rc.5", "/o/assets", "/o/release", runner=runner)
+        self.assertTrue(ok)
+        self.assertEqual([seen[0][0][2], seen[1][0][2]], ["submit", "fetch"])
+        self.assertEqual(seen[2][0][1], "app/installer/release.py")
+        self.assertIn("v1.6.3-rc.5", seen[0][0])
+        self.assertEqual(seen[1][0][seen[1][0].index("--run") + 1], "77")
+        self.assertEqual(seen[1][0][seen[1][0].index("--folder") + 1], "/ws/folder")
+        self.assertEqual(seen[2][1], "1")
+        self.assertIn("/o/release", seen[2][0])
+
 
 if __name__ == "__main__":
     unittest.main()
