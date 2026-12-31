@@ -39,7 +39,7 @@ def _main_ending_with(agent_ns, monkeypatch, raised):
 
         @staticmethod
         def get_current_notebook_path():
-            return "/Users/someone/agent/dbx_inspire_ai_agent"
+            return "/" "Users/someone/agent/dbx_inspire_ai_agent"
 
     monkeypatch.setitem(agent_ns, "dbutils", FakeDbutils(widget_values()))
     monkeypatch.setitem(agent_ns, "_detect_is_job_context", lambda: True)

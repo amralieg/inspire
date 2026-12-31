@@ -2,7 +2,7 @@ import { Children, Fragment, createContext, useCallback, useContext, useEffect, 
 import { createPortal } from 'react-dom';
 import { Icon } from './icons.jsx';
 import WaitingForAccess from './WaitingForAccess.jsx';
-import { COPIED_SEND_TEXT, COPY_SEND_LABEL, DETAILS_LABEL, NO_ACCESS_LEAD, RETRYING_LABEL, RETRY_LABEL, SOME_DATA, failureCausesLoaded, noAccessOf, sendText, setFailureCauses, splitTechnical } from './plainText.js';
+import { COPIED_SEND_TEXT, COPY_SEND_LABEL, DETAILS_LABEL, NO_ACCESS_LEAD, RETRYING_LABEL, RETRY_LABEL, SOME_DATA, accessPrimary, failureCausesLoaded, noAccessOf, sendText, setFailureCauses, splitTechnical } from './plainText.js';
 import { retryable, toneOf } from './api.js';
 
 let causesLoading = null;
@@ -161,6 +161,8 @@ export function AccessActions({ access: given, onFound }) {
   });
   const count = (access?.tables || []).reduce((n, t) => n + t.grants.length, 0);
   const busy = phase === 'busy';
+  const primary = accessPrimary(access);
+  const look = (name) => (primary === name ? 'btn btn--pri' : 'btn');
   return (
     <span className="access-actions" data-access-actions="">
       {phase === 'confirm' ? (
@@ -171,9 +173,9 @@ export function AccessActions({ access: given, onFound }) {
         </span>
       ) : (
         <span className="access-buttons">
-          {access?.you_can_grant && <button type="button" className="btn btn--pri" disabled={busy} onClick={() => setPhase('confirm')}>Grant access with my permissions</button>}
-          {access?.sql && <button type="button" className="btn" disabled={busy} onClick={copy}>Copy the grant SQL</button>}
-          <button type="button" className="btn" disabled={busy} onClick={check}>Check again</button>
+          {access?.you_can_grant && <button type="button" className={look('grant')} disabled={busy} onClick={() => setPhase('confirm')}>Grant access with my permissions</button>}
+          {access?.sql && <button type="button" className={look('copy')} disabled={busy} onClick={copy}>Copy the grant SQL</button>}
+          <button type="button" className={look('check')} disabled={busy} onClick={check}>Check again</button>
         </span>
       )}
       {access?.can_grant && !access.you_can_grant && !note && (

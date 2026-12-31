@@ -18,6 +18,7 @@ async function openBare(mount) {
   const { page } = ui;
   await page.waitForLoadState('networkidle');
   await page.waitForFunction(() => !document.body.innerText.includes('Connecting to workspace'), null, { timeout: 20000 });
+  await page.waitForLoadState('networkidle'); // the App prefetches its later pages once it is up: let those chunks land, so the 1 s bar times the page, never a chunk fetch on a busy runner
   await page.evaluate(() => { window.location.hash = '#/build'; });
   return ui;
 }
@@ -55,6 +56,18 @@ test('#/build with a failed read shows a plain error and Retry, and Retry reads 
     failing = false;
     await retry.click();
     await ui.page.getByText('No builds yet', { exact: false }).waitFor({ timeout: 10000 });
+  } finally {
+    await ui.close();
+  }
+});
+
+test('FX-94: the App preloads the Build and Runs pages after its first paint, so #/build never waits on its page download', async () => {
+  const ui = await openUi('app', {}, '', { mount: base });
+  try {
+    await ui.page.waitForLoadState('networkidle');
+    const loaded = () => ui.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/pages\/(BareBuildPage|RunsPage)\.jsx/.test(n)).length);
+    await ui.page.waitForFunction(() => performance.getEntriesByType('resource').filter((e) => /\/pages\/(BareBuildPage|RunsPage)\.jsx/.test(e.name)).length === 2, null, { timeout: 20000 }).catch(() => null);
+    assert.equal(await loaded(), 2, 'BareBuildPage and RunsPage were not loaded before the person opened #/build or #/runs');
   } finally {
     await ui.close();
   }

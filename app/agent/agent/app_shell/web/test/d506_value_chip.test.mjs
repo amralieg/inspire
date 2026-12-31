@@ -41,6 +41,8 @@ test('chipLines reads the value and the rank in a few characters', () => {
 const ENTRY = `
 import { createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
+import { actRecords, undoRecords } from ${JSON.stringify(join(SRC, 'api.js'))};
+window.api = { actRecords, undoRecords };
 import { ValueChip } from ${JSON.stringify(join(SRC, 'ValueCounter.jsx'))};
 createRoot(document.getElementById('root')).render(h(ValueChip, { page: { id: 'n01_u05' } }));
 `;
@@ -100,6 +102,32 @@ test('a failed read still shows the chip, as Value not set', async () => {
   const { page, context } = await openBundle(browser, await chip(), {}, r);
   try {
     await page.waitForFunction(() => document.querySelector('[data-chip-value]')?.textContent.trim() === 'Value not set');
+  } finally {
+    await context.close();
+  }
+});
+
+// C72-GENAPP-NODECISION REQ-445: a saved decision, and an undo of it, make the chip read the counter again (must fail before: read once per page).
+test('the chip re-reads after a saved decision and again after an undo', async () => {
+  let mine = { cases: 0, value: 0 };
+  const reads = [];
+  const r = {
+    'value/counter': ({ json }) => { reads.push(mine.value); return json(200, { ...COUNTER, mine }); },
+    'value/leaders': ({ json }) => json(200, LEADERS),
+    'records/act': ({ json }) => { mine = { cases: 1, value: 1000 }; return json(200, { ok: true, batch_id: 'b1' }); },
+    'records/undo': ({ json }) => { mine = { cases: 0, value: 0 }; return json(200, { ok: true }); },
+  };
+  const { page, context, errors } = await openBundle(browser, await chip(), {}, r);
+  const value = () => page.locator('[data-chip-value]');
+  const says = (t) => page.waitForFunction((x) => document.querySelector('[data-chip-value]')?.textContent.trim() === x, t);
+  try {
+    await says('$0 so far');
+    await page.evaluate(() => window.api.actRecords({ page: 'n01_u05', record_keys: ['R1'], values: { action_status: 'Done' } }));
+    await says('+$1,000');
+    await page.evaluate(() => window.api.undoRecords({ page: 'n01_u05', batch_id: 'b1' }));
+    await says('$0 so far');
+    assert.equal((await value().innerText()).trim(), '$0 so far');
+    assert.deepEqual(errors, []);
   } finally {
     await context.close();
   }

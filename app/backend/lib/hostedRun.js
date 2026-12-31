@@ -6,7 +6,7 @@ const http = require('http');
 const childProcess = require('child_process');
 const { redactSecrets: redactAny } = require('./redact');
 const { IMPLEMENT_APP_HOSTED_ID_RE: HOSTED_ID_RE } = require('./inspireImplement');
-const { forwardedTokenOf } = require('./requestPerson');
+const { NO_PERSON_GRANTS_HEADER, forwardedTokenOf, withoutGrantsWhenAsked } = require('./requestPerson');
 const { apiRefusalText, logApiBody } = require('./apiRefusal');
 const { parseExactJson } = require('./exactJson');
 const crypto = require('crypto');
@@ -25,7 +25,7 @@ const HOSTED_STDERR_LINES = 40;
 const HOSTED_MAX_FILES = 2000;
 const HOSTED_MAX_BYTES = 200 * 1024 * 1024;
 const HOSTED_FORWARD_HEADERS = ['x-forwarded-access-token', 'x-forwarded-email', 'x-forwarded-user', 'x-forwarded-preferred-username',
-  'content-type', 'accept', 'content-length'];
+  NO_PERSON_GRANTS_HEADER, 'content-type', 'accept', 'content-length'];
 const HOSTED_CHILD_ENV = ['PATH', 'HOME', 'LANG', 'DATABRICKS_HOST', 'DATABRICKS_WAREHOUSE_ID'];
 const HOSTED_LOCKED_CSP = "default-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 const HOSTED_HOST_RE = /^[a-z0-9.-]+(:\d{1,5})?$/;
@@ -35,7 +35,8 @@ const HOSTED_DROPPED_RESPONSE_HEADERS = ['connection', 'keep-alive', 'transfer-e
   'x-content-type-options', 'x-frame-options'];
 const HOSTED_NO_TOKEN = 'go/inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, '
   + 'then reopen go/inspire';
-const HOSTED_PYTHON_MODULES = ['fastapi', 'uvicorn', 'requests'];
+// REQ-080 / REQ-C47-004: the page server is stdlib plus fastapi (uvicorn runs it); it imports no `requests`, so a Python with only these two serves the page.
+const HOSTED_PYTHON_MODULES = ['fastapi', 'uvicorn'];
 const HOSTED_APP_INFO = '/api/app';
 const HOSTED_ALERT_ROUTES = {
   'GET /api/alerts': 'listing', 'POST /api/alerts/preview': 'preview', 'POST /api/alerts/save': 'save', 'POST /api/alerts/pause': 'pause',
@@ -741,7 +742,11 @@ function createHostedRun(options = {}) {
     req.pipe(upstream);
   }
 
-  async function proxy(req, res) {
+  function proxy(req, res) {
+    return withoutGrantsWhenAsked(req, res, () => proxyHeld(req, res));
+  }
+
+  async function proxyHeld(req, res) {
     const id = String(req.params.id || '');
     guard(res, req, id);
     if (!forwardedTokenOf(req)) return plain(res, 401, HOSTED_NO_TOKEN);

@@ -339,3 +339,60 @@ def test_closing_grep_every_self_launch_decision_is_marker_first_and_bounded():
     assert "[LAUNCH-CAP FIRED]" in launch_src
     assert launch_src.index("[LAUNCH-CAP FIRED]") < launch_src.index('"/api/2.1/jobs/run-now"')
     assert "launch_cap=20" in launch_src
+
+
+# C98-DELEGATE-PRINCIPAL: a reused persistent job keeps its creator; when that principal is gone every scheduled run fails with
+# "Delegating principal ... is not a member of workspace". The launch path must move the job to the identity running now.
+class _OwnedJobs(_CapJobs):
+    def __init__(self, run_as_user_name):
+        super().__init__(existing_job_id=77, recent_runs=0)
+        self.run_as_user_name = run_as_user_name
+        self.updates = []
+
+    def get(self, job_id=None):
+        return types.SimpleNamespace(settings=types.SimpleNamespace(schedule=None), run_as_user_name=self.run_as_user_name)
+
+    def update(self, job_id=None, new_settings=None, fields_to_remove=None):
+        self.calls.append("update")
+        self.updates.append(new_settings)
+
+
+def _as_identity(cap_sdk, monkeypatch, me, jobs):
+    import databricks.sdk as sdk
+    import databricks.sdk.service.jobs as jobs_mod
+    cap_sdk["jobs"] = jobs
+    inner = sdk.WorkspaceClient
+
+    class Client(inner):
+        def __init__(self, **kw):
+            super().__init__(**kw)
+            self.current_user = types.SimpleNamespace(me=lambda: types.SimpleNamespace(user_name=me))
+
+    monkeypatch.setattr(sdk, "WorkspaceClient", Client)
+    monkeypatch.setattr(jobs_mod, "JobSettings", lambda **kw: kw, raising=False)
+    monkeypatch.setattr(jobs_mod, "JobRunAs", lambda **kw: dict(kw), raising=False)
+
+
+@pytest.mark.parametrize("stale", [None, "", "7b1e0a52-0000-0000-0000-000000000000"])
+def test_reused_job_of_a_missing_or_foreign_principal_is_moved_to_the_current_one(ns, cap_sdk, monkeypatch, stale):
+    app_sp = "11111111-2222-3333-4444-555555555555"
+    jobs = _OwnedJobs(stale)
+    _as_identity(cap_sdk, monkeypatch, app_sp, jobs)
+    result = _launch(ns, run_parameters={MARKER: "1"}, max_concurrent_runs=1, queue=True)
+    assert result["success"] is True, result
+    assert jobs.updates[-1]["run_as"] == {"service_principal_name": app_sp}
+
+
+def test_reused_job_of_a_person_who_is_gone_runs_as_the_person_launching(ns, cap_sdk, monkeypatch):
+    jobs = _OwnedJobs(None)
+    _as_identity(cap_sdk, monkeypatch, "someone@example.com", jobs)
+    assert _launch(ns, run_parameters={MARKER: "1"})["success"] is True
+    assert jobs.updates[-1]["run_as"] == {"user_name": "someone@example.com"}
+
+
+def test_reused_job_already_running_as_the_current_principal_is_left_unchanged(ns, cap_sdk, monkeypatch):
+    app_sp = "11111111-2222-3333-4444-555555555555"
+    jobs = _OwnedJobs(app_sp)
+    _as_identity(cap_sdk, monkeypatch, app_sp, jobs)
+    assert _launch(ns, run_parameters={MARKER: "1"}, max_concurrent_runs=1, queue=True)["success"] is True
+    assert "run_as" not in jobs.updates[-1]

@@ -25,11 +25,13 @@ export const missingWhy = (parts) => {
   return list.length ? `Add ${list.join(' and ')} to save.` : '';
 };
 
+export const NOT_READY = 'Fill in what is missing to save.';
+
 export function SaveButton({ write, disabled, why = '', children, className = 'btn', type = 'button', ...rest }) {
   const gate = useWrite();
   const mine = gate.mine(write);
   const off = !!disabled || gate.busy;
-  const reason = disabled && !gate.busy ? why : '';
+  const reason = disabled && !gate.busy ? why || NOT_READY : '';
   return (
     <>
       <button type={type} className={className} {...rest} disabled={off} title={reason || undefined} aria-busy={mine || undefined} data-saving={mine ? '' : undefined}>

@@ -39,3 +39,5 @@ app/backend/.notebook_publish_sig
 
 # Extracted DBC contents (generated)
 _dbc_extract/
+
+/reports/

@@ -68,3 +68,16 @@ test('a docs_<id> folder list the recording lacks answers as an empty folder, an
     assert.equal((await get('/Workspace/Users/x/inspire/other_folder')).status, 404);
   } finally { await srv.close(); }
 });
+
+test('REQ-1466: an unrecorded optional=1 folder probe answers an empty 200 like the live route, so Open the demo logs no 404', async () => {
+  const srv = await serve();
+  const id = Object.keys(S.loadShowcases())[0];
+  const get = (q) => fetch(`${srv.url}/api/workspace/list?path=${encodeURIComponent(q)}&optional=1`, { headers: { [S.SHOWCASE_HEADER]: id } });
+  try {
+    const probe = await get('/Workspace/Users/x/inspire/not_recorded_folder');
+    assert.equal(probe.status, 200);
+    assert.deepEqual(await probe.json(), { files: [], resolved_path: null, missing: true });
+    const plain = await fetch(`${srv.url}/api/workspace/list?path=${encodeURIComponent('/Workspace/Users/x/inspire/not_recorded_folder')}`, { headers: { [S.SHOWCASE_HEADER]: id } });
+    assert.equal(plain.status, 404);
+  } finally { await srv.close(); }
+});

@@ -29,3 +29,11 @@ test('the subtitle says up to 2 runs run at a time and the rest wait (REQ-587b; 
   const html = renderToStaticMarkup(React.createElement(mod.default, { settings: {} }));
   assert.match(html, /Up to 2 runs run at a time; the rest wait in order. Open any run to read it, then choose to run it or not./);
 });
+
+test('unticking Show archived hides archived rows at once, before the list read without them answers (REQ-668 RUN-1)', () => {
+  const archived = { id: 'archived', states: ['archived'] }, done = { id: 'done', states: ['done'] };
+  const rows = [{ plan_id: 'a', status: 'archived' }, { plan_id: 'b', status: 'done', label: 'Archived' }, { plan_id: 'c', status: 'done' }];
+  assert.deepEqual(rows.filter(mod.inSection(archived, false)).map((r) => r.plan_id), []);
+  assert.deepEqual(rows.filter(mod.inSection(archived, true)).map((r) => r.plan_id), ['a', 'b']);
+  assert.deepEqual(rows.filter(mod.inSection(done, false)).map((r) => r.plan_id), ['c']);
+});

@@ -62,3 +62,13 @@ test('RC3-04 must-keep: an answer from the App is not retried and keeps its own 
   const aborted = await makeApiPostJson({})('/api/x', {}, { signal: AbortSignal.abort() }).then(() => null, (e) => e);
   assert.equal(aborted?.name, 'AbortError', 'a cancel is not turned into a lost connection');
 });
+
+test('E2E-01 B05 a gateway "App Not Available" HTML page is never the error text of a failed read', async () => {
+  const page = '<!DOCTYPE html> <!-- Mirrors the DP ApiProxy --> <html lang="en"><head><title>Databricks App Not Available</title></head><body></body></html>';
+  globalThis.fetch = async () => new Response(page, { status: 503, headers: { 'Content-Type': 'text/html' } });
+  const err = await makeApiFetch({ token: 't' })('/api/inspire/implement/status').then(() => null, (e) => e);
+  assert.ok(err, 'the read fails');
+  assert.equal(err.status, 503);
+  assert.doesNotMatch(err.message, /<|DOCTYPE|html/i);
+  assert.match(err.message, /HTTP 503/);
+});

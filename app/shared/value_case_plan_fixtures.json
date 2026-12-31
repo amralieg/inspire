@@ -263,7 +263,8 @@
         "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
         "source": "estimate",
         "default": 30,
-        "why": "a guess"
+        "why": "a guess (assumed: please confirm)",
+        "assumed": true
        }
       ]
      },
@@ -348,6 +349,9 @@
     ],
     "model": "chat-1",
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+    "facts": {
+     "rows": 4000
+    },
     "business_revenue": 2000000000,
     "likely_value": {
      "amount": 16800000,
@@ -532,10 +536,6 @@
      "wage_growth": {
       "on": false,
       "pct": 3
-     },
-     "freight_cost": {
-      "on": false,
-      "pct": 4
      }
     },
     "economics": {
@@ -739,7 +739,8 @@
          "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
          "source": "estimate",
          "default": 30,
-         "why": "a guess"
+         "why": "a guess (assumed: please confirm)",
+         "assumed": true
         }
        ]
       },
@@ -824,6 +825,9 @@
      ],
      "model": "chat-1",
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+     "facts": {
+      "rows": 4000
+     },
      "business_revenue": 2000000000,
      "likely_value": {
       "amount": 16800000,
@@ -855,14 +859,6 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
-      },
-      {
-       "id": "freight_cost",
-       "label": "Freight cost",
-       "why": "moves delivery cost",
-       "likely_pct": 4,
-       "min_pct": -5,
-       "max_pct": 12
       }
      ],
      "review": {
@@ -1015,10 +1011,6 @@
       "wage_growth": {
        "on": false,
        "pct": 3
-      },
-      "freight_cost": {
-       "on": false,
-       "pct": 4
       }
      },
      "economics": {
@@ -1222,7 +1214,8 @@
           "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
           "source": "estimate",
           "default": 30,
-          "why": "a guess"
+          "why": "a guess (assumed: please confirm)",
+          "assumed": true
          }
         ]
        },
@@ -1307,6 +1300,9 @@
       ],
       "model": "chat-1",
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+      "facts": {
+       "rows": 4000
+      },
       "business_revenue": 2000000000,
       "likely_value": {
        "amount": 16800000,
@@ -1338,14 +1334,6 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
-       },
-       {
-        "id": "freight_cost",
-        "label": "Freight cost",
-        "why": "moves delivery cost",
-        "likely_pct": 4,
-        "min_pct": -5,
-        "max_pct": 12
        }
       ],
       "review": {
@@ -1445,21 +1433,25 @@
          "label": "Incidents per year today",
          "kind": "count",
          "source": "data",
-         "value": 4000
+         "value": 4000,
+         "basis": "fraud case count read from the data"
         },
         {
          "id": "cost_per_incident",
          "label": "Cost of one incident",
          "kind": "money",
          "source": "data",
-         "value": 14000
+         "value": 14000,
+         "basis": "average of avg_amount read from the data"
         },
         {
          "id": "reduction_pct",
          "label": "Incidents the use case prevents (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 30
+         "value": 30,
+         "assumed": true,
+         "basis": "a guess (assumed: please confirm)"
         }
        ]
       }
@@ -1538,7 +1530,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -1852,7 +1844,8 @@
         "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
         "source": "estimate",
         "default": 0.1,
-        "why": "a small guess"
+        "why": "a small guess (assumed: please confirm)",
+        "assumed": true
        }
       ]
      },
@@ -1937,6 +1930,9 @@
     ],
     "model": "chat-1",
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+    "facts": {
+     "rows": 4000
+    },
     "business_revenue": 2000000000,
     "likely_value": {
      "amount": 56000,
@@ -2121,10 +2117,6 @@
      "wage_growth": {
       "on": false,
       "pct": 3
-     },
-     "freight_cost": {
-      "on": false,
-      "pct": 4
      }
     },
     "economics": {
@@ -2328,7 +2320,8 @@
          "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
          "source": "estimate",
          "default": 0.1,
-         "why": "a small guess"
+         "why": "a small guess (assumed: please confirm)",
+         "assumed": true
         }
        ]
       },
@@ -2413,6 +2406,9 @@
      ],
      "model": "chat-1",
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+     "facts": {
+      "rows": 4000
+     },
      "business_revenue": 2000000000,
      "likely_value": {
       "amount": 56000,
@@ -2444,14 +2440,6 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
-      },
-      {
-       "id": "freight_cost",
-       "label": "Freight cost",
-       "why": "moves delivery cost",
-       "likely_pct": 4,
-       "min_pct": -5,
-       "max_pct": 12
       }
      ],
      "review": {
@@ -2604,10 +2592,6 @@
       "wage_growth": {
        "on": false,
        "pct": 3
-      },
-      "freight_cost": {
-       "on": false,
-       "pct": 4
       }
      },
      "economics": {
@@ -2811,7 +2795,8 @@
           "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
           "source": "estimate",
           "default": 0.1,
-          "why": "a small guess"
+          "why": "a small guess (assumed: please confirm)",
+          "assumed": true
          }
         ]
        },
@@ -2896,6 +2881,9 @@
       ],
       "model": "chat-1",
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+      "facts": {
+       "rows": 4000
+      },
       "business_revenue": 2000000000,
       "likely_value": {
        "amount": 56000,
@@ -2927,14 +2915,6 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
-       },
-       {
-        "id": "freight_cost",
-        "label": "Freight cost",
-        "why": "moves delivery cost",
-        "likely_pct": 4,
-        "min_pct": -5,
-        "max_pct": 12
        }
       ],
       "review": {
@@ -3034,21 +3014,25 @@
          "label": "Incidents per year today",
          "kind": "count",
          "source": "data",
-         "value": 4000
+         "value": 4000,
+         "basis": "fraud case count read from the data"
         },
         {
          "id": "cost_per_incident",
          "label": "Cost of one incident",
          "kind": "money",
          "source": "data",
-         "value": 14000
+         "value": 14000,
+         "basis": "average of avg_amount read from the data"
         },
         {
          "id": "reduction_pct",
          "label": "Incidents the use case prevents (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 0.1
+         "value": 0.1,
+         "assumed": true,
+         "basis": "a small guess (assumed: please confirm)"
         }
        ]
       }
@@ -3127,7 +3111,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 150000 USD per year (between 100 USD and 200000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 150000 USD per year (between 100 USD and 200000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -3141,7 +3125,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 150000 USD per year (between 100 USD and 200000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 150000 USD per year (between 100 USD and 200000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -3460,7 +3444,8 @@
         "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
         "source": "estimate",
         "default": 30,
-        "why": "a guess"
+        "why": "a guess (assumed: please confirm)",
+        "assumed": true
        }
       ]
      },
@@ -3545,6 +3530,9 @@
     ],
     "model": "chat-1",
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+    "facts": {
+     "rows": 4000
+    },
     "business_revenue": 2000000000,
     "likely_value": {
      "amount": 16800000,
@@ -3734,10 +3722,6 @@
      "wage_growth": {
       "on": false,
       "pct": 3
-     },
-     "freight_cost": {
-      "on": false,
-      "pct": 4
      }
     },
     "economics": {
@@ -3941,7 +3925,8 @@
          "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
          "source": "estimate",
          "default": 30,
-         "why": "a guess"
+         "why": "a guess (assumed: please confirm)",
+         "assumed": true
         }
        ]
       },
@@ -4026,6 +4011,9 @@
      ],
      "model": "chat-1",
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+     "facts": {
+      "rows": 4000
+     },
      "business_revenue": 2000000000,
      "likely_value": {
       "amount": 16800000,
@@ -4057,14 +4045,6 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
-      },
-      {
-       "id": "freight_cost",
-       "label": "Freight cost",
-       "why": "moves delivery cost",
-       "likely_pct": 4,
-       "min_pct": -5,
-       "max_pct": 12
       }
      ],
      "review": {
@@ -4222,10 +4202,6 @@
       "wage_growth": {
        "on": false,
        "pct": 3
-      },
-      "freight_cost": {
-       "on": false,
-       "pct": 4
       }
      },
      "economics": {
@@ -4429,7 +4405,8 @@
           "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
           "source": "estimate",
           "default": 30,
-          "why": "a guess"
+          "why": "a guess (assumed: please confirm)",
+          "assumed": true
          }
         ]
        },
@@ -4514,6 +4491,9 @@
       ],
       "model": "chat-1",
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+      "facts": {
+       "rows": 4000
+      },
       "business_revenue": 2000000000,
       "likely_value": {
        "amount": 16800000,
@@ -4545,14 +4525,6 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
-       },
-       {
-        "id": "freight_cost",
-        "label": "Freight cost",
-        "why": "moves delivery cost",
-        "likely_pct": 4,
-        "min_pct": -5,
-        "max_pct": 12
        }
       ],
       "review": {
@@ -4657,21 +4629,25 @@
          "label": "Incidents per year today",
          "kind": "count",
          "source": "data",
-         "value": 4000
+         "value": 4000,
+         "basis": "fraud case count read from the data"
         },
         {
          "id": "cost_per_incident",
          "label": "Cost of one incident",
          "kind": "money",
          "source": "data",
-         "value": 14000
+         "value": 14000,
+         "basis": "average of avg_amount read from the data"
         },
         {
          "id": "reduction_pct",
          "label": "Incidents the use case prevents (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 30
+         "value": 30,
+         "assumed": true,
+         "basis": "a guess (assumed: please confirm)"
         }
        ]
       }
@@ -4750,7 +4726,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -4951,7 +4927,8 @@
         "help": "How many people do work that the use case makes faster, for example 40 claims handlers.",
         "source": "estimate",
         "default": 100,
-        "why": "the review team"
+        "why": "the review team (assumed: please confirm)",
+        "assumed": true
        },
        {
         "id": "cost_per_person_year",
@@ -4960,7 +4937,8 @@
         "help": "What one of these people costs the business in a year, salary and overheads together.",
         "source": "estimate",
         "default": 266666.6667,
-        "why": "cost of one person"
+        "why": "scaled to the expected range, not read from the data (assumed: please confirm)",
+        "assumed": true
        },
        {
         "id": "gain_pct",
@@ -4969,7 +4947,8 @@
         "help": "The share of their working time they get back each year, from 0 to 100, for example 10 means one day in ten.",
         "source": "estimate",
         "default": 30,
-        "why": "a guess"
+        "why": "a guess (assumed: please confirm)",
+        "assumed": true
        }
       ]
      },
@@ -5149,6 +5128,9 @@
     ],
     "model": "chat-1",
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+    "facts": {
+     "rows": 4000
+    },
     "business_revenue": 2000000000,
     "likely_value": {
      "amount": 8000000,
@@ -5334,10 +5316,6 @@
      "wage_growth": {
       "on": false,
       "pct": 3
-     },
-     "freight_cost": {
-      "on": false,
-      "pct": 4
      }
     },
     "economics": {
@@ -5428,7 +5406,8 @@
          "help": "How many people do work that the use case makes faster, for example 40 claims handlers.",
          "source": "estimate",
          "default": 100,
-         "why": "the review team"
+         "why": "the review team (assumed: please confirm)",
+         "assumed": true
         },
         {
          "id": "cost_per_person_year",
@@ -5437,7 +5416,8 @@
          "help": "What one of these people costs the business in a year, salary and overheads together.",
          "source": "estimate",
          "default": 266666.6667,
-         "why": "cost of one person"
+         "why": "scaled to the expected range, not read from the data (assumed: please confirm)",
+         "assumed": true
         },
         {
          "id": "gain_pct",
@@ -5446,7 +5426,8 @@
          "help": "The share of their working time they get back each year, from 0 to 100, for example 10 means one day in ten.",
          "source": "estimate",
          "default": 30,
-         "why": "a guess"
+         "why": "a guess (assumed: please confirm)",
+         "assumed": true
         }
        ]
       },
@@ -5626,6 +5607,9 @@
      ],
      "model": "chat-1",
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+     "facts": {
+      "rows": 4000
+     },
      "business_revenue": 2000000000,
      "likely_value": {
       "amount": 8000000,
@@ -5657,14 +5641,6 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
-      },
-      {
-       "id": "freight_cost",
-       "label": "Freight cost",
-       "why": "moves delivery cost",
-       "likely_pct": 4,
-       "min_pct": -5,
-       "max_pct": 12
       }
      ],
      "review": {
@@ -5818,10 +5794,6 @@
       "wage_growth": {
        "on": false,
        "pct": 3
-      },
-      "freight_cost": {
-       "on": false,
-       "pct": 4
       }
      },
      "economics": {
@@ -5912,7 +5884,8 @@
           "help": "How many people do work that the use case makes faster, for example 40 claims handlers.",
           "source": "estimate",
           "default": 100,
-          "why": "the review team"
+          "why": "the review team (assumed: please confirm)",
+          "assumed": true
          },
          {
           "id": "cost_per_person_year",
@@ -5921,7 +5894,8 @@
           "help": "What one of these people costs the business in a year, salary and overheads together.",
           "source": "estimate",
           "default": 266666.6667,
-          "why": "cost of one person"
+          "why": "scaled to the expected range, not read from the data (assumed: please confirm)",
+          "assumed": true
          },
          {
           "id": "gain_pct",
@@ -5930,7 +5904,8 @@
           "help": "The share of their working time they get back each year, from 0 to 100, for example 10 means one day in ten.",
           "source": "estimate",
           "default": 30,
-          "why": "a guess"
+          "why": "a guess (assumed: please confirm)",
+          "assumed": true
          }
         ]
        },
@@ -6110,6 +6085,9 @@
       ],
       "model": "chat-1",
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+      "facts": {
+       "rows": 4000
+      },
       "business_revenue": 2000000000,
       "likely_value": {
        "amount": 8000000,
@@ -6141,14 +6119,6 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
-       },
-       {
-        "id": "freight_cost",
-        "label": "Freight cost",
-        "why": "moves delivery cost",
-        "likely_pct": 4,
-        "min_pct": -5,
-        "max_pct": 12
        }
       ],
       "review": {
@@ -6248,21 +6218,27 @@
          "label": "People whose work gets faster",
          "kind": "count",
          "source": "estimate",
-         "value": 100
+         "value": 100,
+         "assumed": true,
+         "basis": "the review team (assumed: please confirm)"
         },
         {
          "id": "cost_per_person_year",
          "label": "Cost of one person per year",
          "kind": "money",
          "source": "estimate",
-         "value": 266666.6667
+         "value": 266666.6667,
+         "assumed": true,
+         "basis": "scaled to the expected range, not read from the data (assumed: please confirm)"
         },
         {
          "id": "gain_pct",
          "label": "Time they get back (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 30
+         "value": 30,
+         "assumed": true,
+         "basis": "a guess (assumed: please confirm)"
         }
        ]
       }
@@ -6341,7 +6317,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -6758,7 +6734,15 @@
     "model": null,
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
     "basis": "defaults",
+    "facts": {
+     "rows": 4000
+    },
     "model_reason": "The App cannot query the model chat-1. Give the go/inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).",
+    "likely_value": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "economic_factors": [],
     "table": "main.s.orders",
     "date_column": "event_date",
     "days": 365,
@@ -7123,7 +7107,15 @@
      "model": null,
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
      "basis": "defaults",
+     "facts": {
+      "rows": 4000
+     },
      "model_reason": "The App cannot query the model chat-1. Give the go/inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).",
+     "likely_value": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "economic_factors": [],
      "table": "main.s.orders",
      "date_column": "event_date",
      "days": 365,
@@ -7491,7 +7483,15 @@
       "model": null,
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
       "basis": "defaults",
+      "facts": {
+       "rows": 4000
+      },
       "model_reason": "The App cannot query the model chat-1. Give the go/inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).",
+      "likely_value": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "economic_factors": [],
       "table": "main.s.orders",
       "date_column": "event_date",
       "days": 365,
@@ -7534,14 +7534,18 @@
          "label": "Revenue this touches per year",
          "kind": "money",
          "source": "estimate",
-         "value": 0
+         "value": 0,
+         "assumed": true,
+         "basis": "not known: set it, assumed: please confirm"
         },
         {
          "id": "uplift_pct",
          "label": "Expected uplift (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 5
+         "value": 5,
+         "assumed": true,
+         "basis": "assumed: please confirm"
         }
        ]
       }
@@ -7620,7 +7624,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nOne use case is usually worth 100000-100000000 per year, in USD: choose the estimates so the total lands in that range, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nOne use case is usually worth 100000-100000000 per year, in USD: choose the estimates so the total lands in that range, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -7910,7 +7914,8 @@
         "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
         "source": "estimate",
         "default": 30,
-        "why": "a guess"
+        "why": "a guess (assumed: please confirm)",
+        "assumed": true
        }
       ]
      },
@@ -7995,6 +8000,9 @@
     ],
     "model": "chat-1",
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+    "facts": {
+     "rows": 4000
+    },
     "business_revenue": 2000000000,
     "likely_value": {
      "amount": 16800000,
@@ -8181,10 +8189,6 @@
      "wage_growth": {
       "on": false,
       "pct": 3
-     },
-     "freight_cost": {
-      "on": false,
-      "pct": 4
      }
     },
     "economics": {
@@ -8388,7 +8392,8 @@
          "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
          "source": "estimate",
          "default": 30,
-         "why": "a guess"
+         "why": "a guess (assumed: please confirm)",
+         "assumed": true
         }
        ]
       },
@@ -8473,6 +8478,9 @@
      ],
      "model": "chat-1",
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+     "facts": {
+      "rows": 4000
+     },
      "business_revenue": 2000000000,
      "likely_value": {
       "amount": 16800000,
@@ -8504,14 +8512,6 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
-      },
-      {
-       "id": "freight_cost",
-       "label": "Freight cost",
-       "why": "moves delivery cost",
-       "likely_pct": 4,
-       "min_pct": -5,
-       "max_pct": 12
       }
      ],
      "review": {
@@ -8666,10 +8666,6 @@
       "wage_growth": {
        "on": false,
        "pct": 3
-      },
-      "freight_cost": {
-       "on": false,
-       "pct": 4
       }
      },
      "economics": {
@@ -8873,7 +8869,8 @@
           "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
           "source": "estimate",
           "default": 30,
-          "why": "a guess"
+          "why": "a guess (assumed: please confirm)",
+          "assumed": true
          }
         ]
        },
@@ -8958,6 +8955,9 @@
       ],
       "model": "chat-1",
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+      "facts": {
+       "rows": 4000
+      },
       "business_revenue": 2000000000,
       "likely_value": {
        "amount": 16800000,
@@ -8989,14 +8989,6 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
-       },
-       {
-        "id": "freight_cost",
-        "label": "Freight cost",
-        "why": "moves delivery cost",
-        "likely_pct": 4,
-        "min_pct": -5,
-        "max_pct": 12
        }
       ],
       "review": {
@@ -9098,21 +9090,25 @@
          "label": "Incidents per year today",
          "kind": "count",
          "source": "data",
-         "value": 4000
+         "value": 4000,
+         "basis": "fraud case count read from the data"
         },
         {
          "id": "cost_per_incident",
          "label": "Cost of one incident",
          "kind": "money",
          "source": "data",
-         "value": 14000
+         "value": 14000,
+         "basis": "average of avg_amount read from the data"
         },
         {
          "id": "reduction_pct",
          "label": "Incidents the use case prevents (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 30
+         "value": 30,
+         "assumed": true,
+         "basis": "a guess (assumed: please confirm)"
         }
        ]
       }
@@ -9191,7 +9187,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -9322,7 +9318,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -9629,7 +9625,8 @@
         "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
         "source": "estimate",
         "default": 30,
-        "why": "a guess"
+        "why": "a guess (assumed: please confirm)",
+        "assumed": true
        }
       ]
      },
@@ -9714,6 +9711,9 @@
     ],
     "model": "chat-1",
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+    "facts": {
+     "rows": 4000
+    },
     "business_revenue": 2000000000,
     "suggested_filter": null,
     "scope": {
@@ -9917,10 +9917,6 @@
      "wage_growth": {
       "on": false,
       "pct": 3
-     },
-     "freight_cost": {
-      "on": false,
-      "pct": 4
      }
     },
     "economics": {
@@ -10124,7 +10120,8 @@
          "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
          "source": "estimate",
          "default": 30,
-         "why": "a guess"
+         "why": "a guess (assumed: please confirm)",
+         "assumed": true
         }
        ]
       },
@@ -10209,6 +10206,9 @@
      ],
      "model": "chat-1",
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+     "facts": {
+      "rows": 4000
+     },
      "business_revenue": 2000000000,
      "suggested_filter": null,
      "scope": {
@@ -10259,14 +10259,6 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
-      },
-      {
-       "id": "freight_cost",
-       "label": "Freight cost",
-       "why": "moves delivery cost",
-       "likely_pct": 4,
-       "min_pct": -5,
-       "max_pct": 12
       }
      ],
      "review": {
@@ -10419,10 +10411,6 @@
       "wage_growth": {
        "on": false,
        "pct": 3
-      },
-      "freight_cost": {
-       "on": false,
-       "pct": 4
       }
      },
      "economics": {
@@ -10626,7 +10614,8 @@
           "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
           "source": "estimate",
           "default": 30,
-          "why": "a guess"
+          "why": "a guess (assumed: please confirm)",
+          "assumed": true
          }
         ]
        },
@@ -10711,6 +10700,9 @@
       ],
       "model": "chat-1",
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+      "facts": {
+       "rows": 4000
+      },
       "business_revenue": 2000000000,
       "suggested_filter": null,
       "scope": {
@@ -10761,14 +10753,6 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
-       },
-       {
-        "id": "freight_cost",
-        "label": "Freight cost",
-        "why": "moves delivery cost",
-        "likely_pct": 4,
-        "min_pct": -5,
-        "max_pct": 12
        }
       ],
       "review": {
@@ -10868,21 +10852,25 @@
          "label": "Incidents per year today",
          "kind": "count",
          "source": "data",
-         "value": 4000
+         "value": 4000,
+         "basis": "fraud case count read from the data"
         },
         {
          "id": "cost_per_incident",
          "label": "Cost of one incident",
          "kind": "money",
          "source": "data",
-         "value": 14000
+         "value": 14000,
+         "basis": "average of avg_amount read from the data"
         },
         {
          "id": "reduction_pct",
          "label": "Incidents the use case prevents (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 30
+         "value": 30,
+         "assumed": true,
+         "basis": "a guess (assumed: please confirm)"
         }
        ]
       }
@@ -10961,7 +10949,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -11294,7 +11282,8 @@
         "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
         "source": "estimate",
         "default": 30,
-        "why": "a guess"
+        "why": "a guess (assumed: please confirm)",
+        "assumed": true
        }
       ]
      },
@@ -11379,6 +11368,9 @@
     ],
     "model": "chat-1",
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+    "facts": {
+     "rows": 4000
+    },
     "business_revenue": 2000000000,
     "likely_value": {
      "amount": 16800000,
@@ -11563,10 +11555,6 @@
      "wage_growth": {
       "on": false,
       "pct": 3
-     },
-     "freight_cost": {
-      "on": false,
-      "pct": 4
      }
     },
     "economics": {
@@ -11770,7 +11758,8 @@
          "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
          "source": "estimate",
          "default": 30,
-         "why": "a guess"
+         "why": "a guess (assumed: please confirm)",
+         "assumed": true
         }
        ]
       },
@@ -11855,6 +11844,9 @@
      ],
      "model": "chat-1",
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+     "facts": {
+      "rows": 4000
+     },
      "business_revenue": 2000000000,
      "likely_value": {
       "amount": 16800000,
@@ -11886,14 +11878,6 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
-      },
-      {
-       "id": "freight_cost",
-       "label": "Freight cost",
-       "why": "moves delivery cost",
-       "likely_pct": 4,
-       "min_pct": -5,
-       "max_pct": 12
       }
      ],
      "review": {
@@ -12046,10 +12030,6 @@
       "wage_growth": {
        "on": false,
        "pct": 3
-      },
-      "freight_cost": {
-       "on": false,
-       "pct": 4
       }
      },
      "economics": {
@@ -12253,7 +12233,8 @@
           "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
           "source": "estimate",
           "default": 30,
-          "why": "a guess"
+          "why": "a guess (assumed: please confirm)",
+          "assumed": true
          }
         ]
        },
@@ -12338,6 +12319,9 @@
       ],
       "model": "chat-1",
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+      "facts": {
+       "rows": 4000
+      },
       "business_revenue": 2000000000,
       "likely_value": {
        "amount": 16800000,
@@ -12369,14 +12353,6 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
-       },
-       {
-        "id": "freight_cost",
-        "label": "Freight cost",
-        "why": "moves delivery cost",
-        "likely_pct": 4,
-        "min_pct": -5,
-        "max_pct": 12
        }
       ],
       "review": {
@@ -12476,21 +12452,25 @@
          "label": "Incidents per year today",
          "kind": "count",
          "source": "data",
-         "value": 4000
+         "value": 4000,
+         "basis": "fraud case count read from the data"
         },
         {
          "id": "cost_per_incident",
          "label": "Cost of one incident",
          "kind": "money",
          "source": "data",
-         "value": 14000
+         "value": 14000,
+         "basis": "average of avg_amount read from the data"
         },
         {
          "id": "reduction_pct",
          "label": "Incidents the use case prevents (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 30
+         "value": 30,
+         "assumed": true,
+         "basis": "a guess (assumed: please confirm)"
         }
        ]
       }
@@ -12569,7 +12549,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6545454.545454546 AED per year (between 654545.4545454546 AED and 20000000 AED): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with AED after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6545454.545454546 AED per year (between 654545.4545454546 AED and 20000000 AED): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with AED after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",
@@ -12883,7 +12863,8 @@
         "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
         "source": "estimate",
         "default": 30,
-        "why": "a guess"
+        "why": "a guess (assumed: please confirm)",
+        "assumed": true
        }
       ]
      },
@@ -12968,6 +12949,9 @@
     ],
     "model": "chat-1",
     "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+    "facts": {
+     "rows": 4000
+    },
     "business_revenue": 2000000000,
     "likely_value": {
      "amount": 16800000,
@@ -13152,10 +13136,6 @@
      "wage_growth": {
       "on": false,
       "pct": 3
-     },
-     "freight_cost": {
-      "on": false,
-      "pct": 4
      }
     },
     "economics": {
@@ -13359,7 +13339,8 @@
          "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
          "source": "estimate",
          "default": 30,
-         "why": "a guess"
+         "why": "a guess (assumed: please confirm)",
+         "assumed": true
         }
        ]
       },
@@ -13444,6 +13425,9 @@
      ],
      "model": "chat-1",
      "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+     "facts": {
+      "rows": 4000
+     },
      "business_revenue": 2000000000,
      "likely_value": {
       "amount": 16800000,
@@ -13475,14 +13459,6 @@
        "likely_pct": 3,
        "min_pct": 0,
        "max_pct": 6
-      },
-      {
-       "id": "freight_cost",
-       "label": "Freight cost",
-       "why": "moves delivery cost",
-       "likely_pct": 4,
-       "min_pct": -5,
-       "max_pct": 12
       }
      ],
      "review": {
@@ -13635,10 +13611,6 @@
       "wage_growth": {
        "on": false,
        "pct": 3
-      },
-      "freight_cost": {
-       "on": false,
-       "pct": 4
       }
      },
      "economics": {
@@ -13842,7 +13814,8 @@
           "help": "The share of those incidents the use case stops, from 0 to 100, for example 30.",
           "source": "estimate",
           "default": 30,
-          "why": "a guess"
+          "why": "a guess (assumed: please confirm)",
+          "assumed": true
          }
         ]
        },
@@ -13927,6 +13900,9 @@
       ],
       "model": "chat-1",
       "disclaimer": "These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.",
+      "facts": {
+       "rows": 4000
+      },
       "business_revenue": 2000000000,
       "likely_value": {
        "amount": 16800000,
@@ -13958,14 +13934,6 @@
         "likely_pct": 3,
         "min_pct": 0,
         "max_pct": 6
-       },
-       {
-        "id": "freight_cost",
-        "label": "Freight cost",
-        "why": "moves delivery cost",
-        "likely_pct": 4,
-        "min_pct": -5,
-        "max_pct": 12
        }
       ],
       "review": {
@@ -14065,21 +14033,25 @@
          "label": "Incidents per year today",
          "kind": "count",
          "source": "data",
-         "value": 4000
+         "value": 4000,
+         "basis": "fraud case count read from the data"
         },
         {
          "id": "cost_per_incident",
          "label": "Cost of one incident",
          "kind": "money",
          "source": "data",
-         "value": 14000
+         "value": 14000,
+         "basis": "average of avg_amount read from the data"
         },
         {
          "id": "reduction_pct",
          "label": "Incidents the use case prevents (%)",
          "kind": "pct",
          "source": "estimate",
-         "value": 30
+         "value": 30,
+         "assumed": true,
+         "basis": "a guess (assumed: please confirm)"
         }
        ]
       }
@@ -14172,7 +14144,7 @@
      "messages": [
       {
        "role": "system",
-       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
+       "content": "You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:\n{\"case_noun\": \"singular lower case noun for one record, e.g. fraud case\",\n \"case_filter\": {\"column\": \"name\", \"op\": \"= | != | > | >= | < | <= | is_not_null\", \"value\": \"text\"} or null,\n \"groupings\": [{\"column\": \"name\", \"label\": \"By region\"}],\n \"metrics\": [{\"id\": \"short_id\", \"label\": \"text\", \"column\": \"numeric column\", \"agg\": \"avg | sum_per_year\"}],\n \"drivers\": [{\"id\": \"driver id\", \"label\": \"name for this case\", \"on\": true, \"why\": \"one line\", \"asks\": [\n   {\"id\": \"input id\", \"source\": \"data\", \"metric\": \"metric id or records\"} or {\"id\": \"input id\", \"source\": \"estimate\", \"default\": number, \"why\": \"basis: one line naming the row count or column it comes from\"}]}]}\nUse only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.\nDrivers and inputs: time_saved (events_per_year:count, people:count, hours_saved:hours, cost_per_hour:money); productivity (headcount:count, cost_per_person_year:money, gain_pct:pct); revenue_uplift (base_revenue_per_year:money, uplift_pct:pct); cost_cut (spend_per_year:money, cut_pct:pct); risk_avoided (incidents_per_year:count, cost_per_incident:money, reduction_pct:pct); brand_perception (customers_reached:count, value_per_customer:money, retention_uplift_pct:pct); external_factor (base_revenue_per_year:money, uplift_pct:pct, months_active:count)\nFor time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.\nEvery count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count (quote the Rows figure as given) or the column. A revenue or spend total with no numeric column behind it is the Rows figure times a per-record amount you name in the why; with no such basis give 0, never an invented count of people or events.\nPlan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user's own input always wins.\nThis use case is likely worth about 6666666.666666666 USD per year (between 666666.6666666666 USD and 20000000 USD): a mid sized business. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's \"why\" which driver moves the value into it. Write every money amount in a \"why\" with USD after it, never a bare number. Never leave every driver off."
       },
       {
        "role": "user",

@@ -67,6 +67,9 @@ async function wrapFetch() {
       record();
       return answer({ error_code: 'PERMISSION_DENIED', message: `User does not have SELECT on Table '${TABLE}'.` }, 403);
     }
+    if (world.missingTables && u.pathname === '/api/2.0/sql/statements' && [...world.missingTables].some((t) => sql.includes(`\`${t}\``))) {
+      record(); return answer(failed('[TABLE_OR_VIEW_NOT_FOUND] The table or view cannot be found.'));
+    }
     // world.launchReadError fails every read of the launcher of a session (the warehouse is busy: 429/503).
     if (world.launchReadError && u.pathname === '/api/2.0/sql/statements' && /^\s*SELECT\b/i.test(sql) && /__inspire_launch/.test(sql) && /launched_by/.test(sql) && /session_id/.test(sql)) {
       record(); return answer(failed(world.launchReadError));
@@ -110,6 +113,7 @@ async function seed(overrides = {}) {
   world.probeLimitTable = null;
   world.extraScope = {};
   world.launchReadError = null;
+  world.missingTables = null;
   S.reset({
     sessionList: [
       { session_id: SECRET, business_name: 'SecretCo', completed_percent: 100, create_at: '2026-11-20T10:00:00Z', business_runs: 1, business_rank: 1 },

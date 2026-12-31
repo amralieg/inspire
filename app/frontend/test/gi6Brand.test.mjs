@@ -49,7 +49,7 @@ test('GI-6a: the Excel Summary totals the discovery cost saved in green, score b
   const styles = await zip.file('xl/styles.xml').async('string');
   assert.ok(strings.includes('Discovery cost saved'), 'the Summary labels it');
   const argb = (m) => `FF${METRIC_HEX[m].replace('#', '')}`;
-  assert.equal(argb('saved'), 'FF22C55E');
+  assert.deepEqual([argb('value'), argb('saved'), argb('score')], ['FFC62A14', 'FF22C55E', 'FF1D4ED8'], 'REQ-631: Red value, Green discovery cost, Blue score');
   for (const m of ['score', 'value', 'saved']) assert.ok(styles.includes(argb(m)), `${m} colour in the workbook styles`);
   assert.ok(/<c r="B10"/.test(sheet), 'the saved total sits under the totals');
 });
@@ -80,4 +80,25 @@ test('REQ-623: the one-click workbook links every use-case ID to its App page', 
   assert.match(await sheets({ appUrl: 'https://x.example/app', sessionId: 's1' }), /HYPERLINK\("https:\/\/x\.example\/app\/#\/review\/s1\/AI1-U1"/);
   const plain = await sheets();
   assert.ok(plain.includes('AI1-U1') && !/HYPERLINK\([^)]*\/#\/review\//.test(plain), 'no broken link without an App address');
+});
+
+// REQ-465 (Amr: "the ID column in the excel needs to link to the inspire use case itself"): the ID cell itself is the link, with only the ID column picked.
+test('REQ-465: the ID column cell is a HYPERLINK to the use case page, plain text without an App address', async () => {
+  const JSZip = createRequire(import.meta.url)('jszip');
+  const sheet = async (model) => {
+    const zip = await JSZip.loadAsync(Buffer.from(await (await buildXlsx({ nova: null, language: 'en', ...model, useCases: [{ id: 'AI1-U1', name: 'Price check', score: 7 }] }, ['id'], null, null, [], [], 'xlsx')).arrayBuffer()));
+    const names = Object.keys(zip.files).filter((f) => /^xl\/worksheets\/sheet\d+\.xml$/.test(f));
+    return (await Promise.all(names.map((f) => zip.file(f).async('string')))).join('\n');
+  };
+  assert.match(await sheet({ appUrl: 'https://x.example/app', sessionId: 's1' }), /HYPERLINK\("https:\/\/x\.example\/app\/#\/review\/s1\/AI1-U1","AI1-U1"\)/);
+  assert.doesNotMatch(await sheet({}), /HYPERLINK/);
+});
+
+test('REQ-624: the Excel Summary carries the go/inspire name', async () => {
+  const model = buildDocModel({ businessName: 'Acme', useCases: [{ id: 'AI1-UC1', name: 'Predict churn', domain: 'Sales', score: 8.2 }], values: {}, options: { languages: ['English'] } });
+  const blob = await buildXlsx({ ...model, nova: { bytes: null } }, ['name']);
+  const JSZip = createRequire(import.meta.url)('jszip');
+  const zip = await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
+  const strings = await zip.file('xl/sharedStrings.xml').async('string');
+  assert.ok(strings.includes('>go/inspire<'), 'the Summary title is the go/inspire name');
 });

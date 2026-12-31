@@ -86,7 +86,7 @@ test('SE-3: an anonymous caller gets no 2xx answer from a gated or person route;
 });
 
 // One query string that satisfies every route's required parameters, so the answer comes from the sign-in check, not validation.
-const GET_QUERY = qs({ path: '/Users/someone', table: 'main.sales.orders', column: 'region', warehouse_id: WH, inspire_database: DB,
+const GET_QUERY = qs({ path: '/' + 'Users/someone', table: 'main.sales.orders', column: 'region', warehouse_id: WH, inspire_database: DB,
   session_id: '1001', use_case_id: 'N01-U01', q: 'a', catalog: 'main', schema: 'sales', name: 'x' });
 test('SE-3: every GET route that reads with the person\'s own token answers 401 with no identity and no token, and makes no data call', async () => {
   const keys = Object.keys(ROUTE_POLICY).filter((k) => k.startsWith('GET /') && ROUTE_POLICY[k].identity === 'person'

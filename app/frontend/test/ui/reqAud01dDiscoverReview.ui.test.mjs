@@ -13,7 +13,7 @@ const base = SCORED.domains[0].use_cases[0];
 const useCases = [{ id: base.No, use_case: base.Name, name_with_technique: base.Name, primary_table: base['Tables Involved'], tables_involved: base['Tables Involved'] }];
 const rowOf = (origin) => ({ version: 1, saved_at: '2026-11-20T10:00:00Z', answers: { shape: 2, calculated: false, source: 'defaults', ...(origin ? { origin } : {}) },
   yearly: { verb: 'INCREASE REVENUE', period: 'Per Year', calculated: false, total: { unit: 'USD', amount: 500000 }, entries: [] } });
-const SESSION = { session_id: '42', business_name: 'Example Co', processing_status: 'running', completed_percent: 40, create_at: '2026-11-28T09:00:00Z' };
+const SESSION = { session_id: '42', business_name: 'Example Co', processing_status: 'running', completed_percent: 40, create_at: '2026-11-28T09:00:00Z', mayEdit: true };
 const RUN_READ = { status: 200, body: { run_id: 777, life_cycle_state: 'RUNNING', tasks: [] } };
 
 const open = (page, row) => {

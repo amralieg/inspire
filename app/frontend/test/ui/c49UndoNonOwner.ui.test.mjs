@@ -28,6 +28,7 @@ async function undoButton(mayEdit) {
   await dialog.waitFor();
   await goTo(dialog, 'terms');
   await calcNowFrom(dialog);
+  await dialog.getByText('History and notes', { exact: true }).click();
   await dialog.locator('[data-history-row]').first().waitFor({ timeout: 15000 });
   return { ui, button: dialog.getByRole('button', { name: 'Undo' }) };
 }

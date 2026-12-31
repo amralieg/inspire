@@ -2,6 +2,7 @@
 // requests as the signed-in person (and for each grantee the backend resolves). Both pass the dialog's GRANT statements.
 import { makeApiPostJson } from './apiClient.js';
 import { statementObjects } from './accessRequestText.js';
+import { accessBatches } from './tableScope.js';
 export { offerShown, accessRequestResultText, statementsOf } from './accessRequestText.js';
 
 const post = makeApiPostJson({});
@@ -30,7 +31,9 @@ export const sendAccessRequest = async (statements) => {
 // REQ-521: one request for every picked object ({type: CATALOG|SCHEMA|TABLE, full_name}); the server knows who asks.
 // REQ-522: an object also carries need (['inspire'] or ['person', 'inspire']) when Inspire's own account must be given access too.
 export const requestAccessFor = async (objects) => {
-  const body = await post('/api/access-request', { objects }, { raise: false });
+  const bodies = [];
+  for (const batch of accessBatches(objects)) bodies.push(await post('/api/access-request', { objects: batch }, { raise: false }));
+  const body = bodies.length <= 1 ? bodies[0] : { ...bodies[0], results: bodies.flatMap((b) => (Array.isArray(b?.results) ? b.results : [])) };
   const sent = new Set((Array.isArray(body?.results) ? body.results : []).filter((r) => r.sent).map((r) => r.full_name));
   remember(objects.filter((o) => sent.has(o.full_name)));
   return body;

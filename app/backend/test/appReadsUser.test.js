@@ -15,7 +15,8 @@ const NEW = 'new.viewer@x';
 const SHARED_LATER = 'later.viewer@x';
 const SP = 'app-sp-2';
 
-const acl = (people) => ({ access_control_list: people.map((p) => ({ user_name: p, all_permissions: [{ permission_level: 'CAN_USE' }] }))
+const acl = (people, groups = []) => ({ access_control_list: people.map((p) => ({ user_name: p, all_permissions: [{ permission_level: 'CAN_USE' }] }))
+  .concat(groups.map(([g, level]) => ({ group_name: g, all_permissions: [{ permission_level: level }] })))
   .concat([{ user_name: ME, all_permissions: [{ permission_level: 'IS_OWNER' }] }, { service_principal_name: 'app-sp', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }]) });
 
 // The build persists the App's own objects (its Data Filters views) and how they are read; no grant is stored with them.
@@ -28,7 +29,7 @@ function userBuild(views = [VIEW]) {
 }
 
 // Rows of the access catalogue: the owner holds the objects, each principal holds what the grants gave it.
-function workspace({ held = {}, denied = [], people }) {
+function workspace({ held = {}, denied = [], people, groups = [] }) {
   const grants = [];
   // The access query returns every principal's privileges on the objects, so each grant the build ran shows up here.
   const rows = () => [
@@ -56,7 +57,7 @@ function workspace({ held = {}, denied = [], people }) {
           return { rows: [] };
         },
       },
-      responses: { 'GET /api/2.0/permissions/apps/riverside-assets': [acl(people), 200] },
+      responses: { 'GET /api/2.0/permissions/apps/riverside-assets': [acl(people, groups), 200] },
     },
   };
 }
@@ -261,4 +262,22 @@ test('C47-CUJ-C-F13: a person refused the App permission list is read with the A
       else assert.match(got.data.error, /could not read who may open the App/);
     });
   }
+});
+
+// REQ-483: a new App's permission list always carries the workspace group admins (CAN_MANAGE), and the App may be shared with users. Unity Catalog
+// holds neither as a grantee (users is every account user, admins is dropped, as the notebook reads the audience), so neither is a viewer who still
+// needs a grant: a person who holds every read must read "readable", never "the App cannot read part of its data".
+test('REQ-483: the workspace groups admins and users in the App permission list are never viewers who need a grant', async () => {
+  const ALL = ['USE CATALOG', 'USE SCHEMA', 'SELECT', 'READ METADATA'];
+  const w = workspace({ held: { [ME]: [...ALL], [NEW]: [...ALL], 'account users': [...ALL] }, people: [NEW], groups: [['admins', 'CAN_MANAGE'], ['users', 'CAN_USE']] });
+  await withApp(w.overrides, async (url) => {
+    const checked = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' });
+    assert.equal(checked.status, 200, JSON.stringify(checked.data));
+    assert.deepEqual(checked.data.principals, [NEW, 'account users', ME], 'users is account users, admins is no grantee');
+    assert.equal(checked.data.state, 'readable', JSON.stringify(checked.data.tables));
+    assert.deepEqual(checked.data.tables, []);
+    const granted = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'grant' });
+    assert.equal(granted.status, 200, JSON.stringify(granted.data));
+    assert.ok(!w.grants.some(([sql]) => /TO `(admins|users)`/.test(sql)), JSON.stringify(w.grants));
+  });
 });

@@ -40,7 +40,7 @@ export default function Header({
       <div className={FRAME}>
         <div className="flex items-center justify-between gap-2 h-14">
           {/* Brand */}
-          <button
+          <button data-variant="secondary"
             onClick={() => setPage('landing')}
             className="flex shrink-0 items-center gap-2.5 group"
             title="go/inspire home"
@@ -60,7 +60,7 @@ export default function Header({
               const active = page === item.id || (item.id === 'choose' && START_PAGES.includes(page));
               const can = enabled[item.id];
               return (
-                <button
+                <button data-variant="secondary"
                   key={item.id}
                   onClick={() => can && setPage(item.id)}
                   disabled={!can}
@@ -102,7 +102,7 @@ export default function Header({
               {aiState === 'working' && <Loader2 size={14} className="animate-spin" aria-hidden />}
               {`AI: ${aiState}`}
             </span>
-            <button
+            <button data-variant="secondary"
               onClick={toggle}
               className="p-2 rounded-md text-text-secondary hover:text-db-red-fg hover:bg-db-red-50 transition-smooth"
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}

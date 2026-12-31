@@ -1,4 +1,4 @@
-// C28 (REQ-567 REQ-570 REQ-572): the Generate docs dialog in a real browser. Overall = Excel, PDF, PowerPoint; each use case adds the infographic with
+// C28 (REQ-567 REQ-570 REQ-572): the Strategy Docs dialog in a real browser. Overall = Excel, PDF, PowerPoint; each use case adds the infographic with
 // orientation and style; the last step "Vibe your docs" takes a text (examples are clickable) and a logo; both reach the translate call and the files.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,8 +28,8 @@ test('D1: overall offers Excel, PDF, PowerPoint; Each use case adds infographic 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
     for (const n of ['Predict churn', 'Score upsell']) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor();
     const shot = async (name) => { if (SHOTS) await dialog.screenshot({ path: `${SHOTS}/${name}.png`, timeout: 8000 }).catch(() => {}); };
     const kinds = async () => (await dialog.locator('[data-doc-kind]').evaluateAll((els) => els.map((e) => e.getAttribute('data-doc-kind')))).sort();

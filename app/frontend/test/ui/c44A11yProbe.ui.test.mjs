@@ -1,5 +1,5 @@
 // C44 W15 (REQ-806 item 13, AX-1/AX-2): accessibility probes for start wizard steps Classify, Links, Filters and Domains, and every page of
-// the Generate documents dialog. Reuses a11yAudit.mjs: names, labels, dialog semantics, Escape, Tab reach and contrast.
+// the Strategy Docs dialog. Reuses a11yAudit.mjs: names, labels, dialog semantics, Escape, Tab reach and contrast.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
@@ -72,7 +72,7 @@ for (const step of ['tree', 'links', 'filters', 'domains']) {
   });
 }
 
-// ---- Generate documents dialog: every page, with every document type picked so every page exists
+// ---- Strategy Docs dialog: every page, with every document type picked so every page exists
 const DEFAULTS = { envSkipsSetupWizard: true, isDatabricksApp: true, databricksHost: 'https://workspace.example.com', warehouseId: 'wh1', inspireDatabase: 'main.inspire', notebookPath: '/Shared/inspire_ai' };
 const mountReview = (app) => {
   app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
@@ -89,8 +89,8 @@ async function docsAt(layoutEach) {
   const boxes = page.getByRole('checkbox', { name: /^Select / });
   await boxes.nth(0).check();
   await boxes.nth(1).check(); // two use cases, so "Documents for" and the layout page show
-  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
   if (layoutEach) await dialog.locator('[data-doc-scope="each"]').click(); // Word and the infographic are offered per use case only
   for (const kind of layoutEach ? ['docx', 'infographic'] : []) { const c = dialog.locator(`[data-doc-kind="${kind}"]`); if ((await c.getAttribute('aria-checked')) !== 'true') await c.click(); }
@@ -99,7 +99,7 @@ async function docsAt(layoutEach) {
 }
 const pageIds = (dialog) => dialog.locator('[data-docs-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-docs-step')));
 
-test('AX-1 Generate documents: every page has names, labels, dialog semantics and contrast', async () => {
+test('AX-1 Strategy Docs: every page has names, labels, dialog semantics and contrast', async () => {
   const { ui, dialog } = await docsAt(true);
   try {
     const ids = await pageIds(dialog);
@@ -115,7 +115,7 @@ test('AX-1 Generate documents: every page has names, labels, dialog semantics an
   } finally { await ui.close(); }
 });
 
-test('AX-2 Generate documents: on every page Tab stays in the dialog and reaches every control, and Escape closes it', async () => {
+test('AX-2 Strategy Docs: on every page Tab stays in the dialog and reaches every control, and Escape closes it', async () => {
   const { ui, dialog } = await docsAt(true);
   try {
     const ids = await pageIds(dialog);

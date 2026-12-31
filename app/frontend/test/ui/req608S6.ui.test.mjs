@@ -32,12 +32,12 @@ async function openReview() {
   return { ui, page: ui.page, rows: list.locator('[data-use-case-row]') };
 }
 
-test('runs#27 / results#1: one filled Build MVP in the view, the others outlined; Generate docs is a real button styled like Build MVP (REQ-661); Calculate value is outlined', async () => {
+test('runs#27 / results#1: one filled Build MVP in the view, the others outlined; Strategy Docs is a real button styled like Build MVP (REQ-661); Calculate value is outlined', async () => {
   const { page, rows } = await openReview();
   const probe = (r) => r.evaluate((e) => {
     const bg = (el) => (el ? getComputedStyle(el).backgroundColor : null);
     const build = [...e.querySelectorAll('button')].find((b) => /Build MVP/.test(b.textContent));
-    const docs = [...e.querySelectorAll('button')].find((b) => /Generate docs/.test(b.textContent));
+    const docs = [...e.querySelectorAll('button')].find((b) => /Strategy Docs/.test(b.textContent));
     const calc = e.querySelector('[data-value-calculate]');
     const clear = (c) => !c || c === 'rgba(0, 0, 0, 0)';
     return { build: bg(build), docsBorder: docs ? getComputedStyle(docs).borderTopWidth : null, docsH: docs ? docs.getBoundingClientRect().height : null, buildH: (([...e.querySelectorAll('button')].find((b) => /MVP/.test(b.textContent))) || { getBoundingClientRect: () => ({ height: null }) }).getBoundingClientRect().height, docsLine: docs ? getComputedStyle(docs).textDecorationLine : null, calc: calc ? bg(calc) : null, clearBuild: clear(bg(build)), built: [...e.querySelectorAll('button')].some((b) => /Open MVP/.test(b.textContent)) };
@@ -47,11 +47,11 @@ test('runs#27 / results#1: one filled Build MVP in the view, the others outlined
   for (let i = 0; i < n; i++) {
     const p = await probe(rows.nth(i));
     if (p.build && p.build !== 'rgb(255, 255, 255)' && !p.clearBuild && /^rgb\(2[0-9]{2}|^rgb\(1[89]/.test(p.build) && p.build !== 'rgb(249, 250, 251)') filledBuild += 1;
-    // REQ-661 (supersedes REQ-608 results#1 "text link"): on every row Generate docs is a bordered button the size of Build MVP.
+    // REQ-661 (supersedes REQ-608 results#1 "text link"): on every row Strategy Docs is a bordered button the size of Build MVP.
     if (p.docsBorder != null) {
-      assert.notEqual(p.docsBorder, '0px', `row ${i}: REQ-661 Generate docs is a bordered button, not a text link`);
-      assert.ok(p.buildH != null && Math.abs(p.docsH - p.buildH) <= 1, `row ${i}: REQ-661 Generate docs is as tall as Build MVP (${p.docsH} vs ${p.buildH})`);
-      assert.notEqual(p.docsLine, 'underline', `row ${i}: REQ-661 Generate docs is not underlined like a link`);
+      assert.notEqual(p.docsBorder, '0px', `row ${i}: REQ-661 Strategy Docs is a bordered button, not a text link`);
+      assert.ok(p.buildH != null && Math.abs(p.docsH - p.buildH) <= 1, `row ${i}: REQ-661 Strategy Docs is as tall as Build MVP (${p.docsH} vs ${p.buildH})`);
+      assert.notEqual(p.docsLine, 'underline', `row ${i}: REQ-661 Strategy Docs is not underlined like a link`);
     }
     if (p.calc) assert.notEqual(p.calc, (await probe(rows.nth(0))).build, 'Calculate value is not the filled primary');
   }
@@ -97,8 +97,8 @@ test('results#14: the Overview side nav has an icon per item', async () => {
   await page.locator('[data-results-nav-item="overview"]').click();
   const items = page.locator('[data-overview-panel]');
   await items.first().waitFor({ timeout: 15000 });
-  assert.equal(await items.count(), 2);
-  for (let i = 0; i < 2; i++) assert.equal(await items.nth(i).locator('svg').count(), 1, `panel ${i} has an icon`);
+  assert.equal(await items.count(),3);
+  for (let i = 0; i < 3; i++) assert.equal(await items.nth(i).locator('svg').count(), 1, `panel ${i} has an icon`);
   await page.close();
 });
 
@@ -118,16 +118,16 @@ test('results#8: a kind or technique chip that does not fit ends in an ellipsis 
   await page.close();
 });
 
-test('results#17: Generate docs is an outlined button on built rows, visible next to More', async () => {
+test('results#17: Strategy Docs is an outlined button on built rows, visible next to More', async () => {
   const { page, rows } = await openReview();
   const n = await rows.count();
   let built = 0;
   for (let i = 0; i < n; i++) {
     if (!await rows.nth(i).getByRole('button', { name: /Open MVP/ }).count()) continue;
     built += 1;
-    const docs = rows.nth(i).getByRole('button', { name: /(Re-g|G)enerate docs/ });
-    assert.equal(await docs.count(), 1, `row ${i}: Generate docs is visible`);
-    assert.notEqual(await docs.evaluate((e) => getComputedStyle(e).borderTopWidth), '0px', `row ${i}: Generate docs is outlined`);
+    const docs = rows.nth(i).getByRole('button', { name: /Strategy Docs/ });
+    assert.equal(await docs.count(), 1, `row ${i}: Strategy Docs is visible`);
+    assert.notEqual(await docs.evaluate((e) => getComputedStyle(e).borderTopWidth), '0px', `row ${i}: Strategy Docs is outlined`);
   }
   assert.ok(built > 0, 'the fixture has a built row');
   await page.close();

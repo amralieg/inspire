@@ -52,8 +52,8 @@ export default function CurrencySelect({ id, value, onChange, disabled = false, 
     }
   };
   return (
-    <span className="relative inline-block">
-      <input id={id} dir="auto" type="text" role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={open && found[active] ? `${listId}-${found[active].code}` : undefined}
+    <span data-currency-select="" className="relative inline-block">
+      <input id={id} data-option-count={options().length} dir="auto" type="text" role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={open && found[active] ? `${listId}-${found[active].code}` : undefined}
         autoComplete="off" spellCheck={false} disabled={disabled} className={className}
         value={open ? query : labelOf(value)}
         onFocus={(e) => { setOpen(true); setQuery(''); setActive(Math.max(0, options().findIndex((o) => o.code === value))); e.target.select?.(); }}

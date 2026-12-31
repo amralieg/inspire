@@ -131,3 +131,31 @@ def test_the_summary_store_keeps_a_plain_summary(agent_ns):
     session = _Session()
     agent_ns["inspire_store_summary"](session, "main.s.out", "run1", "2026-11-01", PLAIN, "")
     assert any("MERGE INTO" in text for text in session.sql_calls), "must-pass: a plain summary is merged"
+
+
+def test_the_frame_rule_tells_genie_to_index_a_row_series_not_attribute_it(agent_ns):
+    rule = agent_ns["GENIE_FRAME_NAMES_RULE"]
+    assert "row.prod` on a row Series" in rule and "read `row['prod']`" in rule, \
+        "a row Series attribute named like a pandas method formats the bound method into row text"
+
+
+def _dump_frame():
+    frame = _Frame([("use_case_id", "string"), ("ai_facts", "string")], [{"use_case_id": "N01", "ai_facts": DUMP}])
+    frame.write = object()
+    return frame
+
+
+def test_the_result_writer_refuses_a_dump_before_any_write(agent_ns):
+    session = _Session()
+    with pytest.raises(ValueError, match="reads as a Python or pandas object dump") as error:
+        agent_ns["inspire_write_result"](_dump_frame(), "main.s.out", spark_session=session)
+    assert "ai_facts" in str(error.value)
+    assert session.sql_calls == [], "must-fail: nothing is written"
+
+
+def test_the_companion_writer_refuses_a_dump_before_any_write(agent_ns):
+    session = _Session()
+    with pytest.raises(ValueError, match="reads as a Python or pandas object dump") as error:
+        agent_ns["inspire_write_companion"](_dump_frame(), "main.s.out", "__cases", ["use_case_id"], spark_session=session)
+    assert "ai_facts" in str(error.value)
+    assert session.sql_calls == [], "must-fail: nothing is written"

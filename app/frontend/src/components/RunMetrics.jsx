@@ -33,7 +33,13 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 
   const phrase = statusLabel(calculated).toLowerCase();
   const counts = [Number(value?.n_calculated) > 0 && `${value.n_calculated} calculated`, Number(value?.n_estimated) > 0 && `${value.n_estimated} ${Number(value.n_estimated) === 1 ? 'estimate' : 'estimates'}`].filter(Boolean).join(' + ') || '0 estimates';
   const scoreBox = waiting ? none(waiting) : score == null ? none('not scored') : { value: score.toFixed(1), context: 'average go/inspire score' };
-  const valueBox = waiting ? none(waiting) : !valueKnown ? none('loading') : amount ? { value: money(amount), context: (
+  // REQ-096: a card with no computed value (in progress, still reading, or nothing yet) says "Not calculated"; the run state stays in its own badge on the card.
+  // REQ-633: a deferred, cancelled or failed run also names that state beside the badge; running and loading stay out of the value box.
+  const endedState = ['deferred', 'cancelled', 'failed'].includes(waiting) ? waiting : null;
+  const notCalculated = none(endedState
+    ? <><Badge data-run-value-state="not-calculated">Not calculated</Badge> <span data-run-value-ended="">{endedState}</span></>
+    : <Badge data-run-value-state="not-calculated">Not calculated</Badge>);
+  const valueBox = waiting || !valueKnown ? notCalculated : amount ? { value: money(amount), context: (
     <>
     <span title={`${phrase} (${counts})`} className="flex flex-wrap items-center gap-x-1.5">
       <span data-run-dot="" aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: calculated ? 'var(--color-success-fg)' : 'var(--color-warning-fg)' }} />
@@ -73,9 +79,9 @@ export function OverallBand({ runs, valueKnown, all, hideValue = false }) {
       <div className={`${RUN_COLS} !gap-4`}>
         <StatBox metric="score" size="lg" label="Overall score" value={score == null ? null : score.toFixed(1)} context={score == null ? 'none scored' : across} />
         {!hideValue && <StatBox metric="value" size="lg" label="Overall value" value={money(total)}
-          context={!valueKnown ? 'loading' : <span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span>} />}
+          context={!valueKnown ? 'loading' : <><span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span><RunValueKinds value={all} className="mt-0.5" /></>} />}
         <StatBox metric="saved" size="lg" label="Overall saved" value={got.amount ? moneyText(got.currency, got.amount) : null}
-          context={<>{`${got.hours} h × ${moneyText(got.currency, got.rate_per_hour)}/h`} <button type="button" data-overall-change="" className="underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
+          context={<>{`${got.hours} h × ${moneyText(got.currency, got.rate_per_hour)}/h`} <button data-variant="secondary" type="button" data-overall-change="" className="inline-flex min-h-6 items-center underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
       </div>
       {editing && <div className="rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={counts} onDraft={setDraft} /></div>}
     </div>
@@ -86,8 +92,8 @@ export function RunSort({ sort, onSort }) {
   return (
     <div data-run-sort="" role="group" aria-label="Sort runs" className="inline-flex rounded-lg border border-border bg-surface p-0.5">
       {[['recent', 'Recent', Clock], ['value', 'Value', CircleDollarSign]].map(([key, label, Icon]) => (
-        <button key={key} type="button" aria-pressed={sort === key} onClick={() => onSort(key)}
-          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${sort === key ? 'bg-bg-subtle text-text-primary' : 'text-text-secondary'}`}>
+        <button data-variant="secondary" key={key} type="button" aria-pressed={sort === key} onClick={() => onSort(key)}
+          className={`inline-flex min-h-14 min-w-20 flex-col items-center justify-center gap-0.5 rounded-md px-3 py-1 text-xs font-semibold ${sort === key ? 'bg-bg-subtle text-text-primary' : 'text-text-secondary'}`}>
           <Icon size={14} aria-hidden="true" />{label}
         </button>
       ))}

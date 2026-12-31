@@ -437,3 +437,12 @@ test('a 600 use case read that passes the 25 MiB inline cap still returns every 
   }
   await assert.rejects(exec('h', 't', 'wh', "INSERT INTO t SELECT 'a'"), /Inline byte limit/);
 });
+
+test('C69-SNAPSHOT-COLS: an unreadable result chunk fails the read instead of returning fewer rows', async () => {
+  const dbFetch = async (_h, _t, apiPath) => {
+    if (apiPath.includes('/result/chunks/2')) return { ok: false, status: 500, json: async () => ({}) };
+    if (apiPath.includes('/result/chunks/')) return { ok: true, json: async () => ({ data_array: [[apiPath.split('/').pop()]] }) };
+    return { ok: true, json: async () => ({ statement_id: 's9', status: { state: 'SUCCEEDED' }, manifest: { total_chunk_count: 3, chunks: [{ chunk_index: 0 }, { chunk_index: 1 }, { chunk_index: 2 }] }, result: { data_array: [['0']] } }) };
+  };
+  await assert.rejects(createExecuteSql(dbFetch)('h', 't', 'wh', 'SELECT 1'), /chunk 2 could not be read/);
+});

@@ -107,3 +107,17 @@ test('2d: a bar label that does not fit its segment is hidden and moves to the t
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('REQ-497: a value status reads "Provisional estimate" or "Reviewed calculation", never "provisioned estimation", from one source', async () => {
+  const { statusLabel, statusLabelOf, statusCounts } = await import('../../src/lib/valueLabels.js');
+  assert.equal(statusLabel(false), 'Provisional estimate');
+  assert.equal(statusLabel(true), 'Reviewed calculation');
+  assert.equal(statusLabelOf('estimated'), 'Provisional estimate');
+  assert.equal(statusLabelOf('calculated'), 'Reviewed calculation');
+  assert.equal(statusCounts(3, 1), '3 reviewed calculations · 1 provisional estimate');
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const root = new URL('../../src/', import.meta.url).pathname;
+  const files = readdirSync(root, { recursive: true }).filter((f) => /\.(jsx?|json)$/.test(f));
+  assert.ok(files.length > 20);
+  assert.deepEqual(files.filter((f) => /provisioned estimation/i.test(readFileSync(root + f, 'utf8'))), []);
+});

@@ -16,7 +16,8 @@ import { valueQuery } from '../lib/valueLedger';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { anyRunValue, runValueIn } from '../lib/valueFooter';
 import { useValueRead } from '../lib/useValueLedger';
-import { makeApiFetch, requestHeaders, responseError } from '../lib/apiClient';
+import { makeApiFetch, requestHeaders, responseError, markWizardOpen, wizardOpenAfterReload } from '../lib/apiClient';
+import { parseApiErrorMessage } from '../lib/ucPermissionErrors';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
 import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, runsByValue, latestRunIds, runBusiness } from '../lib/reviewFigures';
@@ -27,6 +28,7 @@ import { PlainMessage } from '../components/TechnicalDetails';
 import RunCountChips from '../components/RunCountChips';
 import { usePlanAdvance } from '../lib/wizPlanClient';
 import { START_NEW_DISCOVERY } from '../lib/startWizard';
+import { readSessionsShortThenFull } from '../lib/sessionsRead';
 
 // The wizard (and LaunchPage under it) loads when the person opens it, not with the main App file.
 const StartWizard = lazy(() => import('../components/startWizard/StartWizard'));
@@ -178,7 +180,8 @@ function getListRowOverview(session) {
 }
 
 export default function ChoosePage({ settings, update, onNoData, onDemo, demo = null, onLaunched, onViewResults, onOpenBuild }) {
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(wizardOpenAfterReload);
+  useEffect(() => { markWizardOpen(wizardOpen); return () => markWizardOpen(false); }, [wizardOpen]);
   const { token, databricksHost, warehouseId, inspireDatabase, showcase = '' } = settings;
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState([]);
@@ -189,6 +192,21 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const [runFilter, setRunFilter] = useState('');
   const [query, setQuery] = useState('');
   const [showValue, setShowValue] = useState(false);
+  const valueBtnRef = useRef(null);
+  const closeValue = useCallback(() => { setShowValue(false); valueBtnRef.current?.focus(); }, []);
+  // REQ-616: the panel closes by Escape and by a click outside it (the toggle and the X close it too); focus returns to the toggle.
+  // REQ-095: it closes on the click, not the mousedown: closing on mousedown shifts the page before mouseup and the clicked control (the stats toggle) never fires.
+  useEffect(() => {
+    if (!showValue) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') closeValue(); };
+    const onDown = (e) => {
+      if (e.target.closest?.('[data-value-all-panel]') || valueBtnRef.current?.contains(e.target)) return;
+      setShowValue(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onDown); };
+  }, [showValue, closeValue]);
   const [sort, setSort] = useState(() => { try { return globalThis.localStorage?.getItem(SORT_KEY) === 'value' ? 'value' : 'recent'; } catch { return 'recent'; } });
   const pickSort = (key) => { setSort(key); try { globalThis.localStorage?.setItem(SORT_KEY, key); } catch { /* no storage */ } };
   const apiFetch = useMemo(() => makeApiFetch({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
@@ -275,10 +293,9 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     }
 
     // RC11K-K16-02: the newest runs show at once; the full list replaces them when it lands.
-    const load = async (all) => {
+    const load = async (url) => {
       try {
-        const q = new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, ...(all ? { all: '1' } : {}) });
-        const resp = await fetch(`/api/inspire/sessions?${q}`, { headers: requestHeaders(token, databricksHost, {}, showcase) });
+        const resp = await fetch(url, { headers: requestHeaders(token, databricksHost, {}, showcase) });
         const refused = resp.ok ? null : await responseError(resp.clone());
         if (resp.ok) {
           const data = await resp.json();
@@ -290,7 +307,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           }
         } else if (!refused.dialog) {
           const errText = await resp.text().catch(() => '');
-          setError(errText || `Could not load runs (${resp.status})`);
+          setError(parseApiErrorMessage(errText) || `Could not load runs (${resp.status})`);
         }
       } catch (err) {
         setError(err.message);
@@ -298,7 +315,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         setLoading(false);
       }
     };
-    load(false).then(() => load(true));
+    readSessionsShortThenFull(load, { inspire_database: inspireDatabase, warehouse_id: warehouseId });
   }, [token, databricksHost, warehouseId, inspireDatabase, showcase]);
 
   // RC5-587-01: a run still going counts its use cases and domains from the steps Monitor and Review read; the list row holds only finished runs' rows.
@@ -361,15 +378,24 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   );
 
   if (loading) {
+    // The skeleton keeps the loaded view's wrapper chain and puts the one Start button where the loaded view does, so the button is the same DOM node when the runs arrive (no re-mount).
     return (
       <>
-      <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
-        <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
-          <BusyNote className="flex flex-col items-center text-sm text-text-secondary" text="Loading your runs" />
-          <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." actions={startButton()} />
-          <div className="skeleton w-full h-20 rounded-2xl" />
-          <div className="space-y-2">
-            {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
+      <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6 relative overflow-hidden">
+        <div className="absolute top-[-15%] start-[-5%] w-[40%] h-[40%] rounded-full bg-db-red/[0.03] blur-[120px] pointer-events-none" />
+        <div className="absolute bottom-[-10%] end-[-5%] w-[35%] h-[35%] rounded-full bg-db-red/[0.02] blur-[100px] pointer-events-none" />
+        <div data-runs-loading="" className="relative z-10 mx-auto w-full max-w-[1440px] space-y-8">
+          <div className="space-y-3">
+            <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." />
+            {false}
+          </div>
+          <div className="flex justify-start">{startButton()}</div>
+          <div className="space-y-6">
+            <BusyNote className="flex flex-col items-center text-sm text-text-secondary" text="Loading your runs" />
+            <div className="skeleton w-full h-20 rounded-2xl" />
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
+            </div>
           </div>
         </div>
       </div>
@@ -430,7 +456,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one."
             actions={<div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => onViewResults(null)}>View all runs</Button>
-              {allTotals?.all && <Button variant="secondary" size="sm" onClick={() => setShowValue(true)}>Value across all runs</Button>}
+              {allTotals?.all && <Button ref={valueBtnRef} variant="secondary" size="sm" aria-expanded={showValue} onClick={() => setShowValue((on) => !on)}>Value across all runs</Button>}
             </div>} />
           {!error && <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-bg-subtle border border-border rounded-full">
             <BarChart3 size={14} className="text-db-red-fg" />
@@ -443,7 +469,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         <div className="flex justify-start">{startButton()}</div>
 
         {anyRunValue(allTotals) && <ValueDisclaimer />}
-        {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}
+        {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} onClose={closeValue} />}
         <OverallBand runs={finishedRuns} valueKnown={Boolean(allTotals)} all={allTotals?.all} hideValue={Boolean(allTotals?.all && showValue)} />
         {inspireDatabase && warehouseId && (
           <PortfolioCards portfolio={portfolio} error={portfolioError} sessions={sessions} active={runFilter} onCard={openCard} />
@@ -465,7 +491,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           {runFilter && (
             <div role="status" ref={chipRef} data-run-filter={runFilter} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-db-red/30 bg-db-red-50 px-3 py-2">
               <p className="min-w-0 text-[12px] font-medium text-db-red-fg">{runFilterText(runFilter, filtered.length, truncated)}</p>
-              <button
+              <button data-variant="secondary"
                 type="button"
                 onClick={() => setRunFilter('')}
                 className="inline-flex shrink-0 items-center gap-1 rounded-md border border-db-red/30 bg-surface px-2 py-1 text-xs font-semibold text-db-red-fg hover:bg-db-red-50"
@@ -479,7 +505,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
             <div data-runs-empty="" role="status" className="rounded-xl border border-dashed border-border px-5 py-6 text-center text-sm text-text-secondary">
               <p>{query.trim() ? `No run or use case matches "${query.trim()}".` : 'No run has this.'}</p>
               {query.trim() && (
-                <button type="button" onClick={() => setQuery('')} className="mt-2 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text-primary hover:bg-bg-subtle">Clear search</button>
+                <button data-variant="secondary" type="button" onClick={() => setQuery('')} className="mt-2 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text-primary hover:bg-bg-subtle">Clear search</button>
               )}
             </div>
           )}
@@ -542,7 +568,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                   {/* Main clickable row */}
                   <div data-run={sidStr} className="group relative flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
                   <div className="flex w-full min-w-0 items-center gap-4 max-md:flex-wrap">
-                  <button
+                  <button data-variant="secondary"
                     type="button"
                     onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' || status === 'failed' ? session.run_id : null, status === 'running' || status === 'quiet' || status === 'failed')}
                     className="flex min-w-0 flex-1 items-center gap-4 max-md:basis-full text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
@@ -653,7 +679,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                         <div data-run-building="" className="relative z-10 flex items-center gap-2 rounded-lg border border-border bg-bg-subtle px-2.5 py-1.5 text-xs font-medium text-text-primary">
                           <Loader2 data-run-building-spinner="" size={14} aria-hidden className="shrink-0 animate-spin motion-reduce:animate-none text-text-secondary" />
                           <span className="tabular-nums">{buildingCount.toLocaleString('en-US')} building</span>
-                          <button
+                          <button data-variant="secondary"
                             type="button"
                             onClick={(e) => { e.stopPropagation(); onOpenBuild?.(buildFilter); }}
                             className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-xs font-semibold text-text-primary hover:bg-bg-subtle"
@@ -681,14 +707,14 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                       {/* Delete button */}
                       {showcase ? null : confirmDelete === session.session_id ? (
                         <div className="relative z-10 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <button
+                          <button data-variant="secondary"
                             onClick={(e) => { e.stopPropagation(); deleteSession(session.session_id); }}
                             disabled={deleting === session.session_id}
                             className="px-2 py-1 text-xs font-medium rounded-md bg-error-bg text-error-fg hover:bg-error/20 transition-colors"
                           >
                             {deleting === session.session_id ? <Loader2 size={14} className="animate-spin" /> : 'Delete'}
                           </button>
-                          <button
+                          <button data-variant="secondary"
                             onClick={(e) => { e.stopPropagation(); setConfirmDelete(null); }}
                             className="px-2 py-1 text-xs font-medium rounded-md bg-bg-subtle text-text-tertiary hover:text-text-secondary transition-colors"
                           >
@@ -769,7 +795,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                         </>
                       )}
 
-                      <button
+                      <button data-variant="secondary"
                         type="button"
                         onClick={() => onViewResults(session.session_id)}
                         className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-db-red-50 text-db-red-fg text-xs font-semibold hover:bg-db-red-100 transition-colors"
@@ -784,7 +810,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
             })}
 
             {!runFilter && sessions.length > 5 && (
-              <button
+              <button data-variant="secondary"
                 onClick={() => setShowAll(prev => !prev)}
                 className="mx-auto flex w-auto items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-border hover:border-border-strong text-text-tertiary hover:text-text-secondary transition-colors duration-200 text-xs font-medium"
               >

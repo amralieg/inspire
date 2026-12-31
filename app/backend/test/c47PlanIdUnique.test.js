@@ -89,3 +89,23 @@ test('REQ-648: an old row with the same plan_id in an older session is skipped w
   assert.equal(got.status, 409, 'the 200 row is deferred, so defer is refused for that row, not the done one');
   assert.match(got.text, /is deferred/);
 });
+
+test('D-C166-11 Low 4: a run planned under the no-person-grants header stays held when a later request without the header starts it', async () => {
+  const aclWrites = () => S.state.calls.filter((c) => /\/permissions\//.test(c.path) && c.method !== 'GET').map((c) => `${c.method} ${c.path}`);
+  const plannedThenStarted = async (headers) => {
+    S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+    const db = store();
+    S.state.sqlHook = db.hook;
+    const planned = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, headers, body: launchBody() });
+    assert.equal(planned.status, 200, planned.text);
+    const target = db.rows.find((r) => r.plan_id.endsWith('-1'));
+    S.state.calls.length = 0;
+    const started = await S.request('POST', '/api/inspire/runplans/start', { person: PERSON, body: { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE, plan_id: target.plan_id, session_id: target.session_id } });
+    assert.equal(started.status, 200, started.text);
+    return { writes: aclWrites(), launched: S.state.calls.some((c) => c.path === '/api/2.1/jobs/run-now') };
+  };
+  const control = await plannedThenStarted({});
+  assert.ok(control.launched && control.writes.length > 0, `the control start launches and shares: ${JSON.stringify(control)}`);
+  const held = await plannedThenStarted({ 'X-Inspire-No-Person-Grants': '1' });
+  assert.deepEqual(held, { writes: [], launched: true });
+});

@@ -109,7 +109,7 @@ CONFIDENCE_LEVELS = ("High", "Medium", "Low")
 LEVEL_ASK = "Give the reason for that level from the facts, and never give another level or a number for it."
 RECORD_STAKE = "value_at_stake"
 NO_ACCESS = re.compile(r"INSUFFICIENT_PERMISSIONS|PERMISSION_DENIED|permission denied|TABLE_OR_VIEW_NOT_FOUND|answered HTTP 403|"
-                       r"access denied|not authori[sz]ed|does not have .{0,120}(?:privilege|permission)", re.I)
+                       r"access denied|not authori[sz]ed|delegated credentials|permission to use the space|does not have .{0,120}(?:privilege|permission)", re.I)
 WRITE_ROUTE_NAMES = {"access-request", "records/act", "records/undo", "records/draft", "settings/save", "settings/run", "plan/decide", "money/rule",
                      "money/assumption", "scenario/save", "scenario/share", "scenario/choose", "plans/version", "feedback",
                      "agent/feedback", "genie/feedback", "forecast/override", "refresh"}
@@ -160,6 +160,13 @@ def card_waiting_text(owners) -> str:
     return CARD_WAITING.format(owner=" or ".join(named) if named else "your data owner")
 
 
+def genie_refusal(error):
+    """C93-CHIP-GENIE403: a Genie refusal keeps its raw cause in the server log and goes on as the error that reaches the waiting-for-access path."""
+    if access_refusal(str(error)):
+        print(f"[APP-GENIE-ACCESS FIRED] {str(error)[:4000]}", file=sys.stderr, flush=True)
+    return error
+
+
 def waiting_for_access_body(error, owners=()) -> dict:
     listed = [part for match in NO_ACCESS_LIST.findall(str(error)) for part in match.split(",")]
     named = [m for m in shell_sql.ACCESS_ON.findall(str(error))] + [part.strip() for part in listed]
@@ -167,7 +174,7 @@ def waiting_for_access_body(error, owners=()) -> dict:
     return {"state": "waiting_for_access", "message": WAITING_FOR_ACCESS, "tables": tables, "owners": list(owners), "detail": str(error)}
 ACCESS_CARD_ROUTES = ("page", "defaults", "runs", "filters")
 ACCESS_STEPS = ("diagnose", "check", "copy", "grant")
-VIEWER_CHECK_EXEMPT = ("access", "access-request", "access-request/check")
+VIEWER_CHECK_EXEMPT = ("access", "access-request", "access-request/check", "mvp/ack")
 VIEWER_READ_TTL_S = 30
 ACCESS_READS = (("USE CATALOG", "CATALOG", 1), ("USE SCHEMA", "SCHEMA", 2), ("SELECT", "TABLE", 3))
 
@@ -1539,9 +1546,7 @@ def app_query_tags() -> list:
 
 
 def sp_workspace_factory():
-    from databricks.sdk.core import Config
-    config = Config()
-    return Workspace(config.host, config.authenticate, query_tags=app_query_tags())
+    return Workspace(os.environ.get("DATABRICKS_HOST", ""), shell_db.service_principal_headers(os.environ), query_tags=app_query_tags())
 
 
 def user_workspace_factory(host: str, token: str):
@@ -2345,6 +2350,45 @@ SCIM_ME_PATH = "/api/2.0/preview/scim/v2/Me"
 VIEWER_TTL_S = 60
 
 
+MVP_ACK_FILE = "inspire_mvp_ack.json"
+MVP_ACK_ROWS = 100000
+
+
+def mvp_person(headers: dict) -> str:
+    return str((headers or {}).get("x-forwarded-email") or (headers or {}).get("x-forwarded-user") or "").strip().lower()
+
+
+class MvpAcks:
+    def __init__(self, path: str):
+        self.path, self.lock = path, threading.Lock()
+
+    def read(self) -> dict:
+        try:
+            with open(self.path, encoding="utf-8") as handle:
+                data = json.load(handle)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def has(self, person: str) -> bool:
+        return bool(person) and person in self.read()
+
+    def add(self, person: str, when: str) -> bool:
+        if not person:
+            return False
+        with self.lock:
+            data = self.read()
+            data.setdefault(person, when)
+            tmp = f"{self.path}.{uuid.uuid4().hex}.tmp"
+            try:
+                with open(tmp, "w", encoding="utf-8") as handle:
+                    json.dump(data, handle)
+                os.replace(tmp, self.path)
+            except OSError:
+                return False
+        return True
+
+
 class Shell:
     def __init__(self, root: str, env=None, sp_factory=sp_workspace_factory, user_factory=user_workspace_factory, clock=time.time,
                  timer=time.monotonic, lakebase_factory=shell_pg.Lakebase, strict: bool = False, writer_factory=None):
@@ -2355,6 +2399,7 @@ class Shell:
         self.sp_factory, self.user_factory, self.writer_factory = sp_factory, user_factory, writer_factory
         self._sp, self._writer = None, None
         self.clock, self.timer = clock, timer
+        self.mvp_acks = MvpAcks(self.env.get("INSPIRE_MVP_ACK_FILE") or os.path.join(self.env.get("TMPDIR") or "/tmp", MVP_ACK_FILE))
         self.strict = strict
         self.backend = self.settings.get("backend") or {"kind": "delta"}
         self.derived = {p["id"]: shell_pg.derived_copies(p, self.backend) for p in self.pages}
@@ -2391,6 +2436,7 @@ class Shell:
         self.job_locks, self.job_locks_guard = {}, threading.Lock()
         self.reports, self.reports_lock = {}, threading.Lock()
         self.started = {}
+        self.mvp_known, self.mvp_lock = None, threading.RLock()
         self.alerts = shell_alerts.Alerts(self)
         self.agent = shell_agent.Agent(self, clock=clock)
 
@@ -2459,6 +2505,70 @@ class Shell:
         if self._sp is None:
             self._sp = self.sp_factory()
         return self._sp
+
+    def mvp_page(self):
+        page = next((p for p in self.pages if p.get("result_table")), None)
+        if page is None or not self.warehouse or self.settings_blocked() or not (self.env.get("DATABRICKS_CLIENT_ID") or self.inside):
+            return None
+        return page
+
+    def mvp_store(self, headers: dict):
+        page = self.mvp_page()
+        if page is None:
+            return None
+        try:
+            return page, self.decision_writer(self.workspace(headers)[0])
+        except Exception:
+            return None
+
+    def mvp_load(self):
+        with self.mvp_lock:
+            if self.mvp_known is None:
+                page = self.mvp_page()
+                if page is not None:
+                    try:
+                        sql, params = shell_sql.mvp_ack_all(page)
+                        try:
+                            rows = self.execute(self.decision_writer(self.service()), sql, params, MVP_ACK_ROWS, delta=True).get("rows") or []
+                        except QueryError as error:
+                            if not NO_TABLE.search(str(error)):
+                                raise
+                            rows = []
+                        self.mvp_known = {str((row.get("person") if isinstance(row, dict) else row[0]) or "").lower() for row in rows}
+                    except Exception:
+                        pass
+            return self.mvp_known
+
+    def mvp_has(self, headers: dict) -> bool:
+        person = mvp_person(headers)
+        known = self.mvp_load()
+        if not person:
+            return False
+        return self.mvp_acks.has(person) if known is None else person in known
+
+    def mvp_add(self, headers: dict) -> bool:
+        person = mvp_person(headers)
+        if not person:
+            return False
+        store = self.mvp_store(headers)
+        if store is not None:
+            page, writer = store
+            sql, params = shell_sql.mvp_ack_write(page, person)
+            try:
+                try:
+                    self.execute(writer, sql, params, 1, delta=True)
+                except QueryError as error:
+                    if not NO_TABLE.search(str(error)):
+                        raise
+                    self.execute(writer, shell_sql.mvp_acks_create_sql(page), [], 1, delta=True)
+                    self.execute(writer, sql, params, 1, delta=True)
+                with self.mvp_lock:
+                    if self.mvp_known is not None:
+                        self.mvp_known.add(person)
+                return True
+            except Exception:
+                pass
+        return self.mvp_acks.add(person, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock())))
 
     def decision_writer(self, ws):
         # REQ-418 (D-SL-10B): a decision the CLI records is written by its writer (the App's token) whatever the page's auth; the actor is the viewer.
@@ -2533,6 +2643,13 @@ class Shell:
             return page
         rule, note = self.checked_money_rule(ws, who, page, (shell_sql.saved_money_rule(self.assumption_rows(ws, who, page)) or page.get("money")))
         return self.with_money_note(shell_sql.page_with_money(page, rule), note)
+
+    def money_or_page(self, page: dict) -> dict:
+        try:
+            return self.with_saved_money(page)
+        except Exception as error:
+            print(f"[APP-INFO] the saved money rule of {page.get('id')} could not be read ({shell_sql.error_text(error)[:200]}), so the page is listed without it", file=sys.stderr, flush=True)
+            return shell_sql.page_with_money(page, None)
 
     def with_saved_money(self, page: dict) -> dict:
         """The one injection point: a page with money reads the owner's saved money rule, loaded once per request."""
@@ -2899,9 +3016,11 @@ class Shell:
         token = REQUEST.set({"headers": headers, "rules": {}, "money": money, "use_case_scope": True})
         use_case = shell_db.QUERY_USE_CASE.set("")
         use_case_name = shell_db.QUERY_USE_CASE_NAME.set("")
+        held = shell_db.NO_PERSON_GRANTS.set(bool(str((headers or {}).get(shell_db.NO_PERSON_GRANTS_HEADER) or "").strip()))
         try:
             return self.answer_request(method, path, query, headers, body)
         finally:
+            shell_db.NO_PERSON_GRANTS.reset(held)
             shell_db.QUERY_USE_CASE.reset(use_case)
             shell_db.QUERY_USE_CASE_NAME.reset(use_case_name)
             REQUEST.reset(token)
@@ -2925,6 +3044,10 @@ class Shell:
                     return 403, refused
             if route == ("GET", "app"):
                 return 200, self.app_info(headers)
+            if route == ("GET", "mvp/ack"):
+                return 200, {"acknowledged": self.mvp_has(headers)}
+            if route == ("POST", "mvp/ack"):
+                return 200, {"acknowledged": self.mvp_add(headers) if data.get("acknowledged") else self.mvp_has(headers)}
             notice = self.set_aside.get(str(query.get("page") or data.get("page") or ""))
             if notice is not None:
                 # A page set aside answers its notice on every route that names it. A read gets the notice as its answer; a write is
@@ -3123,7 +3246,7 @@ class Shell:
         agent = bool(self.agent.known_model(headers))
         pages = [dict(public_page(p, self.tour_gaps(p)), genie=self.genie_info(p, host, agent), is_owner=bool(self.signed_in(headers) & self.page_editors(p)),
                       reports=reports_view(p, self.settings.get("feedback_table", "")))
-                 for p in (self.with_saved_money(page) for page in self.pages)]
+                 for p in (self.money_or_page(page) for page in self.pages)]
         order = {str(ident): i for i, ident in enumerate(s.get("pages") or [])}
         pages = sorted(pages + [set_aside_view(page, self.set_aside[str(page.get("id"))]) for page, _problems in self.aside],
                        key=lambda p: order.get(str(p.get("id")), len(order)))
@@ -3136,6 +3259,7 @@ class Shell:
             "options": {k: self.option(k) for k in OPTIONS}, "experience": self.experience(), "screens": {k: self.screen(k) for k in SCREENS + REMOVED_SCREENS},
             "image_export": s["auth"] == "sp", "genie": genie, "inside": self.inside,
             "user": {"email": headers.get("x-forwarded-email") or "", "name": headers.get("x-forwarded-preferred-username") or ""},
+            "mvp_acknowledged": self.mvp_has(headers),
             "is_owner": self.is_owner(headers), "pages": pages, "built_at": s.get("built_at") or "", "backend": self.backend_status(),
             "alerts": {k: v for k, v in (s.get("alerts") or {}).items() if k in self.by_id},
             "alerts_home": f"{host}{ALERTS_HOME}" if host else "", "alerting": self.alerts.status(), "held_meaning": shell_sql.HELD_MEANING,
@@ -3216,10 +3340,16 @@ class Shell:
     def viewer_gate(self, headers: dict):
         # SEC-01 W6: before any data is served, the viewer's own token must read every table of the `sources` setting (LIMIT 0 probe, so
         # the service principal runs nothing else first). A table the viewer cannot read is named in a table-level GRANT SELECT to the viewer.
-        sources = [str(t) for t in self.settings.get("sources") or [] if str(t).strip() and self.app_uses(str(t))]
+        listed = [str(t) for t in self.settings.get("sources") or [] if str(t).strip()]
+        sources = [t for t in listed if self.app_uses(t)]
+        if not sources and listed and self.app_reads_sql():
+            # C82-MVPAPP-403: a Build MVP page reads the result table, so no page names the listed source. The App reads data, so the viewer
+            # must read every table it lists; an App whose pages read nothing, or that lists nothing, still fails closed.
+            sources = listed
         if not sources:
             # SEC-02 F1: an App that names no source tables cannot be checked, so it serves no data (fail closed).
-            raise HttpError(403, "This App does not list the tables it reads, so it cannot check that you may see its data. "
+            said = ("No page of this App reads the tables it lists" if listed else "This App does not list the tables it reads")
+            raise HttpError(403, f"{said}, so it cannot check that you may see its data. "
                             f"Ask its owner to {shell_sql.rebuild_action('the App')} so it lists them.")
         token = headers.get("x-forwarded-access-token")
         if not token:
@@ -3311,6 +3441,9 @@ class Shell:
             return bool(self.execute(ws, sql, [], 1, delta=True).get("rows"))
         except (QueryError, HttpError, ValueError):
             return False
+
+    def app_reads_sql(self) -> bool:
+        return any(str(d.get("sql") or "").strip() for p in self.pages for d in p.get("datasets") or [] if isinstance(d, dict))
 
     def app_uses(self, table: str) -> bool:
         read = " ".join([str(d.get("sql") or "") for p in self.pages for d in p.get("datasets") or [] if isinstance(d, dict)] +
@@ -5074,7 +5207,10 @@ class Shell:
         space = self.genie_space(page)
         conversation = genie_conversation(conversation_id)
         ws, _who = self.workspace(headers)
-        return ws.genie_ask(space, question, conversation)
+        try:
+            return ws.genie_ask(space, question, conversation)
+        except QueryError as error:
+            raise genie_refusal(error)
 
     def genie_ask(self, headers: dict, data: dict) -> dict:
         question = str(data.get("question") or "").strip()
@@ -5177,11 +5313,16 @@ class Shell:
         space = self.genie_space(page)
         conversation, message = genie_ids(query)
         ws, who = self.workspace(headers)
-        out = ws.genie_message(space, conversation, message, row_limit=GENIE_PREVIEW_ROWS)
+        try:
+            out = ws.genie_message(space, conversation, message, row_limit=GENIE_PREVIEW_ROWS)
+        except QueryError as error:
+            raise genie_refusal(error)
+        if out.get("state") == "failed" and access_refusal(str(out.get("error") or "")):
+            raise genie_refusal(QueryError(out["error"]))
         if out.get("state") == "done" and out.get("text"):
             rows = out.get("rows") or []
             scope = self.genie_scope(ws, who, page)
-            out = dict(out, text=shell_agent.finish_text(out["text"], genie=[{"sql": out.get("sql") or "", "rows": rows, "scope": scope,
+            out = dict(out, text=shell_agent.finish_text(out["text"], out.get("question") or "", genie=[{"sql": out.get("sql") or "", "rows": rows, "scope": scope,
                                                                              "columns": out.get("columns") or []}],
                                                          rows=len(rows)))
         return out
@@ -5290,8 +5431,13 @@ class Shell:
         records = page.get("records") or {}
         measure = str(query.get("measure") or records.get("rank") or "rank")
         cohort = str(query.get("cohort_column") or "")
-        for label, column in (("measure", measure), ("cohort_column", cohort if mode == "cohort" else "")):
-            if column and column not in names:
+        wanted = [(label, column) for label, column in (("measure", measure), ("cohort_column", cohort if mode == "cohort" else "")) if column]
+        # REQ-288: a list column the records dataset joins in (not stored on the result table) is compared over the list's own rows.
+        listed = (mode != "population" and any(c not in names for _l, c in wanted)
+                  and any(d.get("name") == shell_sql.RECORDS_DATASET for d in page.get("datasets") or []))
+        known = names | set(shell_sql.list_columns(page, every=True)) if listed else names
+        for label, column in wanted:
+            if column not in known:
                 raise HttpError(400, f"{label} {column!r} is not a column of the result table")
         if mode == "cohort" and not cohort:
             raise HttpError(400, "cohort mode needs cohort_column")
@@ -5303,10 +5449,14 @@ class Shell:
             if any(len(k) > RECORD_KEY_CHARS for k in keys):
                 raise HttpError(400, "a picked key is too long")
         if mode == "population":
-            if measure != (records.get("rank") or "rank"):
-                raise HttpError(400, f"population compares by the page's ranking column {records.get('rank') or 'rank'!r}, not {measure!r}")
-            return self.compare_population(ws, page, record_key, measure)
+            # REQ-288: the population view is always by the page's ranking column; the reply's measure names it, so a step that
+            # measures another column still gets its answer instead of a 400 on every open.
+            return self.compare_population(ws, page, record_key, records.get("rank") or "rank")
         direction = rank_direction(records, measure)
+        if mode == "history" and listed:
+            out = self.compare_reply(mode, measure, direction, record_key, None, [], "versions of this record")
+            out["note"] = f"{measure} is read from the list, not kept with each version of the record, so it has no history to compare."
+            return out
         if mode == "history":
             held = self.history_of(ws, who, page, fields, record_key, True)
             row = held.get("current") or (held["versions"] or [{}])[-1]
@@ -5315,27 +5465,27 @@ class Shell:
             return self.compare_reply(mode, measure, direction, record_key, self.compare_x(row, measure), points, "versions of this record")
         if mode == "picked":
             wanted = [record_key] + keys
-            rows = {str(r.get("record_key")): r for r in self.execute(ws, *shell_sql.current_query(page["result_table"], wanted),
-                                                                      len(wanted), delta=False)["rows"]}
+            read = shell_sql.compare_listed_query(page, wanted) if listed else shell_sql.current_query(page["result_table"], wanted)
+            rows = {str(r.get("_inspire_ck" if listed else "record_key")): r for r in self.execute(ws, *read, len(wanted), delta=False)["rows"]}
             if record_key not in rows:
                 raise HttpError(404, "no current record has this key")
             points = [{"key": k, "name": "this record" if k == record_key else k, "x": self.compare_x(rows[k], measure)}
                       for k in wanted if k in rows and self.compare_x(rows[k], measure) is not None]
             return self.compare_reply(mode, measure, direction, record_key, self.compare_x(rows[record_key], measure), points,
                                       "records, this one included")
-        sql, params = shell_sql.current_query(page["result_table"], [record_key])
+        sql, params = shell_sql.compare_listed_query(page, [record_key]) if listed else shell_sql.current_query(page["result_table"], [record_key])
         found = self.execute(ws, sql, params, 1, delta=False)["rows"]
         if not found:
             raise HttpError(404, "no current record has this key")
-        row, value = found[0], found[0].get(cohort)
+        row, value, rows = found[0], found[0].get(cohort), shell_sql.compare_rows(page, listed) if listed else ""
         x = self.compare_x(row, measure)
         if value is None or str(value) == "":
             out = self.compare_reply(mode, measure, direction, record_key, x, [], "records in the cohort")
             out["note"] = f"This record has no {cohort}, so it has no cohort to compare with."
             return out
-        sql, params = shell_sql.compare_cohort_stats_query(page["result_table"], measure, cohort, value)
+        sql, params = shell_sql.compare_cohort_stats_query(page["result_table"], measure, cohort, value, rows)
         stats = self.execute(ws, sql, params, 1, delta=False)["rows"][0]
-        sql, params = shell_sql.compare_cohort_sample_query(page["result_table"], measure, cohort, value, direction == "lower", self.COMPARE_SAMPLE)
+        sql, params = shell_sql.compare_cohort_sample_query(page["result_table"], measure, cohort, value, direction == "lower", self.COMPARE_SAMPLE, rows)
         sample = self.execute(ws, sql, params, self.COMPARE_SAMPLE, delta=False)["rows"]
         points = [{"key": str(r.get("record_key")), "name": "this record" if str(r.get("record_key")) == record_key else str(r.get("record_key")),
                    "x": float(r["x"])} for r in sample if r.get("x") is not None]
@@ -5535,6 +5685,8 @@ class Shell:
             out = self.act_on_reviewed(ws, writer, who, page, fields, keys, seen, similar, editor, values, batch)
         else:
             out = self.act_on_keys(ws, writer, page, fields, keys, seen, editor, values, batch)
+        if (data.get("rows") is True or str(headers.get("x-inspire-rows") or "") == "1") and match is None and out.get("written"):
+            out = dict(out, rows=self.written_rows(ws, page, out["written"]))
         named = "realized_value" in (data.get("values") or {})
         out = dict(out, **self.record_value_saves(ws, page, batch["id"], values, named, editor))
         if not named and values.get("action_status") not in (None, shell_sql.DONE):
@@ -5996,6 +6148,11 @@ class Shell:
                                            "left_out": len(left_out), "batch_id": None}, code=STALE_RECORD)
         return {"written": written, "conflicts": conflicts, "conflicts_count": len(conflicts), "left_out": len(left_out),
                 "batch_id": batch["id"]}
+
+    def written_rows(self, ws, page: dict, written: list) -> list:
+        """REQ-257: the list's own row shape for each record an act wrote, so the web updates the row in place instead of reloading the list."""
+        current = self.current_versions(ws, page, written)
+        return [shell_sql.list_row_patch(current[k]) for k in written if k in current]
 
     def act_on_reviewed(self, ws, writer, who, page: dict, fields: list, keys: list, seen: dict, similar: dict, editor: str, values: dict,
                         batch: dict) -> dict:

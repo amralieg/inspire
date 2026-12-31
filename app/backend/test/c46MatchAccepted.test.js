@@ -98,3 +98,12 @@ test('C47-CUJ-A-L-MATCH c47 REQ-765: the agent stores the step name story-worded
   assert.equal(got.status, 200, got.text);
   assert.deepEqual(got.data.accepted.map((a) => [a.input_no, a.verdict, a.confidence]), [[1, 'partial', 61], [2, 'full', 88]]);
 });
+
+
+test('C94-REVIEW-CONSOLE-ERRS: a DELTA_TABLE_NOT_FOUND step read answers an empty accepted list (must-fail on faef82ba2)', async () => {
+  S.reset();
+  S.state.sqlHook = (sql) => (/__inspire_step/.test(sql) ? { statement_id: 's1', status: { state: 'FAILED', error: { message: '[DELTA_TABLE_NOT_FOUND] Delta table `main`.`inspire`.`t` doesn\'t exist.' } } } : hook([])(sql));
+  const missing = await S.request('GET', query, { person: PERSON });
+  assert.equal(missing.status, 200, missing.text);
+  assert.deepEqual(missing.data.accepted, []);
+});

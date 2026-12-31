@@ -1,0 +1,7 @@
+REQ-1459 WALK-ONLY (coordinator capacity directive: one builder per open row, no code defect to test)
+REQ-1471 ALREADY-ON-DEV app/agent/tests/test_req1471_serverless_unrunnable_suites.py::test_req1471_main_exits_2_for_every_suite_serverless_cannot_run_and_submits_the_rest 267028995271687 (my-aws SUCCESS, sha 6b2786986b)
+REQ-1478 ALREADY-ON-DEV app/agent/tests/test_req1478_business_name_required.py::test_a_blank_business_name_never_starts_a_run 267028995271687 (backend twin: inspireJobParams.test.js REQ-1478, GitHub-CI only)
+REQ-1479 ALREADY-ON-DEV app/agent/tests/test_req1479_created_app_guard.py::TestCreatedAppGuard::test_app_created_by_a_failing_walk_is_deleted 267028995271687 (sweep of existing leftover Apps is a live workspace step, owned only)
+REQ-1482 ALREADY-ON-DEV app/agent/tests/test_req1482_group_by_rejection.py::test_a_cell_that_rejects_the_chosen_grouping_is_refused 267028995271687 (backend twin: implementOneModelSave.test.js REQ-1482; UI walk owed)
+REQ-1531 ALREADY-ON-DEV app/agent/tests/test_req1531_owner_lookup.py::test_req_1531_the_owner_lookup_never_assumes_an_owner_and_an_unreadable_one_still_refuses 267028995271687 (Opus review D-C116-2 on dev; MVP publish on scratch App is a live walk)
+REQ-1534 ALREADY-ON-DEV app/agent/tests/test_req1534_ci_cleanup_in_finally.py::test_req1534_a_gate_that_raises_mid_wait_cancels_every_run_it_submitted 267028995271687 (leftover Apps/jobs already on the workspaces need a one-time owned sweep)

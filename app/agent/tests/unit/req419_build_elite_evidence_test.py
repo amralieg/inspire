@@ -52,3 +52,25 @@ def test_a_discover_run_keeps_reading_through_its_own_scan_loader(agent_ns):
     evidence = obj._load_elite_evidence([uc("Forecasting", "c.s.channel_lines")])
     assert scan.requests and obj._genie_metadata_only_loader.requests == []
     assert "c.s.channel_lines" in evidence
+
+
+def test_a_build_run_whose_metadata_read_fails_logs_the_fallback_below_error_and_never_an_attribute_error(agent_ns, caplog):
+    class Failing:
+        def get_metadata_evidence(self, tables):
+            raise RuntimeError("warehouse unreachable")
+
+    obj = build_run(agent_ns)
+    obj._genie_metadata_only_loader = Failing()
+    with caplog.at_level(logging.DEBUG, logger="req419"):
+        assert obj._load_elite_evidence([uc("Forecasting", "c.s.channel_lines")]) == {}
+    fallback = [r for r in caplog.records if "metadata evidence unavailable" in r.getMessage()]
+    assert fallback and all(r.levelno < logging.ERROR for r in fallback)
+    assert not [r for r in caplog.records if "AttributeError" in r.getMessage() or r.levelno >= logging.ERROR]
+
+
+def test_a_build_run_with_data_loader_none_logs_no_attribute_error_through_the_default_loader_path(agent_ns, caplog):
+    obj = build_run(agent_ns)
+    obj._genie_metadata_only_loader = Loader()
+    with caplog.at_level(logging.DEBUG, logger="req419"):
+        obj._load_elite_evidence([uc("Forecasting", "c.s.channel_lines")])
+    assert not [r for r in caplog.records if "NoneType" in r.getMessage() or r.levelno >= logging.ERROR]

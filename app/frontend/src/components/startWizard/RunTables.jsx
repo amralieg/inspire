@@ -2,6 +2,7 @@
 // rows: [{ name, comment }]; actions(row) draws the last cell. `label` names the search box.
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
+import UcIcon from '../UcIcon';
 
 const COLUMNS = [['Table', (r) => r.name], ['Description', (r) => r.comment || '']];
 
@@ -29,7 +30,7 @@ export default function RunTables({ rows, label, rowAttr, actions }) {
             <tr>
               {columns.map(([name], i) => (
                 <th key={name} scope="col" aria-sort={sort.col === i ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'} className="px-3 py-1.5 text-start font-semibold">
-                  <button type="button" aria-label={`Sort by ${name}`} onClick={() => click(i)} className="inline-flex min-h-6 items-center gap-1">
+                  <button data-variant="secondary" type="button" aria-label={`Sort by ${name}`} onClick={() => click(i)} className="inline-flex min-h-6 items-center gap-1">
                     {name}{sort.col !== i ? <ArrowUpDown size={14} aria-hidden /> : sort.dir > 0 ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />}
                   </button>
                 </th>
@@ -40,7 +41,7 @@ export default function RunTables({ rows, label, rowAttr, actions }) {
           <tbody className="divide-y divide-border">
             {shown.map((r) => (
               <tr key={r.name} {...{ [rowAttr]: r.name }}>
-                <td className="px-3 py-1.5 text-text-primary">{r.name}</td>
+                <td className="px-3 py-1.5 text-text-primary"><span className="inline-flex items-center gap-1.5"><UcIcon kind="table" size={14} />{r.name}</span></td>
                 {columns.length > 1 && <td className="px-3 py-1.5 text-text-secondary">{r.comment}</td>}
                 <td className="px-3 py-1.5"><div className="flex flex-wrap items-center gap-2">{actions(r)}</div></td>
               </tr>

@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { appInfo, ASK_GROUPS, askAudit, chartsDrawn, idle, myWorkOf, openApp, pickCase, serveDist, TABLE, until } from './harness.mjs';
+import { appInfo, ASK_GROUPS, GENIE_OFF, askAudit, chartsDrawn, idle, myWorkOf, openApp, pickCase, serveDist, TABLE, until } from './harness.mjs';
 // REQ-506: no side rail; a section opens by its hash.
 const goRail = (page, id) => page.evaluate((s) => { location.hash = `#/${location.hash.split('/')[1]}/${s}`; }, id);
 import { wholeMoney } from '../src/format.js';
@@ -239,6 +239,7 @@ function pageGenie() {
     return json(200, { conversation_id: `c-${body.page}`, message_id: `m${seen.asks.length}` });
   };
   routes['genie/message'] = ({ json, url }) => json(200, { state: 'done', text: `Answer from ${url.searchParams.get('page')}`, sql: 'SELECT 1', columns: [], rows: [], truncated: false });
+  routes['agent/status'] = async ({ json, url }) => { await new Promise((r) => setTimeout(r, 1500)); return json(200, { mode: 'genie', note: '', page: url.searchParams.get('page'), genie: true, model: '' }); };
   return routes;
 }
 
@@ -302,24 +303,26 @@ test('each use case keeps its own Genie chat with its own Genie Agent, and a pag
   await ask('Which items lose the most?');
   await page.locator('.msg--genie', { hasText: 'Answer from n01_u05' }).waitFor({ timeout: 15000 });
   await pickCase(page, 'Second desk 1');
-  await page.waitForFunction(() => document.querySelector('.ph h1')?.textContent === 'Second desk 1');
+  await page.waitForFunction(() => location.hash.startsWith('#/n02_u01'));
   await genieAgain(page);
+  await page.waitForFunction(() => !document.querySelector('[data-genie-full] .msg'), null, { timeout: 5000 }).catch(() => {});
   assert.equal(await page.locator('[data-genie-full] .msg').count(), 0, 'another use case starts its own chat');
   await ask('Which invoices repeat?');
   await page.locator('.msg--genie', { hasText: 'Answer from n02_u01' }).waitFor({ timeout: 15000 });
   assert.deepEqual(seen.asks.map((a) => [a.page, a.conversation_id]), [['n01_u05', ''], ['n02_u01', '']], 'a new use case starts a new Genie conversation');
   await pickCase(page, 'Price-loss decision desk');
-  await page.waitForFunction(() => document.querySelector('.ph h1')?.textContent === 'Price-loss decision desk');
+  await page.waitForFunction(() => location.hash.startsWith('#/n01_u05'));
   await genieAgain(page);
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-genie-full] .msg--you p')].map((e) => e.textContent).join('|') === 'Which items lose the most?', null, { timeout: 5000 }).catch(() => {});
   assert.deepEqual(await page.locator('[data-genie-full] .msg--you p').allInnerTexts(), ['Which items lose the most?'], 'coming back shows this use case chat only');
   await ask('And last month?');
   await until(() => seen.asks.length === 3);
   assert.deepEqual([seen.asks[2].page, seen.asks[2].conversation_id], ['n01_u05', 'c-n01_u05'], 'the chat goes on in the same Genie conversation');
   await pickCase(page, 'Second desk 2');
-  await page.waitForFunction(() => document.querySelector('.ph h1')?.textContent === 'Second desk 2');
+  await page.waitForFunction(() => location.hash.startsWith('#/n02_u02'));
   await genieAgain(page);
-  await page.locator('[data-genie-full] .g-off').waitFor();
-  assert.equal(await page.locator('[data-genie-full] .g-off span').innerText(), JOINED_NOTE);
+  await page.locator(`[data-genie-full] ${GENIE_OFF}`).waitFor();
+  assert.equal(await page.locator(`[data-genie-full] ${GENIE_OFF} span`).innerText(), JOINED_NOTE);
   assert.equal(await page.getByLabel('Your question').isDisabled(), true);
   await page.locator('[data-mode="screen"]').click();
   await goSection(page, 'dashboard');

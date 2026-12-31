@@ -11,6 +11,8 @@ import subprocess
 
 import pytest
 
+from _agentload import node_runs
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REPO = os.path.dirname(os.path.dirname(ROOT))
 SHELL = os.path.join(ROOT, "agent", "app_shell")
@@ -345,7 +347,7 @@ def test_the_shell_web_and_the_frontend_import_kinds_json_by_path():
     assert os.path.normpath(os.path.join(SHELL, "web", "src", "../../kinds.json")) == KINDS_FILE
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not node_runs(), reason="node is not installed or cannot run")
 def test_the_shell_web_kind_helpers_read_the_same_registry():
     script = ("import { KINDS, kindOf, familyOf, kindForTechnique } from './src/kinds.js';"
               "console.log(JSON.stringify({n: KINDS.kinds.length, f: kindOf('forecast').layout, l: KINDS.layouts.find((x) => x.id === 'planner').contract,"

@@ -68,6 +68,23 @@ function pickOf(raw, forced, scenario) {
   return pick;
 }
 
+// The pick the use case itself gives when the model returned nothing usable (the route answers 200 with it, never a 502): the name as the title,
+// whole sentences of the solution (else the statement) as steps, the first stated number of the business value as the hero. The concept is the
+// one the user chose, else the data to decision scene, which needs only steps. Never blank: a use case with no usable sentence gets two plain steps.
+export function fallbackFromUseCase(useCase, forced = '') {
+  const uc = useCase && typeof useCase === 'object' ? useCase : {};
+  const text = (k) => String(uc[k] ?? '').replace(/\s+/g, ' ').trim();
+  const sentences = (t) => (t.match(/[^.!?]+[.!?]?/g) || []).map((x) => x.replace(/[.!?]+$/, '').trim()).filter((x) => x && x.length <= LIMITS.step);
+  const steps = [...sentences(text('Solution')), ...sentences(text('Statement'))].slice(0, LIMITS.steps[1]);
+  const name = text('Name');
+  const pick = { scenario: SCENARIO_IDS.includes(forced) ? forced : 'isometric', title: name && name.length <= LIMITS.title ? name : 'Use case', steps: steps.length >= LIMITS.steps[0] ? steps : ['Read the data', 'Show the decision'] };
+  const num = text('Business Value').match(/[$€£]?\d[\d.,]*\s?(?:[KMBkmb]\b|%)?/);
+  if (num && num[0].trim().length <= LIMITS.value) pick.hero = { value: num[0].trim(), label: '' };
+  const who = text('Beneficiary'); if (who && who.length <= LIMITS.who) pick.who = who;
+  const cadence = text('Decision Cadence'); if (cadence && cadence.length <= LIMITS.cadence) pick.cadence = cadence;
+  return pick;
+}
+
 // The use case fields the story is told from (never tables, owners or scores).
 export const STORY_FIELDS = ['Name', 'usecase', 'Business Domain', 'Subdomain', 'Analytics Technique', 'Statement', 'Solution', 'Business Value', 'Beneficiary', 'Decision Cadence', 'Return on Investment', 'Time to Value'];
 

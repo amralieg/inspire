@@ -22,7 +22,8 @@ const RUN_FIGURES = ['use_cases', 'domains', 'subdomains', 'best_of_best', 'mvps
   ...PORTFOLIO_ASSETS.map(([key]) => key)];
 const IMPLEMENT_FAILED = 'failed';
 const SESSION_LIST_COLUMNS = ['session_id', 'processing_status', 'completed_percent', 'create_at', 'last_updated', 'completed_on', 'business_name',
-  'inspire_database_name', 'operation_mode', 'generation_path', 'business_domains', 'catalogs'];
+  'inspire_database_name', 'operation_mode', 'generation_path', 'business_domains', 'catalogs', 'schemas_str', 'tables_str'];
+const SCOPE = Symbol('sessionScope');
 
 const INSPIRE_QUALITY_WEIGHT = 0.65;
 const INSPIRE_PRIORITY_WEIGHT = 0.35;
@@ -103,6 +104,9 @@ async function loadSessionOverviews(run, table, sessionIds) {
   let existing = null;
   let rows;
   let previews = { bySession: {}, titles: {} };
+  // c128b1 (REQ-1389): the figures and the previews read the same table and do not depend on each other, so they are asked together (two rounds became one).
+  // A table that lacks a column the figures read is described first, and then the previews are read again with the columns it has.
+  const previewRead = loadSessionPreviews(run, table, sessionIds).then((value) => ({ value }), (error) => ({ error }));
   try {
     try {
       rows = await run(sessionOverviewStatement(table, sessionIds));
@@ -111,7 +115,13 @@ async function loadSessionOverviews(run, table, sessionIds) {
       existing = describedColumnNames(await run({ sql: `DESCRIBE TABLE ${table}`, parameters: null }));
       rows = await run(sessionOverviewStatement(table, sessionIds, existing));
     }
-    previews = await loadSessionPreviews(run, table, sessionIds, existing);
+    if (existing) {
+      previews = await loadSessionPreviews(run, table, sessionIds, existing);
+    } else {
+      const read = await previewRead;
+      if (read.error) throw read.error;
+      previews = read.value;
+    }
   } catch (err) {
     if (!isMissingTableError(err)) throw err;
     rows = [];
@@ -214,8 +224,8 @@ async function loadSessionList(run, table, cap = SESSION_LIST_CAP) {
     }
   }
   return {
-    sessions: rows.slice(0, cap).map((row) => ({
-      ...row, business_runs: whole(row.business_runs), business_rank: whole(row.business_rank), bar_mode: barModeOf(row.bar_mode),
+    sessions: rows.slice(0, cap).map(({ schemas_str, tables_str, ...row }) => ({
+      ...row, ...(schemas_str === undefined || tables_str === undefined ? {} : { [SCOPE]: { session_id: row.session_id, catalogs: row.catalogs, schemas_str, tables_str } }), business_runs: whole(row.business_runs), business_rank: whole(row.business_rank), bar_mode: barModeOf(row.bar_mode),
     })),
     truncated: rows.length > cap,
   };
@@ -337,6 +347,7 @@ module.exports = {
   sessionListStatement,
   sessionListCap,
   loadSessionList,
+  SCOPE,
   sessionPreviewStatement,
   loadSessionPreviews,
   sessionOverviewStatement,

@@ -31,7 +31,7 @@ export const REVIEW_RESULTS = {
 
 const run = (sid, business, lastUpdated, [runs, rank], extra = {}) => ({
   session_id: sid, completed_percent: 100, business_name: business, widget_values: { business }, create_at: '2026-10-28T09:00:00Z',
-  last_updated: lastUpdated, completed_on: lastUpdated, business_runs: runs, business_rank: rank, ...extra,
+  last_updated: lastUpdated, completed_on: lastUpdated, business_runs: runs, business_rank: rank, mayEdit: true, ...extra, // the backend always answers mayEdit on a session row (C74-REVIEW-PUT-ONLOAD)
 });
 
 export const REVIEW_SESSIONS = [

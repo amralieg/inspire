@@ -285,8 +285,19 @@ export function sidePanelTextOf(uc) {
   };
 }
 
+// REQ-619: a pure function of its text, called per use case on every render and sort comparison of a 600 row list, so each text is cleaned once.
+const CLEANED = new Map();
 export function displayCleanText(s) {
   if (s == null) return '';
+  const key = String(s);
+  const hit = CLEANED.get(key);
+  if (hit !== undefined) return hit;
+  const out = cleanDisplayText(key);
+  if (CLEANED.size >= 20000) CLEANED.clear();
+  CLEANED.set(key, out);
+  return out;
+}
+function cleanDisplayText(s) {
   let t = plainCamel(aiWording(String(s)).replace(/<[^>]*>/g, ' '));
   try {
     t = t.replace(/\p{Extended_Pictographic}|\p{Emoji_Presentation}/gu, '');

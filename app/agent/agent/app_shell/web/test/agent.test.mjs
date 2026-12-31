@@ -275,7 +275,7 @@ test('an answer table reads its headers in plain words, never as capitals', asyn
     await askAgent(page, 'What is the total incremental value?');
     const reply = page.locator('.genie .msg-b').last();
     await reply.locator('.msg-t table tbody tr').first().waitFor();
-    assert.deepEqual(await reply.locator('.msg-t table thead th').allInnerTexts(), ['Sum incremental value']);
+    assert.deepEqual(await reply.locator('.msg-t table thead th').allInnerTexts(), ['Total incremental value']);
     assert.deepEqual(seen.errors, []);
   } finally {
     await context.close();

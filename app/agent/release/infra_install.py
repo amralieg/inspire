@@ -131,10 +131,10 @@ def main():
     if args.offline_remote:
         remote = tuple(n for n in args.offline_remote.split(",") if n)
         R.prep(w, args.tag, folder, app_name, work, online=False, remote_stage="whole", remote_files=remote)
-        run_id = R.submit(w, args.tag, folder, online=False)
+        run_id = R.submit(w, args.tag, folder, app_name, online=False)
     else:
         R.prep(w, args.tag, folder, app_name, work, online=True, tag_links=True)
-        run_id = R.submit(w, args.tag, folder, online=True)
+        run_id = R.submit(w, args.tag, folder, app_name, online=True)
     R.say(f"{args.profile}: installer job submitted: run {run_id}")
     update_env(args.profile, installer_run_id=run_id)
     run = R.wait(w, run_id)

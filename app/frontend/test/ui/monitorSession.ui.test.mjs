@@ -419,3 +419,43 @@ test('a run with no strategy says in plain words that go/inspire uses common bus
     await ui.close();
   }
 });
+
+// c104fx06 (REQ-1392, REQ-1400): a run whose tables the person cannot read names them and offers Request Access; it never reads the run's other routes.
+const VAULT = 'c98_wk8_inst.locked_fx.vault';
+
+test('a run the person may not open names the unreadable table with Request Access and reads no other route of the run', async () => {
+  const calls = { answers: 0, figures: 0, steps: 0 };
+  const mount = (app) => {
+    app.get('/api/inspire/session', (_req, res) => res.status(403).json({ error: `You cannot read 1 table of this scope:\n- ${VAULT}`, request: 'person', permissions: [], unreadable: [VAULT] }));
+    app.get('/api/inspire/steps', (_req, res) => { calls.steps += 1; res.status(403).json({ error: 'hidden', request: 'person' }); });
+    app.get('/api/inspire/value/answers', (_req, res) => { calls.answers += 1; res.status(403).json({ error: 'hidden', request: 'person' }); });
+    app.get('/api/inspire/run-figures', (_req, res) => { calls.figures += 1; res.status(403).json({ error: 'hidden', request: 'person' }); });
+  };
+  const ui = await openUi('monitor', {}, '&run=none', { mount });
+  try {
+    const card = await statusCard(ui.page);
+    await card.getByText('Cannot open this run', { exact: true }).waitFor({ timeout: 10000 });
+    assert.equal(await card.getByText('Waiting', { exact: true }).count(), 0, 'no "Waiting, no progress saved" for a run that was refused');
+    await card.getByText(VAULT, { exact: false }).first().waitFor({ timeout: 10000 });
+    await card.getByRole('button', { name: 'Request Access' }).waitFor({ timeout: 10000 });
+    assert.deepEqual([calls.answers, calls.figures, calls.steps], [0, 0, 0], 'the answers, figures and steps routes are not read for a session that is not open');
+    assert.ok(ui.pageErrors.every((e) => /403/.test(e)), `only the session read itself is refused: ${JSON.stringify(ui.pageErrors)}`);
+    assert.ok(ui.pageErrors.length <= 2, `the refused session read, tried once more, and nothing else: ${JSON.stringify(ui.pageErrors)}`);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('a run that finished with an unreadable table names it and offers Request Access', async () => {
+  const backend = sessionBackend({ session: () => ({ processing_status: 'done', completed_percent: 100, completed_on: ago(MINUTE), last_updated: ago(MINUTE),
+    results_json: { quality_bar: { found: 2, meets: 2 }, data_access: { tables_unreadable: [VAULT] } } }) });
+  const ui = await openMonitor(backend);
+  try {
+    const card = await statusCard(ui.page);
+    await card.getByText('Completed', { exact: false }).first().waitFor({ timeout: 10000 });
+    await card.getByText(VAULT, { exact: false }).first().waitFor({ timeout: 10000 });
+    await card.getByRole('button', { name: 'Request Access' }).waitFor({ timeout: 10000 });
+  } finally {
+    await ui.close();
+  }
+});

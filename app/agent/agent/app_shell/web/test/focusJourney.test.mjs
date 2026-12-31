@@ -72,6 +72,24 @@ for (const [kind, spec, block] of [['allocation', ALLOCATION, 'before_after'], [
   });
 }
 
+test('(a2) REQ-766: the wizard asks for the same open work as the Work list (window all), so held back records are never queued', async () => {
+  // A held back record is kept off the to fix list and records/act answers 409 for it; the server leaves it out of every windowed list.
+  const asked = [];
+  const { page, context } = await openFocus({ routes: { records: ({ route, json, seen }) => {
+    const body = route.request().postDataJSON();
+    asked.push(body);
+    seen.records.push(body);
+    return json(200, { rows: THREE.slice(body.offset, body.offset + body.limit), total: 3, offset: body.offset, limit: body.limit, actions: true, changes: true,
+      summary: SUMMARY, errors: {}, window: body.window ? { window: body.window, limit: null, shown: 3, more: 0, today: '2026-10-27' } : null });
+  } } });
+  await wizard(page).waitFor();
+  await at(page, 'Item 1 of 3');
+  const wizardAsks = asked.filter((b) => !b.limit || b.limit > 1);
+  assert.ok(wizardAsks.length > 0, 'the wizard loaded its records');
+  for (const body of wizardAsks) assert.equal(body.window, 'all', `the wizard list is the windowed Work list: ${JSON.stringify(body)}`);
+  await context.close();
+});
+
 test('(b) Next and Back move between steps, and Skip item goes to item 2', async () => {
   const { page, context } = await openFocus();
   await at(page, 'Item 1 of 3');
@@ -84,6 +102,18 @@ test('(b) Next and Back move between steps, and Skip item goes to item 2', async
   await button(page, 'Skip item').click();
   await at(page, 'Item 2 of 3');
   assert.equal(await stepId(page), 's1', 'a new item starts at step 1');
+  await context.close();
+});
+
+// C72-GENAPP-NODECISION REQ-445: the decision is on the card at every step, not only the last (must fail before: only step 3 had it).
+test('(c0) Mark done, Not an issue, Snooze and Assign show on every step of the card', async () => {
+  const { page, context } = await openFocus();
+  await at(page, 'Item 1 of 3');
+  for (const id of ['s1', 's2', 's3']) {
+    assert.equal(await stepId(page), id);
+    for (const name of ['Mark done', 'Not an issue', 'Snooze for later', 'Assign to someone']) assert.equal(await button(page, name).isVisible(), true, `${name} on ${id}`);
+    if (id !== 's3') await button(page, 'Next').click();
+  }
   await context.close();
 });
 
@@ -208,6 +238,21 @@ test('(g3) the drawer stack offers the compare toggle on a step that has one, an
   await context.close();
 });
 
+test('(g5) REQ-766: a compare on a before_after step (no value role) measures the after column, never the string "undefined"', async () => {
+  const spec = structuredClone(ALLOCATION);
+  const step = spec.steps[0];
+  assert.equal(step.visual.block, 'before_after');
+  step.visual.compare = 'population'; step.visual.default_compare = true;
+  const { page, seen, context } = await openFocus({ spec });
+  await at(page, 'Item 1 of 3');
+  await page.locator('[data-focus-compare-chart] svg').waitFor();
+  const first = seen.compares[0];
+  assert.equal(first.mode, 'population');
+  assert.equal(first.measure, 'after', `measure sent: ${first.measure}`);
+  assert.ok(!seen.compares.some((q) => q.measure === 'undefined'));
+  await context.close();
+});
+
 test('(g4) a step whose rows cannot be drawn is hidden in the drawer stack, never shown as "No data to draw"', async () => {
   const blank = THREE.map((r) => ({ ...r, before: null, after: null }));
   const { page, context } = await openFocus({ routes: { records: lister(blank, { actions: true, changes: true, summary: SUMMARY }) } });
@@ -216,6 +261,7 @@ test('(g4) a step whose rows cannot be drawn is hidden in the drawer stack, neve
   const stack = page.locator('[data-focus-stack]');
   await stack.waitFor();
   assert.equal(await stack.getByText('No data to draw').isVisible().catch(() => false), false);
+  await stack.locator('[data-viz="gauge"] svg').first().waitFor({ timeout: 15000 }).catch(() => {}); // the chart code loads in its own chunk
   assert.equal(await stack.locator('[data-viz="gauge"] svg').count(), 1, 'the other charts still draw');
   await context.close();
 });

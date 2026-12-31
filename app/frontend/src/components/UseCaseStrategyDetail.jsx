@@ -278,11 +278,11 @@ export function FeedbackControls({ useCaseKey, available, current, busy, error, 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-caption font-bold uppercase tracking-[0.18em] text-text-tertiary">Your feedback</span>
         {FEEDBACK_BUTTONS.map((s) => (
-          <button key={s} type="button" disabled={locked} title={why} onClick={() => onSubmit(s, '')} className={pill(status === s)}>
+          <button data-variant="secondary" key={s} type="button" disabled={locked} title={why} onClick={() => onSubmit(s, '')} className={pill(status === s)}>
             {feedbackLabel(s)}
           </button>
         ))}
-        <button type="button" disabled={locked} title={why} onClick={() => setRejecting((r) => !r)} className={pill(status === 'rejected' || rejecting)}>
+        <button data-variant="secondary" type="button" disabled={locked} title={why} onClick={() => setRejecting((r) => !r)} className={pill(status === 'rejected' || rejecting)}>
           Reject
         </button>
         {busy && <Loader2 size={14} className="animate-spin text-text-tertiary" aria-hidden />}
@@ -304,7 +304,7 @@ export function FeedbackControls({ useCaseKey, available, current, busy, error, 
             placeholder="Why is this not useful? (optional)"
             className="min-w-[14rem] flex-1 px-2.5 py-1.5 text-xs border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary focus:border-db-red/30"
           />
-          <button
+          <button data-variant="secondary"
             type="button"
             disabled={busy}
             onClick={() => {

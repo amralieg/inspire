@@ -10,7 +10,7 @@ const SESSIONS = REVIEW_SESSIONS.map((s, i) => (i === 0 ? { ...s, generation_pat
 const PICKED = ['Predict churn', 'Score upsell'];
 const NEW_IDS = ['original', 'editorial_ink', 'bold', 'consulting'];
 const OLD_IDS = ['midnight', 'executive', 'vivid', 'editorial', 'neon', 'organic', 'gold', 'blueprint'];
-const dialogOf = (page) => page.getByRole('dialog', { name: /Generate documents/ });
+const dialogOf = (page) => page.getByRole('dialog', { name: /Strategy Docs/ });
 const currentPage = (dialog) => dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
 async function openStyle() {
   const ui = await openUi('results', { ...REVIEW_STATE, sessions: SESSIONS, results: REVIEW_RESULTS }, '', { mount: (app) => { app.get('/api/inspire/value/answers', (_q, r) => r.json({ answers: {} }));
@@ -20,7 +20,7 @@ async function openStyle() {
   await ui.page.setViewportSize({ width: 1440, height: 900 });
   await ui.page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
   for (const n of PICKED) await ui.page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-  await ui.page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
+  await ui.page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
   const dialog = dialogOf(ui.page);
   await dialog.waitFor();
   for (let i = 0; i < 6 && (await currentPage(dialog)) !== 'style'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();

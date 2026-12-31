@@ -35,6 +35,7 @@ export async function idle(page, timeout = SHOWN_WAIT_MS) {
 }
 
 export const READ_QUIET_MS = 300;
+const SETTLE_FLOOR_MS = 100;
 const WATCHED = new WeakMap();
 
 function countReads() {
@@ -50,15 +51,17 @@ function countReads() {
       return real.call(this, input, init);
     }
     if (!at.pathname.includes('/api/')) return real.call(this, input, init);
+    window.__inspirePending = (window.__inspirePending || 0) + 1;
     window.__inspireRead('start');
+    const over = () => { window.__inspirePending -= 1; window.__inspireRead('end'); };
     let sent;
     try {
       sent = Promise.resolve(real.call(this, input, init));
     } catch (e) {
-      window.__inspireRead('end');
+      over();
       throw e;
     }
-    sent.then(() => window.__inspireRead('end'), () => window.__inspireRead('end'));
+    sent.then(over, over);
     return sent;
   };
 }
@@ -89,7 +92,11 @@ async function watchReads(page) {
       return true;
     }
   };
-  const count = () => { state.inflight = state.open.size; moved(); };
+  const count = () => {
+    if (state.inflight === state.open.size) return;
+    state.inflight = state.open.size;
+    moved();
+  };
   page.on('request', (r) => { if (mine(r)) { state.open.add(r); count(); } });
   const done = (r) => { if (state.open.delete(r)) count(); };
   page.on('requestfinished', done);
@@ -122,12 +129,19 @@ export function apiWatch(page) {
     }
     return null;
   };
+  const onItsWay = async () => {
+    for (const frame of page.frames()) {
+      if (await frame.evaluate(() => window.__inspirePending || 0).catch(() => 0)) return true;
+    }
+    return false;
+  };
   const painted = () => page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); })).catch(() => undefined);
   return async ({ quiet = READ_QUIET_MS, max = 90000 } = {}) => {
     const { state, ready, prune } = await watching;
     await ready;
     prune();
-    const end = Date.now() + max;
+    const began = Date.now();
+    const end = began + max;
     while (Date.now() < end) {
       if (!(await drained(state, end - Date.now()))) return false;
       const busy = await busyFrame();
@@ -136,12 +150,12 @@ export function apiWatch(page) {
         continue;
       }
       await painted();
-      const still = quiet - (Date.now() - state.last);
+      const still = Math.max(quiet - (Date.now() - state.last), SETTLE_FLOOR_MS - (Date.now() - began));
       if (still > 0) {
         await quietFor(Math.min(still, end - Date.now()));
         continue;
       }
-      if (state.calls === 0 && state.inflight === 0) return true;
+      if (state.calls === 0 && state.inflight === 0 && !(await onItsWay())) return true;
     }
     return false;
   };
@@ -268,6 +282,7 @@ function serveDist(route, distDir, pathname) {
 
 export async function routeInspireDemo(page, { origin, distDir = '', summary, real, authHeaders = {}, exchanges, blocked, passed = () => {} }) {
   for (const k of REAL_KEYS) if (!real[k]) throw new Error(`the Inspire App has no ${k}, so the demo cannot be recorded`);
+  await (await watchReads(page)).ready;
   await page.route((u) => u.origin === origin, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -285,6 +300,24 @@ export async function routeInspireDemo(page, { origin, distDir = '', summary, re
     }
     return distDir ? serveDist(route, distDir, url.pathname) : route.continue();
   });
+}
+
+export async function acceptMvpAgreement(page) {
+  const dialog = page.locator('[data-mvp-agreement]');
+  if (!(await dialog.first().waitFor({ timeout: 3000 }).then(() => true, () => false))) return false;
+  await dialog.locator('[data-mvp-ack]').check();
+  await dialog.locator('[data-mvp-open]').click();
+  await dialog.first().waitFor({ state: 'detached' });
+  return true;
+}
+
+export async function agreeToMvpApp(frame) {
+  const notice = frame.locator('[data-mvp-notice]');
+  if (!(await notice.first().waitFor({ timeout: 5000 }).then(() => true, () => false))) return false;
+  await notice.locator('[data-mvp-ack]').check();
+  await notice.locator('[data-mvp-continue]').click();
+  await notice.first().waitFor({ state: 'detached', timeout: 20000 });
+  return true;
 }
 
 export async function expandBuild(page) {
@@ -520,7 +553,7 @@ export async function walkInspireDemo(page, { settle, log = () => {}, mvps = tru
   if (doing.has('build')) {
     await showAllUseCases(page);
     const open = list.getByRole('button', { name: 'Open MVP' });
-    if (mvps ? await shown(open) : await open.count()) await open.first().click();
+    if (mvps ? await shown(open) : await open.count()) { await open.first().click(); await acceptMvpAgreement(page); }
     else if (mvps) throw new Error('the demo session has no MVP on the Review page');
     else await tabButton(page, 'implement').click();
     const rail = page.locator('nav[aria-label="Use cases"] section button');

@@ -17,10 +17,19 @@ OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
 SKIP_BUILD="${SKIP_BUILD:-0}"
 if [[ "$SKIP_BUILD" != "1" ]]; then
   echo "==> Installing frontend and backend build dependencies on this machine"
-  (cd frontend && npm ci --no-audit --no-fund)
-  (cd backend && npm ci --ignore-scripts --no-audit --no-fund)
+  npm_ci() {
+    if [[ -f "$1/node_modules/.package-lock.json" && "$1/node_modules/.package-lock.json" -nt "$1/package-lock.json" ]]; then
+      echo "    $1: node_modules already match package-lock.json, no npm registry needed"
+    else
+      (cd "$1" && npm ci "${@:2}" --no-audit --no-fund)
+    fi
+  }
+  npm_ci frontend
+  npm_ci backend --ignore-scripts
   echo "==> Building frontend (set SKIP_BUILD=1 to skip)"
   (cd frontend && npm run build)
+else
+  node "$APP_ROOT/scripts/dist-stamp.mjs"
 fi
 
 echo "==> Copying the agent notebook into the App"
@@ -61,7 +70,20 @@ find "$STAGE" -name '.DS_Store' -delete
 
 rm -f "$OUT"
 echo "==> Zipping to $OUT"
-(cd "$STAGE" && zip -r -X -q "$OUT" .)
+if command -v zip >/dev/null 2>&1; then
+  (cd "$STAGE" && zip -r -X -q "$OUT" .)
+else
+  python3 - "$STAGE" "$OUT" <<'PY'
+import os, sys, zipfile
+root, out = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for d, dirs, files in os.walk(root):
+        dirs.sort()
+        for f in sorted(files):
+            full = os.path.join(d, f)
+            z.write(full, os.path.relpath(full, root))
+PY
+fi
 
 echo "==> Checking the zip installs and runs with no internet and fits the 10MB workspace import limit"
 if ! node "$APP_ROOT/scripts/offline-gate.js" "$OUT"; then

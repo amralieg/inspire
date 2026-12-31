@@ -56,3 +56,14 @@ test('the Work tab says the run checked 583 records, and never Not recorded or N
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
+
+// REQ-297: the empty record list on the Work tab is itself the sentence, not only the zero panel above it.
+test('the empty Work list names what the run did in its own empty line, never No rows match (REQ-297)', async () => {
+  const { page, context } = await openApp(browser, served.base, appInfo({ ...DECIDE }), { routes: ROUTES(zeroPage()), hash: '#/n01_u05/work' });
+  await page.waitForFunction(() => document.querySelector('[data-page-section="work"]') !== null, null, { timeout: 15000 });
+  await visibleText(page);
+  const lines = await page.locator('[data-page-section="work"] .empty-t').allInnerTexts();
+  assert.ok(lines.length >= 1, 'the empty list renders its line');
+  for (const line of lines) assert.equal(line, SAYS);
+  await context.close();
+});

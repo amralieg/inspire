@@ -21,7 +21,7 @@ import types
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _agentload import load_agent_namespace
+from _agentload import load_agent_namespace, stub_get_or_create
 from v120_genie_support import FakeAgent, FakeLoader, ORDERS, build_inspire, long_instruction, make_uc
 from v120_metadata_evidence_test import CapturingLogger, SqliteSpark, T
 
@@ -1161,7 +1161,7 @@ def shop_model():
 
 
 def scope_loader(agent_ns, monkeypatch, spark, catalogs="", schemas="", tables=""):
-    monkeypatch.setattr(agent_ns["SparkSession"].builder, "getOrCreate", staticmethod(lambda: spark))
+    stub_get_or_create(monkeypatch, agent_ns, spark)
     logger = CapturingLogger()
     loader = agent_ns["DataLoader"](catalogs=catalogs, schemas=schemas, tables=tables, logger=logger,
                                     enable_two_pass=False, enable_column_sampling=False)
@@ -3966,3 +3966,16 @@ def test_round_49_no_platform_rule_reads_as_an_unsupported_numeric_claim(agent_n
         families.add(spec["family"])
         assert inspire._find_unsupported_numeric_claims(inst._genie_platform_rules(spec)) == [], technique
     assert families == set(agent_ns["GENIE_FAMILY_SPECS"]), "every family's rules are checked"
+
+
+def test_req1473_keep_reasons_leaves_out_a_reason_that_packs_a_second_number(agent_ns):
+    # The run stops on the first reason that holds a second number ('Invalid top reason for entity ...'), after every step has run, so the
+    # one tested copy leaves such a fact out, like a missing number, and the run reaches its write.
+    keep = inspire_helpers().keep_reasons
+    packed = ["5 orders, 3 of them late", "23.5% of its tickets above the class median, q 1; not significant"]
+    one = ["134 days since the last catalog order, against a typical 162 for its group", "16 tickets, the test needs 17",
+           "1,096th of 51,644 senders by influence", "excess ship cost of 8.77K over the lane peer median", "not significant (q-value 0.674)"]
+    assert keep([(text, [1]) for text in packed]) == []
+    assert keep([(text, [1]) for text in packed[:1] + one[:3]]) == one[:3]
+    assert keep([(text, [1]) for text in one]) == one[:3]
+    assert all(not PACKED_FACTS.search(text) for text in keep([(text, [1]) for text in packed + one]))

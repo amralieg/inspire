@@ -12,11 +12,11 @@ import {
 import {
   statusChip, statusReason, statusDetails, nextSpecFrom, retryableOutputs, lostTables, lostTablesText, genieQuestions, appStatusRows, editedNotebook,
   runProfileText, runStopped, cancelledByUser, versionActive, historyStatus, implementGroups, notebookRunEnded, notebookStatus, START_MVP_LABEL, IMPLEMENT_ACTIVE_STATUSES, IMPLEMENT_UNINSTALLED,
-  vibesPreview, canBuildAgain, buildAgainChanges, buildAgainHint, resultTableMoveNote, IMPLEMENT_DONE_STATUSES, builtVersion, vibePreviousChoices, liveVersionForVibes, appVersionLines,
+  vibesPreview, canBuildAgain, buildAgainChanges, buildAgainHint, resultTableMoveNote, IMPLEMENT_DONE_STATUSES, builtVersion, vibePreviousChoices, liveVersionForVibes, liveAppVersion, appVersionLines,
   vibesProblems, VIBE_FEATURES_LABEL, CHANGE_CHOICES_LABEL, DATA_STOP_HINT, dataStopped, shownStatusMessage,
   swapParts,
-  failureChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
-  unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_UNKNOWN, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
+  failureCardChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
+  unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsPrimaryId, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_UNKNOWN, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
 } from '../lib/implementWizard';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson } from '../lib/apiClient';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -83,8 +83,9 @@ import CalculateValueDialog from '../components/CalculateValueDialog';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { linkedUseCase, trackingIdOf } from '../lib/useCaseFields';
 import { valuedLine } from '../lib/buildNext';
-import { raisePermissions } from '../lib/permissionBus';
+import { raisePermissions, permissionNoteHeading } from '../lib/permissionBus';
 import BusyNote from '../components/BusyNote';
+import { useMvpGate } from '../components/MvpAgreementDialog';
 
 const OUTPUT_ICONS = { notebook: NotebookPen, dashboard: LayoutDashboard, genie_space: GenieLogo, app: AppWindow, alert: BellRing };
 const OUTPUT_NAMES = OUTPUT_LABELS;
@@ -103,11 +104,11 @@ const PHONE_ICON_ONLY = '@max-[30rem]:sr-only';
 const OUTLINE_BUTTON = 'inline-flex h-8 items-center justify-center gap-1.5 px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-50';
 const LINK = 'text-sm font-semibold text-db-red-fg inline-flex items-center gap-1 hover:underline';
 const DANGER_BUTTON = `${OUTLINE_BUTTON} border-error/40 text-error-fg`;
-const COLLECT_LOST = `This browser does not keep the vibes you add, so they are lost if you leave this page. Rebuild them in ${VIBE_FEATURES_LABEL} first.`;
+const COLLECT_LOST = `Vibes you add here are lost if you leave this page. Rebuild them in ${VIBE_FEATURES_LABEL} first.`;
 
 const GROUP_LOOK = {
   in_progress: { icon: Loader2, tone: 'red', hint: 'Genie is working on these' },
-  attention: { icon: AlertTriangle, tone: 'error', hint: 'Failed, or held because a vibe was not met' },
+  attention: { icon: AlertTriangle, tone: 'error', hint: 'Failed or on hold' },
   ready: { icon: CheckCircle2, tone: 'success', hint: 'Built and ready to use' },
   not_started: { icon: CircleDashed, tone: 'idle', hint: 'Pick one' },
 };
@@ -158,7 +159,7 @@ function SummaryBanner({ summary, loading = false }) {
     mark = summary.failed || summary.held || summary.unmet ? { icon: AlertTriangle, tone: 'warning' } : { icon: CheckCircle2, tone: 'success' };
     title = `${shown(summary.ready)} of ${plural(summary.mvps, 'MVP')} ready`;
     const open = buildSummaryLines(summary);
-    line = open.length ? open.join(' ') : 'Every MVP of this session has finished building.';
+    line = open.length ? open.join(' ') : 'All MVPs are built.';
   }
   return (
     <section aria-label="Build summary" className={PANEL_CLASS}>
@@ -313,7 +314,7 @@ function Rail({ groups, listLoading, query, assets = [], mvp = '', assetLabels =
                 const on = item.id === shownId;
                 const building = group.id === 'in_progress';
                 return (
-                  <button
+                  <button data-variant="secondary"
                     key={item.id}
                     type="button"
                     aria-current={on ? 'true' : undefined}
@@ -347,7 +348,7 @@ function BuildFilterStrip({ filter, sessionId, onPickRun, onClear }) {
     <section aria-label="Filter from Start" data-build-filter={filter.key} className="rounded-xl border border-border bg-bg-subtle px-3 py-2.5 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="min-w-0 text-[12px] font-medium text-text-primary">{buildFilterText(filter, sessionId)}</p>
-        <button type="button" onClick={onClear}
+        <button data-variant="secondary" type="button" onClick={onClear}
           className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-xs font-semibold text-text-primary hover:bg-bg-subtle">
           <XCircle size={14} aria-hidden /> Clear
         </button>
@@ -357,7 +358,7 @@ function BuildFilterStrip({ filter, sessionId, onPickRun, onClear }) {
           {filter.runs.map((run) => {
             const on = run.session_id === String(sessionId);
             return (
-              <button key={run.session_id} type="button" data-build-run={run.session_id} aria-pressed={on} onClick={() => { if (!on) onPickRun(run.session_id); }}
+              <button data-variant="secondary" key={run.session_id} type="button" data-build-run={run.session_id} aria-pressed={on} onClick={() => { if (!on) onPickRun(run.session_id); }}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
                   on ? 'border-db-red/50 bg-surface text-db-red-fg' : 'border-border bg-surface text-text-primary hover:bg-bg-subtle'}`}>
                 {run.name} <span className="font-mono text-text-secondary">{run.count}</span>
@@ -602,7 +603,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
       {signedOut && (
         <div role="alert" data-signed-out="" className={`${ERROR_BOX} flex flex-wrap items-center gap-3`}>
           <span>Your Databricks sign-in has expired, so go/inspire stopped checking. Reload the page to sign in again.</span>
-          <button type="button" onClick={() => globalThis.location.reload()} className="rounded-md border border-error/40 bg-surface px-3 py-1 text-xs font-semibold text-error-fg hover:bg-bg-subtle">Reload</button>
+          <button data-variant="secondary" type="button" onClick={() => globalThis.location.reload()} className="rounded-md border border-error/40 bg-surface px-3 py-1 text-xs font-semibold text-error-fg hover:bg-bg-subtle">Reload</button>
         </div>
       )}
       {railError && !signedOut && <PlainMessage text={railError} className={ERROR_BOX} onRetry={() => loadRail().catch((e) => setRailError(e.message))} copy />}
@@ -658,7 +659,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
       </ProgressDock.Provider>
       {calcFor && !readOnly && (
         <CalculateValueDialog key={trackingIdOf(calcFor)} uc={calcFor} table={tableOfUseCase(calcFor)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={settings.inspireDatabase} warehouseId={settings.warehouseId}
-          sessionId={sessionId} saved={calculated.byId[trackingIdOf(calcFor)]?.answers || null} version={calculated.byId[trackingIdOf(calcFor)]?.version || null}
+          sessionId={sessionId} saved={calculated.savedOf(trackingIdOf(calcFor))?.answers || null} version={calculated.savedOf(trackingIdOf(calcFor))?.version || null}
           values={valuesForDialog} onClose={() => { setCalcFor(null); setRefreshKey((n) => n + 1); }} />
       )}
       {wizard && !readOnly && (
@@ -692,7 +693,7 @@ function VersionRow({ card, version, locked, lockedReason, pending, confirming, 
         <span className="font-semibold text-text-primary">Version {version.version}</span>
         {version.at && <span className="text-text-secondary">· {formatWhen(version.at, version.at)}</span>}
         <span className="rounded-full border border-border px-1.5 py-px text-xs text-text-secondary">{statusChip(version.status, null, version).label}</span>
-        <button type="button" disabled={locked || confirming} title={lockedReason || undefined} onClick={onAsk} aria-label={`Roll back to ${name}`} className={`ms-auto ${OUTLINE_BUTTON}`}>
+        <button data-variant="secondary" type="button" disabled={locked || confirming} title={lockedReason || undefined} onClick={onAsk} aria-label={`Roll back to ${name}`} className={`ms-auto ${OUTLINE_BUTTON}`}>
           <History size={14} /> Roll back
         </button>
       </div>
@@ -712,7 +713,7 @@ function VersionRow({ card, version, locked, lockedReason, pending, confirming, 
             <Button type="button" disabled={locked} onClick={onConfirm} size="sm">
               {pending ? <Loader2 size={14} className="animate-spin" /> : <History size={14} />} Roll back
             </Button>
-            <button type="button" onClick={onCancel} className={OUTLINE_BUTTON}>Cancel</button>
+            <button data-variant="secondary" type="button" onClick={onCancel} className={OUTLINE_BUTTON}>Cancel</button>
           </div>
         </div>
       )}
@@ -926,6 +927,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const yearlyRead = useValueRead(apiFetch, `/api/inspire/value/yearly?${qBase}`, refreshKey);
   const hasMvp = Boolean(item.latest);
   const viewId = useId();
+  const mvpGate = useMvpGate();
   const logRef = useRef(null);
   const [status, setStatus] = useState(null);
   const [drawer, setDrawer] = useState(null);
@@ -1008,7 +1010,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     let live = true;
     apiFetch(`/api/inspire/implement/money?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`)
       .then((data) => { if (live) { setMoney(data); setMoneyError(''); } })
-      .catch((e) => { if (live) setMoneyError(e.message); });
+      .catch((e) => { if (live && !e.dialog) setMoneyError(e.message); });
     return () => { live = false; };
   }, [hasMvp, apiFetch, qBase, useCaseId, moneyKey, refreshKey]);
   useEffect(() => {
@@ -1016,7 +1018,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     let live = true;
     apiFetch(`${SETTINGS_ROUTES.read}?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`)
       .then((data) => { if (live) { setSettingsView(data); setSettingsError(''); } })
-      .catch((e) => { if (live) setSettingsError(e.message); });
+      .catch((e) => { if (live && !e.dialog) setSettingsError(e.message); });
     return () => { live = false; };
   }, [hasMvp, apiFetch, qBase, useCaseId, moneyKey, refreshKey]);
   const [runsView, setRunsView] = useState(null);
@@ -1092,6 +1094,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const scope = useMemo(() => mvpScope(stepsNow, latest), [stepsNow, latest]);
   const sorted = useMemo(() => sortedTo(stepsNow, latest), [stepsNow, latest]);
   const progress = mvpProgressSummary(stages, latest, { now, stalled, repair });
+  const question = String(item.uc?.Statement ?? item.uc?.statement ?? '').trim();
   const row = useMemo(() => (item.uc ? catalogRow(item.uc, 0, { statusOf: () => item.state }) : null), [item.uc, item.state]);
   const { percent: shownPercent, step: shownStep } = railProgress(chip, progress);
   useEffect(() => {
@@ -1109,8 +1112,11 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setCollected({ at: refreshKey, entries: next });
     setCollectError(saveCollectedVibes(collectedKey, next) ? '' : COLLECT_LOST);
   };
-  const addAsk = (text, replaces = []) => keepCollected(rephrasedAsk(text, replaces)
-    .reduce((list, out) => collectRemoval(list, out.id, out.label, out.text), collectAsk(vibes, text)));
+  const addAsk = (text, replaces = []) => {
+    const next = rephrasedAsk(text, replaces).reduce((list, out) => collectRemoval(list, out.id, out.label, out.text), collectAsk(vibes, text));
+    keepCollected(next);
+    return next;
+  };
   const removeAsk = (asset, ask) => keepCollected(collectRemoval(vibes, asset.id, asset.label, ask));
   const dropAsk = (entry) => keepCollected(dropCollected(vibes, entry));
   const openFeatures = (seed = null) => {
@@ -1118,16 +1124,22 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setFeatures((prev) => ({ at: (prev?.at || 0) + 1, seed }));
   };
   const addFeature = (text, replaces) => {
-    addAsk(text, replaces);
+    const next = addAsk(text, replaces);
     const reported = features?.seed?.feedback;
-    if (!reported) return;
+    if (!reported) return next;
     setFeatures((prev) => (prev ? { ...prev, seed: { ...prev.seed, feedback: null } } : prev));
     issues.setStatus(reported, 'vibe', text.trim()).catch((e) => setError(`The vibe is added, but go/inspire could not mark the reported issue: ${e.message}`));
+    return next;
   };
-  const closeFeatures = () => setFeatures(null);
-  const openSettings = () => {
+  const keepTyped = (typed, replaces = []) => (typeof typed === 'string' && typed.trim() ? addFeature(typed, replaces) : vibes);
+  const closeFeatures = (typed, replaces) => {
+    keepTyped(typed, replaces);
     setFeatures(null);
-    onEdit({ step: 'vibes', collected: vibes }, live);
+  };
+  const openSettings = (typed, replaces) => {
+    const collected = keepTyped(typed, replaces);
+    setFeatures(null);
+    onEdit({ step: 'vibes', collected }, live);
   };
   const openDrawer = (id) => {
     setCardFailed(false);
@@ -1257,8 +1269,8 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   // RC6-D-05: the uninstall row is the newest version; the version it uninstalled is the newest built one before it.
   const builtBefore = uninstalled ? ([...history].sort((a, b) => (b?.spec_version || 0) - (a?.spec_version || 0)).find((r) => IMPLEMENT_DONE_STATUSES.includes(String(r?.status)))?.spec_version ?? null) : null;
   const nextSpec = built && latest ? rebuildSpec(latest, vibes) : null;
-  const choices = builtOn != null && String(nextSpec?.vibes ?? '').trim()
-    ? vibePreviousChoices(liveVersionForVibes(history), (latest?.spec_version ?? 0) + 1, Boolean(nextSpec.outputs?.alert)) : [];
+  const choices = builtOn != null && nextSpec
+    ? vibePreviousChoices(liveVersionForVibes(history), (latest?.spec_version ?? 0) + 1, Boolean(nextSpec.outputs?.alert), liveAppVersion(history) != null) : [];
   const versionLines = appVersionLines(history);
   const buildAgain = canBuildAgain(latest, { edited, missing });
   const sendsAgain = buildAgain && !IMPLEMENT_DONE_STATUSES.includes(String(latest?.status || ''));
@@ -1278,8 +1290,11 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setRebuildError(TERMINAL_NEEDS_CHANGE);
     return false;
   };
-  const rebuild = async () => {
+  const rebuild = async (typed, replaces) => {
     setRebuildError('');
+    return rebuildAsks(keepTyped(typed, replaces));
+  };
+  const rebuildAsks = async (vibes) => {
     if (!vibes.length) {
       if (await sendAgain()) setFeatures(null);
       return;
@@ -1354,7 +1369,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </p>
         <p>Subscribers on the job task: {alertAsset.subscribers ?? 'not recorded'}</p>
         <p>Last check: {alertAsset.check_state || 'not checked yet'}</p>
-        <p className="text-text-secondary">It runs after each scheduled or full run of the job and notifies once per run, only when the condition holds. Preview re-runs never send it.</p>
+        <p className="text-text-secondary">It checks after each job run and notifies only when the condition holds. Preview re-runs never send it.</p>
       </>
     );
   };
@@ -1374,7 +1389,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const choicesNow = protection ? protectionChoices(protection)
     : buildAgain && !dataStop && latest?.status === 'failed' && !userCancel ? (stopped
       ? stoppedChoices({ notebookUrl: notebook?.href || '' })
-      : failureChoices(latest, { technique: fieldOf(item.uc || {}, 'Analytics Technique', 'analytics_technique'), notebookUrl: notebook?.href || '' })) : [];
+      : failureCardChoices(latest, { technique: fieldOf(item.uc || {}, 'Analytics Technique', 'analytics_technique'), notebookUrl: notebook?.href || '' })) : [];
   const writeNotebook = async () => {
     setWritingNotebook(true);
     setError('');
@@ -1395,7 +1410,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       const data = await apiFetch(`/api/inspire/implement/context?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`);
       setSourceNow(liveSourceNow(data));
       const now = data.app_unreadable?.text
-        || 'go/inspire checked the sources again: the App can read them. Start the build once more to continue.';
+        || 'The App can read the sources now. Start the build again.';
       setProtectionCopy([before, now].filter(Boolean).join('. '));
     } catch (e) {
       setProtectionCopy([before, `go/inspire could not check the sources again: ${e.message}`].filter(Boolean).join('. '));
@@ -1531,11 +1546,11 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       }
       // REQ-406: a check shows its refusal inline (Check again, See the grant) and never opens Permission Required; only a grant action raises.
       const readsUrl = `/api/inspire/implement/app-reads?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`;
-      let got = await apiPostJson(readsUrl, { action }, { raise: action === 'grant' });
+      let got = await apiPostJson(readsUrl, { action, quiet: true }, { raise: action === 'grant' });
       // RC7W-W6-02: a slow read check answers { state: 'checking' } inside the proxy limit; the page asks again until it has the answer.
       for (let n = 0; got.state === 'checking' && n < 20; n += 1) {
         await new Promise((done) => setTimeout(done, 3000));
-        got = await apiPostJson(readsUrl, { action }, { raise: action === 'grant' });
+        got = await apiPostJson(readsUrl, { action, quiet: true }, { raise: action === 'grant' });
       }
       setReadsResult({ ...got, version: latest?.spec_version, action });
       if (got.objects) setViewerReads({ version: latest?.spec_version, tables: got.tables || [], user: got.mode === 'user', permissions: got.permissions || [] });
@@ -1578,14 +1593,14 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       <div className="flex items-start gap-2.5">
         <AlertTriangle size={16} className="mt-px shrink-0 text-warning-fg" aria-hidden />
         <div className="min-w-0 space-y-1 text-warning-fg">
-          <p className="text-[13px] font-semibold">Permission needed</p>
+          <p className="text-[13px] font-semibold">{permissionNoteHeading(noteGrants)}</p>
           {[...new Set(noteGrants.map((g) => g?.why).filter(Boolean))].map((why) => <p key={why}>{why}</p>)}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" data-permission-see="" onClick={() => raisePermissions(noteGrants, { retry: () => loadStatus().catch(() => {}) }, { explicit: true })}
+        <button data-variant="secondary" type="button" data-permission-see="" onClick={() => raisePermissions(noteGrants, { retry: () => loadStatus().catch(() => {}) }, { explicit: true })}
           className="inline-flex h-8 items-center justify-center px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle">See the grant</button>
-        <button type="button" data-permission-request="" onClick={() => raisePermissions(noteGrants, { retry: () => loadStatus().catch(() => {}) }, { explicit: true })}
+        <button data-variant="secondary" type="button" data-permission-request="" onClick={() => raisePermissions(noteGrants, { retry: () => loadStatus().catch(() => {}) }, { explicit: true })}
           className="text-xs text-text-secondary underline underline-offset-2 hover:text-text-primary">Request permission</button>
       </div>
     </section>
@@ -1627,26 +1642,26 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </div>
       )}
       {grantedAll && latest?.asset_status?.app?.state === 'failed' && (
-        <button type="button" data-app-publish="" onClick={rerun} disabled={rerunBusy}
+        <button data-variant="secondary" type="button" data-app-publish="" onClick={rerun} disabled={rerunBusy}
           className="rounded-md border border-warning/40 px-2.5 py-1 text-[12px] font-medium text-warning-fg hover:bg-warning-bg/70 disabled:opacity-60">Publish now</button>
       )}
       {readsLeft.tables.length > 0 && (() => {
         // REQ-082: one primary action that fits the person's rights (Grant access, else See the grant in Permission Required); Check again stays quiet.
         const choices = appReadsChoices(readsLeft);
-        const primary = choices.find((c) => c.id === (readsLeft.canGrant === true ? 'grant' : 'copy'));
+        const primary = choices.find((c) => c.id === appReadsPrimaryId(readsLeft));
         const check = choices.find((c) => c.id === 'check');
         return (
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" data-app-reads-primary={primary.id} disabled={readsBusy !== ''} onClick={() => pickReads(primary)}
+            <button data-variant="secondary" type="button" data-app-reads-primary={primary.id} disabled={readsBusy !== ''} onClick={() => pickReads(primary)}
               className="inline-flex h-8 items-center justify-center gap-1.5 px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-50">
               {readsBusy === primary.id ? <Loader2 size={14} className="animate-spin" /> : null} {primary.label}
             </button>
-            <button type="button" data-app-reads-choice={check.id} disabled={readsBusy !== ''} onClick={() => pickReads(check)}
+            <button data-variant="secondary" type="button" data-app-reads-choice={check.id} disabled={readsBusy !== ''} onClick={() => pickReads(check)}
               className="text-xs text-text-secondary underline underline-offset-2 hover:text-text-primary disabled:opacity-50">
               {check.label}
             </button>
             {primary.id === 'grant' && (
-              <button type="button" data-app-reads-choice="copy" disabled={readsBusy !== ''} onClick={() => pickReads(choices.find((c) => c.id === 'copy'))}
+              <button data-variant="secondary" type="button" data-app-reads-choice="copy" disabled={readsBusy !== ''} onClick={() => pickReads(choices.find((c) => c.id === 'copy'))}
                 className="text-xs text-text-secondary underline underline-offset-2 hover:text-text-primary disabled:opacity-50">
                 {choices.find((c) => c.id === 'copy').label}
               </button>
@@ -1694,7 +1709,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </a>
       )}
       <section aria-label="Run and schedule" className={PANEL_CLASS}>
-        <SectionTitle icon={RefreshCw} title="Run and schedule" hint="Schedule and retry build a new version; a preview re-run does not" />
+        <SectionTitle icon={RefreshCw} title="Run and schedule" hint="Schedule and retry build a new version; a preview does not" />
         <div className="p-4 grid gap-5 md:grid-cols-2 text-[12px]">
           <div>
             <div className="text-xs font-bold uppercase tracking-[0.18em] text-text-secondary mb-1">Quick re-run</div>
@@ -1726,7 +1741,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               </label>
             ))}
             {widgets.length === 0 && <p className="text-xs text-text-secondary">No widgets to change; the re-run uses the job&apos;s values.</p>}
-            <p className="text-xs text-text-secondary">A preview of the notebook only. Blank fields keep the job&apos;s values, and the alert never fires on a preview.</p>
+            <p className="text-xs text-text-secondary">Preview only. Blank fields keep the job&apos;s values; no alert is sent.</p>
             <Button
               type="button"
               disabled={readOnly || rerunBusy || !latest?.job_id}
@@ -1745,7 +1760,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               <div className="space-y-1">
                 <div className="text-xs font-bold uppercase tracking-[0.18em] text-text-secondary">Failed outputs</div>
                 {failedOutputs.map((o) => (
-                  <button
+                  <button data-variant="secondary"
                     key={o.id}
                     type="button"
                     disabled={locked}
@@ -1763,7 +1778,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       </section>
       <section aria-label="History" className={PANEL_CLASS}>
         <h3>
-          <button
+          <button data-variant="secondary"
             type="button"
             aria-expanded={historyOpen}
             aria-controls={`${viewId}-history`}
@@ -1822,7 +1837,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       <TargetKpiCard view={kpiView} readOnly={readOnly} builtBefore={builtOn != null} scope={scopeFacts} />
       <UseCaseSettings view={settingsView} error={settingsError} readOnly={readOnly} impact={liveImpact(money?.run, tracked?.impact || rowImpact(latest))} scope={scopeProfile}
         onPreview={previewSetting} onSave={saveSetting} onRun={runSettings} onEdit={onEdit ? () => onEdit({ step: 'settings' }, live) : undefined}>
-        <UseCaseTables key={String(latest?.spec_version ?? '')} uc={item.uc} latest={latest} view={tablesView} readOnly={readOnly} locked={locked}
+        <UseCaseTables key={String(latest?.spec_version ?? '')} uc={item.uc} latest={latest} view={tablesView} readOnly={readOnly} locked={locked} lockedWhy={lockedReason}
           onSwaps={tableSwaps} onClassify={tableChange} onSave={submitSpec} />
       </UseCaseSettings>
       {partCards('notebook')}
@@ -1896,7 +1911,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         return (
           <AssetTile key={id} id={id} label={label} {...tileProps} building={building.has(id)} tile={tile} reason={tile.error || failedOne?.error || tile.note || ''}
             failed={failedOne} uninstall={readOnly ? null : assetUninstall(id, latest, live, tile.row?.name || '')}
-            onAdd={readOnly ? null : id === 'alert' ? () => openDrawer(id) : onEdit ? () => onEdit({ step: 'delivery' }, live) : null} onVersions={() => openDrawer(id)} />
+            onAdd={readOnly ? null : id === 'alert' ? () => openDrawer(id) : onEdit ? () => onEdit({ step: 'delivery', add: id }, live) : null} onVersions={() => openDrawer(id)} />
         );
       })}
     </ul>
@@ -1946,7 +1961,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       {edited && (
         <div className="border border-error/30 bg-error-bg rounded-lg px-3 py-2 text-[12px] space-y-2">
           <p className="text-error-fg">
-            {statusReason(latest) || 'The notebook was edited after go/inspire last built it, so this version did not rebuild it.'}
+            {statusReason(latest) || 'The notebook was edited after the last build, so this version did not rebuild it.'}
           </p>
           <Button type="button" disabled={locked} title={lockedReason || undefined} onClick={() => submitNext({ confirm_notebook_overwrite: true })} size="sm">
             {submitBusy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Rebuild and overwrite the edits
@@ -1958,7 +1973,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const needsAttention = Boolean(failureBanner) || Boolean(readsCard) || Boolean(rebuildBanner) || missing.length > 0 || Boolean(edited) || Boolean(held);
 
   const stop = stopAction && (
-    <button type="button" data-stop-build="" disabled={readOnly || actionBusy !== ''} title={lockedReason || undefined} onClick={() => runControl(stopAction)} className={DANGER_BUTTON}>
+    <button data-variant="secondary" type="button" data-stop-build="" disabled={readOnly || actionBusy !== ''} title={lockedReason || undefined} onClick={() => runControl(stopAction)} className={DANGER_BUTTON}>
       {actionBusy === `${stopAction.asset}:${stopAction.action}` ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />} {stopAction.label}
     </button>
   );
@@ -1971,6 +1986,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="line-clamp-2 break-words text-lg font-bold text-text-primary" title={item.name}>{item.name}</h2>
+            {question && <p data-use-case-question="" dir="auto" className="mt-0.5 line-clamp-2 break-words text-sm text-text-secondary">{question}</p>}
             <div data-use-case-meta="" className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary">
               {row?.domain && <span className="whitespace-nowrap"><bdi>{row.domain}</bdi>{row.subdomain && <> › <bdi>{row.subdomain}</bdi></>}</span>}
               {latest?.spec_version != null && <span className="whitespace-nowrap font-mono">· v{latest.spec_version}</span>}
@@ -1982,14 +1998,17 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </div>
         <div className={HEADER_ACTIONS}>
           {readOnly ? (built && onOpenDemoMvp && (
-            <Button type="button" data-demo-open-mvp={useCaseId} onClick={onOpenDemoMvp} size="sm">
+            <>
+            <Button type="button" data-demo-open-mvp={useCaseId} onClick={mvpGate.gate(onOpenDemoMvp)} size="sm">
               <ArrowRight size={14} /> Open MVP
             </Button>
+            {mvpGate.dialog}
+            </>
           )) : built ? (
             <>
               {/* REQ-608 value#11: a Ready MVP's next step is one filled primary first in the row; the rest are secondary. */}
               {latest?.app_url && (
-                <a data-open-app="" href={latest.app_url} target="_blank" rel="noreferrer"
+                <a data-variant="primary" data-open-app="" href={latest.app_url} target="_blank" rel="noreferrer"
                   className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary-solid px-2.5 py-1.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover glow-focus">
                   <ExternalLink size={14} /> <span className={PHONE_ICON_ONLY}>Open App</span>
                 </a>
@@ -2003,7 +2022,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
                   <Sparkles size={14} /> {CHANGE_CHOICES_LABEL}
                 </Button>
               )}
-              <button type="button" disabled={active || submitBusy} title={active ? 'Wait for this run to finish' : undefined} onClick={() => setUninstalling(true)} className={DANGER_BUTTON}>
+              <button data-variant="secondary" type="button" disabled={active || submitBusy} title={active ? 'Wait for this run to finish' : undefined} onClick={() => setUninstalling(true)} className={DANGER_BUTTON}>
                 <Trash2 size={14} /> <span className={PHONE_ICON_ONLY}>Uninstall this use case</span>
               </button>
             </>
@@ -2046,9 +2065,9 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         <ConfirmDialog title={`Uninstall everything ${item.name || displayId(useCaseId)} built`} confirmLabel={`Uninstall ${item.name || displayId(useCaseId)}`} useCaseId={useCaseId} busy={submitBusy}
           onCancel={() => setUninstalling(false)} onConfirm={uninstallAll}>
           <p>
-            go/inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert, the App&apos;s Lakebase copy and every version kept live, in a new version of this MVP. A build job that is still running stays until its run ends, and go/inspire says so.
+            go/inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert, the App&apos;s Lakebase copy and every version kept live, in a new version of this MVP. A build job still running stays until its run ends.
           </p>
-          <p>The result tables, the history and any notebook Discover wrote for this use case stay. An App, dashboard or Genie Agent that other use cases share stays for them, and go/inspire takes this use case&apos;s part out of it.</p>
+          <p>The result tables, the history and any notebook Discover wrote for this use case stay. Anything other use cases share stays for them; only this use case&apos;s part comes out.</p>
           {sharingUseCases.length > 0 && (
             <div data-uninstall-shared="" className="space-y-1">
               <p className="font-semibold">Uninstalling this use case also uninstalls the use cases that share its App:</p>
@@ -2102,7 +2121,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       {features && !readOnly && built && (
         <VibeFeatures key={features.at} name={item.name} entries={vibes} assets={pickable} seed={features.seed} active={active} busy={submitBusy}
           error={rebuildError || error} built={builtOn} choices={choices} previous={previous} blocked={rebuildBlocked}
-          onPrevious={setPrevious} onAdd={addFeature} onDrop={dropAsk} onRemoveAsk={removeAsk} onRebuild={rebuild} onOpenSettings={onEdit ? openSettings : null} onClose={closeFeatures} />
+          onPrevious={setPrevious} onDrop={dropAsk} onRemoveAsk={removeAsk} onRebuild={rebuild} onOpenSettings={onEdit ? openSettings : null} onClose={closeFeatures} />
       )}
     </div>
     </>

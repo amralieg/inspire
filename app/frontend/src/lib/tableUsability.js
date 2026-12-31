@@ -40,3 +40,8 @@ export function busySwapRows(list) {
 export function unusableSwapRows(list) {
   return (list || []).map((u) => ({ table: u.table, usable: false, unusable_reason: u.reason || UNUSABLE_TYPE_FALLBACK, matched: 0, total: 0, copy: false }));
 }
+
+/** REQ-378: the reasons a schema or catalog listing failed, each said once however many listings failed with it. */
+export function listErrorLines(listed, catalogSchemas) {
+  return [...new Set([...Object.values(listed || {}), ...Object.values(catalogSchemas || {})].map((l) => l && l.error).filter(Boolean))];
+}

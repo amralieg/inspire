@@ -26,7 +26,7 @@ export default function ActivityFeed({ steps, live }) {
       <div className="mb-2 flex items-center gap-2">
         <h2 className="text-base font-semibold text-text-primary">What go/inspire is doing</h2>
         {live && (
-          <button type="button" onClick={jump} className="ms-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-text-secondary hover:bg-bg-subtle">
+          <button data-variant="secondary" type="button" onClick={jump} className="ms-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-text-secondary hover:bg-bg-subtle">
             <ArrowDown size={14} aria-hidden="true" /> Jump to latest
           </button>
         )}

@@ -1,9 +1,10 @@
 import json
 import os
-import shutil
 import subprocess
 
 import pytest
+
+from _agentload import node_runs
 
 JOB_PARAMS_JS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "backend", "lib", "inspireJobParams.js"))
 SAMPLES = ["genie,agent_endpoint", "Acme, Inc. (R&D) #1", " lead", "trail ", "x" * 300, " " * 10 + "y" * 300,
@@ -46,12 +47,12 @@ def drifts(agent, backend):
     return found
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not node_runs(), reason="node is not installed or cannot run")
 def test_the_agent_and_the_app_clean_every_tag_the_same_way_for_each_resource_kind(agent_ns):
     assert drifts(agent_side(agent_ns["JobLauncher"]), backend_side()) == []
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not node_runs(), reason="node is not installed or cannot run")
 @pytest.mark.parametrize("drift", ["T.RESOURCE_TAG_RULES.job.keyMax = 128;", "T.RESOURCE_TAG_RULES.job.valueBad = /[^A-Za-z0-9 +=.:/@_,-]/g;",
                                    "T.RESOURCE_TAG_RULES.job.value = /^[\\d \\w+\\-=.:/@,]*$/;", "T.RESOURCE_TAG_RULES.uc.keyBad = /[^A-Za-z0-9_.]/g;",
                                    "T.RESOURCE_TAG_RULES.uc.valueMax = 200;"])
@@ -59,7 +60,7 @@ def test_the_parity_check_catches_a_backend_rule_that_drifts(agent_ns, drift):
     assert drifts(agent_side(agent_ns["JobLauncher"]), backend_side(drift)), drift
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not node_runs(), reason="node is not installed or cannot run")
 @pytest.mark.parametrize("kind,field,value", [("job", "key_max", 126), ("app", "key_chars", "A-Za-z0-9_."), ("job", "value_chars", "A-Za-z0-9 +=.:/@_,-")])
 def test_the_parity_check_catches_a_notebook_rule_that_drifts(agent_ns, monkeypatch, kind, field, value):
     launcher = agent_ns["JobLauncher"]
@@ -70,7 +71,7 @@ def test_the_parity_check_catches_a_notebook_rule_that_drifts(agent_ns, monkeypa
     assert drifts(agent_side(launcher), backend), (kind, field, value)
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not node_runs(), reason="node is not installed or cannot run")
 def test_the_parity_check_catches_a_list_separator_that_drifts(agent_ns, monkeypatch):
     backend = backend_side()
     monkeypatch.setattr(agent_ns["JobLauncher"], "TAG_LIST_SEP", "+")

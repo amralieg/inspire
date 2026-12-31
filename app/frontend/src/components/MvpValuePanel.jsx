@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import CalculateValueDialog from './CalculateValueDialog';
 import { Loader2 } from 'lucide-react';
 import ValueBox from './ValueBox';
+import ValueBigNumber from './ValueBigNumber.jsx';
+import ValueDisclaimer from './ValueDisclaimer';
 import MeasureSettings from './valueWizard/MeasureSettings.jsx';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { trackingIdOf } from '../lib/useCaseFields';
@@ -30,13 +32,17 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
   const totals = useValueRead(apiFetch, `/api/inspire/value/totals?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}`, tick);
   const summary = totals?.use_cases?.[id] || null;
   if (!totals) return null;
-  const saved = calculated.byId[id] || null;
-  const status = summary?.status || (saved ? (saved.yearly?.calculated ? 'calculated' : 'estimated') : 'none');
+  const savedRaw = calculated.byId[id] || null;
+  const saved = savedRaw && { ...savedRaw, yearly: shownYearly(summary?.status === 'estimated' && savedRaw.yearly ? { ...savedRaw.yearly, calculated: false } : savedRaw.yearly, savedRaw.answers?.plan?.review) };
+  const answered = calculated.savedOf(id); // REQ-UPG-01 (D-C73-2): saved answers without a yearly still seed the dialog and earn Edit
+  const status = (summary?.status !== 'none' && summary?.status) || (saved ? (saved.yearly?.calculated ? 'calculated' : 'estimated') : 'none'); // REQ-UPG-01: totals say none for upgraded saved answers; the box shows the saved value, so the status follows it
   // FX-52 (D51): Inspire's own estimate, an out-of-date one or none at all is not a value the person calculated: ask them to.
   const loading = !saved && !calculated.loaded && !summary;
-  const none = !loading && !saved && ['none', 'estimated', 'not_estimated'].includes(status);
+  const none = !loading && !saved && !(answered && status === 'estimated') && ['none', 'estimated', 'not_estimated'].includes(status);
   const editable = !none && (status === 'calculated' || status === 'estimated');
   return (
+    <>
+    {!loading && !none && <ValueDisclaimer />}
     <section data-mvp-value="" aria-label="Value of this use case" className="max-w-full rounded-xl border border-border bg-surface px-4 pb-5 pt-3">
       <h3 className="text-sm font-semibold text-text-primary">Value of this use case</h3>
       <div className="mt-2 flex flex-wrap items-center gap-4">
@@ -44,14 +50,16 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
         {!loading && !none && <ValueBox yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} summary={summary} status={status} canCalculate onCalculate={() => setCalc(true)} />}
         {none && <ValueBox canCalculate onCalculate={() => setCalc(true)} status="none" />}
         {none && <p data-value-none="" className="min-w-0 flex-1 text-[12px] text-text-secondary">No value yet</p>}
-        {editable && <button type="button" className={btn} onClick={() => setCalc(true)}>Edit</button>}
+        {editable && <button data-variant="secondary" type="button" className={btn} onClick={() => setCalc(true)}>Edit</button>}
         {status === 'measured' && <p className="min-w-0 flex-1 text-[12px] text-text-secondary">This amount is measured by the MVP, so it cannot be edited here.</p>}
       </div>
+      {!loading && !none && status !== 'measured' && <ValueBigNumber yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} answers={saved?.answers || answered?.answers} onOpen={() => setCalc(true)} />}
       {status === 'measured' && measure && <div className="mt-3"><MeasureSettings measure={measure} /></div>}
       {calc && (
         <CalculateValueDialog uc={uc} table={tableOfUseCase(uc)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDatabase} warehouseId={warehouseId}
-          sessionId={sessionId} saved={saved?.answers || null} version={saved?.version || null} values={values} measure={measure} onClose={() => setCalc(false)} />
+          sessionId={sessionId} saved={answered?.answers || null} version={answered?.version || null} values={values} measure={measure} onClose={() => setCalc(false)} />
       )}
     </section>
+    </>
   );
 }

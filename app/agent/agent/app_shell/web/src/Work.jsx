@@ -66,7 +66,7 @@ export function useActs({ pageId, similarBy, onActed, labelOf }) {
     const mine = ++told.current;
     setSaid({ key: one == null ? 'all' : String(one), text });
     toast(text, 'info', { actions: undoing, ms: UNDO_MS });
-    onActed();
+    onActed(out);
     const by = (similarBy || []).map((b) => b?.filter).filter(Boolean);
     if (about && by.length) {
       getSimilar(pageId, about.record_key, by).then((found) => {

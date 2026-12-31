@@ -98,7 +98,7 @@ test('columns and values of every table, the use case\u2019s own included, are r
 
 const { RUN_NO_APP_TOKEN } = require('../lib/ucReads');
 const cannotRead = (names) => `The App can't read ${names}. Pick tables and files the App can read, or ask your data owner for access`; // file paths
-const tableCannotRead = () => "The App can't read this source table. Pick tables the App can read, or ask your data owner for access";
+const tableCannotRead = () => "You can't read 1 source table; ask the owner for SELECT";
 const insertedSpec = (made) => JSON.parse(made.sqlCalls.find((c) => /^INSERT/.test(String(c.sql)) && String(c.sql).includes('__inspire_implement'))
   .parameters.find((p) => p.name === 'spec').value);
 const DB = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' };
@@ -173,7 +173,7 @@ test('a Databricks AI notebook run checks only the chosen use cases\u2019 tables
   });
   await withApp({ ucMetadata: 'main.s.orders', readableTables: { [APP_TOKEN]: ['main.s.orders'] } }, async (url, made) => {
     const got = await generate(url);
-    assert.deepEqual([got.status, got.data], [403, { error: tableCannotRead(), unreadable: ['main.s.returns'] }]);
+    assert.deepEqual([got.status, got.data], [403, { error: tableCannotRead(), unreadable: ['main.s.returns'], permissions: [], request: 'inspire' }]);
     assert.deepEqual([made.flagged, made.jobs], [[], []]);
   });
   await withApp({ ucMetadata: 'main.s.orders', ...APP_ONLY }, async (url, made) => {
@@ -208,6 +208,21 @@ test('the readiness count of any table reads as the App in both discovery modes,
       assert.equal(got.data.skipped, false, `${modes[table]} counts the rows before Genie starts`);
     }
     assert.deepEqual(counts(made), [APP_TOKEN, APP_TOKEN]);
+  });
+});
+
+// REQ-C47-002 (D-AMR-04): the readiness route carries the plain history sentence when the data holds less history than the use case needs.
+test('REQ-C47-002: the readiness route returns history_reason for a one-month source against a six-month need, and none when it holds enough', async () => {
+  const need = { periods: 6, grain: 'month' };
+  const count = (url, history) => call(url, `/api/inspire/implement/readiness?${Q}`, { method: 'POST', body: { table: 'main.s.orders', columns: [], window: { column: 'sold_at' }, history } });
+  await withApp({ readinessRows: [{ row_count: '900', history_first: '2026-05-01', history_last: '2026-05-31' }] }, async (url) => {
+    const short = await count(url, need);
+    assert.equal(short.status, 200, JSON.stringify(short.data));
+    assert.match(short.data.history_reason, /needs 6 months of history, the data has 31 days\. Build is blocked/);
+    assert.equal((await count(url, undefined)).data.history_reason, undefined, 'no need sent, no refusal');
+  });
+  await withApp({ readinessRows: [{ row_count: '900', history_first: '2026-01-01', history_last: '2026-07-01' }] }, async (url) => {
+    assert.equal((await count(url, need)).data.history_reason, undefined);
   });
 });
 
@@ -318,6 +333,21 @@ test('the free table search reads a table the person can read in any catalog, wi
     const match = readsOf(made, /SELECT COUNT\(\*\) AS matched/)[0];
     assert.equal(match.token, APP_TOKEN);
     assert.equal(match.parameters.find((p) => p.name === 'oc').value, 'inspire_kinds_rc7');
+  });
+});
+
+test('REQ-418 C87-IMPL-LOOKUP-FALSE-DENY: a table the person cannot read is refused in the person\u2019s name, never as the App\u2019s (App can read it)', async () => {
+  const denied = '[PERMISSION_DENIED] User does not have SELECT on Table other.x.trips_copy';
+  await withApp({ tokenKind: 'person', probeErrors: { '`other`.`x`.`trips_copy`': denied } }, async (url, made) => {
+    const got = await call(url, `/api/inspire/implement/table-lookup?${Q}&source=${encodeURIComponent(SAMPLE)}&table=other.x.trips_copy`);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.deepEqual([got.data.readable, got.data.reason], [false, `${require('../lib/ucReads').runUnreadableTablesText(['other.x.trips_copy'])}.`]);
+    assert.doesNotMatch(got.data.reason, /The App/);
+    assert.equal(readsOf(made, /SELECT COUNT\(\*\) AS matched/).length, 0);
+  });
+  await withApp({ tokenKind: 'app', probeErrors: { '`other`.`x`.`trips_copy`': denied } }, async (url) => {
+    const got = await call(url, `/api/inspire/implement/table-lookup?${Q}&source=${encodeURIComponent(SAMPLE)}&table=other.x.trips_copy`);
+    assert.match(got.data.reason, /^The App can't read other\.x\.trips_copy: no read access\./);
   });
 });
 

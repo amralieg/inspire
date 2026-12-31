@@ -28,6 +28,7 @@ LEFT_OUT = ("SHA256SUMS", "inspire-app.part01", "inspire-assets.part01")
 TAG = re.compile(r"v[0-9]\.[0-9]\.[0-9](-rc\.[0-9])?")
 EXTRA = re.compile(rc_settings.need(S, "extra_leak_pattern"))
 REVIEWED = tuple(S.get("reviewed_leak_lines") or ())
+THIRD_PARTY = tuple(json.loads((pathlib.Path(__file__).resolve().parent / "reviewed_leak_lines.json").read_text(encoding="utf-8")))
 LONG_REVIEWED = dict(S.get("reviewed_long_numbers") or {})
 TRIES = 6
 NETWORK_ERROR = re.compile(r"timed? ?out|connection|resolve|temporar|reset|unreachable|502|503|504|TLS|EOF", re.I)
@@ -121,7 +122,7 @@ def leak_scan(release, notes):
         for pattern in (rules["LEAK"], EXTRA):
             for m in pattern.finditer(text):
                 line = text[max(0, m.start() - 60):m.end() + 60].replace("\n", " ")
-                if not any(b in line for b in (*rules["BENIGN"], *REVIEWED)):
+                if not any(b in line for b in (*rules["BENIGN"], *REVIEWED, *THIRD_PARTY)):
                     hits.append(f"{label}: {line}")
         for m in rules["LONG"].finditer(text):
             if not rules["synthetic"](m.group(0)) and m.group(0) not in LONG_REVIEWED:
@@ -167,6 +168,16 @@ def prune_dry(key):
     for name in (f"{key}-b", key):
         if (W22 / name).is_dir() and not (W22 / name).is_symlink():
             shutil.rmtree(W22 / name)
+
+
+KEEP_RELEASES = 5
+
+
+def prune_tags(releases, keep=KEEP_RELEASES):
+    if len(releases) <= keep:
+        return []
+    others = [r["tagName"] for r in releases if not r["isLatest"]]
+    return others[keep - (len(releases) - len(others)):]
 
 
 def build(args, work):
@@ -325,6 +336,10 @@ def publish(args, work, sources):
     state = {r["tagName"]: r for r in json.loads(listed or "[]")}[args.tag]
     if not state["isPrerelease"] or state["isLatest"]:
         raise SystemExit(f"rc_release: {args.tag} is not a pre-release that is not latest after the upload")
+    if args.prune_old:
+        for tag in prune_tags(json.loads(listed or "[]")):
+            run(["gh", "release", "delete", tag, "--repo", REPO, "--cleanup-tag", "--yes"], env=env, network=True)
+            say(f"deleted the old release {tag}; more than {KEEP_RELEASES} releases existed")
     say(f"release {view['url']}: {len(remote)} files, each with the sha256 of the build; pre-release {state['isPrerelease']}, "
         f"latest {state['isLatest']}")
     return view["url"]
@@ -394,6 +409,7 @@ def main():
     parser.add_argument("--defer-from", default="", help="a release tag; files with a sha256 on it wait for a server-side fill")
     parser.add_argument("--notes-file", type=pathlib.Path, default=None,
                         help="the written release notes; required for a final tag, optional for a release candidate")
+    parser.add_argument("--prune-old", action="store_true", help="after publishing, delete the oldest non-latest releases while more than 5 exist")
     parser.add_argument("--target", default="", help="the full commit SHA the new tag points at; defaults to main")
     args = parser.parse_args()
     rc_settings.require_tools(S, files=("leak_scan",), commands=("net_wait",))

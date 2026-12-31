@@ -149,6 +149,8 @@ INSPIRE_VALUE_NAME = rf"[A-Za-z_][A-Za-z0-9_]{{0,{INSPIRE_VALUE_NAME_CHARS - 1}}
 INSPIRE_VALUE_EXPRESSION_EXAMPLE = "greatest(0, margin_lost_week * WEEKS_LEFT_IN_SEASON)"
 INSPIRE_VALUE_BOUNDS_NAME = "VALUE_AT_STAKE_BOUNDS"
 INSPIRE_VALUE_BOUNDS_EXAMPLE = "{'WEEKS_LEFT_IN_SEASON': [1, 52]}"
+# REQ-1427: go/inspire's own examples in a refusal are text the repair needs, never data, so the redactor keeps them.
+INSPIRE_CONTRACT_EXAMPLES = (INSPIRE_VALUE_FORMULA_EXAMPLE, INSPIRE_VALUE_EXPRESSION_EXAMPLE, INSPIRE_VALUE_BOUNDS_EXAMPLE)
 INSPIRE_VALUE_TOLERANCE = (0.01, 0.0001)
 INSPIRE_PREVIEW_SAMPLE_COLUMN = "preview_sample_entities"
 INSPIRE_PREVIEW_SAMPLE_TEXT = "; the model trained on a preview sample of {entities} entities"
@@ -420,7 +422,22 @@ def inspire_record_key_sql(key_names, alias=""):
     return parts[0] if len(parts) == 1 else f"concat_ws(' | ', {', '.join(parts)})"
 
 
+INSPIRE_NUMBER_UNKNOWN = "unknown"
+
+
+def _inspire_finite(value) -> bool:
+    """True for a real, finite number (not None, a bool, text, NaN or infinity)."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+
+
 def inspire_number_text(value, grouped=False):
+    if not _inspire_finite(value):
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            return INSPIRE_NUMBER_UNKNOWN
+        if not _inspire_finite(value):
+            return INSPIRE_NUMBER_UNKNOWN
     text = format(_inspire_decimal.Decimal(repr(round(float(value), 10) + 0.0)), ",f" if grouped else "f")
     return text.rstrip("0").rstrip(".") if "." in text else text
 
@@ -765,6 +782,96 @@ def inspire_value_problems(value):
     return problems + ([order] if order else [])
 
 
+def inspire_formula_columns_text(numeric):
+    """FIXREADY6: a formula name the rows lack is repaired from the columns the written rows hold, so the refusal lists them (the
+    frame the code writes, not a source table: a column the writer leaves out cannot be named)."""
+    names = [str(name) for name in numeric.values() if str(name).lower() != INSPIRE_VALUE_AT_STAKE][:8]
+    held = f"the numeric columns of the rows written are {', '.join(names)}" if names else "the rows written hold no numeric column"
+    return (f"{held}: name one of them, or add the column to the frame passed to inspire_write_result in every branch of the code "
+            "that writes rows")
+
+
+def inspire_decimals_to_float(data, schema):
+    """FIXREADY6: Spark Connect hands back DECIMAL as Python Decimal, which pyarrow refuses for a DOUBLE or FLOAT field of the schema
+    createDataFrame is given. Convert only those fields, in a list of dicts, tuples or lists or in a pandas frame; all else stays."""
+    fields = getattr(schema, "fields", None)
+    if not fields:
+        return data
+    floats = [(i, f.name) for i, f in enumerate(fields) if getattr(f.dataType, "typeName", lambda: "")() in ("double", "float")]
+    if not floats:
+        return data
+    fix = lambda v: float(v) if isinstance(v, _inspire_decimal.Decimal) else v
+    if hasattr(data, "columns") and hasattr(data, "copy"):
+        frame = data.copy()
+        for _i, name in floats:
+            if name in frame.columns:
+                frame[name] = frame[name].map(fix).astype(object)
+        return frame
+    if not isinstance(data, (list, tuple)):
+        return data
+    rows = []
+    for row in data:
+        if isinstance(row, dict):
+            row = dict(row, **{name: fix(row[name]) for _i, name in floats if name in row})
+        elif isinstance(row, (list, tuple)):
+            at = {i for i, _name in floats}
+            row = type(row)(fix(v) if i in at else v for i, v in enumerate(row))
+        rows.append(row)
+    return rows
+
+
+def inspire_decimals_read(pdf, schema):
+    """REQ-1473: Spark Connect's toPandas() returns a DECIMAL column as Python Decimal objects, and pandas stops a float * Decimal with
+    'unsupported operand types for *'. A DECIMAL column with a scale becomes float64, one without a scale a nullable Int64."""
+    fields = getattr(schema, "fields", None) or []
+    for field in fields:
+        kind = field.dataType
+        if getattr(kind, "typeName", lambda: "")() != "decimal" or field.name not in getattr(pdf, "columns", []):
+            continue
+        number = pdf[field.name].map(lambda v: float(v) if isinstance(v, _inspire_decimal.Decimal) else v)
+        pdf[field.name] = number.astype("Int64") if not getattr(kind, "scale", 1) else number.astype("float64")
+    return pdf
+
+
+def inspire_guard_to_pandas(frame_classes=None):
+    """REQ-1473: every toPandas() of the run hands back its DECIMAL columns as numbers (inspire_decimals_read); installed once per class."""
+    if frame_classes is None:
+        frame_classes = []
+        for module, name in (("pyspark.sql.connect.dataframe", "DataFrame"), ("pyspark.sql.classic.dataframe", "DataFrame"),
+                             ("pyspark.sql.dataframe", "DataFrame")):
+            try:
+                frame_classes.append(getattr(__import__(module, fromlist=[name]), name))
+            except Exception:
+                pass
+    for cls in frame_classes:
+        original = getattr(cls, "toPandas", None)
+        if not callable(original) or getattr(original, "inspire_decimal_guard", False):
+            continue
+        def to_pandas(self, *args, _original=original, **kwargs):
+            return inspire_decimals_read(_original(self, *args, **kwargs), getattr(self, "schema", None))
+        to_pandas.inspire_decimal_guard = True
+        try:
+            cls.toPandas = to_pandas
+        except (AttributeError, TypeError):
+            pass
+
+
+def inspire_guard_decimals(session):
+    """FIXREADY6: every createDataFrame of the run converts Decimal to float for the DOUBLE and FLOAT fields of its schema."""
+    original = getattr(session, "createDataFrame", None)
+    if not callable(original) or getattr(original, "inspire_decimal_guard", False):
+        return session
+    def create(data, schema=None, *args, **kwargs):
+        return original(inspire_decimals_to_float(data, schema), schema, *args, **kwargs)
+    create.inspire_decimal_guard = True
+    try:
+        session.createDataFrame = create
+    except (AttributeError, TypeError):
+        pass
+    inspire_guard_to_pandas()
+    return session
+
+
 def inspire_value_formula(value, schema):
     text = (value or {}).get("formula")
     rule = (f"define {INSPIRE_VALUE_FORMULA_NAME} at top level, after the Parameters cell: the {INSPIRE_VALUE_AT_STAKE} formula in "
@@ -804,7 +911,7 @@ def inspire_value_formula(value, schema):
             parts.append(("constant", float(constants[name]), kind, name))
         else:
             problems.append(f"{{{name}}} in {INSPIRE_VALUE_FORMULA_NAME} is neither a numeric column of the rows nor a number "
-                            "constant defined at top level")
+                            "constant defined at top level; " + inspire_formula_columns_text(numeric))
     parts.append(("text", text[at:]))
     words = "".join(part[1] for part in parts if part[0] == "text")
     if "{" in words or "}" in words:
@@ -962,7 +1069,7 @@ def inspire_value_expression(value, schema, formula):
             used.append(name)
         else:
             problems.append(f"{name} in {INSPIRE_VALUE_EXPRESSION_NAME} is neither a numeric column of the rows nor a number constant "
-                            "defined at top level")
+                            "defined at top level; " + inspire_formula_columns_text(numeric))
     if not problems and set(used) != set(shown):
         extra, missing = sorted(set(used) - set(shown)), sorted(set(shown) - set(used))
         problems.append(f"{INSPIRE_VALUE_EXPRESSION_NAME} must name the same assumption constants as {INSPIRE_VALUE_FORMULA_NAME}, so "
@@ -2398,6 +2505,15 @@ def inspire_ai_status_sql(table, use_case_id, ai, tier):
             f"{inspire_ai_flagged_sql(tier, 't')} AND nullif(trim(t.{INSPIRE_AI_FACTS}), '') IS NOT NULL")
 
 
+def inspire_ensure_actions(spark, table, schema, out=print):
+    missing = inspire_history_missing([name for name, _kind in schema or []], INSPIRE_ACTION_COLUMNS + INSPIRE_KEPT_COLUMNS)
+    added = inspire_add_required_columns(spark, table, missing, existing={str(name).lower() for name, _kind in schema or []}) if missing else []
+    if added:
+        out(f"Actions: added {', '.join(added)} to {table}, where Inspire keeps what people do with each record; "
+            "the rows already there hold NULL in them")
+    return added
+
+
 def inspire_ensure_ai(spark, table, schema, ai, out=print):
     missing = inspire_history_missing([name for name, _kind in schema or []], inspire_ai_columns(ai))
     if not missing:
@@ -2618,6 +2734,10 @@ def inspire_apply_setting(row, setting, scope, out=print, into=None):
     if problem:
         out(f"Settings: the App holds a value for {name} outside what the run accepts ({problem}), so this run keeps the notebook's value")
         return None
+    if name in INSPIRE_DENOMINATOR_RULES and name not in held_in:
+        scope.setdefault("INSPIRE_SETTINGS_APPLIED", {})[name] = text
+        out(f"Settings: {name} is {text} for this run, as {row.get('changed_by') or 'someone'} set it in the App; inspire_accepted reads it")
+        return None
     if name not in held_in or isinstance(held_in.get(name), bool):
         out(f"Settings: the App holds {text} for {name}, but this notebook does not read the {name} widget into a variable of that "
             f"name, so this run keeps the widget's value; {inspire_rebuild_action()} so the App's settings apply")
@@ -2730,6 +2850,9 @@ def inspire_read_names(scope):
     while todo:
         code = todo.pop()
         seen.update(code.co_names)
+        if "inspire_accepted" in code.co_names:
+            seen.update(name for item in code.co_consts for name in ((item,) if isinstance(item, str) else item if isinstance(item, tuple) else ())
+                        if isinstance(name, str) and name in INSPIRE_DENOMINATOR_RULES)
         todo.extend(item for item in code.co_consts if hasattr(item, "co_names"))
     return seen
 
@@ -3612,7 +3735,7 @@ INSPIRE_THRESHOLD_LABELS = {}
 
 
 def inspire_missed_text(missed, accepted):
-    if missed is None:
+    if missed is None or (accepted is not False and isinstance(missed, (list, dict, tuple)) and not missed):
         return ""
     if accepted is not False:
         raise ValueError("inspire_write_result takes missed= only with accepted=False: the thresholds no model passed")
@@ -4262,6 +4385,7 @@ def inspire_merge_run(spark, table, stage, out=print, ai=None, ai_cap=INSPIRE_AI
         added = inspire_add_required_columns(spark, table, schema, existing={str(name).lower() for name, _kind in existing})
         if added:
             out(f"Business output: added {', '.join(added)} to {table}; the rows already there hold NULL in them")
+        inspire_ensure_actions(spark, table, existing, out=out)
         if ai:
             inspire_ensure_ai(spark, table, existing, ai, out=out)
         unwritten = [name for name, _kind in existing if str(name).lower() not in {str(c).lower() for c in columns}
@@ -4532,9 +4656,17 @@ def inspire_record_denominator(key, count):
     if key not in {rule[0] for rule in INSPIRE_DENOMINATOR_RULES.values()}:
         raise ValueError(f"inspire_record_denominator takes one of {', '.join(sorted({r[0] for r in INSPIRE_DENOMINATOR_RULES.values()}))}, "
                          f"not {key!r}")
-    value = float(count)
-    if not _inspire_math.isfinite(value) or value < 0:
-        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, not {count!r}")
+    if count is None:
+        # g1469d: a count the run never measured (no baseline was computed) is unknown, never a number: nothing is recorded, so the
+        # criterion keeps its failure and the run stays not reliable (inspire_apply_denominators).
+        INSPIRE_DENOMINATORS.pop(key, None)
+        return None
+    try:
+        value = float(count)
+    except (TypeError, ValueError):
+        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}") from None
+    if isinstance(count, bool) or not _inspire_math.isfinite(value) or value < 0:
+        raise ValueError(f"inspire_record_denominator takes a finite count of 0 or more, or None when the run did not measure it, not {count!r}")
     INSPIRE_DENOMINATORS[key] = value
     return count
 
@@ -4721,7 +4853,12 @@ def inspire_record_no_data(session, table, use_case_id, run_id, reason, out=prin
 # The one value calculator and spec builder: the agent execs this source and every generated notebook inlines it,
 # so the card estimate and the run price a spec with the same code.
 def inspire_money_short(amount) -> str:
-    amount = float(amount)
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        return INSPIRE_NUMBER_UNKNOWN
+    if not _inspire_finite(amount):
+        return INSPIRE_NUMBER_UNKNOWN
     for size, suffix in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
         if abs(amount) >= size:
             return f"{amount / size:,.1f}".rstrip("0").rstrip(".") + suffix

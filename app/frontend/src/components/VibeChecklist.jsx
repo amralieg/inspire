@@ -105,7 +105,7 @@ export default function VibeChecklist({ checklist, assets = {}, compact = false,
             </button>
           )}
           {onEdit && (
-            <button type="button" onClick={onEdit} className={OUTLINE_BUTTON}>
+            <button data-variant="secondary" type="button" onClick={onEdit} className={OUTLINE_BUTTON}>
               <Pencil size={14} /> {VIBE_FEATURES_LABEL}
             </button>
           )}

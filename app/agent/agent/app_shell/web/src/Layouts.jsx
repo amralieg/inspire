@@ -14,7 +14,7 @@ import { tableContext } from './explain.js';
 import { KIND_PARTS, KindReady } from './KindLayouts.jsx';
 import { reducedMotion } from './theme.js';
 import { DEFAULT_PREFS, windowParams } from './prefs.js';
-import { DEFAULT_LAYOUT, hasPlan, hasWork, isLaidOut, isQueue, layoutOf } from './modes.js';
+import { DEFAULT_LAYOUT, hasPlan, hasWork, isLaidOut, isQueue, layoutOf, todoCountShown } from './modes.js';
 import { leadSections, styleOfPage } from './kinds.js';
 
 const ScenarioPanel = lazy(() => import('./Scenario.jsx'));
@@ -96,7 +96,7 @@ export function TodoNow({ page, app, ready, nonce, shared, onRecords, filters = 
   return (
     <section className="todo card" aria-label="What to do now" data-section="todo" data-tour="todo">
       <header className="card-h"><div><h2>What to do now</h2>
-        {decided && list.data && waiting != null && !(planCard && planDecided) && <p data-todo-count>{all ? `${integer(waiting)} waiting for you${counted && summary?.done ? ` · ${integer(summary.done)} done` : ''}` : 'Nothing is waiting for you right now'}</p>}
+        {todoCountShown({ decided, loaded: list.data, waiting, planCard, planDecided }) && <p data-todo-count>{all ? `${integer(waiting)} waiting for you${counted && summary?.done ? ` · ${integer(summary.done)} done` : ''}` : 'Nothing is waiting for you right now'}</p>}
         {decided && !list.data && !list.error && <Skeleton height={14} width="40%" />}
         {list.error && <PlainNote text={list.error} icon={<Icon name="info" size={12} />} className="tile-err" onRetry={retry} />}
       </div>

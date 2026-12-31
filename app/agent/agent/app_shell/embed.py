@@ -32,7 +32,7 @@ WEB_INPUTS = ("index.html", "package.json", "package-lock.json", "vite.config.js
 # Files outside web/ that the build inlines (the boot guard and its Vite plugin, shared with the frontend). Listed here and in
 # web/test/freshDist.mjs; web/test/sharedInputs.test.mjs fails when a file in app/shared is missing from either list.
 SHARED = os.path.normpath(os.path.join(ROOT, "..", "shared"))
-SHARED_INPUTS = ("bootGuard.js", "bootGuardPlugin.mjs", "useCaseId.mjs", "value_assumption_library.json", "value_spec.schema.json", "value_spec_fixtures.json", "domain_rules.json", "domain_rules_fixtures.json", "domainRules.mjs", "run_plan.schema.json", "stageProgress.mjs", "useCaseTier.mjs", "value_case_plan_fixtures.json")
+SHARED_INPUTS = ("bootGuard.js", "mvp_notice.json", "bootGuardPlugin.mjs", "useCaseId.mjs", "value_assumption_library.json", "value_spec.schema.json", "value_spec_fixtures.json", "domain_rules.json", "domain_rules_fixtures.json", "domainRules.mjs", "run_plan.schema.json", "stageProgress.mjs", "useCaseTier.mjs", "value_case_plan_fixtures.json", "sentenceStrip.mjs")
 BINARY_SUFFIXES = (".woff2",)
 CONSTANT = "INSPIRE_NOTEBOOK_ASSETS = "
 LEGACY_CONSTANTS = ("_INSPIRE_APP_SHELL = ", "_INSPIRE_KINDS = ")
@@ -134,7 +134,7 @@ def _save(path: str, lines: list, nb: dict = None) -> None:
             handle.write("".join(lines))
         return
     with open(path, "w", encoding="utf-8") as handle:
-        json.dump(nb, handle, indent=2, ensure_ascii=False)
+        json.dump(nb, handle, indent=1, ensure_ascii=False)
         handle.write("\n")
 
 
@@ -277,7 +277,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if args.build or args.action == "write":
         build()
-    data = payload()
+    static = args.action == "write" or os.path.isfile(os.path.join(DIST, "index.html"))
+    data = payload(static=static)
     if args.action == "write":
         changed = write(data)
         print(f"{'wrote' if changed else 'already current'}: {SHELL} with {len(data['files'])} files, web source {data['web_source'][:12]}")
@@ -289,7 +290,7 @@ def main(argv=None) -> int:
         changed = write_registry_constants(args.notebook, registry)
         print(f"{'rewrote' if changed else 'already current'} the notebook registry constants from kinds.json")
         return 0
-    problems = differences(data, embedded())
+    problems = differences(data, embedded(), any(name.startswith("static/") for name in data["files"]))
     problems += [f"{name} is still embedded in the notebook" for name in legacy_lines(args.notebook)]
     problems += registry_differences(_source(args.notebook), kinds())
     held = notebook_pins(args.notebook)

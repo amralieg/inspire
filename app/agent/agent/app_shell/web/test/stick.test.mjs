@@ -27,3 +27,10 @@ test('the capacity note says how many more would qualify and that the cap holds 
     assert.equal(capacityText(run), '', JSON.stringify(run));
   }
 });
+
+test('a run stopped for too few groups reads Results not trusted yet with the minimum-groups reason (REQ-357, unt51)', () => {
+  const state = useCaseState(tracked, { run: { not_reliable: 'minimum groups not met' } });
+  assert.equal(state.text, NOT_RELIABLE);
+  assert.equal(reliableText('minimum groups not met'), 'Results not trusted yet: minimum groups not met');
+  assert.equal(state.reason, 'minimum groups not met');
+});

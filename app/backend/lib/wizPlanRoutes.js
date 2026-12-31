@@ -13,11 +13,16 @@
 // deps: { requireToken, executeSql, sqlResultToObjects, chatModel(req, messages, maxTokens) -> { endpoint, got } | { reason },
 //         launchRun(req, body) -> { status, body, params }, readRun(req, runId) -> { ok, data }, now() }
 const crypto = require('node:crypto');
+const LB = require('./launchBoard');
 const { replyContent } = require('./appFeedback');
 const { personTokenOf } = require('./requestPerson');
 const RP = require('./routePolicy');
+const { isInspireOwnName, notInspireOwnSql } = require('../../frontend/src/lib/inspireOwnObjects.js');
+const { isMetricViewType } = require('./metricViews');
 const { looksDev } = require('../../frontend/src/lib/devNames.js');
 const { parseExactJson } = require('./exactJson');
+const { isMissingTableError } = require('./inspireFeedback');
+const { lastJsonObject } = require('./modelJson');
 
 const PLAN_RUN_MAX = 25;
 const PLAN_TABLE = '__inspire_plan';
@@ -64,11 +69,13 @@ async function readMetadata(deps, req, warehouseId, catalogs) {
     if (!NAME_PART.test(catalog)) throw fail(400, `"${catalog}" is not a catalog name.`);
     try {
       const tableRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
-        `SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(catalog)}.information_schema.tables WHERE table_schema <> 'information_schema'`));
+        `SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(catalog)}.information_schema.tables WHERE table_schema <> 'information_schema' AND ${notInspireOwnSql('table_name', 'table_schema')}`));
       const columnRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
-        `SELECT table_catalog, table_schema, table_name, column_name, data_type, comment FROM ${bt(catalog)}.information_schema.columns WHERE table_schema <> 'information_schema'`));
+        `SELECT table_catalog, table_schema, table_name, column_name, data_type, comment FROM ${bt(catalog)}.information_schema.columns WHERE table_schema <> 'information_schema' AND ${notInspireOwnSql('table_name', 'table_schema')}`));
       for (const r of tableRows) {
+        if (isMetricViewType(r.table_type)) continue;
         const name = `${r.table_catalog || catalog}.${r.table_schema}.${r.table_name}`;
+        if (isInspireOwnName(name)) continue;
         tables.set(name, { table: name, comment: text(r.comment), columns: [] });
       }
       for (const r of columnRows) {
@@ -104,12 +111,7 @@ function sortMessages(business, tables) {
 
 function parseModelPlan(raw) {
   const body = text(raw).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  const start = body.indexOf('{');
-  const end = body.lastIndexOf('}');
-  let got = null;
-  if (start >= 0 && end > start) {
-    try { got = parseExactJson(body.slice(start, end + 1)); } catch { got = null; }
-  }
+  const got = lastJsonObject(body, 'runs');
   if (!got || typeof got !== 'object' || !Array.isArray(got.runs)) throw fail(502, 'The model did not return a plan. Try again.');
   return got;
 }
@@ -276,7 +278,7 @@ async function advance(deps, req) {
     // Rows with no owner (older plans) never match the SELECT above; the test hook answers every row, so JS drops only rows that name someone else.
     rows = rows.filter((r) => !text(r.owner) || text(r.owner).toLowerCase() === owner);
   } catch (err) {
-    if (/TABLE_OR_VIEW_NOT_FOUND|does not exist|UNRESOLVED_COLUMN/i.test(String(err && err.message))) return { started: [] };
+    if (isMissingTableError(err) || /UNRESOLVED_COLUMN/i.test(String(err && err.message))) return { started: [] };
     throw err;
   }
   const latest = new Map();
@@ -331,9 +333,10 @@ function registerWizPlanRoutes(app, deps) {
   app.post('/api/inspire/plan/sort', requireToken, async (req, res) => {
     try { res.json(await sort(deps, req)); } catch (err) { sendFailure(res, err); }
   });
-  app.post('/api/inspire/plan/start', requireToken, async (req, res) => {
+  // C67-START-SYNC-ROUTES: saving the plan and launching run 1 wait on the workspace, so the route answers on the launch board (202, then the launch id).
+  app.post('/api/inspire/plan/start', requireToken, LB.answered('plan-start', async (req, res) => {
     try { const out = await start(deps, req); res.status(out.status).json(out.body); } catch (err) { sendFailure(res, err); }
-  });
+  }));
   app.post('/api/inspire/plan/advance', requireToken, async (req, res) => {
     try { res.json(await advance(deps, req)); } catch (err) { sendFailure(res, err); }
   });

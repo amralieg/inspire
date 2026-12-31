@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
+import { sortMarker } from '../lib/sortMarker';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
   Loader2,
@@ -35,6 +36,9 @@ import {
   Boxes,
   XCircle,
   Archive,
+  AlertTriangle,
+  Lightbulb,
+  TrendingUp,
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import BusyNote from '../components/BusyNote';
@@ -49,7 +53,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import UseCaseRow, { ROW_GRID, ROW_CHUNK, rowPropsSame } from '../components/results/UseCaseRow';
+import UseCaseRow, { UseCaseList, ROW_GRID, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { consultantCounts } from '../lib/consultantSaved';
@@ -58,7 +62,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runAverageScore, runBusiness, runDate, runFigureParts, compareNullsLast, docsMadeCompare, sortedNullsLast, sortedColumn, domainOfUc, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import { pollEvery } from '../lib/visiblePoll';
 import {
   NOT_ALIGNED_FILTER,
@@ -97,7 +101,7 @@ import {
   nameOfUseCase,
 } from '../lib/useCaseFields';
 import { runOutcomeOf } from '../lib/runOutcome';
-import { runCountsOf, matchWaiting } from '../lib/runCounts';
+import { runCountsOf, matchWaiting, valuedNowOf } from '../lib/runCounts';
 import { readMatch } from '../lib/matchClient';
 import { liveCountText } from '../lib/liveUseCases';
 import { saveBlob } from '../lib/download';
@@ -113,16 +117,18 @@ import ImplementWizard from './ImplementWizard';
 import CalculateValueDialog from '../components/CalculateValueDialog';
 import { rememberCard, returnToCard } from '../lib/cardReturn';
 import { boxModel } from '../components/ValueBox';
+import { moneyText } from '../lib/valueWizard';
 import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { runWorker, useAutoValue, useValueBulkRun, ValueRunProgress } from '../lib/valueBulkRun';
-import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress } from '../lib/valueBulk';
+import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress, valueTotalSettling } from '../lib/valueBulk';
 import { valueShortlist } from '../lib/valueShortlist';
 import BulkCalculateDialog from '../components/BulkCalculateDialog';
 import UninstallManyDialog from '../components/UninstallManyDialog';
 import { builtOnly } from '../lib/uninstallMany';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
+import { runValueTotal } from '../lib/runValueTotal';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
 import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, mvpsLiveCount, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -135,15 +141,17 @@ import QualityGateDrops from '../components/QualityGateDrops';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
 import MatchResultsPanel from '../components/match/MatchResultsPanel';
 import { INSPIRE_ENTRY, RESULTS_PENDING_TEXT, noResultsText, resultsReadFailure, reviewLinkText } from '../lib/runPages';
-import ResultsNav, { resultsPanel } from '../components/results/ResultsNav';
+import ResultsNav, { ResultsTabs, resultsPanel } from '../components/results/ResultsNav';
 import { DEFAULT_RESULTS_VIEW, searchWithView, viewOfSearch } from '../lib/resultsView';
 import ResultsBusiness from '../components/results/ResultsBusiness';
 import ResultsOverview from '../components/results/ResultsOverview';
+import ValueMap from '../components/results/ValueMap';
+import { infographicFile, INFOGRAPHIC_MIME } from '../lib/docgen/infographicFile';
 import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
 import { sessionCountsLine, sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
-import { useStrategyDocument } from '../lib/strategyDoc';
+import { strategyDocEnabled, useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
 import { reducedMotion } from '../lib/motion';
 import { PlainMessage } from '../components/TechnicalDetails';
@@ -168,8 +176,18 @@ import RunHeader from '../components/results/RunHeader';
 import { FRAME } from '../lib/layout';
 import { anyValued, runValueIn } from '../lib/valueFooter';
 import { displayId } from '../../../shared/useCaseId.mjs';
+import { qualityBarName } from '../lib/qualityBarWording';
 
 const MAX_LIST_CALLS = 8;
+
+// REQ-C65-005: each type chip is an icon card (ui-flow rule B5: a 2-6 option pressed group has an icon and is at least 56 px tall).
+const TYPE_ICONS = { Risk: ShieldAlert, Problem: AlertTriangle, Opportunity: Lightbulb, Improvement: TrendingUp };
+
+function CalcHost({ hostRef, children }) {
+  const [uc, setUc] = useState(null);
+  hostRef.current = setUc;
+  return uc ? children(uc, () => setUc(null)) : null;
+}
 
 export default function ResultsPage({
   settings,
@@ -680,10 +698,10 @@ export default function ResultsPage({
 
   // ── Extract use cases (defensive — guard against non-array shapes) ──
   const builtUseCases = useMemo(() => buildUseCaseList(results, usecases), [results, usecases]);
-  const [calcFor, setCalcFor] = useState(null);
+  const calcHost = useRef(null);
   const calcBack = useRef(null);
-  const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); setCalcFor(uc); };
-  const closeCalc = () => { setCalcFor(null); returnToCard(calcBack.current); calcBack.current = null; };
+  const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); calcHost.current(uc); };
+  const closeCalc = (close) => { close(); returnToCard(calcBack.current); calcBack.current = null; };
   const [bulkPicked, setBulkPicked] = useState(() => new Set());
   const bulkRun = useValueBulkRun();
   const docsRun = useDocsRun();
@@ -715,12 +733,13 @@ export default function ResultsPage({
     if (any) setValueTick((n) => n + 1);
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
+  const runDoneIds = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'done').map((r) => String(r.id))), [bulkHere]);
+  const runRowValued = valuedNowOf(runDoneIds, valueTotals, String);
   const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
   const mayEdit = sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit !== false;
-  useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase: showcase || !mayEdit, inspireDb, warehouseId, sessionId: selectedSessionId });
-  const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
+  useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase, mayEdit: sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit === true, inspireDb, warehouseId, sessionId: selectedSessionId });
   const scrollToCard = useCallback((id) => {
     const el = document.querySelector(`[data-use-case-no="${String(id).replace(/"/g, '')}"]`);
     if (!el) return;
@@ -824,8 +843,9 @@ export default function ResultsPage({
   const COLUMN_COMPARE = {
     no: (a, b) => trackingIdOf(a).localeCompare(trackingIdOf(b), undefined, { numeric: true }),
     name: (a, b) => nameOfUseCase(a).localeCompare(nameOfUseCase(b)),
+    domain: (a, b) => domainOfUc(a).localeCompare(domainOfUc(b)),
     mvp: (a, b) => cmp(MVP_RANK[mvpStateOf(a)?.group] ?? 5, MVP_RANK[mvpStateOf(b)?.group] ?? 5),
-    docs: (a, b) => compareNullsLast(a.docs_generated_at || null, b.docs_generated_at || null, 1), // C38-C03ar1-05: the first click lists the rows with docs first; the second reverses them
+    docs: docsMadeCompare, // C38-C03ar1-05: the first click lists the rows with docs first; the second reverses them
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
   };
   // The six column headers are sort buttons (REQ-512 item 35) and the Sort chips offer the four row orders.
@@ -855,7 +875,7 @@ export default function ResultsPage({
   const bulkIds = filteredUseCases.map((uc) => trackingIdOf(uc)).filter((id) => id && bulkPicked.has(id));
   const setBulkPick = (id, on) => setBulkPicked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
   const [docsMadeIds, setDocsMadeIds] = useState(() => new Set()); // REQ-562: use cases the wizard just saved documents for (the listing catches up after)
-  const [docsUcsRaw, setDocsUcs] = useState(null); // the use cases the Generate docs wizard is open for (one row, or the ticked rows)
+  const [docsUcsRaw, setDocsUcs] = useState(null); // the use cases the Strategy Docs wizard is open for (one row, or the ticked rows)
   const docsUcs = useMemo(() => docsUcsRaw?.map((uc) => ({ ...uc, mvp_live: mvpsLiveCount([mvpStateOf(uc)]) === 1 })) ?? null, [docsUcsRaw, implementLatestById]); // eslint-disable-line react-hooks/exhaustive-deps -- F18: the docs count the same live MVPs as Results
   // REQ-512 D1: there is no bulk build API, so "Build MVP for N" opens the MVP wizard once per use case; buildQueue says where it is.
   const [buildQueue, setBuildQueue] = useState({ left: [], total: 0 });
@@ -971,16 +991,7 @@ export default function ResultsPage({
   const techniqueCount = techniques.length;
   const uniqueSubdomainCount = new Set(builtUseCases.map((uc) => String(uc?.Subdomain || '').trim()).filter(Boolean)).size;
 
-  let _scoreSum = 0;
-  let _scoreN = 0;
-  for (const uc of builtUseCases) {
-    const sc = inspireScoreFromUc(uc);
-    if (sc != null && Number.isFinite(sc)) {
-      _scoreSum += sc;
-      _scoreN += 1;
-    }
-  }
-  const avgInspireScore = _scoreN > 0 ? _scoreSum / _scoreN : null;
+  const avgInspireScore = runAverageScore(sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.usecase_overview, builtUseCases);
 
   // Compute domain counts for sidebar
   const domainCounts = {};
@@ -1091,7 +1102,7 @@ export default function ResultsPage({
       if (budget.left <= 0) break;
       budget.left -= 1;
       try {
-        const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(path)}`, { headers });
+        const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(path)}&optional=1`, { headers });
         if (!resp.ok) await responseError(resp.clone());
         if (resp.ok) {
           const data = await resp.json();
@@ -1109,12 +1120,12 @@ export default function ResultsPage({
     setArtifactsLoading(false);
   }, [token, databricksHost, artifactHeaders, deepScanFolder]);
 
-  const loadFolder = useCallback(async (folderPath) => {
+  const loadFolder = useCallback(async (folderPath, { optional = false } = {}) => {
     if (!folderPath) return;
     setArtifactTree(prev => ({ ...prev, [folderPath]: { files: [], loading: true, error: null } }));
     const headers = artifactHeaders();
     try {
-      const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(folderPath)}`, { headers });
+      const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(folderPath)}${optional ? '&optional=1' : ''}`, { headers });
       const refused = resp.ok ? null : await responseError(resp.clone());
       if (resp.ok) {
         const data = await resp.json();
@@ -1244,7 +1255,8 @@ export default function ResultsPage({
   })();
   const summaryParagraphs = executiveSummaryOf(results);
   // REQ-811: the Overview tells the labelled story the documents tell (REQ-808), from the use cases, their values and the agent's summary.
-  const execParas = useMemo(() => (summaryParagraphs.length && builtUseCases.length ? execSummaryParas(buildDocModel({ businessName: runBusiness(selectedSession), useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs })) : summaryParagraphs), [results, builtUseCases, calculated.byId, valueTotals, selectedSession]); // eslint-disable-line react-hooks/exhaustive-deps
+  const execParas = useMemo(() => (view === 'overview' && summaryParagraphs.length && builtUseCases.length ? // REQ-806: the full document model of every use case is built only where the Overview shows it, never before the first paint of another view
+     execSummaryParas(buildDocModel({ businessName: runBusiness(selectedSession), useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs }), { runTotal: runValueTotal(valueTotals) }) : summaryParagraphs), [view, results, builtUseCases, calculated.byId, valueTotals, selectedSession]); // eslint-disable-line react-hooks/exhaustive-deps
   const domainsSummary = typeof results?.domains_summary === 'string' ? results.domains_summary.trim() : '';
 
   // Auto-load artifacts to discover notebook paths and document previews (server PAT counts as auth)
@@ -1262,7 +1274,7 @@ export default function ResultsPage({
 
   // C24 (RC7-B-13, REQ-121): a finished run with no strategy PDF listed gets one, built here and saved once into its Assets folder.
   const strategyDoc = useStrategyDocument({
-    enabled: !showcase && mayEdit && Boolean(selectedSessionId) && valueTotals != null, session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
+    enabled: strategyDocEnabled({ showcase, mayEdit, sessionId: selectedSessionId, valueTotals }), session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
     useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), businessName: runBusiness(selectedSession), summary: summaryParagraphs, foundations: foundationsList,
     rootFiles: artifactsLoading ? null : artifactsRootFiles, tree: artifactTree, post: apiPostJson, inspireDatabase: inspireDb, warehouseId,
     onSaved: () => loadArtifacts(generationPath, { shallow: true }),
@@ -1283,10 +1295,10 @@ export default function ResultsPage({
     setSelectedSessionId(null);
     setIsProgressive(false);
   };
-  const valuedStatuses = ['calculated', 'estimated', 'measured'];
   // c35 (REQ-766): every count on this page comes from this one list-based helper, so the header, Overview, footnote and effort saved agree.
   const listCounts = runCountsOf(builtUseCases, { archived: isArchivedUc, mvpState: mvpStateOf, mvpsLoaded: !hasMvpData || implementView.loaded,
-    valued: (uc) => valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
+    // REQ-1552: the header counts a use case the running value run has finished at once; the server totals refetch behind it, so the box never trails the bar.
+    valued: valuedNowOf(runDoneIds, valueTotals, trackingIdOf) });
   const qualityBarCounts = serverFigures && serverFigures.meets != null ? { ...listCounts, useCases: serverFigures.total, found: serverFigures.total, meets: serverFigures.meets,
     below: serverFigures.below, notWorkedOut: Math.max(0, serverFigures.total - listCounts.valued) } : listCounts;
   const runMvpsLive = mvpsLiveCount(builtUseCases.filter((uc) => !isArchivedUc(uc)).map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
@@ -1406,17 +1418,8 @@ export default function ResultsPage({
     requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
-  // REQ-806 (W63): a run of 600 use cases mounted every full row in one 2 s task; the first ROW_CHUNK rows are full, the rest are `light` rows (title only, same title element) that become full ROW_CHUNK at a time, one task each.
-  useEffect(() => {
-    if (rowLimit >= filteredUseCases.length) return undefined;
-    const timer = setTimeout(() => setRowLimit((n) => n + ROW_CHUNK), 0);
-    return () => clearTimeout(timer);
-  }, [rowLimit, filteredUseCases.length]);
-  // REQ-619: a new filter, search or sort starts the full rows over at one chunk; rowLimit alone stays at 600 and mounted every matching row in one 1.1 s+ task.
-  const listSig = filteredUseCases.map((uc) => cardKeys.get(uc)).join('|');
-  const [seenSig, setSeenSig] = useState(listSig);
-  if (seenSig !== listSig) { setSeenSig(listSig); setRowLimit(ROW_CHUNK); }
-  const fullRows = Math.max(rowLimit, readerIndex + 1);
+  const openLight = useCallback((key) => setExpandedUseCase((k) => (k === key ? null : key)), []);
+  const renderRow = (uc, idx, key) => rowElement(key, stableRowProps(uc, idx, key));
 
   return (
     <div
@@ -1447,11 +1450,11 @@ export default function ResultsPage({
       {/* c33 (REQ-578, REQ-579): the per-piece review and Accept of a Match session; lane C owns the component. */}
       {!embedded && !showcase && selectedSessionId && <MatchResultsPanel settings={settings} sessionId={String(selectedSessionId)} apiFetch={apiFetch} />}
       {!embedded && results && (
-        <RunHeader title={resultsPageTitle} business={runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}
+        <RunHeader tabs={<ResultsTabs view={view} onView={showView} useCaseCount={archiveCounts.active} className="justify-start" />} title={resultsPageTitle} business={runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
-          badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
+          badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings} live={valueTotalSettling({ isProgressive, bulkRun: bulkRun.run, sessionId: selectedSessionId })}
           stats={[['Avg go/inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], waitingTyped ? ['Use cases', `${waitingTyped} waiting for Accept`] : ['Value calculated', `${qualityBarCounts.valued} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
-          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={consultantCounts({ useCases: qualityBarCounts.useCases, mvpsLive: qualityBarCounts.mvpsLive, docs: runDocs })} />
+          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} valueLoading={valueTotals === undefined} counts={consultantCounts({ useCases: qualityBarCounts.useCases, mvpsLive: qualityBarCounts.mvpsLive, docs: runDocs })} />
       )}
       {embedded && filteredUseCases.length > 0 && (
         <div className="flex items-center gap-2 mb-4">
@@ -1475,7 +1478,7 @@ export default function ResultsPage({
             <div className="flex-1">
               <p className="text-sm font-semibold text-text-primary mb-1">Could not load the runs</p>
               <PlainMessage text={sessionsError} className="text-xs text-text-secondary mb-3" />
-              <button onClick={() => { setResults(null); setSelectedSessionId(null); handleLoadSessions(false); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-db-red-fg bg-db-red-50 border border-db-red/20 rounded-lg hover:bg-db-red/10 transition-smooth">
+              <button data-variant="secondary" onClick={() => { setResults(null); setSelectedSessionId(null); handleLoadSessions(false); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-db-red-fg bg-db-red-50 border border-db-red/20 rounded-lg hover:bg-db-red/10 transition-smooth">
                 <RefreshCw size={14} /> Retry
               </button>
             </div>
@@ -1560,7 +1563,7 @@ export default function ResultsPage({
                     >
                       <div className="min-w-0">
                         {/* REQ-594m: the run button holds no other control; the value line (with its info button) sits beside it, over the stretched button. */}
-                        <button type="button" onClick={() => { setSelectedSessionId(s.session_id); loadResults(s.session_id, s); }}
+                        <button data-variant="secondary" type="button" onClick={() => { setSelectedSessionId(s.session_id); loadResults(s.session_id, s); }}
                           className="block w-full text-start before:absolute before:inset-0 before:rounded-lg before:content-['']">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-text-primary">
@@ -1576,7 +1579,7 @@ export default function ResultsPage({
                           {figures.length > 0 && <span data-run-figures="">{figures.join(' · ')}</span>}
                         </div>
                         </button>
-                        {allTotals && <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} className="mt-2" plain /></div>}
+                        {allTotals && <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto [&_[data-consultant-saved]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} useCases={runFiguresOf(s, portfolio)?.use_cases} className="mt-2" /></div>}
                       </div>
                       <span
                         className={`text-caption px-2.5 py-1 rounded-full font-semibold border tabular-nums ${
@@ -1659,7 +1662,7 @@ export default function ResultsPage({
                   The final catalog keeps the ones that pass every check. Results will be enriched as the pipeline progresses. {START_MVP_LABEL} opens on each use case once the run has saved it.
                 </span>
               </div>
-              <button
+              <button data-variant="secondary"
                 onClick={() => loadResults(selectedSessionId)}
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-warning-fg border border-warning/30 rounded-md hover:bg-warning/10 transition-smooth"
               >
@@ -1676,10 +1679,10 @@ export default function ResultsPage({
           {/* ═══ Two-Column: sticky sidebar rail; use-case list scrolls independently in the right column ═══ */}
           <div data-browse={view === 'usecases' ? '' : undefined} className={`grid grid-cols-1 gap-5 min-h-0 ${view === 'usecases' ? 'md:grid-cols-[14rem_minmax(0,1fr)]' : ''}`}>
             {/* ── Left Sidebar: stays fixed in viewport while the card list scrolls (sticky + max height) ── */}
-            <ResultsNav view={view} onView={showView} useCaseCount={archiveCounts.active}
+            <ResultsNav view={view} onView={showView} useCaseCount={archiveCounts.active} tabsInHeader={!embedded && !!results}
               stickyClass={embedded ? 'top-4 md:max-h-[min(32rem,72vh)]' : 'top-20 md:max-h-[calc(100dvh-5rem)]'}>
               <div className="flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-                <button
+                <button data-variant="secondary"
                   type="button"
                   onClick={() => setDomainPanelOpen((o) => !o)}
                   aria-expanded={domainPanelOpen}
@@ -1712,7 +1715,7 @@ export default function ResultsPage({
                 {domainPanelOpen && (
                 <div className="p-1.5 space-y-0.5">
                   {/* All domains */}
-                  <button
+                  <button data-variant="secondary"
                     onClick={() => setFilterDomain('all')}
                     className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-start transition-smooth ${
                       filterDomain === 'all'
@@ -1745,7 +1748,7 @@ export default function ResultsPage({
                     return (
                       <div key={d}>
                         <div className="flex items-center">
-                          <button
+                          <button data-variant="secondary"
                             onClick={() => { setFilterDomain(active ? 'all' : d); setFilterSubdomain('all'); }}
                             className={`flex-1 flex items-start gap-2 px-2 py-2 rounded-lg text-start transition-smooth ${
                               active
@@ -1779,7 +1782,7 @@ export default function ResultsPage({
                             {Object.entries(subs).map(([sd, sdCount]) => {
                               const sdActive = filterSubdomain === sd && filterDomain === d;
                               return (
-                                <button
+                                <button data-variant="secondary"
                                   key={sd}
                                   onClick={() => {
                                     setFilterDomain(d);
@@ -1921,8 +1924,26 @@ export default function ResultsPage({
                     />
                   </div>
 
-                  {/* Type filter */}
-                  {types.length > 0 && (
+                  {/* REQ-608: 5 or fewer choices (All plus up to 4 types) are visible chips, never a hidden select. */}
+                  {types.length > 0 && types.length < 5 && (
+                    <div className="flex items-center gap-1" role="group" aria-label="Type">
+                      {['all', ...types].map((t) => {
+                        const active = filterType === t;
+                        return (
+                          <button data-variant="secondary" dir="auto" key={t} type="button" data-type-filter={t} aria-pressed={active}
+                            onClick={() => setFilterType(t)}
+                            className={`inline-flex min-h-14 flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-caption font-medium transition-smooth border ${
+                              active ? 'border-db-red/30 bg-db-red-50 text-db-red-fg' : 'border-transparent text-text-secondary hover:bg-bg-subtle'
+                            }`}
+                          >
+                            {(() => { const Icon = TYPE_ICONS[t] || LayoutGrid; return <Icon size={14} aria-hidden="true" />; })()}
+                            {t === 'all' ? 'All Types' : t}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {types.length >= 5 && (
                     <select
                       aria-label="Type"
                       value={filterType}
@@ -1943,7 +1964,7 @@ export default function ResultsPage({
                         const active = filterPriority === p;
                         const cnt = builtUseCases.filter((uc) => tierOfUc.get(uc) === p).length;
                         return (
-                          <button
+                          <button data-variant="secondary"
                             key={p}
                             data-tier-filter={p}
                             onClick={() => setFilterPriority(active ? 'all' : p)}
@@ -1964,13 +1985,13 @@ export default function ResultsPage({
                   {/* RC11K3-K11-02: Active/Archived and Help me choose stay visible; only the advanced filters fold. */}
               <div role="group" aria-label="Show active or archived use cases" data-archive-views="" className="flex shrink-0 gap-1 rounded-xl border border-border bg-surface p-1 shadow-sm">
                 {ARCHIVE_VIEWS.map((view) => (
-                  <button
+                  <button data-variant="secondary"
                     key={view.id}
                     type="button"
                     onClick={() => setArchiveView(view.id)}
                     aria-pressed={archiveView === view.id}
                     data-archive-view={view.id}
-                    className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-caption font-semibold transition-smooth ${
+                    className={`flex min-h-14 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-caption font-semibold transition-smooth ${
                       archiveView === view.id ? 'bg-db-red-50 text-db-red-fg border border-db-red/20' : 'text-text-secondary border border-transparent hover:bg-bg-subtle'
                     }`}
                   >
@@ -1985,19 +2006,19 @@ export default function ResultsPage({
                   </Button>
 
                   {/* REQ-510 L5: the six advanced filters sit behind one More filters button. */}
-                  <button type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
+                  <button data-variant="secondary" type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
                     className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
                     <Filter size={14} />Advanced
                   </button>
                   {moreFiltersOpen && (
                   <div id="review-more-filters" className="contents">
                   {/* Favorites toggle */}
-                  <button
+                  <button data-variant="secondary"
                     type="button"
                     onClick={() => setShowFavoritesOnly(p => !p)}
                     aria-pressed={showFavoritesOnly}
                     aria-label={showFavoritesOnly ? 'Show all use cases' : 'Show favorites only'}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
+                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
                       showFavoritesOnly
                         ? 'bg-db-red-50 text-db-red-fg border-db-red/20'
                         : 'bg-bg text-text-secondary border-border hover:border-border-strong'
@@ -2012,10 +2033,10 @@ export default function ResultsPage({
 
                   {/* REQ-510 L5, REQ-538: Best of Best and the priority pills fold under More filters to keep the Review header at 24 controls. */}
                   {starredCount > 0 && (
-                    <button
+                    <button data-variant="secondary"
                       type="button"
                       onClick={() => setShowBestOfBestOnly(!showBestOfBestOnly)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
+                      className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
                         showBestOfBestOnly
                           ? 'bg-warning-bg text-warning-fg border-warning/35'
                           : 'bg-bg text-text-secondary border-border hover:border-border-strong'
@@ -2097,7 +2118,7 @@ export default function ResultsPage({
                       aria-label="Quality bar"
                       value={filterQualityBar}
                       onChange={(e) => setFilterQualityBar(e.target.value)}
-                      title="Filter by whether the use case meets the quality bar"
+                      title={`Filter by whether the use case meets ${qualityBarName(runOutcome.mode)}`}
                       className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth min-w-[10.5rem]"
                     >
                       <option value="all">Quality bar: Any ({qualityBarCounts.found})</option>
@@ -2131,7 +2152,7 @@ export default function ResultsPage({
                   </select>
 
                   {/* REQ-658: Download Excel lives on the Use cases tab, under More filters (24-control cap). */}
-                  <button type="button" onClick={async () => {
+                  <button data-variant="secondary" type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
                     const url = URL.createObjectURL(await buildUseCasesXlsx(allFilteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
                     Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
@@ -2139,7 +2160,7 @@ export default function ResultsPage({
                   }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
                     <Download size={14} aria-hidden />Download Excel
                   </button>
-                  <button type="button" onClick={async () => {
+                  <button data-variant="secondary" type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
                     const url = URL.createObjectURL(await buildUseCasesXlsx(allFilteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'csv'));
                     Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name.replace(/\.xlsx$/, '.csv') }).click();
@@ -2151,7 +2172,7 @@ export default function ResultsPage({
                   )}
 
                   {hasActiveFilters && (
-                    <button
+                    <button data-variant="secondary"
                       onClick={clearAllFilters}
                       className="text-caption text-db-red-fg hover:underline font-medium shrink-0"
                     >
@@ -2171,85 +2192,85 @@ export default function ResultsPage({
                     {filterDomain !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterDomain}
-                        <button onClick={() => { setFilterDomain('all'); setFilterSubdomain('all'); }} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => { setFilterDomain('all'); setFilterSubdomain('all'); }} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterSubdomain !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Sub: {filterSubdomain}
-                        <button onClick={() => setFilterSubdomain('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterSubdomain('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterPriority !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterPriority}
-                        <button onClick={() => setFilterPriority('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterPriority('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterType !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterType}
-                        <button onClick={() => setFilterType('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterType('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterTechnique !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterTechnique}
-                        <button onClick={() => setFilterTechnique('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterTechnique('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterKind !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {kindFilterLabel(filterKind, kindOptions)}
-                        <button onClick={() => setFilterKind('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterKind('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterQuality !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Q: {filterQuality}
-                        <button onClick={() => setFilterQuality('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterQuality('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterQualityBar !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterQualityBar === 'meets' ? 'Meets the quality bar' : 'Below the quality bar'}
-                        <button type="button" onClick={() => setFilterQualityBar('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" onClick={() => setFilterQualityBar('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterHasGenie !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Databricks AI instruction: {filterHasGenie === 'yes' ? 'Yes' : 'No'}
-                        <button type="button" onClick={() => setFilterHasGenie('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" onClick={() => setFilterHasGenie('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterValue !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterValue === 'calculated' ? `Value: ${STATUS_LABELS.calculated}` : 'Value: Not reviewed'}
-                        <button type="button" aria-label="Clear the Value filter" onClick={() => setFilterValue('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" aria-label="Clear the Value filter" onClick={() => setFilterValue('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterMvp !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {MVP_FILTERS.find((f) => f.id === filterMvp)?.label}
-                        <button type="button" aria-label="Clear the MVP filter" onClick={() => setFilterMvp('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" aria-label="Clear the MVP filter" onClick={() => setFilterMvp('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {showFavoritesOnly && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Favorites only
-                        <button type="button" aria-label="Show all use cases, not only favorites" onClick={() => setShowFavoritesOnly(false)} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" aria-label="Show all use cases, not only favorites" onClick={() => setShowFavoritesOnly(false)} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {showBestOfBestOnly && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Best of Best only
-                        <button type="button" aria-label="Show all use cases, not only Best of Best" onClick={() => setShowBestOfBestOnly(false)} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" aria-label="Show all use cases, not only Best of Best" onClick={() => setShowBestOfBestOnly(false)} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {searchQuery && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         "{searchQuery}"
-                        <button onClick={() => setSearchQuery('')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setSearchQuery('')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                   </div>
@@ -2277,12 +2298,12 @@ export default function ResultsPage({
               {calcAsk && <BulkCalculateDialog total={calcAsk.all.length} have={calcAsk.have.length} edited={calcAsk.edited} onCancel={() => setCalcAsk(null)}
                 onStart={(all) => { startCalc(all ? calcAsk.all : calcAsk.none); setCalcAsk(null); }} />}
               {docsRun.run && <DocsRunProgress />}
-              <ValueRunProgress sessionId={selectedSessionId} />
+              <ValueRunProgress sessionId={selectedSessionId} valued={runRowValued} />
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
                   onGenerate={mayEdit ? () => setDocsUcs(pickedUseCases()) : null} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
                   onUninstall={canImplement && mayEdit ? () => setUninstallAsk(pickedUseCases().filter((uc) => builtOnly([trackingIdOf(uc)], implementLatestById).length)) : null} uninstallCount={builtOnly(bulkIds, implementLatestById).length}
-                  onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows).done} of ${runProgress(bulkHere.rows).total}` : ''}
+                  onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows, runRowValued).done} of ${runProgress(bulkHere.rows, runRowValued).total}` : ''}
                   onClear={() => setBulkPicked(new Set())}
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
               )}
@@ -2312,9 +2333,9 @@ export default function ResultsPage({
                       <div data-value-shortlist="" className="flex items-center gap-3 flex-wrap px-2.5 py-2 text-caption text-text-secondary">
                         <span>{showAllUcs ? `All ${shortlisted.total} use cases` : `The ${filteredUseCases.length} most valuable of ${shortlisted.total} use cases${notCalculatedShown ? `; ${notCalculatedShown} not yet calculated` : ''}`}</span>
                         {shortlistOn && notCalculatedShown > 0 && bulkOn && mayEdit && !bulkHere?.running && (
-                          <button type="button" onClick={() => startCalc(allFilteredUseCases.filter((uc) => !isCalculated(calculated.byId[trackingIdOf(uc)])))} className="text-db-red-fg hover:underline font-medium">Calculate value</button>
+                          <button data-variant="secondary" type="button" onClick={() => startCalc(allFilteredUseCases.filter((uc) => !isCalculated(calculated.byId[trackingIdOf(uc)])))} className="text-db-red-fg hover:underline font-medium">Calculate value</button>
                         )}
-                        <button type="button" onClick={() => setShowAllUcs(!showAllUcs)} className="text-db-red-fg hover:underline font-medium">{showAllUcs ? 'Show the top 20' : `Show all ${shortlisted.total}`}</button>
+                        <button data-variant="secondary" type="button" onClick={() => setShowAllUcs(!showAllUcs)} className="text-db-red-fg hover:underline font-medium">{showAllUcs ? 'Show the top 20' : `Show all ${shortlisted.total}`}</button>
                       </div>
                     )}
                     <div data-use-case-head="" className={`${ROW_GRID} max-md:hidden sticky top-0 z-10 bg-bg px-2.5 py-2 text-caption font-semibold uppercase tracking-[0.06em] text-text-tertiary`}>
@@ -2330,22 +2351,30 @@ export default function ResultsPage({
                             {[['mvp', 'MVP'], ['docs', 'Docs']].map(([k, l], n) => (
                               <Fragment key={k}>
                                 {n > 0 && <span aria-hidden="true">/</span>}
-                                <button type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span></button>
+                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{sortMarker(colSort, k)}</span></button>
+                              </Fragment>
+                            ))}
+                          </div>
+                        ) : key === 'name' ? (
+                          <div key={key} className="flex items-center gap-1.5">
+                            {[['name', 'Use case'], ['domain', 'Domain']].map(([k, l], n) => (
+                              <Fragment key={k}>
+                                {n > 0 && <span aria-hidden="true">/</span>}
+                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>
+                                  {l}<span data-sort-marker="" aria-hidden="true">{sortMarker(colSort, k)}</span>
+                                </button>
                               </Fragment>
                             ))}
                           </div>
                         ) : key ? (
-                          <button type="button" key={key} data-sort-head={key} aria-sort={ariaSortOf(key)} onClick={() => toggleColSort(key)} className={`${cls} uppercase font-semibold tracking-[0.06em] ${key === 'no' || key === 'name' ? 'text-start' : ''} ${colSort?.key === key ? 'text-text-primary' : ''}`}>
-                            {label}<span data-sort-marker="" aria-hidden="true">{colSort?.key === key ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span>
+                          <button data-variant="secondary" type="button" key={key} data-sort-head={key} aria-sort={ariaSortOf(key)} onClick={() => toggleColSort(key)} className={`${cls} min-h-6 uppercase font-semibold tracking-[0.06em] ${key === 'no' || key === 'name' ? 'text-start' : ''} ${colSort?.key === key ? 'text-text-primary' : ''}`}>
+                            {label}<span data-sort-marker="" aria-hidden="true">{sortMarker(colSort, key)}</span>
                           </button>
                         ) : <div key={`gap${i}`} />
                       ))}
                     </div>
                     <div className={`space-y-1.5 ${filteredUseCases.length > 100 ? '[&_[data-use-case-row]]:[content-visibility:auto] [&_[data-use-case-row]]:[contain-intrinsic-size:auto_84px]' : ''}`}>{/* REQ-619 d: only a long list skips the paint of rows off screen, so a short list keeps all its text readable */}
-                    {filteredUseCases.map((uc, idx) => {
-                      const key = cardKeys.get(uc);
-                      return rowElement(key, idx >= fullRows ? { uc, index: idx, light: true, rowAttrs: rowAttrsOf(uc) } : stableRowProps(uc, idx, key));
-                    })}
+                    <UseCaseList ucs={filteredUseCases} keys={cardKeys} openKey={expandedUseCase} renderRow={renderRow} rowAttrsOf={rowAttrsOf} onOpen={openLight} />
                     </div>
                   </div>
                 ) : builtUseCases.length > 0 && archiveCounts[archiveView] === 0 ? (
@@ -2354,7 +2383,7 @@ export default function ResultsPage({
                     <p className="text-sm text-text-secondary">
                       {archiveView === 'archived' ? 'No archived use cases. Archive one from its card to move it here.' : 'Every use case of this run is archived.'}
                     </p>
-                    <button type="button" onClick={() => setArchiveView(archiveView === 'archived' ? 'active' : 'archived')} className="text-xs text-db-red-fg hover:underline mt-2 font-medium">
+                    <button data-variant="secondary" type="button" onClick={() => setArchiveView(archiveView === 'archived' ? 'active' : 'archived')} className="text-xs text-db-red-fg hover:underline mt-2 font-medium">
                       {archiveView === 'archived' ? 'Show active use cases' : 'Show archived use cases'}
                     </button>
                   </div>
@@ -2362,7 +2391,7 @@ export default function ResultsPage({
                   <div className="bg-surface border border-border/70 rounded-xl p-10 text-center shadow-elevated">
                     <Search size={20} className="text-text-tertiary mx-auto mb-3" />
                     <p className="text-sm text-text-secondary">No use cases match your filters.</p>
-                    <button
+                    <button data-variant="secondary"
                       onClick={clearAllFilters}
                       className="text-xs text-db-red-fg hover:underline mt-2 font-medium"
                     >
@@ -2381,6 +2410,14 @@ export default function ResultsPage({
                 onPanel={setOverviewPanel}
                 outcomeBar={<RunOutcomeBar isProgressive={isProgressive} runOutcome={runOutcome} qualityBarCounts={qualityBarCounts} noneMeetsBar={noneMeetsBar} />}
                 allUseCases={builtUseCases}
+                valueOf={valueAmountOf}
+                valueText={(amount) => moneyText('', amount)}
+                onExcel={async (rows) => { // REQ-610: the Overview table's rows, in the order shown, as the one-click workbook
+                  const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
+                  const url = URL.createObjectURL(await buildUseCasesXlsx(rows, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
+                  Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
+                  URL.revokeObjectURL(url);
+                }}
                 pendingArtifacts={pendingArtifacts}
                 docsMadeIds={docsMadeIds}
                 artifactsRootFiles={artifactsRootFiles}
@@ -2390,11 +2427,17 @@ export default function ResultsPage({
                 selectedSessionId={selectedSessionId}
                 loadArtifacts={loadArtifacts}
                 loadFolder={loadFolder}
+                notebookPath={settingsNotebookPath}
+                showcase={showcase}
                 assetFocus={assetFocus}
                 viewFile={viewFile}
                 openFileInTab={openFileInTab}
                 downloadFile={downloadFile}
                 onGenerateAll={mayEdit ? () => setDocsUcs(builtUseCases) : undefined}
+                onInfographic={(uc) => { // REQ-574/620: the infographic of the whole run, or of one use case, as an SVG file
+                  const f = infographicFile({ businessName: runBusiness(selectedSession) || results?.business_name || '', useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs, foundations: foundationsList, language: docLanguageOf(selectedSession), useCase: uc || null, appUrl: appBaseUrl(), sessionId: selectedSessionId });
+                  saveBlob(new Blob([f.svg], { type: INFOGRAPHIC_MIME }), f.name);
+                }}
                 openUseCase={openUseCase}
                 strategyDoc={strategyDoc}
               >
@@ -2411,9 +2454,7 @@ export default function ResultsPage({
                   mvpStateOf={mvpStateOf}
                   noneMeetsBar={noneMeetsBar}
                   runCounts={qualityBarCounts}
-                  onRunValueRow={onRunValueRow}
                   onShowUseCases={() => showView('usecases')}
-                  openUseCase={openUseCase}
                   results={results}
                   selectedFigures={selectedFigures}
                   setFilterMvp={setFilterMvp}
@@ -2428,17 +2469,24 @@ export default function ResultsPage({
               </ResultsOverview>
               </div>
             )}
+            {view === 'valuemap' && (
+              <div {...resultsPanel('valuemap', view)} className="tab-panel-enter min-w-0 flex-1">
+                {builtUseCases.length > 0
+                  ? <ValueMap useCases={builtUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />
+                  : <p data-value-map-empty="" className="text-sm text-text-secondary">No use cases to map yet.</p>}
+              </div>
+            )}
           </div>
         </>
       )}
 
       {fileProblem && !docsPanelOpen && <FileProblem text={fileProblem} onDismiss={() => setFileProblem('')} className="fixed bottom-4 inset-x-4 z-toast mx-auto max-w-xl shadow-elevated" />}
 
-        {calcFor && (
+        <CalcHost hostRef={calcHost}>{(calcFor, close) => (
           <CalculateValueDialog key={trackingIdOf(calcFor)} uc={calcFor} table={tableOfUseCase(calcFor)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDb} warehouseId={warehouseId}
-            sessionId={selectedSessionId} saved={calculated.byId[trackingIdOf(calcFor)]?.answers || null} version={calculated.byId[trackingIdOf(calcFor)]?.version || null}
-            values={valuesForDialog} mayEdit={mayEdit} onClose={closeCalc} />
-        )}
+            sessionId={selectedSessionId} saved={calculated.savedOf(trackingIdOf(calcFor))?.answers || null} version={calculated.savedOf(trackingIdOf(calcFor))?.version || null}
+            values={valuesForDialog} mayEdit={mayEdit} onClose={() => closeCalc(close)} />
+        )}</CalcHost>
       {docsUcs?.length > 0 && (
         <GenerateDocsDialog
           useCases={docsUcs}

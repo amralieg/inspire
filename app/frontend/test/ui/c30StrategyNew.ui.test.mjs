@@ -1,5 +1,5 @@
 // REQ-121 + REQ-503 (FX-115): the strategy PDF the App builds and saves for a finished run is marked NEW in Assets > Documents,
-// like the files the Generate docs wizard saves. A file that was already listed is not marked.
+// like the files the Strategy Docs wizard saves. A file that was already listed is not marked.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, toDocuments } from './uiSupport.mjs';

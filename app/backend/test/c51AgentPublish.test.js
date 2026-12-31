@@ -95,3 +95,22 @@ test('T-NB2-06d no App ship, publish or launch path still names dbx_inspire_ai_a
   assert.deepStrictEqual(sites.flatMap(codeLines), []);
   assert.match(fs.readFileSync(path.join(APP, 'backend', 'server.js'), 'utf8'), /publishAgent\(/, 'server.js publishes through publishAgent');
 });
+
+function sourceNotebook(pin) {
+  return Buffer.from(`# Databricks notebook source\n# MAGIC %md\n# MAGIC # Discover\n\n# COMMAND ----------\n\nINSPIRE_LIB_SHA256 = "${pin}"\nimport os\n`);
+}
+
+test('REQ-1589 a notebook shipped in the workspace source format ("# Databricks notebook source") is pin-checked and published, never JSON-parsed', async () => {
+  const { publishAgent, notebookInfo } = loadPublish();
+  const s = standIns();
+  const lib = fs.readFileSync(path.join(s.dir, LIB));
+  for (const n of NOTEBOOKS) fs.writeFileSync(path.join(s.dir, `${n}.ipynb`), sourceNotebook(sha(lib)));
+  const { calls, dbFetch } = fakeFetch();
+  await publishAgent({ dbFetch, host: 'h', token: 't', folder: FOLDER, dir: s.dir });
+  const imports = calls.filter((c) => c.apiPath === '/api/2.0/workspace/import').map((c) => c.body);
+  for (const n of NOTEBOOKS) assert.strictEqual(imports.find((i) => i.path === `${FOLDER}/${n}`).format, 'SOURCE', n);
+  const info = notebookInfo(path.join(s.dir, 'inspire_discover.ipynb'), 'inspire_discover.ipynb');
+  assert.deepStrictEqual([info.notebooks[0].cell_count, info.notebooks[0].markdown_cells, info.notebooks[0].code_cells], [2, 1, 1]);
+  for (const n of NOTEBOOKS) fs.writeFileSync(path.join(s.dir, `${n}.ipynb`), sourceNotebook('0'.repeat(64)));
+  await assert.rejects(publishAgent({ dbFetch, host: 'h', token: 't', folder: FOLDER, dir: s.dir }), /INSPIRE_LIB_SHA256/);
+});

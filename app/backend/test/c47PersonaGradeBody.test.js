@@ -28,3 +28,12 @@ test('an HTTP error carries the truncated response text and never the token', as
     });
   } finally { globalThis.fetch = real; }
 });
+
+test('a reasoning model reply (reasoning block, then text) yields the JSON text, not an array', async () => {
+  const { answerText } = await load();
+  const out = { choices: [{ message: { content: [{ type: 'reasoning', summary: [{ type: 'summary_text', text: '' }] }, { type: 'text', text: '{"scores": {"story": 90}}' }] } }] };
+  const text = answerText(out);
+  assert.equal(typeof text, 'string');
+  assert.deepEqual(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)), { scores: { story: 90 } });
+  assert.equal(answerText({ choices: [{ message: { content: '{"a":1}' } }] }), '{"a":1}');
+});

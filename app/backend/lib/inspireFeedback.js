@@ -14,7 +14,19 @@ function badRequest(message) {
 function isMissingTableError(err) {
   const msg = String((err && err.message) || err || '');
   if (/\bwarehouse\b/i.test(msg)) return false;
-  return /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND)\b/.test(msg) || /\b(?:table|view|schema|relation)\b.*?\bdoes not exist\b/i.test(msg);
+  // C94-REVIEW-CONSOLE-ERRS: every spelling of "the table is not there" (a session with no value ledger is one), so none of them becomes a 500.
+  return /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|DELTA_TABLE_NOT_FOUND|DELTA_PATH_DOES_NOT_EXIST)\b/.test(msg)
+    || /\b(?:table|view|schema|relation)\b.*?\b(?:does not exist|doesn't exist|cannot be found)\b/i.test(msg)
+    || /\b(?:table|view|schema)(?: or view)? not found\b/i.test(msg);
+}
+
+// A missing table or a missing catalog (a picked or configured catalog that is gone): the one detector for sites that treat both as "nothing there".
+function firstRunList(err) {
+  return isMissingObjectError(err) ? { rows: [], truncated: false, first_run: true } : null;
+}
+
+function isMissingObjectError(err) {
+  return isMissingTableError(err) || /\b(?:CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION|CATALOG_DOES_NOT_EXIST|SCHEMA_DOES_NOT_EXIST|TABLE_DOES_NOT_EXIST)\b/.test(String((err && err.message) || err || ''));
 }
 
 function validateFeedbackBody(body) {
@@ -86,6 +98,8 @@ module.exports = {
   FEEDBACK_STATUSES,
   FEEDBACK_NOT_AVAILABLE,
   isMissingTableError,
+  isMissingObjectError,
+  firstRunList,
   validateFeedbackBody,
   feedbackInsertStatement,
   sessionBusinessStatement,

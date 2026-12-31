@@ -9,13 +9,26 @@ export const isCalculated = (saved) => Boolean(saved && saved.answers?.shape ===
 
 // REQ-594h: the use cases to queue on their own: every one with no saved value, with or without a table (the defaults need no table).
 export const valueItemOf = (uc) => ({ id: trackingIdOf(uc), name: nameOfUseCase(uc), table: tableOfUseCase(uc) });
-export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => (trackingIdOf(uc) && !saved[trackingIdOf(uc)]?.yearly ? [valueItemOf(uc)] : []));
+// REQ-472: every auto-calculated value carries the LLM review. A use case joins the queue with no saved value, or with an auto value that is stale (its data changed) or never
+// got a model review (the reviewer failed or was skipped). Only a row marked origin 'auto' (the queue) or 'discover' (a Discover run) can join: a value a person typed or saved (answers.manual,
+// origin 'person') is their input, and a row with no origin (saved before REQ-472) is not known to be auto, so neither is ever re-queued (REQ-449: no PUT on a dialog open or close).
+const AUTO_ORIGINS = ['auto', 'discover'];
+export const needsAutoValue = (saved) => {
+  if (!saved?.yearly) return true;
+  const a = saved.answers;
+  if (!a || a.manual || saved.yearly.manual || !AUTO_ORIGINS.includes(a.origin)) return false; // no answers record or no auto mark: not known to be auto
+  return Boolean(saved.yearly.stale) || !a.plan?.review?.model;
+};
+export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => (trackingIdOf(uc) && needsAutoValue(saved[trackingIdOf(uc)]) ? [valueItemOf(uc)] : []));
 
 // REQ-784: the ticked use cases split by value: have (a calculated one), none, and how many of the have a person edited (a typed value).
 export const splitByValue = (ucs, saved) => {
   const have = ucs.filter((uc) => isCalculated(saved[trackingIdOf(uc)]));
   return { have, none: ucs.filter((uc) => !have.includes(uc)), edited: have.filter((uc) => saved[trackingIdOf(uc)].answers?.manual || saved[trackingIdOf(uc)].yearly?.manual).length };
 };
+
+export const valueTotalSettling = ({ isProgressive = false, bulkRun = null, sessionId = '' } = {}) =>
+  Boolean(isProgressive || (bulkRun && bulkRun.running && String(bulkRun.sessionId) === String(sessionId ?? '')));
 
 // RC11D-A2e-01: the reason of each use case the run could not value, by id (the row shows it beside Calculate value).
 export const failedReasons = (rows) => Object.fromEntries(rows.filter((r) => r.state === 'failed' || r.state === 'skipped').map((r) => [r.id, r.message || r.reason]));
@@ -33,11 +46,11 @@ export const rangeNote = (unit, amount) => (outsideValueRange(amount) || !Number
 export const shownCheck = (check, unit, amount) => (check?.outside ? check : outsideValueRange(amount) ? { outside: true, plain: true, reason: rangeNote(unit, amount) } : null);
 
 // REQ-769: the bar's "n of N calculated" and the box's growing total (per currency, formatted like the value box) from the run's rows.
-export function runProgress(rows) {
+export function runProgress(rows, valued = () => false) {
   const counted = rows.filter((r) => r.state !== 'skipped' && !r.extra);
   const sums = {};
   for (const r of counted) if (r.state === 'done' && Number.isFinite(Number(r.yearly?.total?.amount))) sums[r.yearly.total.unit || 'USD'] = (sums[r.yearly.total.unit || 'USD'] || 0) + Number(r.yearly.total.amount);
-  const done = counted.filter((r) => r.state === 'done').length;
+  const done = counted.filter((r) => r.state === 'done' || valued(r.id)).length;
   return { done, total: counted.length, label: `${done} of ${counted.length} calculated`, totals: Object.entries(sums).map(([unit, amount]) => ({ unit, amount, text: moneyText(unit, amount) })) };
 }
 
@@ -48,7 +61,7 @@ const messageOf = (err) => String(err?.message || err || 'The value could not be
 // At most `concurrency` workers are in flight; the next item starts when one ends; a failure never stops the others.
 // Abort (signal) starts nothing new and marks every waiting item 'stopped'; the ones in flight finish. Resolves with the final rows.
 // onUpdate(rows) gets a fresh array of { id, state, ... } after every change.
-export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpdate = () => {}, signal = null, afterRun = null }) {
+export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpdate = () => {}, signal = null, afterRun = null, pool = { inFlight: 0, pumps: new Set() } }) {
   const rows = items.map((it) => (it.skip ? { id: it.id, state: 'skipped', reason: it.skip } : { id: it.id, state: 'waiting' }));
   const publish = () => onUpdate(rows.map((r) => ({ ...r })));
   const queue = items.map((it, i) => i).filter((i) => rows[i].state === 'waiting');
@@ -56,9 +69,10 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
   return new Promise((resolve) => {
     let inFlight = 0;
     const pump = () => {
-      while (inFlight < concurrency && queue.length && !signal?.aborted) {
+      while (pool.inFlight < concurrency && queue.length && !signal?.aborted) {
         const i = queue.shift();
         inFlight += 1;
+        pool.inFlight += 1;
         rows[i] = { id: items[i].id, state: 'working' };
         Promise.resolve().then(() => worker(items[i])).then(
           (got) => { rows[i] = { id: items[i].id, state: 'done', yearly: got?.yearly || got || null, ...(got?.check ? { check: got.check } : {}), ...(got?.review ? { review: got.review } : {}) }; },
@@ -73,10 +87,11 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
             }
             rows[i] = err?.status === 422 ? { id: items[i].id, state: 'skipped', reason: messageOf(err) } : { id: items[i].id, state: 'failed', message: messageOf(err), ...(isDeterministicFailure(err) ? { final: true } : {}) };
           },
-        ).then(() => { inFlight -= 1; publish(); pump(); });
+        ).then(() => { inFlight -= 1; pool.inFlight -= 1; publish(); pool.pumps.forEach((p) => p()); });
       }
       if (signal?.aborted) queue.splice(0).forEach((i) => { rows[i] = { id: items[i].id, state: 'stopped' }; });
       if (!inFlight && !queue.length) {
+        pool.pumps.delete(pump);
         publish();
         const final = rows.map((r) => ({ ...r }));
         // REQ-480: the run's values are in; the run review (one model call for the whole run) follows. It never fails the run.
@@ -86,6 +101,7 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
       }
       publish();
     };
+    pool.pumps.add(pump);
     signal?.addEventListener?.('abort', pump);
     pump();
   });
@@ -114,7 +130,8 @@ export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, session
   // FX-51: the server says a plan's value is outside the range after one retry; it is saved as an estimate (calculated false) and the row says so.
   // REQ-594h: no model planned it: the default assumptions are saved, marked source 'defaults' and not calculated.
   const check = plan.value_check || null;
-  const body = bodyOf(plan, answers, Boolean(plan.model) && !check);
+  // REQ-472: origin 'auto' marks a value no person typed: the queue re-reviews it when its review failed or its data changed (needsAutoValue).
+  const body = bodyOf(plan, { ...answers, origin: 'auto' }, Boolean(plan.model) && !check);
   // RC7W-W3-10: the same save as the card's Calculate: the plan review is stamped with the total it was saved at, so a reload reads it as covered (calculated).
   const total = plan.review ? (await apiPostJson(PREVIEW_ROUTE, body))?.yearly?.total : null;
   const sent = { ...body.answers, ...(plan.model ? {} : { source: 'defaults' }), plan: { ...body.plan, ...(total ? { review: { ...plan.review, accepted_amount: total.amount } } : {}) } };

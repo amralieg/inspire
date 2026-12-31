@@ -16,6 +16,10 @@ import os
 import sys
 import time
 import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "live_walk"))
+from walk_teardown import Created, sdk_run_deleter  # noqa: E402  (REQ-1534: a benchmark cancels the runs it submitted)
 
 ENVIRONMENT_KEY = "Default"
 ENVIRONMENT_VERSION = "4"
@@ -49,7 +53,11 @@ def _upload_probe(ws, notebook_path):
 
 
 def _submit(ws, notebook_path, run_name):
-    from databricks.sdk.service import compute, jobs
+    from databricks.sdk.service import jobs
+    try:
+        from databricks.sdk.service.compute import Environment
+    except ImportError:
+        Environment = dict
 
     wait = ws.jobs.submit(
         run_name=run_name,
@@ -60,13 +68,18 @@ def _submit(ws, notebook_path, run_name):
         )],
         environments=[jobs.JobEnvironment(
             environment_key=ENVIRONMENT_KEY,
-            spec=compute.Environment(environment_version=ENVIRONMENT_VERSION),
+            spec=Environment(environment_version=ENVIRONMENT_VERSION),
         )],
     )
     return wait.run_id
 
 
 def run_probe(ws, notebook_path, n, out, sleep=time.sleep, clock=time.time):
+    with Created() as created:
+        return _run_probe(ws, notebook_path, n, out, sleep, clock, created)
+
+
+def _run_probe(ws, notebook_path, n, out, sleep, clock, created):
     os.makedirs(out, exist_ok=True)
     _upload_probe(ws, notebook_path)
     tag = uuid.uuid4().hex[:8]
@@ -74,6 +87,7 @@ def run_probe(ws, notebook_path, n, out, sleep=time.sleep, clock=time.time):
     for i in range(n):
         submitted = clock()
         run_id = _submit(ws, notebook_path, f"startup_probe_{tag}_{i:02d}")
+        created.track("run", run_id, sdk_run_deleter(ws))
         pending[run_id] = submitted
     rows = []
     while pending:
@@ -127,4 +141,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    from walk_teardown import exit_on_sigterm
+    exit_on_sigterm()
     sys.exit(main())

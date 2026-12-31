@@ -284,3 +284,15 @@ test('(p) REQ-593 D5: one opportunity fills its slide: a single row of content',
   const inner = dom.sh.filter((o) => inside(o, card) && o.words > 0 || (o.geom === 'ellipse' && inside(o, card)));
   for (let a = 0; a < inner.length; a += 1) for (let b = a + 1; b < inner.length; b += 1) assert.ok(inner[a].x + inner[a].w <= inner[b].x + 0.02 || inner[b].x + inner[b].w <= inner[a].x + 0.02, 'badge, title and score sit side by side, not stacked');
 });
+
+test('REQ-1601: a use case with no quality grade still gets the overall PDF and deck, and the index shows its Inspire score', async () => {
+  const a = argsOf(3);
+  a.useCases[1] = { ...a.useCases[1], Quality: undefined, 'Quality Score': undefined, 'Inspire Score': 7.3, Priority: 9.9 };
+  a.useCases[2] = { ...a.useCases[2], Quality: undefined, 'Quality Score': undefined, Priority: undefined };
+  const pdf = agentPdfPages(a);
+  const row = [...pdf.map((p) => p.svg).join(' ').matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => flat(m[1])).find((t) => t.includes(a.useCases[1].Name));
+  assert.match(row, /7\.3/);
+  assert.doesNotMatch(row, /9\.9/);
+  const deck = (await slides(await buildAgentPptx(a))).join(' ');
+  assert.ok(deck.includes('7.3'), 'the deck index shows the Inspire score');
+});

@@ -15,6 +15,7 @@ LEGACY = ("_INSPIRE_APP_SHELL", "_INSPIRE_KINDS")
 NOTEBOOK_BYTES_CAP = 6_000_000
 # D-SIZE (REQ-298): the notebook must keep this much headroom under the cap, so the next lane that adds code does not fail the cap by surprise.
 NOTEBOOK_BUDGET_MARGIN = 100_000
+NOTEBOOK_HEADROOM_ISSUE_NB_SIZE = 250_000
 # rc.2 (REQ-165) regenerated the three count notices in every curated language, so the guard now covers the rest of the copy.
 COUNT_NOTICE_KEYS = ("doc_fallback_notice", "doc_fallback_notice_one", "doc_bar_partial_notice")
 # REQ-175 (names are short plain phrases, the technique moves to the subtitle) retired the key that joined a name to its technique in
@@ -85,6 +86,12 @@ def test_no_notebook_copy_holds_the_app_shell_or_the_kind_registry_and_each_stay
         assert len(base64.b64encode(text.encode("utf-8"))) < IMPORT_BYTES_CAP, f"{label} import request is over the cap"
 
 
+def test_every_notebook_copy_keeps_the_issue_nb_size_headroom():
+    for label, text in _texts().items():
+        size = len(text.encode("utf-8"))
+        assert size <= NOTEBOOK_BYTES_CAP - NOTEBOOK_HEADROOM_ISSUE_NB_SIZE, f"{label} is {size:,} bytes, headroom under the cap is under {NOTEBOOK_HEADROOM_ISSUE_NB_SIZE:,}"
+
+
 def test_every_notebook_copy_pins_the_repo_build_of_each_asset(agent_ns):
     embed = _embed()
     pins = agent_ns["INSPIRE_NOTEBOOK_ASSETS"]
@@ -99,6 +106,17 @@ def test_every_notebook_copy_pins_the_repo_build_of_each_asset(agent_ns):
         data = _repo_bytes(agent_ns, name)
         assert (hashlib.sha256(data).hexdigest(), len(data)) == (pin["sha256"], pin["size"]), name
         assert pin["file"].startswith("notebook/") and not os.path.isabs(pin["repo"])
+
+
+def test_each_notebook_pin_is_the_sha_and_size_of_the_repo_file_it_names_without_loading_the_agent():
+    # c119a3 (REQ-067): the pin line is read straight from each notebook copy and compared with the repo file bytes. A stale pin fails here
+    # as one named asset, not as every test that loads the agent namespace erroring at setup (InspireAssetError).
+    for label, text in _texts().items():
+        line = next(item for item in json.loads(text)["cells"][1]["source"] if item.startswith("INSPIRE_NOTEBOOK_ASSETS = "))
+        for name, pin in json.loads(line.split(" = ", 1)[1]).items():
+            with open(os.path.normpath(os.path.join(ROOT, pin["repo"])), "rb") as handle:
+                data = handle.read()
+            assert (hashlib.sha256(data).hexdigest(), len(data)) == (pin["sha256"], pin["size"]), "%s pins a stale %s" % (label, name)
 
 
 def test_the_release_build_lists_every_asset_the_notebook_reads_and_refuses_a_stale_repo_file(tmp_path):
@@ -259,3 +277,15 @@ def test_on_databricks_the_curated_translations_come_only_from_the_installed_cop
     monkeypatch.setattr(fresh_ns["InspireAssets"], "shared", classmethod(lambda cls, root="": unlisted))
     with pytest.raises(fresh_ns["InspireAssetError"], match="lists no notebook/translations.json"):
         fresh_ns["InspireTranslationFallbacks"]()["Arabic"]
+
+
+def test_technique_guidance_text_lives_in_the_kinds_asset_not_the_notebook(agent_ns):
+    # D-SIZE3 (REQ-298): the 24 KB of technique guidance is the kinds.json technique_guidance asset; the notebook source holds none of it.
+    with open(NOTEBOOK, encoding="utf-8") as handle:
+        source = "".join("".join(cell["source"]) for cell in json.load(handle)["cells"])
+    assert "TECHNIQUE_IMPLEMENTATION_GUIDANCE = {}" in source
+    assert "FAMILY_F_SHORTFALL_GUIDANCE" not in source
+    with open(os.path.join(ROOT, "agent", "app_shell", "kinds.json"), encoding="utf-8") as handle:
+        asset = json.load(handle)["technique_guidance"]
+    assert dict(agent_ns["TECHNIQUE_IMPLEMENTATION_GUIDANCE"]) == asset
+    assert set(asset) == set(agent_ns["TECHNIQUE_EXECUTION_FAMILY"])

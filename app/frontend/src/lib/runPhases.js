@@ -40,6 +40,12 @@ const PHASE_OF_STAGE = {
 };
 const GENERATE_PREFIX = 'Generate ';
 
+// REQ-1556: the agent names one stage both "Use Cases Generation" and "Use Case Generation"; a person reads one label.
+export function stageLabel(name) {
+  const stage = String(name || '');
+  return stage === 'Use Cases Generation' ? 'Use Case Generation' : stage;
+}
+
 export function phaseOfStage(name) {
   const stage = String(name || '');
   if (Object.hasOwn(PHASE_OF_STAGE, stage)) return PHASE_OF_STAGE[stage];
@@ -79,3 +85,13 @@ export const runPhasePercent = (phases) => Math.round((100 * phases.filter((p) =
 
 /** The opened run is over: it ended well and its closing phase (readout) is done, whatever the session row still says about other plans. */
 export const runReadoutDone = (phases) => phases.find((p) => p.key === 'readout')?.state === 'done';
+
+export function createPercentFloor() {
+  let key = null;
+  let high = 0;
+  return (k, pct) => {
+    if (k !== key) { key = k; high = 0; }
+    high = Math.max(high, pct);
+    return high;
+  };
+}

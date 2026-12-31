@@ -8,6 +8,10 @@ const DEFAULT_KINDS = DOC_KINDS.filter((k) => k !== 'docx' && k !== 'infographic
 
 // C28 (REQ-570): the overall (all use cases together) documents are Excel, PDF and PowerPoint; the infographic is per use case only.
 export const OVERALL_KINDS = ['xlsx', 'pdf', 'pptx'];
+// C72-SELECTALL-NO-INFOGRAPHIC (REQ-620): a selection also offers the infographic, made one per selected use case. It is opt-in (options.selectionInfographic,
+// set by the wizard when the card is ticked), so the overall kinds above stay Excel, PDF and PowerPoint and kindsOnLayout still drops it on "overall".
+export const kindsOffered = (layout) => (layout === 'each' ? [...DOC_KINDS] : ['infographic', ...OVERALL_KINDS]);
+export const infographicPlanned = (options) => (options.kinds || []).includes('infographic') && (options.layout === 'each' || options.selectionInfographic === true);
 export const kindsForLayout = (layout) => (layout === 'each' ? [...DOC_KINDS] : [...OVERALL_KINDS]);
 // C29 (REQ-570): switching to "each use case" ticks the infographic, as the layout copy says; switching to overall drops it.
 export const kindsOnLayout = (kinds, layout) => [...kinds.filter((k) => kindsForLayout(layout).includes(k)), ...(layout === 'each' && !kinds.includes('infographic') ? ['infographic'] : [])];
@@ -60,8 +64,8 @@ const LEGACY_ORDER = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'qua
   'priority_alignment', 'strategic_alignment', 'strategy_levels', 'open'];
 const BY_ID = Object.fromEntries(COLUMN_GROUPS.flatMap((g) => g.columns.map(([id, label]) => [id, { id, label, group: g.id }])));
 export const EXCEL_COLUMNS = LEGACY_ORDER.map((id) => BY_ID[id]);
-// REQ-656: the default and one-click Excel columns, 17 of them, in sheet order; the strategy level and filter columns come on top, so the sheet stays within 20.
-export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'priority', 'value', 'y1', 'y2', 'y3', 'type', 'sponsor', 'tables', 'statement', 'business_value', 'kpis', 'best_of_best_reason'];
+// REQ-656: the default and one-click Excel columns, in sheet order; the strategy level and filter columns come on top, so the sheet stays within 20.
+export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'value', 'y1', 'y2', 'y3', 'type', 'sponsor', 'tables', 'statement', 'business_value', 'kpis'];
 export const EXCEL_GROUPS = COLUMN_GROUPS.map((g) => ({ id: g.id, label: g.label, columns: EXCEL_COLUMNS.filter((c) => c.group === g.id).map((c) => c.id) }));
 // The ticked columns in the sheet order (an unknown id is dropped).
 export const orderedColumns = (ids) => EXCEL_COLUMNS.map((c) => c.id).filter((id) => (ids || []).includes(id));
@@ -81,12 +85,13 @@ export function docPages(options) {
 export function defaultDocOptions(language = 'English', count = 2) {
   return {
     kinds: [...DEFAULT_KINDS],
+    selectionInfographic: false, // REQ-620: an infographic per use case for an overall selection; the wizard sets it when that card is ticked
     layout: count === 1 ? 'each' : 'one', // D8: one use case means one file per type
     includeInfographic: true, // D14: the PDF ends with the infographic page unless the person turns it off
     layouts: {}, // D9: the layout picked per document type; none picked means the recommended one
     languages: [language],
     blocks: ['use_case_story', 'value_story', 'value_projection', 'inspire_score', 'disclaimer'],
-    columns: [...DEFAULT_EXCEL_COLUMNS], // REQ-656: 17 useful columns; the wizard can tick any other
+    columns: [...DEFAULT_EXCEL_COLUMNS], // REQ-656: the useful columns; the wizard can tick any other
     style: 'original', // REQ-526: the four designs come first; the original is the default
     palette: 'databricks',
     customColor: '',
@@ -106,7 +111,7 @@ const safe = (s) => String(s ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^
 // Infographic: one PDF per use case (C28), none for the overall run. PowerPoint and the PDF brief follow the layout. Excel: one. Repeated per language.
 export function planFiles(options, useCases = []) {
   const ids = (useCases || []).map((u, i) => trackingIdOf(u) || String(i + 1));
-  const kinds = (options.kinds || []).filter((k) => k !== 'infographic' || options.layout === 'each'); // C28: no overall infographic
+  const kinds = (options.kinds || []).filter((k) => k !== 'infographic' || infographicPlanned(options)); // C28: no overall infographic unless the selection asked for one (REQ-620)
   const biz = safe(options.businessName) || 'go/inspire';
   const multi = (options.languages || []).length > 1;
   const partial = options.runTotal > ids.length ? `_${ids.length}_selected` : ''; // C38-C03br3-05: a file of some of the run's use cases never takes the run-level file's name

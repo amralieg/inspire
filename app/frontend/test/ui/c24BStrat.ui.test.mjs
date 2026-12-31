@@ -47,7 +47,7 @@ test('B-10: each Documents file shows its type and created date, and files are l
   }
 });
 
-test('B-13: a run with no strategy document says so in plain words and points to Generate docs, never "Genie Code"', async () => {
+test('B-13: a run with no strategy document says so in plain words and points to Strategy Docs, never "Genie Code"', async () => {
   const ui = await open([OLDEST, NEWEST]);
   const { page } = ui;
   try {
@@ -56,7 +56,7 @@ test('B-13: a run with no strategy document says so in plain words and points to
     await note.waitFor({ timeout: 20000 });
     const text = (await note.innerText()).replace(/\s+/g, ' ');
     assert.match(text, /strategy document/i);
-    assert.match(text, /Generate docs/);
+    assert.match(text, /Strategy Docs/);
     assert.doesNotMatch(text, /Genie Code/i);
     assert.deepEqual(ui.pageErrors, []);
   } finally {

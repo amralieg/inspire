@@ -31,3 +31,10 @@ test('the README gives one short paragraph and the three steps: download the ins
   assert.doesNotMatch(readme, /[\u2013\u2014]/);
   assert.ok(readme.split('\n').filter((line) => line.trim()).length <= 12, 'short');
 });
+
+test('the committed root tree (what a merge brings in) holds only the allowed root entries, so builder report folders never land on dev', () => {
+  const { execFileSync } = require('node:child_process');
+  const tracked = execFileSync('git', ['ls-tree', '--name-only', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const entries = tracked.filter((name) => !ROOT_DOT_FILES.has(name)).sort();
+  assert.deepEqual(entries, [...ROOT_FILES, 'app'].sort());
+});

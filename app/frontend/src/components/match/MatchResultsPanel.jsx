@@ -34,7 +34,7 @@ export function Piece({ report, piece, chosen, saving, onChoose }) {
       {onChoose && piece.status !== 'matched' && (
         <div role="group" aria-label={`Choice for ${piece.requirement}`} className="mt-3 flex flex-wrap gap-2">
           {options.map((d) => (
-            <button key={d} type="button" data-match-decision={d} aria-pressed={chosen === d} disabled={saving} className={pill(chosen === d)}
+            <button data-variant="secondary" key={d} type="button" data-match-decision={d} aria-pressed={chosen === d} disabled={saving} className={pill(chosen === d)}
               onClick={() => onChoose(report.input_no, piece.piece_no, d)}>{DECISION_TEXT[d]}</button>
           ))}
         </div>
@@ -78,7 +78,7 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
   }, [sessionId, inspireDatabase, warehouseId]);
 
   if (!match || match.state === 'none') return null;
-  const reports = match.reports || [];
+  const reports = [...(match.reports || [])].sort((a, b) => a.input_no - b.input_no);
   const view = acceptView(match, accepted);
   const acceptedOf = (inputNo) => (Array.isArray(match.accepted) ? match.accepted : []).find((a) => a.input_no === inputNo) || null;
 

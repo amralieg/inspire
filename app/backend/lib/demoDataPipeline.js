@@ -16,6 +16,8 @@ const {
 const { DEMO_GENERATED_TABLES, DEMO_KIND_SIGNAL_TABLES, demoSchemaError, demoTablesPlanned } = require('../../frontend/src/lib/demoData.js');
 const { DISCOVERY_TYPE_DEFAULT, discoveryTypeOf } = require('../../frontend/src/lib/discoveryType.js');
 
+const JC = require('./jobCurrency');
+
 const GENERATE_NOTEBOOK_NAME = 'dbx_generate_demo_data';
 
 function generateNotebookDest(inspireNotebookPath) {
@@ -178,6 +180,7 @@ function demoPipelineSpec(values, { generateNotebookPath, inspireNotebookPath, c
     sessionId: values.sid,
     discoveryType: values.discovery,
     generationPath: values.generationPath,
+    currencyParams: values.currencyParams,
   });
   const tasks = [
     {
@@ -195,6 +198,7 @@ function demoPipelineSpec(values, { generateNotebookPath, inspireNotebookPath, c
           warehouse_id: values.warehouse,
           app_sp_application_id: values.appSp,
           plant_kind_signals: values.plantKindSignals,
+          chat_model: values.chatModel,
         },
       },
       ...clusterSpec,
@@ -213,6 +217,9 @@ function demoPipelineSpec(values, { generateNotebookPath, inspireNotebookPath, c
   return { tasks, inspireParams };
 }
 
+/** REQ-617: the demo generate task sends the description as a job parameter; Databricks refuses a run whose parameters pass 10,000 characters together. */
+const DEMO_DESCRIPTION_MAX = 6000;
+
 async function triggerDemoDataPipeline(
   dbFetch,
   databricksJobRunUrl,
@@ -227,12 +234,14 @@ async function triggerDemoDataPipeline(
     warehouse_id,
     app_sp_application_id,
     plantKindSignals = true,
+    chatModel = '',
     discoveryType = '',
     demoSchema: askedSchema = '',
     generationPath = '',
     ensureInspireNotebookPublished,
     resolveWorkspaceNotebookObjectPath,
     launchedBy = '',
+    recordRun = null,
   },
 ) {
   const desc = String(description || '').trim();
@@ -242,6 +251,7 @@ async function triggerDemoDataPipeline(
     String(sessionId || '').trim() || `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
 
   if (!desc) throw new Error('description is required');
+  if (desc.length > DEMO_DESCRIPTION_MAX) throw Object.assign(new Error(`The demo description is ${desc.length.toLocaleString('en-US')} characters; shorten it to ${DEMO_DESCRIPTION_MAX.toLocaleString('en-US')} characters or fewer so the run can start.`), { statusCode: 400 });
   if (!business) throw new Error('business_name is required');
   if (!inspireDb || !inspireDb.includes('.')) {
     throw new Error('inspire_database must be catalog._inspire');
@@ -270,6 +280,7 @@ async function triggerDemoDataPipeline(
   const resolvedClusterId = await resolvePipelineClusterId(dbFetch, host, token, cluster_id);
   const clusterSpec = inspireTaskCompute(resolvedClusterId);
 
+  const currencyParams = await JC.discoverCurrencyParams({});
   const { tasks, inspireParams } = demoPipelineSpec(
     {
       description: desc,
@@ -281,8 +292,10 @@ async function triggerDemoDataPipeline(
       warehouse: String(warehouse_id || '').trim(),
       appSp: String(app_sp_application_id || '').trim(),
       plantKindSignals: plantKindSignals ? 'yes' : 'no',
+      chatModel: String(chatModel || '').trim(),
       discovery,
       generationPath,
+      currencyParams,
     },
     { generateNotebookPath, inspireNotebookPath, clusterSpec },
   );
@@ -311,7 +324,7 @@ async function triggerDemoDataPipeline(
   if (!createResp.ok) {
     const refusalBody = await createResp.text();
     logApiBody('Demo job create', createResp.status, refusalBody);
-    throw new Error(apiRefusalText('create the demo job', createResp.status, refusalBody));
+    throw Object.assign(new Error(apiRefusalText('create the demo job', createResp.status, refusalBody)), createResp.status === 403 ? { statusCode: 403 } : {});
   }
   const { job_id: jobId } = await createResp.json();
   const viewer = await grantJobViewer(dbFetch, host, token, jobId, launchedBy);
@@ -328,6 +341,7 @@ async function triggerDemoDataPipeline(
   }
   const { run_id: runId } = await runResp.json();
   rememberViewer(runId, viewer);
+  const launch = recordRun ? await recordRun({ runId, jobId, inspireDatabase: inspireDb, sessionId: sid, launchedBy, currency: currencyParams.currency }) : {};
 
   return {
     session_id: sid,
@@ -336,6 +350,8 @@ async function triggerDemoDataPipeline(
     job_run_url: databricksJobRunUrl(host, jobId, runId),
     viewer_granted: viewer.granted,
     ...(viewer.note ? { viewer_note: viewer.note } : {}),
+    ...(launch.warning ? { launch_warning: launch.warning } : {}),
+    launcher_recorded: Boolean(launch.recorded),
     pipeline: {
       step1_notebook: generateNotebookPath,
       step2_notebook: inspireNotebookPath,

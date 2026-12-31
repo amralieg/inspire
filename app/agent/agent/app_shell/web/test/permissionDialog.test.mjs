@@ -161,3 +161,26 @@ test('REQ-797/798: a request Databricks would not take shows the steps and opens
     await context.close();
   }
 });
+
+test('Close on a waiting App dialog works at once and the dialog stays closed for 10 seconds while the page keeps polling (REQ-217)', async () => {
+  const { routes, state } = waitingRoutes();
+  const { page, context, seen } = await openApp(browser, served.base, appInfo({ unread: { [TABLE]: GRANTS }, unread_owners: { [TABLE]: 'data-eng' } }), { routes, ready: '[data-permission-dialog]' });
+  try {
+    const dialog = page.locator('[data-permission-dialog]');
+    await dialog.waitFor({ timeout: 15000 });
+    const started = Date.now();
+    await dialog.locator('[data-permission-close]').click({ timeout: 10000 });
+    assert.ok(Date.now() - started < 10000, 'Close was clickable within 10 seconds');
+    assert.equal(await page.locator('[data-permission-dialog]').count(), 0, 'the dialog closes');
+    const checks = state.checks;
+    for (let i = 0; i < 10; i += 1) {
+      await page.waitForTimeout(1000);
+      assert.equal(await page.locator('[data-permission-dialog]').count(), 0, `the dialog stays closed (second ${i + 1})`);
+    }
+    assert.equal(await page.locator('[data-permission-open]').count() > 0, true, 'the Permission Required link stays to reopen it');
+    assert.ok(state.checks >= checks);
+    assert.deepEqual(seen.errors, []);
+  } finally {
+    await context.close();
+  }
+});

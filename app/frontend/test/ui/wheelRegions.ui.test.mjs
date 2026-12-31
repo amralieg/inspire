@@ -41,11 +41,11 @@ for (const [kind, delta, pause, events] of [['mouse wheel notches of 100 pixels'
         await aimWheel(page, width / 2, height / 2);
         const tops = [];
         for (let i = 0; i < 400; i += 1) {
-          for (let k = 0; k < events; k += 1) {
-            await page.mouse.wheel(0, delta);
-            await frames(page);
-          }
-          await page.waitForTimeout(pause);
+          const before = tops.length ? tops.at(-1) : 0;
+          for (let k = 0; k < events; k += 1) await page.mouse.wheel(0, delta);
+          await frames(page);
+          // One wait per stroke for the slides to move (not a fixed sleep per step); a stroke that moves nothing falls through after `pause` x 4 and counts as a stall below.
+          await slides.evaluate((el, [was, ms]) => new Promise((done) => { const t0 = performance.now(); const tick = () => (Math.round(el.scrollTop) !== was || performance.now() - t0 > ms ? done() : requestAnimationFrame(tick)); tick(); }), [before, pause * 4]);
           const at = await slides.evaluate((el) => [Math.round(el.scrollTop), el.scrollHeight - el.clientHeight]);
           tops.push(at[0]);
           if (at[0] >= at[1] - 2) break;
@@ -129,7 +129,7 @@ const BIG_PROFILE = {
 };
 const INSTRUCTION = '## Parameters\n| widget | type | default | allowed | used for |\n|---|---|---|---|---|\n'
   + '| `act_now_share` | text | 0.05 | 0 to 1 | Act now share |\n| `group_by` | text | all | | Data groups |\n| `run_scope` | text | all | | First run |\n';
-const STEPS = ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'Where it lives', 'Review & build']; // REQ-457a: How to build is first; REQ-453: the Measure step left the wizard
+const STEPS = ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'What people can do', 'Where it lives', 'Review & build']; // REQ-457a: How to build is first; REQ-453: the Measure step left the wizard
 
 const OPEN_ALL = {
   'Data groups': async (page) => {

@@ -12,19 +12,19 @@ const READ_POSTS = new Set(['page', 'records', 'overview', 'my_work']);
 export const readsOnly = (method, path) => method === 'GET' || READ_POSTS.has(path);
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-async function send(method, path, body, again = readsOnly(method, path)) {
+async function send(method, path, body, again = readsOnly(method, path), extra = null) {
   let response;
   try {
     response = await fetch(`./api/${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: body ? { 'Content-Type': 'application/json', ...extra } : undefined,
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
     });
   } catch (err) {
     if (again) {
       await pause(RETRY_WAIT_MS);
-      return send(method, path, body, false);
+      return send(method, path, body, false, extra);
     }
     const error = new Error(UNREACHABLE_TEXT);
     error.status = 0;
@@ -33,7 +33,7 @@ async function send(method, path, body, again = readsOnly(method, path)) {
   }
   if (!response.ok && again && RETRY_STATUSES.includes(response.status)) {
     await pause(RETRY_WAIT_MS);
-    return send(method, path, body, false);
+    return send(method, path, body, false, extra);
   }
   if (!response.ok) {
     let message = `The App answered HTTP ${response.status}`;
@@ -68,10 +68,10 @@ export const waitingError = (data) => {
   error.detail = data;
   return error;
 };
-const json = async (method, path, body) => {
+const json = async (method, path, body, extra = null) => {
   let data;
   try {
-    data = await (await send(method, path, body)).json();
+    data = await (await send(method, path, body, undefined, extra)).json();
   } catch (error) {
     // REQ-313: a write the warehouse refuses answers 403 with the waiting state; its body opens the Permission Required dialog too.
     if (error?.detail?.state === WAITING_FOR_ACCESS_CODE) throw waitingError(error.detail);
@@ -146,17 +146,24 @@ export const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(
 // The server reads an action id only where the values cannot say what the write is. Update, Done and Snooze are read from their
 // values (shell_actions.action_for_values), so their body keeps the shape every version reads; any other id is sent.
 const VALUE_NAMED_ACTIONS = ['update', 'done', 'snooze'];
+// C72-GENAPP-NODECISION: a saved decision tells the value chip to read the counter again, from every screen that decides.
+export const RECORD_ACTED = 'inspire:record-acted';
+const acted = (got) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(RECORD_ACTED)); return got; };
+const ROWS_HEADER = 'X-Inspire-Rows';
 export const actRecords = async (body) => {
-  const sent = { request_id: requestId(), ...body };
+  const { rows, ...rest } = body;
+  const sent = { request_id: requestId(), ...rest };
+  // REQ-257: asking for the written rows rides a header, so the act body keeps the contract shape.
+  const extra = rows !== false ? { [ROWS_HEADER]: '1' } : null;
   if (VALUE_NAMED_ACTIONS.includes(sent.action)) delete sent.action;
   try {
-    return await json('POST', 'records/act', sent);
+    return acted(await json('POST', 'records/act', sent, extra));
   } catch (err) {
     if (err?.status) throw err;
-    return json('POST', 'records/act', sent);
+    return acted(await json('POST', 'records/act', sent, extra));
   }
 };
-export const writeRecord = (kind, body) => (kind === 'act' ? actRecords(body) : json('POST', `records/${kind}`, body));
+export const writeRecord = (kind, body) => (kind === 'act' ? actRecords({ rows: false, ...body }) : json('POST', `records/${kind}`, body));
 export const decidePlan = async (body) => {
   const got = await json('POST', 'plan/decide', body);
   if (got?.showcase === true && got.saved === false && got.row && body?.record_key != null) rememberDemo(body.page, String(body.record_key), got.row);
@@ -173,7 +180,7 @@ export const getSavedScenarios = (page) => json('GET', `scenario/saved?page=${en
 export const saveScenario = (body) => json('POST', 'scenario/save', body);
 export const shareScenario = (body) => json('POST', 'scenario/share', body);
 export const chooseScenario = (body) => json('POST', 'scenario/choose', body);
-export const undoRecords = (body) => json('POST', 'records/undo', body);
+export const undoRecords = async (body) => acted(await json('POST', 'records/undo', body));
 export const draftMessage = (body) => json('POST', 'records/draft', body);
 export const getBatches = (page) => json('GET', `records/batches?page=${encodeURIComponent(page)}`);
 export const getSimilar = (page, recordKey, by) => json('GET', `records/similar?${new URLSearchParams({ page, by: by.join(','),
@@ -225,3 +232,5 @@ export function saveDataUrl(url, name) {
   a.click();
   a.remove();
 }
+
+export const acknowledgeMvp = () => json('POST', 'mvp/ack', { acknowledged: true });

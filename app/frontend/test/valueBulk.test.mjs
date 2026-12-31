@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { VALUE_BULK_WORKERS, autoValueItems, failedReasons, isCalculated, runBulk, splitByValue, runProgress, valueWorker } from '../src/lib/valueBulk.js';
+import { VALUE_BULK_WORKERS, autoValueItems, needsAutoValue, failedReasons, isCalculated, runBulk, splitByValue, runProgress, valueWorker } from '../src/lib/valueBulk.js';
 
 const { useCaseOf } = createRequire(import.meta.url)('../../backend/lib/valueTotals.js');
 
@@ -163,6 +163,16 @@ test('REQ-769: three use cases finishing with 100, 250, 400 read 1 of 3 / 100, 2
   assert.deepEqual(runProgress(rows).totals.map((t) => t.text), ['$750']);
 });
 
+// REQ-441-status: a use case the server skips (422) is not counted in the bar's "n of N calculated".
+test('runProgress: a server-skipped (422) row is left out of both done and total', async () => {
+  let rows = [];
+  const worker = async (it) => { if (it.id === 'U2') throw Object.assign(new Error('cannot estimate'), { status: 422 }); return { yearly: { total: { unit: 'USD', amount: 10 } } }; };
+  await runBulk({ items: ids(3), worker, onUpdate: (r) => { rows = r; } });
+  assert.equal(rows.find((r) => r.id === 'U2').state, 'skipped');
+  assert.equal(runProgress(rows).label, '2 of 2 calculated');
+  assert.deepEqual(runProgress(rows).totals.map((t) => t.text), ['$20']);
+});
+
 // REQ-784: the ticked use cases split by value for the Calculate value dialog.
 test('splitByValue: calculated ones are "have", the rest "none"; a typed (manual) value counts as edited', () => {
   const ok = (extra = {}) => ({ yearly: { total: { unit: 'USD', amount: 1 }, calculated: true }, answers: { shape: 2, calculated: true, ...extra } });
@@ -186,4 +196,50 @@ test('bulk run: each done item is saved with its review stamped, and a reload re
   for (const p of puts) assert.equal(p.answers.plan.review.accepted_amount, 25700, 'the same review stamp the card save sends');
   const reloaded = Object.fromEntries(puts.map((p) => [p.id, { yearly: { total: { unit: 'USD', amount: 25700 }, calculated: true }, answers: p.answers }]));
   assert.deepEqual(splitByValue([{ id: 'A', tracking_id: 'A' }, { id: 'B', tracking_id: 'B' }], reloaded).none, []);
+});
+
+// REQ-472 (fix472): every auto-calculated value carries the LLM review. A provisional estimate whose review failed (no model) and a value whose data changed
+// (stale) join the queue again, so the same case-plan review runs on them; a reviewed value and a value a person typed or saved do not.
+test('REQ-472: a provisional estimate with no model review and a stale value are queued again, a reviewed or person value is not', () => {
+  const row = (answers, yearly = {}) => ({ yearly: { total: { unit: 'USD', amount: 200000 }, ...yearly }, answers: { shape: 2, ...answers } });
+  const saved = {
+    PROV: row({ origin: 'auto', plan: { review: { approved: false, model: null, reason: 'The AI reviewer gave no usable review.' } } }),
+    STALE: row({ origin: 'auto', plan: { review: { approved: true, model: 'm' } } }, { stale: true }),
+    DONE: row({ origin: 'auto', plan: { review: { approved: true, model: 'm' } } }),
+    DENIED: row({ origin: 'auto', plan: { review: { approved: false, model: 'm', reason: 'too high' } } }),
+    TYPED: row({ manual: { amount: 5 } }, { manual: { amount: 5 } }),
+    PERSON: row({ origin: 'person', plan: { review: { approved: false, model: null } } }, { stale: true }),
+  };
+  assert.deepEqual(autoOf(ucs(Object.keys(saved)), saved), ['PROV', 'STALE'], 'the reviewer that said no is a review; a typed or person-saved value is never overwritten');
+  assert.equal(needsAutoValue(saved.PROV), true);
+  assert.equal(needsAutoValue(undefined), true);
+});
+
+test('REQ-472: a bulk save is marked auto, so a later stale or review-less read re-queues it and never a person-saved one', async () => {
+  const puts = [];
+  const post = async (route) => (route.endsWith('/preview') ? { yearly: { total: { unit: 'USD', amount: 25700 } } } : { plan: { model: 'm', drivers: [], review: { approved: false, model: null, reason: 'no usable review' } } });
+  const save = async (id, table, answers) => { puts.push(answers); return { yearly: { total: { unit: 'USD', amount: 25700 } }, answers }; };
+  await runBulk({ items: [{ id: 'A', table: 't' }], worker: valueWorker({ apiPostJson: post, inspireDatabase: 'c.s', warehouseId: 'w', sessionId: 1, save }) });
+  assert.equal(puts[0].origin, 'auto');
+  assert.deepEqual(autoOf(ucs(['A']), { A: { yearly: { total: { amount: 25700 } }, answers: puts[0] } }), ['A'], 'its review has no model: it is reviewed again');
+});
+
+test('REQ-449: a saved value with no origin mark is never re-queued, a discover value is (the value dialog open or close sends no PUT)', () => {
+  const row = (answers) => ({ yearly: { total: { unit: 'USD', amount: 200000 }, stale: true }, answers: { shape: 2, ...answers } });
+  assert.equal(needsAutoValue(row({ plan: { review: { approved: true, model: 'm' } } })), false);
+  assert.equal(needsAutoValue(row({ origin: 'discover', plan: { review: { approved: true, model: 'm' } } })), true);
+});
+
+test('REQ-441a: use cases that join a running run share its four workers, never four more', async () => {
+  let now = 0; let peak = 0; const held = [];
+  const worker = () => { now += 1; peak = Math.max(peak, now); return new Promise((r) => held.push(() => { now -= 1; r(1); })); };
+  const pool = { inFlight: 0, pumps: new Set() };
+  const first = runBulk({ items: Array.from({ length: 6 }, (_, i) => ({ id: `a${i}` })), worker, pool });
+  const joined = runBulk({ items: Array.from({ length: 6 }, (_, i) => ({ id: `b${i}` })), worker, pool });
+  let settled = false;
+  const all = Promise.all([first, joined]).then((r) => { settled = true; return r.flat(); });
+  for (let i = 0; i < 40 && !settled; i += 1) { await tick(); held.splice(0).forEach((f) => f()); }
+  const rows = await all;
+  assert.equal(peak, VALUE_BULK_WORKERS);
+  assert.equal(rows.filter((r) => r.state === 'done').length, 12);
 });

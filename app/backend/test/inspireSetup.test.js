@@ -104,7 +104,7 @@ def run(catalog_grants, owner="amr@x", show_fails=False, lakebase=(200, ""), lak
     class Statements:
         def execute_statement(self, warehouse_id, statement, wait_timeout):
             executed.append(statement)
-            if statement.startswith("GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG ") and not any(
+            if statement.startswith("GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG ") and not any(
                     f"CATALOG \x60{name}\x60 TO" in statement for name in grantable):
                 raise RuntimeError("PERMISSION_DENIED: User does not have MANAGE on the catalog")
             if statement.startswith("SHOW GRANTS ON CATALOG"):
@@ -162,13 +162,15 @@ reader = {"json": json, "urllib": urllib, "time": time, "StatementState": Statem
 load_installer(tree, module.body, reader, path)
 LAKEBASE = reader["agent_lakebase"](open(sys.argv[2], encoding="utf-8").read())
 executed, patched, said = run([("account users", "BROWSE"), ("SP", "USE CATALOG")])
-volume = sorted(s for s in executed if "VOLUME" in s)
+volume = sorted(s for s in executed if "VOLUME" in s and " ON SCHEMA " in s)
 assert volume == sorted(f"GRANT {p} VOLUME ON SCHEMA \x60main\x60.\x60_inspire\x60 TO \x60SP\x60" for p in ("CREATE", "READ", "WRITE")), volume
 assert "GRANT MODIFY ON SCHEMA \x60main\x60.\x60_inspire\x60 TO \x60SP\x60" in executed, executed
 assert "GRANT CREATE MODEL ON SCHEMA \x60main\x60.\x60_inspire\x60 TO \x60SP\x60" in executed, executed
 assert "GRANT MANAGE ON SCHEMA \x60main\x60.\x60_inspire\x60 TO \x60SP\x60" in executed, executed
-assert [s for s in executed if "\x60sales\x60" in s and "\x60account users\x60" not in s] == ["GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG \x60sales\x60 TO \x60SP\x60"], executed
-assert "Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA) on: sales\n" in said, said
+assert [s for s in executed if "\x60sales\x60" in s and "\x60account users\x60" not in s] == ["GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG \x60sales\x60 TO \x60SP\x60",
+                                                                                                        # REQ-1468 (8de38ad72): the one read-only SELECT of the principal's write privileges, not a grant
+                                                                                                        "SELECT 'CATALOG' AS kind, '' AS schema_name, '' AS table_name, privilege_type FROM \x60sales\x60.information_schema.catalog_privileges WHERE grantee = 'SP' AND privilege_type IN ('MODIFY', 'MANAGE', 'ALL PRIVILEGES') UNION ALL SELECT 'SCHEMA', schema_name, '', privilege_type FROM \x60sales\x60.information_schema.schema_privileges WHERE grantee = 'SP' AND privilege_type IN ('MODIFY', 'MANAGE', 'ALL PRIVILEGES') UNION ALL SELECT 'TABLE', table_schema, table_name, privilege_type FROM \x60sales\x60.information_schema.table_privileges WHERE grantee = 'SP' AND privilege_type IN ('MODIFY', 'MANAGE', 'ALL PRIVILEGES')"], executed
+assert "Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME) on: sales\n" in said, said
 assert not [s for s in executed if "samples" in s], executed
 # REQ-456/458 (d186f960e): account users get USE CATALOG on the Inspire catalog, USE SCHEMA on the Inspire schema and USE CATALOG / USE SCHEMA on the data catalog; never SELECT or anything that opens data
 account = [s for s in executed if "\x60account users\x60" in s]
@@ -187,14 +189,16 @@ try:
     raise SystemExit("the install did not stop")
 except RuntimeError as exc:
     refused_said, refused_error = exc.said, str(exc)
-grant_line = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG \x60sales\x60 TO \x60SP\x60"
+grant_line = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG \x60sales\x60 TO \x60SP\x60"
 assert "Permission Required: ask your admin to grant this permission:" in refused_said.splitlines(), refused_said
 assert grant_line in refused_said.splitlines(), refused_said
 assert "Catalog grants: 0 of 1 ran \u26a0\ufe0f" in refused_said, refused_said
 assert "Inspire's App cannot read 1 data catalog you picked" in refused_error and f"A catalog owner runs {grant_line}" in refused_error and "stopped before it deploys" in refused_error, refused_error
 lakebase_sql = [s for s in run([], lakebase_catalog=True, grantable=("sales", "inspire_lakebase"), data=("sales", "inspire_lakebase"))[0] if "inspire_lakebase" in s and "\x60account users\x60" not in s]
 assert lakebase_sql == ["GRANT ALL PRIVILEGES ON CATALOG \x60inspire_lakebase\x60 TO \x60SP\x60",
-                        "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG \x60inspire_lakebase\x60 TO \x60SP\x60"], lakebase_sql
+                        "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG \x60inspire_lakebase\x60 TO \x60SP\x60",
+                        # REQ-1468 (8de38ad72): the read-only SELECT of the principal's write privileges
+                        "SELECT 'CATALOG' AS kind, '' AS schema_name, '' AS table_name, privilege_type FROM \x60inspire_lakebase\x60.information_schema.catalog_privileges WHERE grantee = 'SP' AND privilege_type IN ('MODIFY', 'MANAGE', 'ALL PRIVILEGES') UNION ALL SELECT 'SCHEMA', schema_name, '', privilege_type FROM \x60inspire_lakebase\x60.information_schema.schema_privileges WHERE grantee = 'SP' AND privilege_type IN ('MODIFY', 'MANAGE', 'ALL PRIVILEGES') UNION ALL SELECT 'TABLE', table_schema, table_name, privilege_type FROM \x60inspire_lakebase\x60.information_schema.table_privileges WHERE grantee = 'SP' AND privilege_type IN ('MODIFY', 'MANAGE', 'ALL PRIVILEGES')"], lakebase_sql
 manage = {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_MANAGE"}]}
 assert [(m, u) for m, u, b in patched if "/postgres/" in u] == [
     ("GET", f"/api/2.0/postgres/projects/{LAKEBASE['project']}"), ("GET", f"/api/2.0/postgres/catalogs/{LAKEBASE['catalog']}"),
@@ -216,7 +220,11 @@ assert patched == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_
                    ("PATCH", "/api/2.0/permissions/directories/77", manage),
                    ("GET", "/api/2.0/workspace/get-status?path=/Shared/inspire-ai/assets", None),
                    ("PATCH", "/api/2.0/permissions/directories/77", {"access_control_list": [
-                       {"service_principal_name": "SP", "permission_level": "CAN_READ"}, {"group_name": "users", "permission_level": "CAN_READ"}]})], patched
+                       {"service_principal_name": "SP", "permission_level": "CAN_READ"}, {"group_name": "users", "permission_level": "CAN_READ"}]}),
+                   # REQ-1476: the person's own inspire_output folder is created and the App's principal gets CAN_MANAGE on it
+                   ("POST", "/api/2.0/workspace/mkdirs", {"path": "/Users/amr@x/inspire_output"}),
+                   ("GET", "/api/2.0/workspace/get-status?path=/Users/amr@x/inspire_output", None),
+                   ("PATCH", "/api/2.0/permissions/directories/77", manage)], patched
 assert shared_calls == [("POST", "/api/2.0/workspace/mkdirs", {"path": "/Shared/demos"}),
                         ("GET", "/api/2.0/workspace/get-status?path=/Shared/demos", None),
                         ("PATCH", "/api/2.0/permissions/directories/99", manage)], shared_calls

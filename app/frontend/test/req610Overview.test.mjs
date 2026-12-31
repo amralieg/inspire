@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import { buildAgentModel } from '../src/lib/docgen/agentModel.js';
 import { buildUseCasesXlsx, buildXlsx } from '../src/lib/docgen/xlsxDoc.js';
 import { buildDocModel } from '../src/lib/docgen/docModel.js';
-import { defaultDocOptions, EXCEL_COLUMNS } from '../src/lib/docgen/docOptions.js';
+import { DEFAULT_EXCEL_COLUMNS, defaultDocOptions, EXCEL_COLUMNS } from '../src/lib/docgen/docOptions.js';
 
 const UCS = [
   { No: 'AI1-UC2', Name: 'Second', 'Business Domain': 'Sales', zz_extra: 'extra-two', nested: { a: { b: 'deep' } }, tags: ['t1', 't2'], rows: [{ k: 1 }] },
@@ -25,8 +25,9 @@ const book = async (blob) => {
   };
   return { names, header, shared };
 };
-const USEFUL = ['ID', 'Use case', 'Domain', 'Subdomain', 'Score', 'Priority', 'Value (USD)', 'Statement', 'Tables'];
-const USELESS = ['Open', 'Quality', 'Tables (count)', 'Foundations', 'Priority alignment', 'Strategic alignment'];
+const USEFUL = ['ID', 'Use case', 'Domain', 'Subdomain', 'Score', 'Value (USD)', 'Statement', 'Tables'];
+const withBobReason = (ucs, format = 'xlsx') => buildXlsx(buildDocModel({ businessName: '', useCases: ucs, values: {}, options: { languages: ['English'] } }), [...DEFAULT_EXCEL_COLUMNS, 'best_of_best_reason'], null, ucs, [], [], format);
+const USELESS = ['Priority', 'Open', 'Quality', 'Tables (count)', 'Foundations', 'Priority alignment', 'Strategic alignment'];
 
 test('REQ-656: the Use cases tab Excel has 15-20 useful columns, no raw keys, and keeps the 4 sheets', async () => {
   const b = await book(await buildUseCasesXlsx(UCS, {}, ''));
@@ -40,7 +41,7 @@ test('REQ-656: the Use cases tab Excel has 15-20 useful columns, no raw keys, an
   assert.ok(b.shared.indexOf('Second') < b.shared.indexOf('First'), 'rows follow the given order');
 });
 
-test('REQ-656: the Generate docs Excel defaults to the same 15-20 columns; a person can still tick more', async () => {
+test('REQ-656: the Strategy Docs Excel defaults to the same 15-20 columns; a person can still tick more', async () => {
   const cols = defaultDocOptions().columns;
   assert.ok(cols.length >= 15 && cols.length <= 20, `default ticks 15-20 columns, got ${cols.length}`);
   const model = buildDocModel({ businessName: 'B', useCases: UCS, values: {}, options: { languages: ['English'] } });
@@ -85,11 +86,23 @@ test('C38-C03br3-05: the best-of-best reason column equals the Review text, in E
     { No: 'AI1-UC2', Name: 'Not starred', best_of_best: 'N', best_of_best_reason: 'Lower value than the picks' },
     { No: 'AI1-UC3', Name: 'Old run row' },
   ];
-  const b = await book(await buildUseCasesXlsx(ucs, {}, ''));
+  const b = await book(await withBobReason(ucs));
   const h = await b.header('Use cases');
   assert.ok(h.includes('Best of Best / below bar reason'), h.join(' | '));
   assert.ok(b.shared.includes('Highest value with ready data') && b.shared.includes('Lower value than the picks'));
-  const csv = (await (await buildUseCasesXlsx(ucs, {}, '', null, 'csv')).text()).trim().split(/\r?\n/);
+  const csv = (await (await withBobReason(ucs, 'csv')).text()).trim().split(/\r?\n/);
   assert.ok(csv[1].includes('Highest value with ready data') && csv[2].includes('Lower value than the picks'));
   assert.equal(csv[3].split(',').length, csv[0].split(',').length, 'the old row still has every column');
+});
+
+// REQ-622: "poor Excel, not formatted ... rich user can filter etc": the Use cases sheet has a filter on every header cell, a frozen header row and ID column, and a styled (bold, filled) header.
+test('REQ-622: the Use cases sheet has a filter over the header, a frozen header and ID column, and a styled header', async () => {
+  const zip = await JSZip.loadAsync(new Uint8Array(await (await buildUseCasesXlsx(UCS, {}, '')).arrayBuffer()));
+  const names = [...(await zip.file('xl/workbook.xml').async('string')).matchAll(/<sheet [^>]*name="([^"]+)"/g)].map((x) => x[1]);
+  const xml = await zip.file(`xl/worksheets/sheet${names.indexOf('Use cases') + 1}.xml`).async('string');
+  assert.match(xml, /<autoFilter ref="A1:[A-Z]+1"/, 'a filter button on every header cell');
+  assert.match(xml, /<pane [^>]*xSplit="1"[^>]*ySplit="1"[^>]*state="frozen"|<pane [^>]*state="frozen"[^>]*/, 'header row and ID column stay frozen');
+  const styles = await zip.file('xl/styles.xml').async('string');
+  assert.match(styles, /<b\/>/, 'a bold font is defined for the header');
+  assert.match(styles, /<patternFill patternType="solid">/, 'a solid header fill is defined');
 });

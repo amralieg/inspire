@@ -13,8 +13,8 @@ APP_LABEL = implement_output_label("app")
 VENDORED = {"psycopg/__init__.py": b"psycopg", "psycopg_binary/_psycopg.cpython-311-aarch64-linux-gnu.so": b"\x7fELF",
             "sqlglot/__init__.py": b"sqlglot"}
 PACKAGES = ["psycopg==3.3.6", "psycopg-binary==3.3.6", "sqlglot==30.11.0"]
-LAKEBASE_FILES = dict(SHELL_FILES, **VENDORED, **{"requirements.txt": ""})
-DELTA_FILES = dict(SHELL_FILES, **{"requirements.txt": ""})
+LAKEBASE_FILES = dict(SHELL_FILES, **VENDORED, **{"requirements.txt": "fastapi\nuvicorn\n"})
+DELTA_FILES = dict(SHELL_FILES, **{"requirements.txt": "fastapi\nuvicorn\n"})
 PG = "churn_desk.n01_u01__t_aaaa1111"
 BACKEND = {"kind": "lakebase", "pipeline_id": "pipe-1", "datasets": {},
            "tables": {"main.inspire.churn_out": {"pg": PG, "columns": [{"name": "value", "type": "DOUBLE", "type_text": "DOUBLE"}]}}}
@@ -502,7 +502,7 @@ def test_an_app_on_delta_gets_its_delta_files_and_lakebase_is_never_asked(agent_
     inst, out, seen, reader, _pg = _app_lakebase(agent_ns, tmp_path, outputs={"app_backend": "delta"},
                                                  ready=lambda deadline: pytest.fail("Lakebase was asked"))
     assert out["kind"] == "delta" and out["files"] is out["delta_files"] and out["warnings"] == []
-    assert json.loads(out["files"]["inspire_app.json"])["backend"] == {"kind": "delta"} and out["files"]["requirements.txt"] == ""
+    assert json.loads(out["files"]["inspire_app.json"])["backend"] == {"kind": "delta"} and out["files"]["requirements.txt"] == "fastapi\nuvicorn\n"
     assert seen["views"] == 0 and reader.calls == 0 and inst.emitted == []
 
 
@@ -526,7 +526,7 @@ def test_a_lakebase_app_copies_its_data_syncs_it_checks_every_query_on_lakebase_
     assert out["reads"] == sorted({"main.inspire.churn_out", "main.inspire.churn_out__lb", "main.inspire.churn_out__lbp_records"}
                                   | set(out["backend"]["datasets"]["n01_u01"].values())), \
         "the App may read on Delta each view its pages read when Lakebase cannot answer"
-    assert out["files"]["requirements.txt"] == "", "the Apps platform installs nothing"
+    assert out["files"]["requirements.txt"] == "fastapi\nuvicorn\n", "the Apps platform installs nothing"
     assert {name: out["files"][name] for name in VENDORED} == VENDORED, "the App carries the vendored packages as bytes"
     assert out["vendored"] == sorted(VENDORED), "the deploy leaves the vendored files out of the undo snapshot"
     assert json.loads(out["delta_files"]["inspire_app.json"])["backend"] == {"kind": "delta"}
@@ -585,7 +585,7 @@ def test_the_app_build_passes_lakebase_through_to_the_deploy_and_the_job(agent_n
     inst._implement_lakebase_after = lambda context, fields, lakebase: seen_after.append((fields, lakebase))
     fields = inst._implement_app(context, None)
     _name, files, _reads, _space_id, lakebase = seen["deployed"][0]
-    assert lakebase["kind"] == "delta" and files is lakebase["files"] and files["requirements.txt"] == ""
+    assert lakebase["kind"] == "delta" and files is lakebase["files"] and files["requirements.txt"] == "fastapi\nuvicorn\n"
     assert seen_after == [(fields, lakebase)] and fields == {"app_name": "churn-desk", "_asset": {"backend": "delta", "page": "n01_u01"}}, \
         "every App deploy records the page of this use case, its own App as well as a joined one"
 

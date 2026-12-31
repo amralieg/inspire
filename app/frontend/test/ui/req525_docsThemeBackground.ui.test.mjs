@@ -45,13 +45,13 @@ const poll = async (check, what, timeout = 30000) => {
     await new Promise((r) => setTimeout(r, 50));
   }
 };
-const dialogOf = (page) => page.getByRole('dialog', { name: /Generate documents/ });
+const dialogOf = (page) => page.getByRole('dialog', { name: /Strategy Docs/ });
 const barOf = (page) => page.locator('[data-docs-bg]');
 const barText = async (page) => (await barOf(page).locator('[data-docs-bg-text]').innerText()).replace(/\s+/g, ' ').trim();
 const currentPage = (dialog) => dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
 async function openWizard(page) {
   for (const n of PICKED) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
+  await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
   const dialog = dialogOf(page);
   await dialog.waitFor();
   return dialog;

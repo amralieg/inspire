@@ -69,6 +69,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
     try {
       const data = await withStartDeadline((signal) => apiFetch('/api/demo-data/start', {
         method: 'POST',
+        follow: true, // C67-START-SYNC-ROUTES: the start answers 202 while the workspace is slow; the page follows it
         signal,
         body: JSON.stringify({
           description: description.trim(),
@@ -89,7 +90,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
 
   return (
     <div className={`${WIZARD} py-10`}>
-      <button
+      <button data-variant="secondary"
         type="button"
         onClick={onBack}
         className="inline-flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary mb-6 transition-smooth"

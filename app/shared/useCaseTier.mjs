@@ -1,9 +1,20 @@
 // REQ-813/814/815: the one place that knows which tier a use case is in: the bands of the wave chart (x = Inspire Score, y = value a year,
-// feasibility when no use case has a value). Both axes are normalised over the run's use cases; three superellipse curves from the bottom-left corner cut four bands.
+// feasibility when no use case has a value). Both axes are normalised over the run's use cases; three arcs centred on the top-right corner (high score, high value, as in a Forrester Wave), radii in a geometric progression, cut four bands (the innermost, top-right, is Invest; the outermost, reaching the bottom-left, is Investigate).
 // Shared by the docgen chart and the App (filter, badge). `portfolio` and each use case are facts: { score, priority, feasibility, amount }.
-export const TIERS = ['Investigate', 'Explore', 'Plan', 'Invest']; // innermost (bottom-left) to outermost (top-right)
-export const TIER_PW = 3.2;
-export const TIER_RADII = [0.425, 0.65, 0.875];
+export const TIERS = ['Investigate', 'Explore', 'Plan', 'Invest']; // outermost (bottom-left) to innermost (top-right)
+export const TIER_PW = 2;
+export const TIER_RATIO = 1.6;
+export const TIER_RADII = [0.9 / TIER_RATIO ** 2, 0.9 / TIER_RATIO, 0.9];
+
+const flip = (pts) => pts.map(([a, b]) => [1 - a, 1 - b]);
+const rim = (r, n) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * Math.PI / 2; return [r * Math.cos(t) ** (2 / TIER_PW), r * Math.sin(t) ** (2 / TIER_PW)]; });
+export const tierArc = (r, n = 48) => flip(rim(r, n));
+export function tierBand(i, n = 48) {
+  const k = TIERS.length - 1 - i; const last = TIER_RADII.length - 1;
+  const outer = k <= last ? rim(TIER_RADII[k], n) : [...rim(TIER_RADII[last], n).slice(0, 1), [1, 0], [1, 1], [0, 1], ...rim(TIER_RADII[last], n).slice(-1)];
+  const inner = k === 0 ? [[0, 0]] : rim(TIER_RADII[k - 1], n).reverse();
+  return flip([...outer, ...inner]);
+}
 
 const sc = (f) => f.score ?? f.priority;
 const cache = new WeakMap();
@@ -24,13 +35,13 @@ export function tierPlot(portfolio) {
   return plot;
 }
 
-// 0 Investigate .. 3 Invest, or null when the use case is not on the chart (no score).
+// 0 Investigate .. 3 Invest, by distance from the top-right corner, or null when the use case is not on the chart (no score).
 export function tierIndexOf(f, portfolio) {
   const P = tierPlot(portfolio); const y = P.yOf(f);
   if (sc(f) === null || (!P.anyValue && y === null)) return null;
-  const a = Math.max(0, P.nx(sc(f))); const b = y === null ? 0 : Math.max(0, P.ny(y));
-  const d = (a ** TIER_PW + b ** TIER_PW) ** (1 / TIER_PW);
-  return TIER_RADII.filter((r) => d >= r).length;
+  const a = Math.min(1, Math.max(0, P.nx(sc(f)))); const b = y === null ? 0 : Math.min(1, Math.max(0, P.ny(y)));
+  const d = ((1 - a) ** TIER_PW + (1 - b) ** TIER_PW) ** (1 / TIER_PW);
+  return TIERS.length - 1 - TIER_RADII.filter((r) => d >= r).length;
 }
 
 export function tierOf(useCase, portfolio) {

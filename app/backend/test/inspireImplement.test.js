@@ -340,6 +340,15 @@ test('an unticked output must be decided before submit, and an unchanged spec is
   assert.doesNotThrow(() => refuseUnchanged(changed));
 });
 
+test('REQ-1565: a built MVP whose spec has the App on but whose build recorded no App is a build, not an unchanged spec', () => {
+  const plan = planSubmission([row(1, 'ready', { dashboard_id: 'd1', genie_space_id: 'g1' })], spec({ based_on_version: 1 }).spec);
+  assert.deepEqual(plan.summary.build, ['app']);
+  assert.ok(plan.summary.build.includes('app'), 'the missing App is to be built');
+  assert.equal(plan.summary.nothing_to_do, false);
+  assert.equal(plan.unchanged, false);
+  assert.doesNotThrow(() => refuseUnchanged(plan));
+});
+
 test('assets carry from failed versions and stop at a delete', () => {
   const history = [
     { spec_version: 3, dashboard_id: null, genie_space_id: 'g3', app_name: null, asset_status: { dashboard: { state: 'deleted' } } },
@@ -1227,6 +1236,10 @@ test('a probe error counts as a lost table only when it says so and names that t
   assert.equal(I.tableAccessReason(t, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `main`.`s`.`returns` cannot be found.'), 'not found');
   assert.equal(I.tableAccessReason(t, '[SCHEMA_NOT_FOUND] The schema `main`.`s` cannot be found.'), 'not found');
   assert.equal(I.tableAccessReason(t, "[NO_SUCH_CATALOG_EXCEPTION] Catalog 'main' was not found."), 'not found');
+  // REQ-240: a catalog that does not exist is "not found" in every wording the workspace uses, so the preview offers the table picker.
+  assert.equal(I.tableAccessReason(t, '[CATALOG_DOES_NOT_EXIST] Catalog `main` does not exist.'), 'not found');
+  assert.equal(I.tableAccessReason(t, "Catalog 'main' does not exist"), 'not found');
+  assert.equal(I.tableAccessReason(t, "Catalog 'main' not found"), 'not found');
   assert.equal(I.tableAccessReason(t, "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table 'main.s.returns'."), 'no read access');
   assert.equal(I.tableAccessReason(t, "PERMISSION_DENIED: User does not have USE SCHEMA on Schema 'main.s'"), 'no read access');
   assert.equal(I.tableAccessReason(t, 'Statement timed out after 50 seconds'), '');
@@ -1336,4 +1349,27 @@ test('a schedule without an enabled choice is enabled; only an explicit false pa
   assert.deepEqual(omitted.errors, []);
   assert.equal(omitted.spec.schedule.enabled, true);
   assert.equal(spec({ schedule: { enabled: false, cron: '0 0 6 * * ?' } }).spec.schedule.enabled, false);
+});
+
+
+test('C94-REVIEW-CONSOLE-ERRS: a DELTA_TABLE_NOT_FOUND probe counts as a lost table and a picked-table read names the picked table (must-fail on faef82ba2)', () => {
+  const m = '[DELTA_TABLE_NOT_FOUND] Delta table `main`.`inspire`.`t` doesn\'t exist.';
+  assert.equal(I.tableAccessReason('main.inspire.t', m), 'not found');
+  const err = I.pickedTableError(new Error('[DELTA_TABLE_NOT_FOUND] information_schema.columns doesn\'t exist.'), 'main.s.returns');
+  assert.match(err.message, /TABLE_OR_VIEW_NOT_FOUND.*`returns`/);
+  const other = new Error('[UNRESOLVED_COLUMN] information_schema.columns column x not found');
+  assert.equal(I.pickedTableError(other, 'main.s.returns'), other);
+});
+
+test('REQ-478: the Build step names the App by its name, never the raw app-<hex> identity or an application id', () => {
+  assert.equal(I.builderLabel({ displayName: 'app-3f9a1c Inspire Showcase', applicationId: '1234' }), 'Inspire Showcase');
+  assert.equal(I.builderLabel({ displayName: 'Ada Lovelace' }), 'Ada Lovelace');
+  assert.equal(I.builderLabel({ applicationId: '0b1c-22' }), 'go/inspire');
+  assert.equal(I.builderLabel({}), '');
+});
+
+test('REQ-478: a non-hex app id is stripped from the Build step name, and a bare id never shows', () => {
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9 Inspire Showcase' }), 'Inspire Showcase');
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9', applicationId: '1234' }), 'go/inspire');
+  assert.equal(I.builderLabel({ displayName: 'app-40zbx9' }), '');
 });

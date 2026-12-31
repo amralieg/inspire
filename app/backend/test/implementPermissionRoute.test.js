@@ -44,3 +44,18 @@ test('a build with no permission entries returns none, so the Build page raises 
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.equal(got.data.latest.asset_status.permissions, undefined);
 });
+
+test('REQ-1232: a result table the reader cannot SELECT answers 403 with the named table-level grant, never a bare refusal', async () => {
+  const denied = "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table 'main.inspire.churn_out_summary'.";
+  const made = makeApp({ history: [built({})], sqlErrors: { _summary: denied } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/implement/money?${Q}`, { headers: { 'x-forwarded-email': OWNER } });
+    const data = await resp.json();
+    assert.equal(resp.status, 403, JSON.stringify(data));
+    const grants = (data.permissions || []).flatMap((p) => p.statements);
+    assert.ok(grants.includes('GRANT SELECT ON TABLE `main`.`inspire`.`churn_out_summary` TO `' + OWNER + '`'), JSON.stringify(data));
+  } finally {
+    await srv.close();
+  }
+});

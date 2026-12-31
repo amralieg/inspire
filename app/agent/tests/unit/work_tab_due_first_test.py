@@ -67,3 +67,23 @@ def test_the_overdue_tab_keeps_the_earliest_due_first_order(tmp_path):
 
 def test_the_overdue_tab_keeps_the_earliest_due_first_order_when_the_list_does_not_ask_for_it(tmp_path):
     assert overdue_keys(tmp_path, focus="overdue") == ["k9", "k7"]
+
+
+def _due_first(sort=None, staked=True):
+    import shell_sql
+    from v148_app_hub_test import COLUMNS, hub_page
+    page = hub_page()
+    names = [n for n in COLUMNS if staked or n != "value_at_stake"]
+    types = {n: "DOUBLE" if n == "value_at_stake" else "STRING" for n in names}
+    context = dict(shell_sql.list_context(page, types, [{"name": n} for n in names], True), types=types, money=[])
+    assert context["actions"]
+    data = {"page": page["id"]} if sort is None else {"page": page["id"], "sort": sort}
+    return shell_sql.list_request(page, data, context)["due_first"]
+
+
+def test_req1603_a_sorted_money_list_that_never_asked_for_due_first_is_not_reordered_by_due_date():
+    assert _due_first(sort={"key": "rank", "dir": "asc"}) is False
+
+
+def test_req1603_a_list_with_no_money_column_and_no_sort_gets_no_due_first_default():
+    assert _due_first(staked=False) is False

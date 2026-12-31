@@ -6,6 +6,7 @@ import ModalDialog from '../ModalDialog';
 import Button from '../ui/Button';
 import { PlainMessage } from '../TechnicalDetails';
 import { stageProgressOf, stepCategory } from '../../lib/monitorState';
+import { stageLabel } from '../../lib/runPhases';
 import { splitTechnical } from '../../lib/plainText';
 import { aiWording } from '../../lib/aiWording';
 import { nameOfUseCase } from '../../lib/useCaseFields';
@@ -35,7 +36,7 @@ export default function EveryStepDialog({
             Every step
             <span className="ms-2 text-xs font-normal text-text-tertiary">{totalCount} step{totalCount !== 1 ? 's' : ''} in {stageNames.length} stage{stageNames.length !== 1 ? 's' : ''}</span>
           </h2>
-          <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle">&times;</button>
+          <button data-variant="secondary" type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle">&times;</button>
         </div>
       )}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
@@ -57,7 +58,7 @@ export default function EveryStepDialog({
           {/* Stage list */}
           <div className="p-1.5 space-y-0.5 max-h-[60vh] overflow-y-auto">
             {/* All stages option */}
-            <button
+            <button data-variant="secondary"
               onClick={() => setStageFilter('all')}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-start transition-smooth ${
                 stageFilter === 'all'
@@ -84,13 +85,13 @@ export default function EveryStepDialog({
 
             {/* Individual stages */}
             {stageNames.map((name) => {
-              const allStageSteps = isStaleSession ? [] : steps.filter((s) => (s.stage_name || 'Pipeline') === name);
+              const allStageSteps = isStaleSession ? [] : steps.filter((s) => (stageLabel(s.stage_name) || 'Pipeline') === name);
               const { state, settled: done, total, percent: pct } = stageProgressOf(allStageSteps, stepsLive);
               const errors = allStageSteps.filter((s) => stepCategory(s.status, stepsLive) === 'error').length;
               const active = stageFilter === name;
 
               return (
-                <button
+                <button data-variant="secondary"
                   key={name}
                   data-stage-filter={name}
                   data-stage-state={state}
@@ -178,7 +179,7 @@ export default function EveryStepDialog({
                 const active = statusFilter === f.key;
                 if (f.key !== 'all' && count === 0) return null;
                 return (
-                  <button
+                  <button data-variant="secondary"
                     key={f.key} type="button" role="radio" aria-checked={active}
                     onClick={() => setStatusFilter(active ? 'all' : f.key)}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-caption font-medium transition-smooth border ${
@@ -195,7 +196,7 @@ export default function EveryStepDialog({
             </div>
 
             {/* Auto-scroll */}
-            <button
+            <button data-variant="secondary"
               onClick={() => setAutoScroll(!autoScroll)}
               className={`p-1.5 rounded-lg transition-smooth border ${
                 autoScroll ? 'border-db-red/20 bg-db-red-50 text-db-red-fg' : 'border-transparent text-text-tertiary hover:bg-bg-subtle'
@@ -206,7 +207,7 @@ export default function EveryStepDialog({
             </button>
 
             {hasActiveFilters && (
-              <button
+              <button data-variant="secondary"
                 onClick={() => { setSearchQuery(''); setStatusFilter('all'); setStageFilter('all'); }}
                 className="text-caption text-db-red-fg hover:underline font-medium shrink-0"
                 aria-label="Clear all filters"
@@ -227,19 +228,19 @@ export default function EveryStepDialog({
               {statusFilter !== 'all' && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                   {STATUS_FILTERS.find((f) => f.key === statusFilter)?.label}
-                  <button onClick={() => setStatusFilter('all')} aria-label="Remove status filter" className="hover:text-db-red-fg">&times;</button>
+                  <button data-variant="secondary" onClick={() => setStatusFilter('all')} aria-label="Remove status filter" className="hover:text-db-red-fg">&times;</button>
                 </span>
               )}
               {stageFilter !== 'all' && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                   {aiWording(stageFilter)}
-                  <button onClick={() => setStageFilter('all')} aria-label="Remove stage filter" className="hover:text-db-red-fg">&times;</button>
+                  <button data-variant="secondary" onClick={() => setStageFilter('all')} aria-label="Remove stage filter" className="hover:text-db-red-fg">&times;</button>
                 </span>
               )}
               {searchQuery && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                   "{searchQuery}"
-                  <button onClick={() => setSearchQuery('')} aria-label="Clear search" className="hover:text-db-red-fg">&times;</button>
+                  <button data-variant="secondary" onClick={() => setSearchQuery('')} aria-label="Clear search" className="hover:text-db-red-fg">&times;</button>
                 </span>
               )}
             </div>
@@ -256,7 +257,7 @@ export default function EveryStepDialog({
 
               return (
                 <div key={stageName} className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
-                  <button
+                  <button data-variant="secondary"
                     data-stage-group={stageName}
                     data-stage-state={state}
                     onClick={() => toggleStage(stageName)}
@@ -317,7 +318,7 @@ export default function EveryStepDialog({
           <div className="bg-surface border border-border rounded-xl p-8 text-center shadow-sm">
             <Search size={20} className="text-text-tertiary mx-auto mb-3" />
             <p className="text-sm text-text-secondary">No steps match your filters</p>
-            <button
+            <button data-variant="secondary"
               onClick={() => { setSearchQuery(''); setStatusFilter('all'); setStageFilter('all'); }}
               className="text-xs text-db-red-fg hover:underline mt-2 font-medium"
             >

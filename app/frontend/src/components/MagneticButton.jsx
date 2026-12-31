@@ -16,7 +16,7 @@ export default function MagneticButton({ children, className = '', strength = 0.
   }, []);
 
   return (
-    <button
+    <button data-variant="secondary"
       ref={ref}
       className={`magnetic-btn ${className}`}
       onMouseMove={handleMove}

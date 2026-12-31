@@ -66,3 +66,11 @@ test('changing the experience of an App is an outputs change', () => {
   assert.ok(I.classifyImplementChange(app('ui'), app('agentic')).includes('outputs'));
   assert.ok(I.classifyImplementChange(app('ui'), app('both')).includes('outputs'));
 });
+
+test('the wizard and the backend start a new build on the same experience, and neither starts agentic (REQ-391, must-fail before)', async () => {
+  const W = await import('../../frontend/src/lib/implementWizard.js');
+  const out = I.validateImplementSpec({ ...BASE, outputs: { ...BASE.outputs } });
+  assert.equal(W.APP_EXPERIENCE_DEFAULT, out.spec.outputs.app_options.experience, 'one default in both layers');
+  assert.notEqual(out.spec.outputs.app_options.experience, 'agentic');
+  assert.equal(W.APP_EXPERIENCE_CHOICES.filter((c) => /default/i.test(c.label)).map((c) => c.id).join(), W.APP_EXPERIENCE_DEFAULT, 'only the default says default');
+});

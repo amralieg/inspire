@@ -61,10 +61,10 @@ test('C23 REQ-544: filter and data count, kinds, one page per kind with a big ti
     // 4 your adjustments, then over time and cost (REQ-782)
     await dialog.locator('[data-wizard-page="adjustments"]').waitFor({ timeout: 15000 });
     await next(dialog);
-    await dialog.locator('[data-wizard-page="economics:ramp"]').waitFor({ timeout: 15000 });
-    await next(dialog);
-    // 5 value story
+    // 5 value story, with over time and cost inside its folds
     await dialog.locator('[data-story-headline]').waitFor({ timeout: 15000 });
+    await dialog.locator('[data-story-fold]').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
+    await dialog.locator('[data-wizard-page="economics:ramp"]').waitFor({ timeout: 15000 });
     await next(dialog);
     // 6 terms and conditions and accept
     await dialog.locator('[data-wizard-page="terms"]').waitFor({ timeout: 15000 });

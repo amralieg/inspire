@@ -225,7 +225,8 @@ test('RC6-AUD-02: a listed table the person cannot read shows Request Access and
     app.get('/api/tables/:catalog/:schema', (req, res) => res.json({ tables: [
       { name: 'orders', full_name: 'alpha.sales.orders', readable: true, pickable: false, request: 'person', inspire_readable: null },
       { name: 'items', full_name: 'alpha.sales.items', readable: true, pickable: true, inspire_readable: null },
-    ], count: 2, metric_views: [] }));
+      { name: 'vault', full_name: 'alpha.sales.vault', readable: false, owner: 'Dana Data', inspire_readable: true }, // C87-593A-REFUSAL: only the App reads it
+    ], count: 3, metric_views: [] }));
   }, ...withDraft({ dataChoice: 'choose' }) });
   try {
     const step = ui.page.locator('[data-wiz-step="data"]');
@@ -237,6 +238,13 @@ test('RC6-AUD-02: a listed table the person cannot read shows Request Access and
     assert.equal(await orders.getByRole('button', { name: /Request Access/ }).count(), 1, 'the refused table asks for access');
     assert.equal(await orders.getByRole('checkbox').count(), 0, 'and cannot be ticked');
     assert.equal(await step.locator('[data-grid-row="alpha.sales.items"]').getByRole('checkbox').count(), 1, 'a readable table is still ticked');
+    // C87-593A-REFUSAL: a table the person cannot read stays listed, is never Accessible or tickable even when the App reads it, and says who to ask for SELECT
+    const vault = step.locator('[data-grid-row="alpha.sales.vault"]');
+    await vault.waitFor({ timeout: 15000 });
+    assert.equal(await vault.getByRole('checkbox').count(), 0, 'a table only the App reads cannot be ticked');
+    assert.doesNotMatch(await vault.innerText(), /Accessible/, 'and is not labelled Accessible');
+    assert.match(await vault.innerText(), /No access/);
+    assert.match(await vault.innerText(), /Ask Dana Data for SELECT/);
   } finally { await ui.close(); }
 });
 
@@ -328,4 +336,32 @@ test('REQ-646: the Data grid and Classify show the same catalog, schema and tabl
       assert.equal(await svgOf(step.locator(`[data-tree-item="${fqn}"] [data-uc-icon="${level}"]`).first()), seen[level], `Classify draws the ${level} with the Data grid icon`);
     }
   } finally { await cls.close(); }
+});
+
+test('REQ-1418 REQ-593a: at 1280x800 the Ask-for-SELECT line of an unreadable table wraps inside the grid and is not clipped (must-fail with whitespace-normal reverted)', async () => {
+  const owner = 'Dana Data-Platform Stewardship And Governance Office';
+  const ui = await openUi('wizStep', {}, '&step=data', { mount: (app) => {
+    app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [{ name: 'alpha', readable: true, inspire_readable: true }], truncated: false }));
+    app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: [{ name: 'sales', full_name: `${req.params.catalog}.sales`, readable: true, inspire_readable: true }] }));
+    app.get('/api/tables/:catalog/:schema', (_req, res) => res.json({ tables: [
+      { name: 'orders', full_name: 'alpha.sales.orders', readable: true, pickable: false, request: 'person', owner, inspire_readable: null },
+    ], count: 1, metric_views: [] }));
+  }, ...withDraft({ dataChoice: 'choose' }) });
+  try {
+    await ui.page.setViewportSize({ width: 1280, height: 800 });
+    const step = ui.page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /Expand alpha$/i }).click();
+    await step.getByRole('button', { name: /Expand alpha.sales$/i }).click();
+    const ask = step.locator('[data-grid-row="alpha.sales.orders"] [data-grid-ask]');
+    await ask.waitFor({ timeout: 15000 });
+    const m = await ask.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const cell = el.closest('td').getBoundingClientRect();
+      return { white: getComputedStyle(el).whiteSpace, right: box.right, cellRight: cell.right, scroll: el.scrollWidth, client: el.clientWidth };
+    });
+    assert.notEqual(m.white, 'nowrap', 'the ask line may wrap');
+    assert.ok(m.right <= m.cellRight + 1, `the ask line stays inside its cell (${m.right} <= ${m.cellRight})`);
+    assert.ok(m.scroll <= m.client + 1, 'and its text is not clipped');
+  } finally { await ui.close(); }
 });

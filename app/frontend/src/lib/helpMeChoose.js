@@ -126,3 +126,10 @@ export function trailOf(steps, answers = {}) {
     count: s.after,
   }));
 }
+
+export const hasAnswers = (answers = {}) => Object.values(answers || {}).some((v) => Array.isArray(v) && v.length > 0);
+
+export function startOver(useCases) {
+  const first = wizardSteps(useCases, {}).find((s) => !s.skipped);
+  return { answers: {}, current: first ? first.id : null, picked: pickedAfter(useCases, {}) };
+}

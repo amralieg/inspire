@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import ModalDialog from './ModalDialog';
 import BusyNote from './BusyNote';
 import { PlainMessage } from './TechnicalDetails';
-import { runRows } from '../lib/uninstallMany';
+import { planRows, runRows } from '../lib/uninstallMany';
 
 // REQ-802: "Uninstall N Apps" for the ticked use cases. One confirm lists every App and, as REQ-460 does for one, the unticked use cases that
 // share them; confirming queues the same Uninstall version the single path queues, a few at a time, one row each with its own result and Try again.
@@ -15,10 +15,7 @@ export default function UninstallManyDialog({ ucs, sessionId, inspireDb, warehou
   useEffect(() => {
     post('/api/inspire/implement/uninstall-plan', { ...base, session_id: sessionId, use_case_ids: ucs.map((u) => u.id) })
       .then((got) => {
-        const built = new Set(got.items.filter((i) => i.built).map((i) => i.use_case_id));
-        const own = ucs.filter((u) => built.has(u.id)).map((u) => ({ key: `${sessionId}|${u.id}`, sessionId, id: u.id, name: u.name, shared: false }));
-        const extra = got.shared.map((u) => ({ key: `${u.session_id}|${u.use_case_id}`, sessionId: String(u.session_id), id: u.use_case_id, name: u.name || u.use_case_id, shared: true }));
-        setPlan({ rows: [...own, ...extra] });
+        setPlan({ rows: planRows(ucs, sessionId, got) });
       })
       .catch((err) => setError(err.message || 'go/inspire could not check which Apps these use cases have.'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,7 +34,7 @@ export default function UninstallManyDialog({ ucs, sessionId, inspireDb, warehou
   return (
     <ModalDialog titleId="uninstall-many-title" title={`Uninstall ${own.length || ucs.length} Apps`} onClose={working ? () => {} : onClose} dialogAttrs={{ 'data-uninstall-many': '' }}
       footer={<>
-        <button type="button" disabled={working} onClick={onClose} className={`${btn} border border-border text-text-primary hover:bg-bg-subtle disabled:opacity-50`}>{started ? 'Close' : 'Cancel'}</button>
+        <button data-variant="secondary" type="button" disabled={working} onClick={onClose} className={`${btn} border border-border text-text-primary hover:bg-bg-subtle disabled:opacity-50`}>{started ? 'Close' : 'Cancel'}</button>
         {!started && <button type="button" disabled={!plan || !rows.length} onClick={() => run(rows)} className={`${btn} bg-primary-solid text-white hover:bg-primary-solid-hover disabled:opacity-50`}>Uninstall {own.length} Apps</button>}
       </>}>
       {error && <PlainMessage role="alert" className="text-sm text-danger" text={error} />}
@@ -69,7 +66,7 @@ function Row({ r, s, label, onRetry }) {
       {s?.state === 'failed' && (
         <>
           <PlainMessage role="alert" className="text-xs text-danger" text={s.error} />
-          <button type="button" onClick={onRetry} className="rounded-md border border-border px-2 py-1 text-xs font-semibold hover:bg-bg-subtle">Try again</button>
+          <button data-variant="secondary" type="button" onClick={onRetry} className="rounded-md border border-border px-2 py-1 text-xs font-semibold hover:bg-bg-subtle">Try again</button>
         </>
       )}
     </li>

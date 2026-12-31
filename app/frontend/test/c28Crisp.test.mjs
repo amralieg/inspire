@@ -152,6 +152,23 @@ test('b3: no overlap in any Word chart', async () => {
   assert.deepEqual(bad.slice(0, 20), [], `${bad.length} problems`);
 });
 
+test('b4: REQ-566 with the widest fallback font no page content runs into the page footer and no bar name is cut', async () => {
+  const bad = [];
+  for (const [i, svg] of agentPdfSvgs(ARGS).entries()) {
+    await page.setViewportSize({ width: 834, height: 1163 });
+    await page.setContent(`<html><body style="margin:0"><style>*{font-family:'DejaVu Sans' !important}</style>${svg}</body></html>`);
+    const r = await page.evaluate(() => {
+      const f = document.querySelector('.pno'); const foot = f && f.closest('div'); const top = foot ? foot.getBoundingClientRect().top : 1e9; let low = 0;
+      document.querySelectorAll('.card, table, .igbarrow, td, p, h4').forEach((e) => { const b = e.getBoundingClientRect(); if (b.top < top && b.bottom > low) low = b.bottom; });
+      const cut = [...document.querySelectorAll('.igbarrow .nm')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+      return { top, low, cut };
+    });
+    if (r.low > r.top + 1) bad.push(`pdf p${i + 1}: content ends at ${r.low.toFixed(0)} below the footer at ${r.top.toFixed(0)}`);
+    for (const t of r.cut) bad.push(`pdf p${i + 1}: bar name cut "${t}"`);
+  }
+  assert.deepEqual(bad.slice(0, 20), [], `${bad.length} problems`);
+});
+
 test('a5: a page drawn with a transparent background is white in the indexed raster, not black (RC2-W4-01)', async () => {
   const { zlibSync } = await import('fflate');
   const { decodePng } = await import('../src/lib/docgen/pngIndexed.js');

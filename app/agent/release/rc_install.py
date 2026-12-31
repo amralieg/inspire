@@ -73,7 +73,8 @@ def default_app(tag):
 
 
 def release_base(tag):
-    return f"https://github.com/{REPO}/releases/download/{tag}"
+    """The installer pins its own release tag; a dry run's work folder tag carries a -dry suffix the installer never has."""
+    return f"https://github.com/{REPO}/releases/download/{tag.removesuffix('-dry')}"
 
 
 WHOLE_SET = ("manifest.json", "inspire-app.zip", "inspire-assets.tar")
@@ -85,9 +86,10 @@ def stage_remote(w, tag, folder, mode, files):
             language=workspace.Language.PYTHON, overwrite=True)
     run = retried(w.jobs.submit, run_name=f"inspire {tag} stage the release files ({mode})", tasks=[jobs.SubmitTask(
         task_key="stage", notebook_task=jobs.NotebookTask(notebook_path=f"{folder}/rc_stage", source=jobs.Source.WORKSPACE,
-                                                          base_parameters={"tag": tag, "folder": folder, "mode": mode, "files": ",".join(files)}),
+                                                          base_parameters={"tag": tag, "folder": folder, "mode": mode, "files": ",".join(files), "join": JOIN_BODY}),
         environment_key="default", max_retries=0, disable_auto_optimization=True)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))]).response.run_id
+    track_run(w, run)
     say(f"staging job submitted: run {run} ({mode})")
     done = wait(w, run)
     output = retried(w.jobs.get_run_output, done.tasks[-1].run_id)
@@ -123,25 +125,29 @@ def part_ranges(size, part_bytes):
             for index, offset in enumerate(range(0, size, part_bytes), start=1)]
 
 
+JOIN_BODY = (
+    "import hashlib, os\n"
+    "tmp = base + '.joining'\n"
+    "h = hashlib.sha256()\n"
+    "with open(tmp, 'wb') as out:\n"
+    "    for i in range(1, n + 1):\n"
+    "        with open(f'{base}.part{i:03d}', 'rb') as part:\n"
+    "            data = part.read()\n"
+    "        h.update(data)\n"
+    "        out.write(data)\n"
+    "if h.hexdigest() != want:\n"
+    "    raise RuntimeError(f'joined sha256 {h.hexdigest()} is not {want}; the parts are kept')\n"
+    "os.replace(tmp, base)\n"
+    "print('joined', n, 'parts into', base, want)\n")
+ZIP_NAME = "inspire-app.zip"
+
+
 def join_code(base, count, want_sha256):
     """Notebook source that joins base.partNNN in order. It writes base.joining, checks the sha256, and only then
-    replaces base. A mismatch stops the job before base exists, and the parts stay for diagnosis."""
-    return (
-        "# Databricks notebook source\n"
-        "import hashlib, os\n"
-        f"base, n, want = {base!r}, {count}, {want_sha256!r}\n"
-        "tmp = base + '.joining'\n"
-        "h = hashlib.sha256()\n"
-        "with open(tmp, 'wb') as out:\n"
-        "    for i in range(1, n + 1):\n"
-        "        with open(f'{base}.part{i:03d}', 'rb') as part:\n"
-        "            data = part.read()\n"
-        "        h.update(data)\n"
-        "        out.write(data)\n"
-        "if h.hexdigest() != want:\n"
-        "    raise RuntimeError(f'joined sha256 {h.hexdigest()} is not {want}; the parts are kept')\n"
-        "os.replace(tmp, base)\n"
-        "print('joined', n, 'parts into', base, want)\n")
+    replaces base. A mismatch stops the job before base exists, and the parts stay for diagnosis. The workspace
+    unpacks an uploaded .zip, so inspire-app.zip also goes up as parts (C93-ZIP-UNPACK); rc_stage_remote.py runs
+    JOIN_BODY too."""
+    return f"# Databricks notebook source\nbase, n, want = {base!r}, {count}, {want_sha256!r}\n" + JOIN_BODY
 
 
 def upload_part(w, folder, name, data, index, total):
@@ -181,6 +187,7 @@ def split_upload(w, path, folder):
         task_key="join", notebook_task=jobs.NotebookTask(notebook_path=f"{folder}/{join_name}", source=jobs.Source.WORKSPACE),
         environment_key="default", max_retries=0)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))]).response.run_id
+    track_run(w, run_id)
     done = wait(w, run_id)
     result = done.state.result_state.value if done.state.result_state else None
     if result != "SUCCESS":
@@ -195,7 +202,6 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     if not (release / "manifest.json").is_file():
         release = work / "release"
     say(f"installing the files in {release}")
-    base = release_base(tag)
     if app_name in PROTECTED_APPS or app_name != SCRATCH_APP:
         raise SystemExit(f"{app_name} is not a scratch App name of this lane")
     try:
@@ -207,6 +213,8 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     text = (release / "inspire_installer.py").read_text(encoding="utf-8")
     if text.count("INTERNET_BLOCKED = False") != 1:
         raise SystemExit("INTERNET_BLOCKED = False is not in the release installer exactly once")
+    stamped = re.search(r'^RELEASE_TAG = "([^"]*)"$', text, re.M)
+    base = release_base(stamped.group(1) if stamped and stamped.group(1) else tag)  # a dry-run key (-dry) names a folder, not the stamped release
     installer = text if online else text.replace("INTERNET_BLOCKED = False", "INTERNET_BLOCKED = True")
     for name, data in (("inspire_installer", installer.encode("utf-8")), ("guard", (HERE / "guard_wrapper.py").read_bytes())):
         retried(w.workspace.import_, f"{folder}/{name}", content=base64.b64encode(data).decode(), format=workspace.ImportFormat.SOURCE,
@@ -229,6 +237,9 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     if "inspire-assets.tar" in names and split_wanted(tar.stat().st_size):
         split_upload(w, tar, folder)
         names = [name for name in names if name != "inspire-assets.tar"]
+    if ZIP_NAME in names:
+        split_upload(w, release / ZIP_NAME, folder)
+        names = [name for name in names if name != ZIP_NAME]
     for name in names:
         def put(name=name):
             with open(release / name, "rb") as handle:
@@ -279,13 +290,43 @@ def busy_protected_runs(w, app_name):
     return busy
 
 
-def submit(w, tag, folder, online=False):
+OWNED_CLEANUP = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "live_walk" / "owned_cleanup.py"
+sys.path.insert(0, str(OWNED_CLEANUP.parent))
+import owned_cleanup
+from walk_teardown import Created, exit_on_sigterm, sdk_run_deleter  # REQ-1534: the same registry the walks and CI use
+
+CREATED = Created(lambda m: say(m))  # every installer job run is tracked right after its submit; main() closes it in a finally
+
+
+def track_run(w, run_id):
+    CREATED.track("run", run_id, sdk_run_deleter(w))
+    return run_id
+
+
+def app_exists(w, name):
+    try:
+        return bool(w.apps.get(name).name)
+    except Exception as exc:  # noqa: BLE001 - only a not-found answer means the App is absent
+        if "does not exist" in str(exc) or "NOT_FOUND" in str(exc) or "not found" in str(exc).lower():
+            return False
+        raise
+
+
+def record_owned(app_name):
+    """C93-CLEANUP-COLLISION: the caller that picks the App name records it, on this machine, before the install job is submitted."""
+    ledger = os.environ.get("INSPIRE_CLEANUP_LEDGER") or str(W40 / "owned_cleanup_ledger.txt")
+    pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, str(OWNED_CLEANUP), "--ledger", ledger, "--record", app_name], check=True)
+
+
+def submit(w, tag, folder, app_name, online=False):
+    record_owned(app_name)
     run = retried(w.jobs.submit, run_name=f"inspire {tag} installer proof", tasks=[jobs.SubmitTask(
         task_key="installer", notebook_task=jobs.NotebookTask(notebook_path=f"{folder}/guard", source=jobs.Source.WORKSPACE,
                                                              base_parameters={"guard_mode": "online" if online else "offline"}),
         environment_key="default", max_retries=0, disable_auto_optimization=True)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))])
-    return run.response.run_id
+    return track_run(w, run.response.run_id)
 
 
 def wait(w, run_id):
@@ -449,6 +490,7 @@ def main():
     parser.add_argument("--remote-files", default="manifest.json,inspire-app.zip,inspire-assets.tar",
                         help="with --remote-stage, the release files the workspace job downloads from the tag; this computer uploads the others whole")
     parser.add_argument("--tag-links", action="store_true", help="also write the release setting, which must name this installer's own tag")
+    parser.add_argument("--delete-app", action="store_true", help="delete the App when this run created it, also after a successful install (a failed run always deletes an App it created)")
     parser.add_argument("--catalog", default=CATALOG, help="the catalog the installer puts the Inspire Database in (<catalog>._inspire)")
     args = parser.parse_args()
     rc_settings.require_tools(S, commands=("net_wait",))
@@ -463,8 +505,17 @@ def main():
     app_name = args.app or default_app(args.tag)
     if app_name in PROTECTED_APPS or app_name != SCRATCH_APP:
         raise SystemExit(f"{app_name} is not a scratch App name of this lane")
-    key = f"{args.tag}-{args.label}" if args.label else args.tag
     w = client()
+    ledger = os.environ.get("INSPIRE_CLEANUP_LEDGER") or str(W40 / "owned_cleanup_ledger.txt")
+    pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
+    with owned_cleanup.created_app_guard(app_name, lambda n: app_exists(w, n), lambda n: retried(w.apps.delete, n), ledger,
+                                         keep_on_success=not args.delete_app, log=say):
+        with CREATED:  # inner: a kill mid-wait cancels the live job runs first, then the guard deletes the App
+            run_install(args, w, app_name, work)
+
+
+def run_install(args, w, app_name, work):
+    key = f"{args.tag}-{args.label}" if args.label else args.tag
     me = w.current_user.me().user_name
     folder = f"/Users/{me}/{WORKSPACE_FOLDER}/{key}"
     state_path = W40 / f"{key}_install.json"
@@ -477,7 +528,7 @@ def main():
             raise SystemExit(f"{len(busy)} run(s) of a watched App service principal are active; not installing")
         prep(w, args.tag, folder, app_name, work, online=args.online, whole=args.whole, unzip=args.unzip, tag_links=args.tag_links,
              remote_stage=args.remote_stage, remote_files=tuple(n for n in args.remote_files.split(",") if n))
-        run_id = submit(w, args.tag, folder, online=args.online)
+        run_id = submit(w, args.tag, folder, app_name, online=args.online)
         state_path.write_text(json.dumps({"run_id": run_id, "folder": folder}), encoding="utf-8")
         say(f"installer job submitted: run {run_id}")
         run = wait(w, run_id)
@@ -515,4 +566,5 @@ def install_failures(result):
 
 
 if __name__ == "__main__":
+    exit_on_sigterm()  # a kill raises SystemExit: live runs are cancelled and a created App is deleted
     main()

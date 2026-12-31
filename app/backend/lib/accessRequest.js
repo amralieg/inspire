@@ -1,10 +1,11 @@
 // Request for Access (Unity Catalog, REST /api/3.0/rfa): a request asks the owner of a securable for the privileges a GRANT in the
 // Permission Required dialog names. REQ-645 (supersedes SEC-02 person-token sending): it goes out with the App token, because the person's token
-// never holds the 'unity-catalog' scope. Every grant, the person's own included, names its principal as behalf_of (its SCIM id), so the
+// never holds the 'unity-catalog' scope. Every grant, the person's own included, names its principal as behalf_of (its SCIM id; a service principal by its application id), so the
 // owner sees who the access is for. A principal that cannot be resolved stays copy-only. The API needs the user-app scope
 // 'unity-catalog' (Databricks API reference, Request For Access: "API scopes: unity-catalog"), which the Apps API does not grant as a
 // user scope (the workspace refused it on install, REQ-320). A refused send falls back to the copyable SQL under Advanced, opened (REQ-313).
 const { plainScope } = require('./apiRefusal');
+const { wantsSchema } = require('./grantScope');
 const RFA_SCOPE = 'unity-catalog';
 const RFA_TYPES = new Set(['CATALOG', 'SCHEMA', 'TABLE', 'VOLUME']);
 const GRANT_RE = /^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE|VOLUME)\s+(.+?)\s+TO\s+(.+?);?$/i;
@@ -78,7 +79,8 @@ async function resolvePrincipal(call, grantee, cache) {
     const got = await call(`${SCIM}/${resource}?filter=${encodeURIComponent(filter)}`, { method: 'GET' });
     const id = got?.ok && Array.isArray(got.data?.Resources) && got.data.Resources[0] ? String(got.data.Resources[0].id || '') : '';
     if (id) {
-      found = { id, principal_type: principalType };
+      // REQ-795: Request for Access names a service principal by its application id; its SCIM id is refused ("Service principal ID is missing").
+      found = { id: principalType === 'SERVICE_PRINCIPAL' ? grantee : id, principal_type: principalType };
       break;
     }
   }
@@ -169,9 +171,7 @@ function requestBodyOf(pending) {
   return { requests: [...byPrincipal.values()] };
 }
 
-// REQ-408b (owner decision): when the run needs most tables of a schema, ask at the schema; otherwise keep the table level (SEC-01).
-// The one rule: more than half of the schema's tables.
-const wantsSchema = (needed, total) => total > 0 && needed * 2 > total;
+// REQ-408b, D-GRAIN-3A: a table or schema pick asks at the schema (grantScope.wantsSchema); one table of a schema of at most 2 tables keeps the table level (SEC-01).
 async function tablesInSchema(call, schema) {
   const [catalog, name] = schema.split('.');
   let total = 0;
@@ -194,7 +194,8 @@ async function widenToSchemas(call, objects) {
   const widened = new Map();
   for (const [schema, tables] of bySchema) {
     const needed = new Set(tables.map((t) => t.full_name.toLowerCase())).size;
-    if (needed > 1 && wantsSchema(needed, await tablesInSchema(call, schema))) widened.set(schema, ROLES.filter((r) => tables.some((t) => t.need.includes(r))));
+    const total = needed > 1 ? 0 : await tablesInSchema(call, schema);
+    if (wantsSchema(needed, total)) widened.set(schema, ROLES.filter((r) => tables.some((t) => t.need.includes(r))));
   }
   const out = [];
   const seen = new Set();
@@ -374,5 +375,5 @@ module.exports = {
   builderIdentity,
   MAX_OBJECTS, checkObjects, objectStatements, sendObjectRequest, readableNow,
   RFA_SCOPE, COMMENT, NO_DESTINATION, NO_PRINCIPAL, requestsOf, parseGrant, destinationsPath, destinationLabel, requestBodyOf, resolvePerson,
-  checkAccessRequest, sendAccessRequest, explorerUrl, linksOf, inScope,
+  checkAccessRequest, sendAccessRequest, explorerUrl, linksOf, inScope, tablesInSchema, widenToSchemas,
 };

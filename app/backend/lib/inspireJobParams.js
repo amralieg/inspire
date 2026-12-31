@@ -6,12 +6,17 @@ const { relationshipsFromObject } = require('../../frontend/src/lib/tableRelatio
 const { quoted } = require('./launchLedger');
 const { valueTagParts } = require('./runValueTags');
 
-const INSPIRE_AGENT_VERSION = 'v1.6.2';
+const INSPIRE_AGENT_VERSION = 'v1.6.3';
 /** The release a person sees: the installer stamps INSPIRE_RELEASE_TAG (e.g. v1.5.3-rc.2) into app.yaml; the package version is the fallback. */
 const INSPIRE_RELEASE_TAG_PATTERN = /^v\d\.\d\.\d(-rc\.\d)?$/;
 function inspireReleaseLabel(env = process.env) {
   const tag = String(env.INSPIRE_RELEASE_TAG || '').trim();
   return INSPIRE_RELEASE_TAG_PATTERN.test(tag) ? tag : INSPIRE_AGENT_VERSION;
+}
+const INSPIRE_LEGACY_RELEASE_TAG_PATTERN = /^v\d\.\d\.\d(-rc\.(\d|10|11))?$/;
+function inspireReleaseDisplayLabel(env = process.env) {
+  const tag = String(env.INSPIRE_RELEASE_TAG || '').trim();
+  return INSPIRE_LEGACY_RELEASE_TAG_PATTERN.test(tag) ? tag : inspireReleaseLabel(env);
 }
 const INSPIRE_ENVIRONMENT_KEY = 'Default';
 const INSPIRE_ENVIRONMENT_VERSION = '4';
@@ -51,6 +56,7 @@ const IMPLEMENT_INSPIRE_CLIENT_PARAM = 'inspire_app_client_id';
 const READABLE_TABLES_PARAM = '20_readable_tables';
 // REQ-593a (C47-S01): 21_metadata_snapshot is the path of the metadata the App read as the person at launch; job-only like 20_readable_tables.
 const METADATA_SNAPSHOT_PARAM = '21_metadata_snapshot';
+const GENERATED_SNAPSHOT = 'generated-by-this-run';
 const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM, READABLE_TABLES_PARAM, METADATA_SNAPSHOT_PARAM];
 const INSPIRE_ASSETS_PARAM = 'inspire_assets_path';
 const INSPIRE_TEST_TAG = 'dbx_inspire_ai_test';
@@ -187,6 +193,17 @@ function withChosenTableScope(params, dataSpec) {
   return next;
 }
 
+/** REQ-171: one planned run of a wizard launch reads only its own tables. The launch carries the whole Table Scope; the run keeps the scope
+ * entries of the tables its picks read (and the use case label), so a filter on another run's table never refuses this run. */
+function narrowTableScopeToPicks(params, picks = params['01_uc_metadata']) {
+  const { scopes, label } = parseTableScopeText(params['17_table_scope']);
+  const own = Object.fromEntries(Object.entries(scopes).filter(([table]) => tableIsPicked(table, picks)));
+  const text = serializeTableScopes(own, Object.keys(own), label || '');
+  if (text) params['17_table_scope'] = text;
+  else delete params['17_table_scope'];
+  return params;
+}
+
 /** REQ-593d/593e: the tables the signed-in person can read (listed and probed with their token at launch), handed to the job so the App's
  * principal profiles only those. The launch refuses a scope with an unreadable table, so this is the whole scope; the App never sets it from
  * the client. A long list spills with the other large params (spillLargeParams). */
@@ -194,6 +211,15 @@ function withReadableTables(params, tables) {
   delete params[READABLE_TABLES_PARAM];
   const names = [...new Set((tables || []).map((t) => String(t).replace(/`/g, '').trim().toLowerCase()).filter(Boolean))].sort();
   if (names.length) params[READABLE_TABLES_PARAM] = JSON.stringify(names);
+  return params;
+}
+
+/** REQ-025/REQ-097: the App's own principal id goes to every Discover job, so the run grants it CAN MANAGE on the run folder it makes and the App
+ * can always save the strategy document there. A client value never survives; an empty id leaves the param unset. */
+function withAppPrincipal(params, clientId) {
+  delete params[IMPLEMENT_INSPIRE_CLIENT_PARAM];
+  const id = String(clientId || '').trim();
+  if (id) params[IMPLEMENT_INSPIRE_CLIENT_PARAM] = id;
   return params;
 }
 
@@ -286,6 +312,10 @@ function sanitizeInspireNotebookJobParams(params, { scopePicks } = {}) {
   validateBestOfBestCountParams(params);
   validateTableScopeParams(params, scopePicks ?? params['01_uc_metadata']);
   validateRelationshipParams(params, scopePicks ?? params['01_uc_metadata']);
+  // REQ-1478: the agent notebook refuses a run with no business name, so no job starts without one (a typed name always wins).
+  const businessName = String(params['00_business_name'] ?? '').trim();
+  if (!businessName) throw paramError('Business Name is required to start a run; enter the business name and start again.');
+  params['00_business_name'] = businessName;
   const out = {};
   for (const k of [...INSPIRE_NOTEBOOK_WIDGET_KEYS, ...INSPIRE_JOB_ONLY_PARAM_KEYS]) {
     if (!Object.prototype.hasOwnProperty.call(params, k)) continue;
@@ -313,7 +343,7 @@ function withInspireInstallParams(params) {
 }
 
 /** Static + task-value parameters for demo pipeline task 2 (Inspire discovery). */
-function buildDemoInspireDiscoveryParams({ inspireDatabase, sessionId, generateTaskKey = 'generate_demo_data', discoveryType = DISCOVERY_TYPE_DEFAULT, generationPath = '' }) {
+function buildDemoInspireDiscoveryParams({ inspireDatabase, sessionId, generateTaskKey = 'generate_demo_data', discoveryType = DISCOVERY_TYPE_DEFAULT, generationPath = '', currencyParams = {} }) {
   const tk = generateTaskKey;
   const raw = {
     '15_operation': 'Discover Use Cases',
@@ -331,7 +361,10 @@ function buildDemoInspireDiscoveryParams({ inspireDatabase, sessionId, generateT
     '12_documents_languages': 'English',
     '13_generate_genie_code_for': GENIE_CODE_DEFAULT_COUNT,
     '14_session_id': sessionId,
+    ...currencyParams,
   };
+  raw[READABLE_TABLES_PARAM] = `{{tasks.${tk}.values.readable_tables}}`;
+  raw[METADATA_SNAPSHOT_PARAM] = GENERATED_SNAPSHOT;
   return sanitizeInspireNotebookJobParams(raw);
 }
 
@@ -418,8 +451,15 @@ function inspireTagValue(value) {
  * Non-ASCII characters (after NFKD, combining marks dropped) become word separators, so a name with no ASCII letters encodes to ''.
  * Truncation keeps whole words within max; with no word boundary it cuts at max.
  */
+const NAME_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decodeEntities = (text) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+  if (e[0] !== '#') return NAME_ENTITIES[e.toLowerCase()] ?? m;
+  const code = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+});
+
 function useCaseNameTag(name, max = inspireTagValueMax()) {
-  const ascii = String(name ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x00-\x7f]/g, ' ');
+  const ascii = decodeEntities(String(name ?? '')).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x00-\x7f]/g, ' ');
   const slug = ascii.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   if (slug.length <= max) return slug;
   const cut = slug.slice(0, max + 1);
@@ -482,6 +522,7 @@ function inspireJobEnvironmentChange(settings) {
   const environments = current.map((environment) => {
     const spec = { ...(environment && environment.spec), environment_version: INSPIRE_ENVIRONMENT_VERSION };
     delete spec.client;
+    delete spec.dependencies;
     return { ...environment, spec };
   });
   if (JSON.stringify(environments) === JSON.stringify(current)) return null;
@@ -624,13 +665,26 @@ async function spillLargeParams(params, execute, newRef = () => require('crypto'
   return kept;
 }
 
+async function readSpilledParams(params, execute) {
+  const ref = String((params && params.inspire_params_ref) || '').trim();
+  const { inspire_params_ref: _gone, ...rest } = params || {};
+  if (!ref) return rest;
+  const table = quoted(rest['02_inspire_database'], PARAMS_TABLE);
+  if (!table) return rest;
+  const result = await execute(`SELECT params FROM ${table} WHERE ref = :ref`, [{ name: 'ref', value: ref, type: 'STRING' }]);
+  const cell = result && result.result && result.result.data_array && result.result.data_array[0] && result.result.data_array[0][0];
+  return cell ? { ...rest, ...parseExactJson(cell) } : rest;
+}
+
 module.exports = {
   spillLargeParams,
+  readSpilledParams,
   AGENT_NOTEBOOKS,
   agentNotebookFor,
   isInspireDefaultNotebook,
   INSPIRE_AGENT_VERSION,
   inspireReleaseLabel,
+  inspireReleaseDisplayLabel,
   parseTableScopeText,
   INSPIRE_ENVIRONMENT_VERSION,
   INSPIRE_NOTEBOOK_WIDGET_KEYS,
@@ -676,9 +730,11 @@ module.exports = {
   validateStrategicContextParams,
   validateBestOfBestCountParams,
   validateTableScopeParams,
+  narrowTableScopeToPicks,
   withChosenTableScope,
   withReadableTables,
   withMetadataSnapshot,
+  withAppPrincipal,
   previewScopesOf,
   validateRelationshipParams,
   parseMaybeJson,

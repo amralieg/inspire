@@ -6,6 +6,7 @@ address, a workspace host, a home path, a token-like string, a customer name, a 
 Must-fail cases plant each leak and must be caught. Must-keep cases show that public docs URLs and short ids pass.
 """
 import pathlib
+import subprocess
 import sys
 
 import pytest
@@ -83,6 +84,33 @@ def test_must_keep_public_text_passes(text):
     assert lp.find_leaks(text) == [], f"must keep {text!r}"
 
 
+OWNER = "am" + "r"  # pieces: this file adds no real handle to the diff it guards
+HANDLES = {
+    "dotted sign-in handle": OWNER + "." + "ali",
+    "underscored catalog with suffix": OWNER + "_" + "ali_cat_02",
+    "joined catalog with project suffix": OWNER + "ali_project",
+}
+
+
+@pytest.mark.parametrize("name", sorted(HANDLES))
+def test_req071_owner_handle_and_catalog_variants_are_masked(name):
+    """REQ-071: the publisher masked only one spelling, so dotted handles, suffixed catalogs and App ids reached the public ledger."""
+    planted = f"Ask {HANDLES[name]} to grant it; the App (app-zq9x4k) reads {HANDLES[name]}.sales.orders"
+    assert lp.find_leaks(planted), "the gate must see the planted names"
+    clean, counts = lp.sanitize(planted)
+    assert lp.find_leaks(clean) == [] and HANDLES[name] not in clean and "app-zq9x4k" not in clean, clean
+    assert counts["scratch App name"] == 1
+
+
+def test_req0847_gate_flags_dotted_sign_in_handle_alone():
+    """REQ-0847: the publisher masked the dotted handle but the gate did not flag it, so a hand-edited ledger row could carry it."""
+    assert lp.find_leaks("Ask " + HANDLES["dotted sign-in handle"] + " to grant it"), "the gate must flag the handle by itself"
+
+
+def test_req071_public_repo_owner_handle_is_kept():
+    assert lp.sanitize("see github.com/" + OWNER + "alieg/inspire")[0].endswith(OWNER + "alieg/inspire")
+
+
 def test_sanitizer_removes_every_planted_leak():
     raw = (
         'REQ-9 | 11-13 | run 40478529397665 by someone@example.com at /Users/someone/x, '
@@ -142,3 +170,83 @@ def test_publish_refuses_without_the_private_names_file(tmp_path, monkeypatch):
     monkeypatch.setattr(lp, "CUSTOMER", lp.private_names(names))
     assert lp.main(["--ledger", str(ledger), "--scope", str(scope), "--out", str(out)]) == 0
     assert out.exists()
+
+
+# REQ-0048: the two ledgers. --kinds adds Kind and Severity columns and a totals line; without it the output is unchanged.
+_KIND_LEDGER = (
+    "| REQ | Asked (UTC) | Ask | State | Lane / branch | Evidence | Live acceptance check |\n"
+    "|---|---|---|---|---|---|---|\n"
+    "| REQ-001 | 11-10 | first ask | DONE (live) | lane a | ev | check |\n"
+    "| REQ-002 | 11-10 | second ask | OPEN | lane b | ev | check |\n"
+    "| REQ-003 | 11-10 | third ask | OPEN | lane c | ev | check |\n"
+    "| REQ-004 | 11-10 | fourth ask | OPEN | lane d | ev | check |\n"
+)
+_KIND_TSV = "REQ-001\tfeature\t-\tclosed\nREQ-002\tissue\tHigh\topen\nREQ-003\tissue\tLow\tclosed\nREQ-900\tissue\tCritical\topen\n"
+
+
+def test_kinds_sidecar_adds_kind_severity_columns_and_totals(tmp_path):
+    tsv = tmp_path / "kinds.tsv"
+    tsv.write_text(_KIND_TSV, encoding="utf-8")
+    md, _ = lp.build(_KIND_LEDGER, {"REQ-001"}, {"REQ-002"}, lp.read_kinds(tsv))
+    assert "| Walk | Kind | Severity |" in md
+    assert "| REQ-001 | 11-10 | first ask | DONE (live) | lane a | ev | check | RC2 |  | feature | - |" in md
+    assert "| REQ-002 | 11-10 | second ask | OPEN | lane b | ev | check | HANDOFF |  | issue | High |" in md
+    assert "| REQ-004 | 11-10 | fourth ask | OPEN | lane d | ev | check | not in RC2 scope |  | unlabelled | - |" in md
+    assert ("Ledger totals: features 1/1 done, issues 1/2 done, open issues by severity: "
+            "Critical 0, High 1, Medium 0, Low 0, Very Low 0, unlabelled 1.") in md.split("## Ledger")[0]
+
+
+def test_kinds_sidecar_cells_are_sanitized():
+    md, _ = lp.build(_KIND_LEDGER, set(), set(), {"REQ-001": ("feature someone@example.com", "-", "open")})
+    assert "someone@example.com" not in md and "<email>" in md
+
+
+def test_without_kinds_the_output_is_unchanged():
+    md, _ = lp.build(_KIND_LEDGER, {"REQ-001"}, {"REQ-002"})
+    assert "Kind" not in md and "Ledger totals" not in md
+    assert "| REQ-001 | 11-10 | first ask | DONE (live) | lane a | ev | check | RC2 |  |" in md
+    assert "| Release | Walk |\n|---|---|---|---|---|---|---|---|---|\n" in md
+
+
+# REQ-336: the pushed history (commit messages and every added line) must hold no customer name, not only the tip tree.
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), "-c", "user.email=t@example.invalid", "-c", "user.name=t", *args], check=True, capture_output=True)
+
+
+def _history(tmp_path, planted_in):
+    """A repo whose first commit is clean; the second plants a name in the message, an added line, or only a removed line."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "dev")
+    (repo / "f.txt").write_text("clean\n")
+    _git(repo, "add", "."), _git(repo, "commit", "-q", "-m", "first")
+    base = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    (repo / "f.txt").write_text("the Contoso programme\n" if planted_in == "line" else "clean\nmore\n")
+    msg = "the Fabrikam account" if planted_in == "message" else "second"
+    _git(repo, "commit", "-q", "-am", msg)
+    if planted_in == "line":  # a later commit that deletes the name still leaves it in history
+        (repo / "f.txt").write_text("clean\n")
+        _git(repo, "commit", "-q", "-am", "third")
+    return repo, base
+
+
+@pytest.mark.parametrize("where", ["message", "line"])
+def test_req336_must_fail_a_customer_name_in_pushed_history_is_caught(tmp_path, where):
+    repo, base = _history(tmp_path, where)
+    found = lp.history_leaks(repo, f"{base}..HEAD")
+    assert found and all(kind == "customer name" for _, kind, _ in found), found
+
+
+def test_req336_must_keep_clean_history_passes(tmp_path):
+    repo, base = _history(tmp_path, "none")
+    assert lp.history_leaks(repo, f"{base}..HEAD") == []
+
+
+def test_ledger_has_one_table_row_per_id():
+    import collections
+    ids = collections.Counter(
+        ln.split("|")[1].strip()
+        for ln in (APP / "docs" / "requirements" / "ledger.md").read_text(encoding="utf-8").splitlines()
+        if ln.startswith("| REQ-")
+    )
+    assert sorted(i for i, n in ids.items() if n > 1) == []

@@ -17,7 +17,7 @@ const UC = '/api/2.1/unity-catalog';
 const PROBE_PREFIX = '.inspire_write_check_';
 const FALLBACK_FOLDER = 'inspire_output';
 const SWEEP_LIMIT = 20;
-const SCOPE_RE = /does not have required scopes|required scope/i;
+const { SCOPE_REFUSED } = require('./apiRefusal');
 const SCOPE_VERDICT = {
   kind: 'scope',
   reason: "the App's sign-in lacks a scope this check needs",
@@ -51,7 +51,7 @@ async function answer(dbFetch, host, token, path, options) {
   return { ok: response.ok, status: Number(response.status), data: data && typeof data === 'object' ? data : {} };
 }
 
-async function pages(dbFetch, host, token, path, params, key, maxPages) {
+async function pages(dbFetch, host, token, path, params, key, maxPages, onPage) {
   const items = [];
   let pageToken = '';
   for (let page = 0; page < maxPages; page += 1) {
@@ -60,7 +60,9 @@ async function pages(dbFetch, host, token, path, params, key, maxPages) {
     const response = await dbFetch(host, token, `${path}?${qs}`);
     const data = await bodyOf(response);
     if (!response.ok) throw failed({ status: response.status, data });
-    items.push(...(Array.isArray(data[key]) ? data[key] : []));
+    const got = Array.isArray(data[key]) ? data[key] : [];
+    items.push(...got);
+    if (onPage) onPage(got); // REQ-471: a page is handed on as it arrives, so work on it overlaps the next page's read
     pageToken = data.next_page_token || '';
     if (!pageToken) return { items, truncated: false };
   }
@@ -77,8 +79,8 @@ function whole(listed, what, noun) {
 }
 
 // REQ-521: `browse` also returns the objects the caller holds only BROWSE on, each with browse_only: true.
-function listCatalogs(dbFetch, host, token, { browse = false } = {}) {
-  return pages(dbFetch, host, token, `${UC}/catalogs`, [['max_results', '1000'], ...(browse ? [['include_browse', 'true']] : [])], 'catalogs', 40);
+function listCatalogs(dbFetch, host, token, { browse = false, onPage } = {}) {
+  return pages(dbFetch, host, token, `${UC}/catalogs`, [['max_results', '1000'], ...(browse ? [['include_browse', 'true']] : [])], 'catalogs', 40, onPage);
 }
 
 function listSchemas(dbFetch, host, token, catalog, { browse = false } = {}) {
@@ -171,11 +173,15 @@ const whyOf = (err) => String((err && err.message) || err);
 
 async function schemaPlan(dbFetch, host, token, catalog, schema, listed) {
   const name = `${catalog}.${schema}`;
-  const readableRead = readableListing(listed, dbFetch, host, token, catalog, schema); // REQ-803 R3: asked together with the browse listing, read after it
+  const browsed = listTables(dbFetch, host, token, catalog, schema, { browse: true });
+  const key = `${token}|${catalog}.${schema}`;
+  const readableOf = () => browsed.then((got) => ({ ...got, items: got.items.filter((t) => t && t.browse_only !== true) }));
+  if (listed && !listed.has(key)) listed.set(key, readableOf());
+  const readableRead = listed ? listed.get(key) : readableOf();
   readableRead.catch(() => {});
   let run;
   try {
-    run = whole(await listTables(dbFetch, host, token, catalog, schema, { browse: true }), name, 'tables');
+    run = whole(await browsed, name, 'tables');
   } catch (err) {
     return unseen(err) ? kept(name) : unsure(name, whyOf(err));
   }
@@ -216,13 +222,17 @@ async function onePlan(entry, check) {
 }
 
 async function readPlan(dbFetch, host, token, reads, listed) {
-  const tables = await atMost(SCHEMAS_AT_ONCE, reads.tables || [], (t) => onePlan(t, () => tableReadable(dbFetch, host, token, t)));
-  const schemas = await atMost(SCHEMAS_AT_ONCE, reads.schemas || [], (s) => {
-    const [catalog, schema] = s.split('.');
-    return schemaPlan(dbFetch, host, token, catalog, schema, listed);
-  });
-  const catalogs = await atMost(SCHEMAS_AT_ONCE, reads.catalogs || [], (c) => catalogPlan(dbFetch, host, token, c, listed));
-  const files = merged(await atMost(SCHEMAS_AT_ONCE, reads.files || [], (f) => onePlan(f, () => fileReadable(dbFetch, host, token, f))));
+  // REQ-1217, REQ-1260: the four kinds of read are independent, so a cold check waits for the slowest kind, not the sum of them.
+  const [tables, schemas, catalogs, filePlans] = await Promise.all([
+    atMost(SCHEMAS_AT_ONCE, reads.tables || [], (t) => onePlan(t, () => tableReadable(dbFetch, host, token, t))),
+    atMost(SCHEMAS_AT_ONCE, reads.schemas || [], (s) => {
+      const [catalog, schema] = s.split('.');
+      return schemaPlan(dbFetch, host, token, catalog, schema, listed);
+    }),
+    atMost(SCHEMAS_AT_ONCE, reads.catalogs || [], (c) => catalogPlan(dbFetch, host, token, c, listed)),
+    atMost(SCHEMAS_AT_ONCE, reads.files || [], (f) => onePlan(f, () => fileReadable(dbFetch, host, token, f))),
+  ]);
+  const files = merged(filePlans);
   const scope = merged([...catalogs, ...schemas, ...tables]);
   return {
     entries: I.uniqueTables(scope.entries),
@@ -273,8 +283,13 @@ function runUnreadableText(names) {
 
 // Table reads name no id in the sentence; the tables themselves are returned as `unreadable` for Details.
 function runUnreadableTablesText(names) {
-  return `The App can't read ${names.length === 1 ? 'this source table' : `${names.length} source tables`}. `
-    + 'Pick tables the App can read, or ask your data owner for access';
+  return `You can't read ${names.length} source ${names.length === 1 ? 'table' : 'tables'}; ask the owner for SELECT`;
+}
+
+// The table-lookup refusal names the identity the probe ran as: the person (their grant is missing) or the App.
+function tableLookupRefusal(table, reason, asPerson) {
+  if (!asPerson) return `The App can't read ${table}: ${reason}. Pick a table the App can read`;
+  return reason === 'no read access' ? `${runUnreadableTablesText([table])}.` : `You can't read ${table}: ${reason}. Pick a table you can read`;
 }
 
 function skippedTablesText(names) {
@@ -290,6 +305,20 @@ function uncheckedText(items) {
   return `go/inspire could not check that the App can read ${shownNames(items)}, so the run reads ${items.length === 1 ? 'it' : 'them'} as picked.`;
 }
 
+// ISS-C85-02 (REQ-406..409, REQ-1285): a refusal for tables the reader cannot read carries the grants that fix it, as `permissions`, so the wizard opens
+// Permission Required from the same payload. The reader is the person whose token ran the check, else the App (its client id).
+function readPermissions(req, names) {
+  const person = req && req.dbTokenKind === P.PERSON_TOKEN ? String((RP.forwardedPerson(req.headers) || '')).trim() : '';
+  const principal = person || String(process.env.DATABRICKS_CLIENT_ID || '').trim();
+  const permission = PM.permissionRequired({ statements: PM.readStatementsFor(names, principal), principal,
+    why: `${person ? 'You' : 'The go/inspire App'} cannot read ${PM.tablesText(names)} yet.` });
+  return { request: person ? 'person' : 'inspire', permissions: permission ? [permission] : [] };
+}
+
+const unreadableRefusal = (req, message, names) => ({ status: 403, message, unreadable: names, ...readPermissions(req, names) });
+// A workspace file is not a Unity Catalog object: its refusal names the file and carries no grants (a GRANT on a path is not a statement anyone can run).
+const unreadableFileRefusal = (message, names) => ({ status: 403, message, unreadable: names });
+
 async function runReadPlan(dbFetch, req, reads) {
   const none = { refusal: null, skipped: [], unchecked: [], scope: null, warnings: [], uncheckedWarnings: [] };
   const asked = ['tables', 'schemas', 'catalogs', 'files'].some((key) => (reads[key] || []).length);
@@ -299,9 +328,9 @@ async function runReadPlan(dbFetch, req, reads) {
   const plan = await readPlan(dbFetch, req.dbHost, req.dbToken, reads, listingsOf(req));
   if (plan.unchecked.length) console.warn(`run read check: not checked: ${plan.unchecked.join('; ')}`);
   const warnings = plan.unchecked.length ? [uncheckedText(plan.unchecked)] : [];
-  if (plan.files.length) return { ...none, refusal: { status: 403, message: runUnreadableText(plan.files), unreadable: plan.files } };
+  if (plan.files.length) return { ...none, refusal: unreadableFileRefusal(runUnreadableText(plan.files), plan.files) };
   if (plan.unreadable.length && !plan.entries.length) {
-    return { ...none, refusal: { status: 403, message: runUnreadableTablesText(plan.unreadable), unreadable: plan.unreadable } };
+    return { ...none, refusal: { ...unreadableRefusal(req, runUnreadableTablesText(plan.unreadable), plan.unreadable), kind: 'tables' } }; // kind: a launch words it as the scope refusal (server.js launchTablesRefusal)
   }
   if (!plan.unreadable.length) return { ...none, unchecked: plan.unchecked, warnings, uncheckedWarnings: warnings };
   return {
@@ -317,10 +346,10 @@ async function runReadPlan(dbFetch, req, reads) {
 async function runReadRefusal(dbFetch, req, reads) {
   const plan = await runReadPlan(dbFetch, req, reads);
   if (plan.refusal) return plan.refusal;
-  return plan.skipped.length ? { status: 403, message: runUnreadableTablesText(plan.skipped), unreadable: plan.skipped } : null;
+  return plan.skipped.length ? unreadableRefusal(req, runUnreadableTablesText(plan.skipped), plan.skipped) : null;
 }
 
-const scopeMissing = (got) => SCOPE_RE.test(String(got.data.message || got.data.error || ''));
+const scopeMissing = (got) => SCOPE_REFUSED.test(String(got.data.message || got.data.error || ''));
 const probeName = () => `${PROBE_PREFIX}${crypto.randomUUID().replace(/-/g, '')}`;
 const leftover = (entry) => entry.directory && String(entry.path || '').split('/').pop().startsWith(PROBE_PREFIX);
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
@@ -499,9 +528,9 @@ const grantLine = (appId, id) => `PATCH /api/2.0/permissions/directories/${id} $
 const statusOf = (folder) => `/api/2.0/workspace/get-status?path=${encodeURIComponent(folder)}`;
 const directoryId = (got) => (got.ok && String(got.data.object_type || '').toUpperCase() === 'DIRECTORY' ? String(got.data.object_id || '') : '');
 
-function ownFolderCall(dbFetch, req, folder, appId) {
+function ownFolderCall(dbFetch, req, folder, appId, anyFolder = false) {
   const token = P.personTokenOf(req);
-  if (!token || !appId || !folder || folder !== ownFolderOf(RP.forwardedPerson(req.headers))) {
+  if (!token || !appId || !folder || (!anyFolder && folder !== ownFolderOf(RP.forwardedPerson(req.headers)))) {
     return { refusal: [`go/inspire did not change ${folder || 'your folder'}: ${!token ? 'no sign-in of yours reached the App' : 'it knows no App to share with'}`, grantLine(appId, '<folder id>')] };
   }
   return { call: (p, options) => answer(dbFetch, req.dbHost, token, p, options).catch((err) => ({ ok: false, status: err.status || 502, data: { message: whyOf(err) } })) };
@@ -521,9 +550,9 @@ async function ownFolderShareable(dbFetch, req, folder, appId) {
 const grantAnswer = (folder, got) => console.log(`output write check: the App's grant on ${folder} answered HTTP ${got.status}`
   + (got.ok ? '' : `: ${redactSecrets(String(got.data.message || got.data.error || got.data.raw || '')).slice(0, 300)}`));
 
-async function shareOwnFolder(dbFetch, req, folder, appId) {
+async function shareOwnFolder(dbFetch, req, folder, appId, anyFolder = false) {
   const grant = (id) => grantLine(appId, id);
-  const { call, refusal } = ownFolderCall(dbFetch, req, folder, appId);
+  const { call, refusal } = ownFolderCall(dbFetch, req, folder, appId, anyFolder);
   if (refusal) return { ok: false, scope: false, details: refusal };
   const failed = (got, details) => ({ ok: false, scope: !got.ok && scopeMissing(got), details });
   const made = await call('/api/2.0/workspace/mkdirs', json('POST', { path: folder }));
@@ -581,6 +610,12 @@ async function ownFolderPreview(dbFetch, req, home, fallback, appId) {
   return { refused: null, folder: fallback, generationPath: workspaceFolderPath(fallback), warnings: [sharedFallbackText(home, fallback, ready.scope)], details: ready.details };
 }
 
+async function repairSharedFolder(dbFetch, req, folder, appId, appToken, plan) {
+  if (plan.refused || !plan.app.verdict) return plan;
+  const done = await shareOwnFolder(dbFetch, req, folder, appId, true);
+  return done.ok ? folderPlan(dbFetch, req, folder, { appToken }) : plan;
+}
+
 async function outputPlan(dbFetch, req, writes, { appToken = '', appId = '', preview = false } = {}) {
   const folders = ((writes && writes.folders) || []).filter(Boolean);
   if (!folders.length) return { refused: null, folder: '', generationPath: '', warnings: [], details: [] };
@@ -594,7 +629,7 @@ async function outputPlan(dbFetch, req, writes, { appToken = '', appId = '', pre
   if (preview) return ownFolderPreview(dbFetch, req, home, folders[0], appId);
   const { plan: own, details, scope } = await ownFolderPlan(dbFetch, req, home, { appToken, appId });
   if (folderScore(own) === 2 || own.refused?.status === 401) return savedIn(own);
-  const shared = await folderPlan(dbFetch, req, folders[0], { appToken });
+  const shared = await repairSharedFolder(dbFetch, req, folders[0], appId, appToken, await folderPlan(dbFetch, req, folders[0], { appToken }));
   if (shared.refused) return own.refused ? planVerdict(shared) : unrunnableOwn(home, scope, details, appId);
   if (folderScore(shared) <= folderScore(own)) return unrunnableOwn(home, scope, details, appId);
   return savedIn(shared, [sharedFallbackText(home, shared.folder, scope)], own.refused ? [own.refused.message] : details);
@@ -629,11 +664,14 @@ module.exports = {
   ucMetadataParts,
   discoverReads,
   listingsOf,
+  readableListing,
   unreadableReads,
   runUnreadableText,
   runUnreadableTablesText,
   skippedTablesDetail,
+  tableLookupRefusal,
   skippedTablesText,
+  readPermissions,
   runReadPlan,
   runReadRefusal,
   discoverWrites,

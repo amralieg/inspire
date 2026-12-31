@@ -110,7 +110,10 @@ const picked = (page, id) => panel(page).locator(`[data-vibe-card="${id}"]`);
 const dialog = (page) => page.locator('[data-vibe-features-dialog]');
 const vibeBox = featuresBox;
 const mvpBox = featuresText;
-const addVibes = (page) => vibeBox(page).getByRole('button', { name: 'Add vibe', exact: true });
+const keepTyped = async (page) => {
+  await closeAsset(page);
+  await openFeatures(page);
+};
 const rebuildButton = (page) => dialog(page).locator('[data-rebuild]');
 const waiting = (page) => dialog(page).locator('[data-waiting]').evaluateAll((items) => items.map((li) => [li.dataset.waiting, li.querySelector('span').textContent]));
 const heldOf = featuresHeld;
@@ -226,7 +229,7 @@ test('the Features drawer says plainly which waiting ask go/inspire will not bui
       'Show the top 10 zip codes as a bar chart', 'Remove the bar chart of the top 10 zip codes', 'Put the rows to act on first'];
     for (const ask of asks) {
       await mvpBox(page).fill(ask);
-      await addVibes(page).click();
+      await keepTyped(page);
     }
     const notes = await dialog(page).locator('[data-waiting]').evaluateAll((items) => items.map((li) => [...li.querySelectorAll('[data-vibe-limit]')].map((n) => n.dataset.vibeLimit)));
     assert.deepEqual(notes, [['refused'], ['refused'], ['vague'], [], ['conflict'], []]);
@@ -275,9 +278,10 @@ test('Add or change features opens one tall box for the whole use case: Add vibe
     await dialog(page).getByText('No changes waiting yet.', { exact: true }).waitFor();
     assert.equal(await text(rebuildButton(page)), 'Rebuild', 'with nothing waiting the primary is plain Rebuild');
     await mvpBox(page).fill('   ');
-    assert.equal(await addVibes(page).isDisabled(), true, 'only spaces is nothing to add');
+    assert.equal(await text(rebuildButton(page)), 'Rebuild', 'only spaces is nothing to add');
     await mvpBox(page).fill('Put the rows to act on first');
-    await addVibes(page).click();
+    assert.equal(await text(rebuildButton(page)), 'Rebuild with 1 vibe', 'the typed words are the vibe');
+    await keepTyped(page);
     assert.equal(await mvpBox(page).inputValue(), '', 'the box empties for the next ask');
     assert.deepEqual(await waiting(page), [['ask', '“Put the rows to act on first”']]);
     assert.equal(await text(rebuildButton(page)), 'Rebuild with 1 vibe');
@@ -285,7 +289,7 @@ test('Add or change features opens one tall box for the whole use case: Add vibe
     assert.equal(made.jobs.length, 0, 'adding an ask starts nothing');
     assert.deepEqual(insertsOf(made), [], 'and writes nothing');
     await mvpBox(page).fill('put the rows to act on FIRST');
-    await addVibes(page).click();
+    await keepTyped(page);
     assert.deepEqual(await waiting(page), [['ask', '“Put the rows to act on first”']], 'the same ask twice is kept once');
 
     await closeAsset(page);
@@ -305,12 +309,12 @@ test('Add or change features opens one tall box for the whole use case: Add vibe
 
     await mvpBox(page).fill('x'.repeat(2001));
     await vibeBox(page).getByText('the MVP vibes are 2,001 characters; at most 2,000 are allowed').waitFor();
-    assert.equal(await addVibes(page).isDisabled(), true, 'an ask over the limit cannot be added');
+    assert.equal(await rebuildButton(page).isDisabled(), true, 'an ask over the limit cannot be added');
     await mvpBox(page).fill('a'.repeat(1500));
-    await addVibes(page).click();
+    await keepTyped(page);
     await mvpBox(page).fill('b'.repeat(600));
     await vibeBox(page).getByText('with the asks waiting, the MVP vibes would be 2,101 characters; at most 2,000 are allowed', { exact: true }).waitFor();
-    assert.equal(await addVibes(page).isDisabled(), true, 'the asks waiting and the new one must fit the one box a build sends');
+    assert.equal(await rebuildButton(page).isDisabled(), true, 'the asks waiting and the new one must fit the one box a build sends');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -323,9 +327,9 @@ test('the asks you add and the held asks you remove survive a reload; Rebuild wi
   try {
     await openFeatures(page);
     await mvpBox(page).fill('  Put the rows to act on first,\n  then a map by region  ');
-    await addVibes(page).click();
+    await keepTyped(page);
     await mvpBox(page).fill('Show the last 12 weeks');
-    await addVibes(page).click();
+    await keepTyped(page);
     await dialog(page).getByRole('button', { name: 'Remove “Arabic labels”', exact: true }).click();
     await page.reload();
     await features(page).and(page.locator('[data-collected="3"]')).waitFor({ timeout: 15000 });
@@ -369,7 +373,6 @@ test('Rebuild takes the asks it sends out of Changes waiting at the click, befor
     });
     await openFeatures(page);
     await mvpBox(page).fill('Show the last 12 weeks');
-    await addVibes(page).click();
     const choice = dialog(page).getByRole('group', { name: 'What happens to v3?' });
     await choice.getByRole('radio', { name: /^Keep v3 live/ }).check();
     await rebuildButton(page).click();
@@ -393,7 +396,6 @@ test('closing Add or change features or the settings it opens without building k
   try {
     await openFeatures(page);
     await mvpBox(page).fill('Answer in Arabic');
-    await addVibes(page).click();
     await closeAsset(page);
     assert.equal(await features(page).getAttribute('data-collected'), '1');
     const wizard = await openSettings(page);
@@ -629,7 +631,7 @@ test('while a version rebuilds the picked asset, it reads Rebuilding with the th
     assert.equal(await rebuildButton(page).getAttribute('title'), 'A build is running. Vibes you add wait for the next build.');
     assert.equal(await text(dialog(page).locator('[data-rebuild-waits]')), 'A build is running. Vibes you add wait for the next build.');
     await mvpBox(page).fill('Add a filter by region');
-    await addVibes(page).click();
+    await keepTyped(page);
     assert.deepEqual(await waiting(page), [['ask', '“Add a filter by region”']], 'the ask waits for the next build');
     assert.equal(await rebuildButton(page).isDisabled(), true);
     await closeAsset(page);
@@ -1058,6 +1060,50 @@ test('a rolled back output shows the checklist of the version it rolled back to,
     assert.deepEqual(stored.spec.rollback_outputs, { dashboard: 3 });
     assert.equal(stored.spec.outputs[`${CHART}_vibes`], V3_OUTPUTS[`${CHART}_vibes`], 'the chart gets back the asks of v3 with its dashboard');
     assert.deepEqual(stored.classes.split(','), ['outputs', 'rollback']);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-375: a build started from an asset drawer (here Roll back in Versions) closes the drawer, so the docked Build progress panel under it is in view and its Close is reachable.
+test('REQ-375: Roll back from an asset drawer closes the drawer and shows the Build progress panel with a reachable Close', async () => {
+  const ui = await openTower();
+  const { page, made } = ui;
+  try {
+    await pick(page, 'dashboard');
+    const row = panel(page).getByRole('region', { name: 'Versions' }).locator('[data-version="2"]');
+    await row.getByRole('button', { name: 'Roll back to version 2', exact: true }).click();
+    await row.getByRole('group', { name: 'Confirm the roll back to version 2' }).getByRole('button', { name: 'Roll back', exact: true }).click();
+    await until(() => made.jobs.length === 1, 'the roll back build is queued');
+    await panel(page).waitFor({ state: 'detached', timeout: 15000 });
+    const progress = page.locator('[data-mvp-progress]');
+    await progress.waitFor({ timeout: 15000 });
+    const close = progress.getByRole('button', { name: 'Close', exact: true });
+    await close.waitFor();
+    assert.equal(await page.evaluate(() => { const b = document.querySelector('[data-mvp-progress] button[aria-label="Close"], [data-mvp-progress] button'); const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(top) || top === b; }), true, 'nothing covers the progress panel Close');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('a roll back started from an asset drawer closes the drawer and leaves the Build progress panel with a reachable Close (REQ-375)', async () => {
+  const ui = await openTower({ ...STATE, history: HISTORY });
+  const { page, made } = ui;
+  try {
+    await pick(page, 'dashboard');
+    const row = panel(page).getByRole('region', { name: 'Versions' }).locator('[data-version="2"]');
+    await row.getByRole('button', { name: 'Roll back to version 2', exact: true }).click();
+    await row.getByRole('group', { name: 'Confirm the roll back to version 2' }).getByRole('button', { name: 'Roll back', exact: true }).click();
+    await until(() => made.jobs.length === 1, 'the roll back');
+    await page.locator('[data-mvp-progress]').first().waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('[data-mvp-panel]').count(), 0, 'the asset drawer closed when the build started');
+    const close = page.locator('[data-mvp-progress]').getByRole('button', { name: 'Close', exact: true });
+    await close.waitFor({ timeout: 5000 });
+    assert.equal(await close.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return el === top || el.contains(top); }), true, 'Close of the progress panel is the topmost element, not covered');
+    await close.click();
+    await page.locator('[data-mvp-progress]').waitFor({ state: 'detached' });
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -1819,7 +1865,6 @@ test('Rebuild closes the Add or change features dialog on the click while the se
   try {
     await openFeatures(page);
     await mvpBox(page).fill('Answer in Arabic');
-    await addVibes(page).click();
     await rebuildButton(page).click();
     await dialog(page).waitFor({ state: 'detached', timeout: 5000 });
     release();

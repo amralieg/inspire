@@ -1,10 +1,13 @@
 import base64
+import builtins
 import contextlib
+import inspect
 import io
 import json
 import os
 import pathlib
 import shutil
+import sys
 import tarfile
 import tempfile
 import time
@@ -263,6 +266,22 @@ class PreflightTest(unittest.TestCase):
         done = setup._wait_statement(w, statement(setup.StatementState.PENDING), sleep=waited.append)
         self.assertEqual((done.status.state, len(waited)), (SUCCEEDED, 3))
 
+    def test_req1564_an_unknown_install_catalog_names_create_catalog_and_the_grant(self):
+        w = Workspace()
+        w.catalogs = types.SimpleNamespace(get=lambda name: (_ for _ in ()).throw(RuntimeError(f"CATALOG_DOES_NOT_EXIST: Catalog '{name}' does not exist.")))
+        api, calls = recording(app_exists())
+        steps, error, _ = self.run_install(context(api, w=w))
+        self.assertEqual(steps, [])
+        self.assertIn("catalog `main` does not exist", error)
+        self.assertIn("CREATE CATALOG `main`", error)
+        self.assertIn("GRANT CREATE CATALOG ON METASTORE TO `someone@example.com`", error)
+        self.assertNotIn("could not be read", error)
+
+    def test_req1564_readme_step_3_names_create_catalog_and_the_grant(self):
+        step = next(line for line in (pathlib.Path(__file__).resolve().parents[3] / "README.md").read_text().splitlines() if line.startswith("3. "))
+        self.assertIn("CREATE CATALOG", step)
+        self.assertIn("GRANT CREATE CATALOG ON METASTORE", step)
+
 
 class AppScopesTest(unittest.TestCase):
     # REQ-334: a fresh install never asks the workspace for a scope it refuses
@@ -375,6 +394,46 @@ class AssetsTest(unittest.TestCase):
             self.assertEqual({name: (self.root / name).read_bytes() for name in builds}, builds, machine)
             self.assertEqual(json.loads((self.root / "manifest.json").read_text()), json.loads((self.assets / "manifest.json").read_text()))
             self.assertIn("(5 copied, 0 already there)", said)
+
+    def cli_tar(self, machine):
+        folder = self.tmp / f"cli-{machine}"
+        folder.mkdir()
+        files = {f"cli/genie-code-cli-{machine}.tar.gz": f"genie {machine}".encode() * 50}
+        files.update({k: v for k, v in self.files.items() if k not in files})
+        support.make_assets(folder, files=files)
+        tar = self.tmp / f"{machine}.tar"
+        support.release.write_assets_tar(folder, "v1.3.0", tar, support.release.load_starter())
+        return tar
+
+    def shared_root(self):
+        return pathlib.Path(setup.assets_root_for(str(self.version_root), setup.assets_build_id(self.manifest_files(self.tmp / "cli-x86_64"))))
+
+    def test_c89_a_second_install_that_lists_one_cpu_keeps_the_other_cpus_entry_in_the_shared_manifest(self):
+        """C89-ASSETS-MANIFEST-CLOBBER: an aarch64-only manifest written over the x86_64 one lost the x86_64 entry."""
+        first, second = self.cli_tar("x86_64"), self.cli_tar("aarch64")
+        self.assertEqual(setup.assets_build_id(self.manifest_files(self.tmp / "cli-x86_64")),
+                         setup.assets_build_id(self.manifest_files(self.tmp / "cli-aarch64")))
+        root = self.shared_root()
+        want = {"cli/genie-code-cli-x86_64.tar.gz", "cli/genie-code-cli-aarch64.tar.gz"}
+        self.install(first)
+        self.install(second)
+        self.assertEqual(want - {e["file"] for e in json.loads((root / "manifest.json").read_text())["files"]}, set())
+        self.install(first)
+        self.assertEqual(want - {e["file"] for e in json.loads((root / "manifest.json").read_text())["files"]}, set())
+        self.assertEqual(list(root.glob("*.tmp")), [])
+
+    def test_c89_an_entry_whose_file_on_disk_disagrees_with_its_sha256_fails_loudly_and_a_missing_file_is_dropped(self):
+        first, second = self.cli_tar("x86_64"), self.cli_tar("aarch64")
+        root = self.shared_root()
+        self.install(first)
+        (root / "cli" / "genie-code-cli-x86_64.tar.gz").write_bytes(b"changed")
+        with self.assertRaises(RuntimeError) as caught:
+            self.install(second)
+        self.assertIn("does not match its sha256", str(caught.exception))
+        (root / "cli" / "genie-code-cli-x86_64.tar.gz").unlink()
+        self.install(second)
+        listed = {entry["file"] for entry in json.loads((root / "manifest.json").read_text())["files"]}
+        self.assertNotIn("cli/genie-code-cli-x86_64.tar.gz", listed)
 
     def test_a_tar_whose_file_does_not_match_its_manifest_copies_nothing(self):
         bad = self.tmp / "bad.tar"
@@ -534,7 +593,7 @@ LAKEBASE_GRANT = "GRANT ALL PRIVILEGES ON CATALOG `inspire_lakebase` TO `SP`"
 VALUE_LEDGER_GRANTS = [f"GRANT {p} ON TABLE `main`.`_inspire`.`__inspire_value_ledger` TO `SP`" for p in ("SELECT", "MODIFY")]
 
 
-SCAN_PREFIX = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG "
+SCAN_PREFIX = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG "
 
 
 def scan_grants(*catalogs):
@@ -715,7 +774,7 @@ def postgres_posts(calls):
 class GrantPlanTest(unittest.TestCase):
     def grant(self, data, listed=("main", "sales", "finance", "samples", "system", "inspire_lakebase"), rights=None, owners=None, catalog="main",
               admin="metastore-admins", fail=None, api=None, lakebase=LAKEBASE, schema_mode=False,
-              notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False):
+              notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False, folders=None, endpoints=(), notebook_text=""):
         out = io.StringIO()
         # REQ-456: what a fresh App service principal holds on the catalog: its only group is account users, and the Inspire principal holds its own grants
         fresh = {"account users": ("USE_CATALOG",), "SP": ("USE_CATALOG", "BROWSE", "CREATE_SCHEMA"), **(fresh or {})}
@@ -755,6 +814,7 @@ class GrantPlanTest(unittest.TestCase):
 
         grants = support.grants_stub()
         w = types.SimpleNamespace(statement_execution=Statements(), grants=grants, api_client=grants,
+                                  serving_endpoints=types.SimpleNamespace(list=lambda: iter(endpoints)),
                                   catalogs=types.SimpleNamespace(list=lambda: [types.SimpleNamespace(name=n) for n in listed],
                                                                  get=lambda name: types.SimpleNamespace(name=name, owner=(owners or {}).get(name, "x"))))
         if api is None:
@@ -765,8 +825,9 @@ class GrantPlanTest(unittest.TestCase):
                "api": api, "available_catalogs": [n for n in listed if n != "system"],
                "ASSETS_PATH": "/Workspace/Shared/inspire-ai/assets/v1.3.0", "DATA_CATALOGS": list(data), "api_get": api_get,
                "USER_EMAIL": "someone@example.com", "USER_GROUPS": ["admins"], "LAKEBASE": lakebase,
-               "NOTEBOOK_PATH": notebook, "NEW_APPS_CATALOG_ACCESS": setting}
+               "NOTEBOOK_PATH": notebook, "NEW_APPS_CATALOG_ACCESS": setting, "AGENT_NOTEBOOK_TEXT": notebook_text}
         ctx["SCHEMA_MODE"] = schema_mode
+        ctx.update(folders or {})
         ctx["DATA_ALL_PICKED"] = data_all
         self.ctx = ctx  # kept even when the step raises, so a stop can be inspected
         with contextlib.redirect_stdout(out), mock.patch.object(setup, "LAKEBASE_POLL_S", 0):
@@ -777,6 +838,22 @@ class GrantPlanTest(unittest.TestCase):
         grants = essentials(grants) + sorted(g for g in grants if g.startswith(SCAN_PREFIX))
         printed = [line.strip() for line in out.getvalue().splitlines() if line.startswith("  GRANT ")]
         return grants, printed, executed, out.getvalue()
+
+    def test_d_patch_6a_an_install_with_inspire_schema_empty_grants_the_app_principal_can_query_on_a_chat_endpoint(self):
+        self.assertIsNone(setup.inspire_schema_setting(""))
+        calls = []
+        base, _ = lakebase_api()
+
+        def api(method, path, body=None):
+            calls.append((method, path, body))
+            return base(method, path, body)
+        chat = [types.SimpleNamespace(name="databricks-claude-sonnet-4-6", id="id-s46", task="llm/v1/chat", state=None, config=None)]
+        notebook = (pathlib.Path(support.INSTALLER_DIR).parent / "agent" / "agent" / "dbx_inspire_ai_agent.ipynb").read_text(encoding="utf-8")
+        run = self.grant([], api=api, schema_mode=bool(setup.inspire_schema_setting("")), endpoints=chat, notebook_text=notebook)
+        can_query = [(m, p, b) for m, p, b in calls if p.endswith("/permissions/serving-endpoints/id-s46")]
+        self.assertTrue(can_query)
+        self.assertEqual(can_query[0][2], {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_QUERY"}]})
+        self.assertFalse(self.ctx["SCHEMA_MODE"])
 
     def test_a_fresh_app_that_cannot_use_the_catalog_stops_the_install_before_deploy_with_the_exact_grant(self):
         """REQ-456: the probe reads what account users hold; a missing USE CATALOG stops the install and names the way out."""
@@ -815,6 +892,22 @@ class GrantPlanTest(unittest.TestCase):
             self.grant("all", schema_mode=True, api=api, fresh={"account users": ()}, notebook="/Users/someone@example.com/inspire-ai/inspire-ai/x")
         self.assertIn("GRANT USE CATALOG ON CATALOG `main` TO `account users`", str(raised.exception))
         self.assertNotRegex(str(raised.exception).lower(), r"schema mode|catalog mode")
+
+    def test_the_app_principal_gets_can_manage_on_the_warehouse_in_every_install_mode(self):
+        """C93-APPSP-WAREHOUSE: schema mode returned before the App principal's warehouse grant, so Implement's access check failed."""
+        for schema_mode in (False, True):
+            inner, _ = lakebase_api(catalog=((200, BOUND),), make_catalog=REFUSED_CATALOG)
+            seen = []
+
+            def api(method, path, body=None, inner=inner, seen=seen):
+                seen.append((method, path, body))
+                return inner(method, path, body)
+
+            notebook = "/Users/someone@example.com/inspire-ai/inspire-ai/x" if schema_mode else "/Shared/inspire-ai/dbx_inspire_ai_agent"
+            self.grant("all", schema_mode=schema_mode, api=api, notebook=notebook)
+            held = [b["access_control_list"][0] for m, path, b in seen if m == "PATCH" and path == "/api/2.0/permissions/sql/warehouses/wh"
+                    and b["access_control_list"][0].get("service_principal_name") == "SP"]
+            self.assertEqual(held, [{"service_principal_name": "SP", "permission_level": "CAN_MANAGE"}], (schema_mode, held))
 
     def test_the_installer_grants_account_users_use_schema_on_the_inspire_schema_and_use_catalog_on_every_data_catalog(self):
         _, _, executed, said = self.grant(["sales", "finance"])
@@ -919,7 +1012,7 @@ class GrantPlanTest(unittest.TestCase):
         self.assertIn(f"Grant plan for SP: {len(essentials(grants))} statements on `main`.`_inspire`", before_first)
         for sql in essentials(grants):
             self.assertIn(f"  {sql}\n", before_first)
-        self.assertIn("Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA) on: sales", before_scan(executed))
+        self.assertIn("Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME) on: sales", before_scan(executed))
 
     def test_req597_l2_1_the_users_group_gets_can_use_on_the_warehouse(self):
         """REQ-597 L2-1: the warehouse grants went only to service principals, so a person who opens the App could not use it."""
@@ -1268,6 +1361,54 @@ WANTED_YAML = 'env:\n  - name: "INSPIRE_DATABASE"\n    value: "main._inspire"\n 
 ZIP_YAML = 'env:\n  - name: "NODE_ENV"\n    value: "production"\n'
 
 
+class DeployReturnsOnlyWhenRunningTest(unittest.TestCase):
+    def run_deploy(self, states):
+        reads = {"n": 0}
+
+        def api(method, path, body=None):
+            return Resp(200, {"deployment_id": "d1"})
+
+        def api_get(path):
+            state = states[min(reads["n"], len(states) - 1)]
+            reads["n"] += 1
+            return {"url": APP_URL, "active_deployment": {"deployment_id": "d1", "status": {"state": "SUCCEEDED"}}, "app_status": {"state": state}}
+
+        saved = setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return setup._deploy_once(api, api_get, "inspire-ai", "/src", ""), reads["n"]
+        finally:
+            setup.time = saved
+
+    def test_deploy_returns_before_the_app_is_running_is_a_wait_not_a_return(self):
+        (deploy_id, url), reads = self.run_deploy(["DEPLOYING", "DEPLOYING", "DEPLOYING", "RUNNING"])
+        self.assertEqual(deploy_id, "d1")
+        self.assertGreaterEqual(reads, 4)
+
+    def test_a_deploy_that_never_runs_is_polled_for_the_full_20_minute_window_then_errors(self):
+        reads = {"n": 0}
+
+        def api_get(path):
+            reads["n"] += 1
+            return {"app_status": {"state": "DEPLOYING"}}
+
+        saved = setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError) as caught:
+                setup._wait_app_running(api_get, "inspire-ai", {"app_status": {"state": "DEPLOYING"}}, APP_URL)
+        finally:
+            setup.time = saved
+        self.assertEqual(reads["n"], 20 * 60 // setup.WAIT_POLL_SECONDS)
+        self.assertIn("after 20 minutes", str(caught.exception))
+
+    def test_a_crashed_app_after_deploy_is_an_error(self):
+        with self.assertRaises(RuntimeError) as caught:
+            self.run_deploy(["DEPLOYING", "CRASHED"])
+        self.assertIn("CRASHED", str(caught.exception))
+
+
 class DeployedSettingsTest(unittest.TestCase):
     def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True):
         calls, deployed, polls = [], [], {"n": 0}
@@ -1327,6 +1468,52 @@ class DeployedSettingsTest(unittest.TestCase):
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return calls, deployed, out.getvalue(), error
 
+    def test_app_limit_refusal_on_an_existing_app_updates_it_in_place(self):
+        """REQ-1419: the create answers the 100-App limit; the App already exists, so the install carries on instead of failing."""
+        def api(method, path, body=None):
+            if method == "POST" and path == "/api/2.0/apps":
+                return Resp(400, {}, "Workspace 1 has reached the maximum limit of 100 apps.")
+            return Resp(200, {})
+
+        def api_get(path):
+            if path == "/api/2.0/apps/inspire-ai":
+                return {"name": "inspire-ai", "url": APP_URL, "compute_status": {"state": "ACTIVE"}, "description": setup.app_description("v1.4.0"),
+                        "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)}
+            return {"Resources": []}
+
+        saved, clock = setup.write_app_yaml_deploy, setup.time
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/Shared/inspire-ai/dbx_inspire_ai_agent", "SP_NAME": "inspire-ai-sp",
+               "APP_NAME": "inspire-ai", "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy, setup.time = saved, clock
+        self.assertIn("App exists: inspire-ai", out.getvalue())
+
+    def test_app_limit_refusal_on_a_missing_app_still_fails(self):
+        def api(method, path, body=None):
+            return Resp(400, {}, "reached the maximum limit of 100 apps") if path == "/api/2.0/apps" else Resp(200, {})
+
+        def api_get(path):
+            if path == "/api/2.0/apps/inspire-ai":
+                raise RuntimeError("404")
+            return {"Resources": []}
+
+        saved = setup.write_app_yaml_deploy
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": api_get, "APP_NAME": "inspire-ai", "SOURCE_FOLDER": "/Workspace/x", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "sp", "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, "Create failed"):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
+
     def test_compute_that_never_gets_active_is_named_with_the_state_it_stayed_in(self):
         for stays, started in (("STOPPED", True), ("ERROR", False), ("STARTING", False)):
             asked = []
@@ -1352,11 +1539,46 @@ class DeployedSettingsTest(unittest.TestCase):
             finally:
                 setup.write_app_yaml_deploy, setup.time = saved, clock
             message = str(caught.exception)
-            self.assertIn(f"did not reach ACTIVE after 5 minutes (still {stays}", message, stays)
+            self.assertIn(f"did not reach ACTIVE after 30 minutes (still {stays}", message, stays)
             self.assertEqual("after the installer asked it to start" in message, started, stays)
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
+
+    def test_req1108_compute_that_stays_starting_past_five_minutes_then_reaches_active_completes_the_wait(self):
+        starting_polls = 8 * 60 // setup.WAIT_POLL_SECONDS
+        self.assertGreater(starting_polls, 5 * 60 // setup.WAIT_POLL_SECONDS)
+        self.assertGreaterEqual(setup.COMPUTE_WAIT_MINUTES, 10)
+        polls = []
+
+        def api(method, path, body=None):
+            return Resp(409, {}, "App already exists") if path == "/api/2.0/apps" else Resp(200, {})
+
+        def api_get(path):
+            if path != "/api/2.0/apps/inspire-ai":
+                return {"Resources": []}
+            polls.append(path)
+            state = "ACTIVE" if len(polls) > starting_polls else "STARTING"
+            return {"compute_status": {"state": state}, "description": setup.app_description("v1.4.0"), "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)}
+
+        saved, clock = setup.write_app_yaml_deploy, setup.time
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+               "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        error = None
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                try:
+                    setup.step_create_app_and_find_sp(ctx)
+                except Exception as e:
+                    error = e
+        finally:
+            setup.write_app_yaml_deploy, setup.time = saved, clock
+        self.assertNotIn("did not reach ACTIVE", str(error), out.getvalue())
+        self.assertIn("Compute: ACTIVE", out.getvalue())
+        self.assertGreater(len(polls), starting_polls)
 
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
@@ -1425,9 +1647,11 @@ class DeployedSettingsTest(unittest.TestCase):
         self.assertIn("the App says it has no warehouse or database", error)
 
     def test_a_deployment_that_never_finishes_fails_instead_of_saying_deployed(self):
-        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=99)
+        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=999)
         self.assertEqual(deployed, ["d1"])
-        self.assertIn("The App inspire-ai was still deploying after 5 minutes", error)
+        self.assertIn("The App inspire-ai was still deploying after 20 minutes", error)
+        self.assertIn("Still waiting for the deployment (2 min, ", said)
+        self.assertEqual(said.count("Still waiting for the deployment"), 10)
         self.assertNotIn("Deployed ✅", said)
 
     def test_a_refused_app_yaml_save_stops_before_any_deploy(self):
@@ -1911,6 +2135,42 @@ class GenieCodeInstallCheckTest(unittest.TestCase):
         api, _ = self.gateway(raises=setup.requests.exceptions.ConnectTimeout("slow"))
         self.assertIn("not checked", self.check(api))
 
+    def test_the_requests_stand_in_carries_the_real_timeout_tree(self):
+        # must-fail on a host without requests: the stand-in lacked ConnectTimeout, so the test above died building its error
+        stub = support.requests_stub().exceptions
+        for name in ("HTTPError", "ConnectionError", "Timeout", "ConnectTimeout", "ReadTimeout"):
+            self.assertTrue(issubclass(getattr(stub, name), stub.RequestException), name)
+        self.assertTrue(issubclass(stub.ConnectTimeout, stub.ConnectionError))
+        self.assertTrue(issubclass(stub.ConnectTimeout, stub.Timeout))
+        self.assertFalse(issubclass(stub.ReadTimeout, stub.ConnectionError))
+        # must-keep: whichever requests is loaded, the setup module's error classes include the ones the tests raise
+        for name in ("HTTPError", "ConnectTimeout"):
+            self.assertTrue(hasattr(setup.requests.exceptions, name), name)
+
+    def test_req1114_the_requests_stand_in_has_every_verb_and_load_setup_uses_it_without_requests(self):
+        stub = support.requests_stub()
+        for verb in ("get", "post", "put", "patch", "delete"):
+            with self.assertRaises(stub.exceptions.ConnectionError, msg=verb):
+                getattr(stub, verb)("http://x")
+        self.assertEqual(stub.models.Response().status_code, None)
+        saved = {k: sys.modules.pop(k) for k in [k for k in sys.modules if k == "requests" or k.startswith("requests.")]}
+        real_import = builtins.__import__
+        def deny(name, globals=None, *a, **k):
+            if name == "requests" and (globals or {}).get("__name__") == "support":
+                raise ImportError(name)
+            return real_import(name, globals, *a, **k)
+        builtins.__import__ = deny
+        try:
+            loaded = support.load_setup()
+        finally:
+            builtins.__import__ = real_import
+            sys.modules.pop("requests", None)
+            sys.modules.update(saved)
+        for verb in ("get", "post", "put", "patch", "delete"):
+            with self.assertRaises(loaded.requests.exceptions.ConnectionError, msg=verb):
+                getattr(loaded.requests, verb)("http://x")
+        self.assertTrue(issubclass(loaded.requests.exceptions.ConnectTimeout, loaded.requests.exceptions.ConnectionError))
+
     def test_a_notebook_without_the_constants_is_reported_not_raised(self):
         api, calls = self.gateway()
         said = setup.genie_code_install_check(api, json.dumps({"cells": []}), "someone@example.com")
@@ -1955,6 +2215,15 @@ class SchemaModeTest(unittest.TestCase):
                     BUNDLE_ROOT="/Workspace/Users/someone@example.com/inspire-ai/apps/inspire-ai")
         base.update(extra)
         return context(api, **base)
+
+    def test_schema_mode_grants_read_on_a_source_catalog_that_is_the_install_catalog_but_normal_mode_skips_it(self):
+        """C69-INST-SCHEMA-SAMECAT, REQ-0872: in schema mode the App owns only its schema, so a may-read catalog equal to the install catalog still gets the scan GRANT."""
+        scan = SCAN_PREFIX + "`main` TO `SP`"
+        grants, _, executed, _ = GrantPlanTest("grant").grant(["main"], schema_mode=True)
+        self.assertIn(scan, grants)
+        self.assertIn("GRANT USE SCHEMA ON CATALOG `main` TO `account users`", [t for t, _ in executed])
+        grants, _, executed, _ = GrantPlanTest("grant").grant(["main"], schema_mode=False)
+        self.assertNotIn(scan, grants)
 
     def test_schema_mode_needs_only_the_persons_own_rights_and_makes_no_app_grant(self):
         api, calls = recording(app_exists())
@@ -2070,10 +2339,50 @@ class SchemaModeTest(unittest.TestCase):
         self.assertNotIn("asked once for the App's service principal", said)
         self.assertNotIn("schema mode", said.lower())
         touched = [(m, p, b) for m, p, b in api_calls if "/Shared" in p or "/Shared" in str(b) or "SP" in str(b)]
-        self.assertEqual(touched, [], api_calls)
+        # D-C97-6 (REQ-113 amended): schema mode grants the App principal only the warehouse
+        self.assertEqual(touched, [("PATCH", "/api/2.0/permissions/sql/warehouses/wh",
+                                    {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_MANAGE"}]})], api_calls)
         self.assertIn(("POST", "/api/2.0/workspace/mkdirs", {"path": "/Users/someone@example.com/inspire-ai/demos"}), api_calls)
         self.assertIn("Lakebase is not wired", self.ctx["LAKEBASE_SUMMARY"])
         self.assertIn("New Apps can read Build results in `main`", said)
+
+    def test_c71_schema_mode_grants_the_app_principal_create_schema_on_the_catalog_so_the_new_apps_probe_passes(self):
+        """C71-INST-CREATESCHEMA: schema mode granted only USE CATALOG and BROWSE, but the new-Apps probe needs CREATE SCHEMA for the App's
+        principal on the catalog, so a person who could grant it still stopped the first install on it."""
+        api, _ = lakebase_api(catalog=((200, BOUND),), make_catalog=REFUSED_CATALOG)
+        person_notebook = "/Users/someone@example.com/inspire-ai/inspire-ai/dbx_inspire_ai_agent"
+        _, _, executed, _ = GrantPlanTest.grant(self, "all", schema_mode=True, api=api, notebook=person_notebook, shows=True)
+        self.assertIn("GRANT CREATE SCHEMA ON CATALOG `main` TO `SP`", [sql for sql, _ in executed])
+
+    def test_schema_mode_gives_the_app_principal_can_read_on_its_notebook_folder_and_its_assets_folder(self):
+        """C66-INST-SCHEMA-NOREAD: schema mode returned before the folder grants, so a run could not open the notebook or read the assets."""
+        api, api_calls = lakebase_api(catalog=((200, BOUND),), make_catalog=REFUSED_CATALOG)
+        home = "/Users/someone@example.com/inspire-ai"
+        person_notebook = f"{home}/inspire-ai/dbx_inspire_ai_agent"
+        _g, _p, _e, said = GrantPlanTest.grant(self, "all", schema_mode=True, api=api, notebook=person_notebook, shows=True,
+                                               folders={"APP_FOLDER": f"{home}/inspire-ai", "ASSETS_PARENT": f"/Workspace{home}/assets",
+                                                        "ASSETS_PATH": f"/Workspace{home}/assets/v1/b"})
+        read = [(m, p) for m, p, b in api_calls if m == "GET" and "get-status" in p]
+        self.assertIn(("GET", f"/api/2.0/workspace/get-status?path={home}/inspire-ai"), read, api_calls)
+        self.assertIn(("GET", f"/api/2.0/workspace/get-status?path={home}/assets"), read, api_calls)
+        patched = [b["access_control_list"][0] for m, p, b in api_calls if m == "PATCH" and "/permissions/directories/" in p]
+        self.assertEqual([a["permission_level"] for a in patched], ["CAN_READ", "CAN_READ"], api_calls)
+        self.assertIn(f"CAN_READ on {home}/inspire-ai", said)
+
+    def test_schema_mode_gives_the_app_principal_can_manage_only_on_its_mvp_output_folder(self):
+        """C67-MVP-BUILD-FAIL: Implement makes nested folders, which needs CAN_MANAGE on the folder it writes to; the notebook folder stays CAN_READ."""
+        api, api_calls = lakebase_api()
+        said = setup._mvp_folder_access(api, "/Users/someone@example.com/inspire-ai/inspire-ai/dbx_inspire_ai_agent", "SPNEW")
+        folder = "/Users/someone@example.com/inspire-ai/inspire-ai/mvp"
+        self.assertIn(("POST", "/api/2.0/workspace/mkdirs", {"path": folder}), api_calls)
+        self.assertIn(("GET", f"/api/2.0/workspace/get-status?path={folder}", None), api_calls)
+        patched = [b["access_control_list"][0] for m, p, b in api_calls if m == "PATCH" and "/permissions/directories/" in p]
+        self.assertEqual([(a["service_principal_name"], a["permission_level"]) for a in patched], [("SPNEW", "CAN_MANAGE")], api_calls)
+        self.assertIn(f"CAN_MANAGE on {folder}", said)
+        deploy = inspect.getsource(setup.step_deploy_source)
+        self.assertIn('ctx.get("SCHEMA_MODE") and ctx.get("NEW_SP_APP_ID")', deploy)
+        self.assertIn("_mvp_folder_access(", deploy)
+
 
 class ServicePrincipalOnlyTest(unittest.TestCase):
     """REQ-418 / D-SL-10B: the installer makes no run-as-me jobs and sets no run-as flag; the App's service principal runs everything."""
@@ -2094,3 +2403,24 @@ class ServicePrincipalOnlyTest(unittest.TestCase):
     def test_the_app_user_scopes_are_only_the_ones_a_person_sends_as_themselves(self):
         self.assertEqual(sorted(setup.INSPIRE_APP_OWN_SCOPES),
                          ["apps", "catalog.catalogs:read", "catalog.schemas:read", "catalog.tables:read", "files", "sql", "workspace.workspace"])
+
+
+class UnpackBundleStageTest(unittest.TestCase):
+    def test_each_unpack_uses_its_own_stage_folder_and_removes_it(self):
+        import zipfile
+        shared = os.path.join(tempfile.gettempdir(), "inspire_ws_zip_stage")
+        for _ in range(2):
+            with tempfile.TemporaryDirectory() as folder:
+                source = os.path.join(folder, "bundle.zip")
+                with zipfile.ZipFile(source, "w") as zf:
+                    zf.writestr("app.yaml", "command: []\n")
+                root = os.path.join(folder, "root")
+                os.makedirs(root)
+                stages = []
+                real = tempfile.mkdtemp
+                with mock.patch.object(tempfile, "mkdtemp", lambda *a, **k: stages.append(real(*a, **k)) or stages[-1]):
+                    dest = setup._unpack_bundle(source, root)
+                self.assertTrue(os.path.isfile(os.path.join(dest, "app.yaml")))
+                self.assertEqual(len(stages), 1)
+                self.assertNotEqual(stages[0], shared)
+                self.assertFalse(os.path.exists(stages[0]), "the private stage is removed after the copy")

@@ -39,7 +39,7 @@ Build and check one on a machine with **Node.js** and Python 3:
 
 ```bash
 cd app
-python3 installer/release.py build --assets <agent assets folder> --out dist/release
+python3 installer/release.py build --assets <agent assets folder> --out dist/release --tag <release tag>
 python3 installer/release.py check --base https://github.com/amralieg/inspire/releases/latest/download
 ```
 
@@ -138,7 +138,9 @@ If you have no UC tables yet, use **I don’t have data, generate demo tables in
 
 1. Install **Databricks CLI** and create **.env** in `app/` with **DATABRICKS_HOST** and **DATABRICKS_TOKEN**, or set **DATABRICKS_CONFIG_PROFILE**.
 2. Set **INSPIRE_ASSETS_DIR** (the agent assets folder with its `manifest.json`), **INSPIRE_WAREHOUSE_ID** and **INSPIRE_CATALOG**, and optionally **INSPIRE_APP_NAME**.
-3. Run **npm run deploy** from `app/`.
+3. Pass the release tag the build carries: **npm run deploy -- --tag v1.4.0-rc.1** from `app/` (or set **INSPIRE_RELEASE_TAG**). The installer is pinned to its own tag, never "latest".
+4. A file over the 50 MB workspace import limit (the assets tar is about 350 MB) is copied to the volume folder in **INSPIRE_STAGE_VOLUME** (`/Volumes/<catalog>/<schema>/<volume>/<dir>`, writable by you) and then into the installer folder by a short serverless run. Set it before running.
+5. Behind a package mirror, the script defaults **npm_config_replace_registry_host=always** and takes **INSPIRE_ASSETS_PYPI** from pip's configured index; set either to override.
 
 The script builds a release, imports `inspire_installer.py` with `INTERNET_BLOCKED = True` (so it installs this build, not the latest release), `manifest.json`, `inspire-app.zip` and `inspire-assets.tar` into **`/Workspace/Users/<you>/inspire-install`**, writes `inspire_installer_test.json` there with the warehouse and catalog, and runs the installer once as a serverless job.
 

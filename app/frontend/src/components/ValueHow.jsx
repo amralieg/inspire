@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Info } from 'lucide-react';
+import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { moneyText } from './ValueBox';
 import { wholeText } from '../lib/targetKpi.js';
 import { adjustmentText, adjustmentScope } from '../lib/valueStory.js';
@@ -7,11 +7,15 @@ import { adjustmentText, adjustmentScope } from '../lib/valueStory.js';
 // REQ-438: "How we got this number": each part of the value as its inputs joined by ×, green for data and amber for an estimate.
 const stop = (e) => e.stopPropagation();
 const num = wholeText;
+// REQ-768: a figure above 0 never reads "0": under 1 it keeps up to 2 decimals (0.25 h, 0.4%); hours keep their fraction (1.5 h, not 2 h).
+const fine = (v) => String(Number(v.toFixed(2)));
+export const plainText = (v) => (v !== 0 && Math.round(Math.abs(v)) === 0 ? fine(v) : num(v));
+export const hoursText = (v) => (Number.isInteger(v) ? num(v) : fine(v));
 
 export function inputText(i, unit) {
   const v = Number(i.value);
-  const body = i.kind === 'money' ? moneyText(unit, v) : i.kind === 'pct' ? `${num(v)}%` : i.kind === 'hours' ? `${num(v)} h` : num(v);
-  return `${body} ${i.label || ''}`.trim();
+  const body = i.kind === 'money' ? moneyText(unit, v) : i.kind === 'pct' ? `${plainText(v)}%` : i.kind === 'hours' ? `${hoursText(v)} h` : plainText(v);
+  return `${body} ${i.label || ''}${i.basis ? ` (${i.basis})` : ''}`.trim();
 }
 
 const CHIP = { data: 'border-success/40 bg-success-bg text-success-fg', estimate: 'border-warning/40 bg-warning-bg text-warning-fg', answer: 'border-border bg-surface text-text-primary' };
@@ -26,11 +30,11 @@ export default function ValueHow({ yearly, onOpen }) {
     : "go/inspire's first estimate; nobody has checked the numbers yet";
   return (
     <div className="mt-1.5" onClick={stop} onKeyDown={stop}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-caption font-semibold text-db-red-fg hover:underline underline-offset-2">
-        <Info size={14} className="me-1 inline align-[-2px]" aria-hidden="true" />{`How we got this number ${open ? '▴' : '▾'}`}
+      <button data-variant="secondary" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-sm font-semibold text-db-red-fg hover:underline underline-offset-2">
+        <Info size={14} className="me-1 inline align-[-2px]" aria-hidden="true" />How we got this number{open ? <ChevronUp size={14} className="ms-1 inline align-[-2px]" aria-hidden="true" /> : <ChevronDown size={14} className="ms-1 inline align-[-2px]" aria-hidden="true" />}
       </button>
       {open && (
-        <div data-value-how="" className="mt-1.5 space-y-1.5 rounded-lg border border-border bg-bg-subtle px-3 py-2 text-caption text-text-secondary">
+        <div data-value-how="" className="mt-1.5 space-y-1.5 rounded-lg border border-border bg-bg-subtle px-3 py-2 text-sm text-text-secondary">
           {yearly.parts.map((p) => (
             <div key={p.id} data-how-part={p.id} className="flex flex-wrap items-center gap-1">
               <span className="font-semibold text-text-primary">{p.label}:</span>
@@ -58,7 +62,7 @@ export default function ValueHow({ yearly, onOpen }) {
             {` · ${who}.`}
           </p>
           <p className="flex flex-wrap items-center gap-x-2">
-            {onOpen && <button type="button" onClick={onOpen} className="font-semibold text-db-red-fg hover:underline underline-offset-2">Open the full calculation</button>}
+            {onOpen && <button data-variant="secondary" type="button" onClick={onOpen} className="font-semibold text-db-red-fg hover:underline underline-offset-2">Open the full calculation</button>}
           </p>
         </div>
       )}

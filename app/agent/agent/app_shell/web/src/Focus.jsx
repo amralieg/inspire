@@ -1,14 +1,15 @@
 // REQ-542 (W-4): the One-by-One wizard. It renders page.focus_spec (the AI wrote it; the App makes no model call while you look):
-// one record at a time, one plain question per step, a visual block, a compare toggle, a decision on the last step.
+// one record at a time, one plain question per step, a visual block, a compare toggle, a decision on every step.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { actRecords, askGenie as sendAsk, getRecords } from './api.js';
 import { genieAnswer, genieOn } from './genieAsk.js';
 import { guideOf } from './guide.js';
 import { StepBody } from './GuidedAnswer.jsx';
 import { GenieMark } from './icons.jsx';
-import { actionValues, decideChoices, FOCUS_MODE, NOTE_FIELDS, queueOf, stepsOf, summaryOf } from './focus.js';
+import { actionValues, choicesOf, fillAnswer, FOCUS_MODE, NOTE_FIELDS, queueOf, stepLabel, stepsOf, summaryOf } from './focus.js';
 import { useMyView } from './MyView.jsx';
-import { motionOf } from './onboarding.js';
+import { helpShows, motionOf } from './onboarding.js';
+import { windowParams } from './prefs.js';
 import { prefersReduced } from './viz/motion.js';
 import { actError, recordKeyOf } from './records.js';
 import TermChip from './TermChip.jsx';
@@ -35,19 +36,17 @@ function focusOf(bind, row, rows) {
   return role ? String(row?.[bind[role]] ?? '') : String(rows.indexOf(row));
 }
 
+// The column a compare measures: the block's value, else its after (before_after has no value role); none sends no measure and the
+// server falls back to the page's ranking column. Never the string "undefined", which the server refuses with a 400.
+export const measureOf = (bind) => bind?.value || bind?.after || '';
+
 // GET records/compare lands later (REQ-531). A 404 means this App does not have it yet: the toggle is hidden.
 async function getCompare(page, key, mode, measure, cohortColumn, keys) {
-  const q = new URLSearchParams({ page, record_key: key, mode, measure, ...(mode === 'cohort' && cohortColumn ? { cohort_column: cohortColumn } : {}), ...(mode === 'picked' && keys.length ? { keys: keys.join(',') } : {}) });
+  const q = new URLSearchParams({ page, record_key: key, mode, ...(measure ? { measure } : {}), ...(mode === 'cohort' && cohortColumn ? { cohort_column: cohortColumn } : {}), ...(mode === 'picked' && keys.length ? { keys: keys.join(',') } : {}) });
   const response = await fetch(`./api/records/compare?${q}`, { credentials: 'same-origin' });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('The comparison could not load.');
   return response.json();
-}
-
-function fill(template, row, bind, name, reference) {
-  const value = row?.[bind?.value];
-  const words = { record: name, value: value == null ? '' : String(value), reference: reference || 'the rest of the list' };
-  return String(template || '').replace(/\{(\w+)\}/g, (_, k) => words[k] ?? '');
 }
 
 function Visual({ step, rows, row, level }) {
@@ -63,13 +62,13 @@ function Terms({ step, kind, row, name }) {
   return (step.terms || []).map((t) => <TermChip key={typeof t === 'string' ? t : t.term} term={typeof t === 'string' ? t : t.term} kind={kind} context={`${name}: ${step.question}`} />);
 }
 
-function StepView({ step, rows, row, name, kind, level, reference, children }) {
+function StepView({ step, rows, row, name, kind, level, reference, shows = helpShows(), children }) {
   return (
     <div className="focus-step" data-focus-step data-step-id={step.id}>
       <h3 className="focus-q" data-focus-question>{step.question}</h3>
       <Visual step={step} rows={rows} row={row} level={level} />
-      <p className="focus-line" data-focus-line>{fill(step.answer_template, row, step.visual.bind, name, reference)}</p>
-      <div className="focus-terms"><Terms step={step} kind={kind} row={row} name={name} /></div>
+      {shows.line && <p className="focus-line" data-focus-line>{fillAnswer(step.answer_template, row, step.visual.bind, name, reference)}</p>}
+      {shows.terms && <div className="focus-terms"><Terms step={step} kind={kind} row={row} name={name} /></div>}
       {children}
     </div>
   );
@@ -89,7 +88,7 @@ function Compare({ page, spec, step, row, items, level, onGone }) {
     if (!mode) return undefined;
     let live = true;
     setFailed('');
-    getCompare(page.id, key, mode, step.visual.bind.value, cohort, others)
+    getCompare(page.id, key, mode, measureOf(step.visual.bind), cohort, others)
       .then((got) => { if (!live) return; if (got === null) onGone(); else setReply(got); })
       .catch((err) => { if (live) setFailed(err.message); });
     return () => { live = false; };
@@ -203,7 +202,7 @@ export function FocusStack({ spec, rows, row, kind, pageId }) {
         <button type="button" aria-pressed="false" onClick={() => window.dispatchEvent(new CustomEvent(FOCUS_MODE, { detail: { mode: 'one' } }))}>One by one</button>
         <button type="button" aria-pressed="true">All records</button>
       </div>
-      {steps.map((s) => <StepView key={s.id} step={s} rows={list} row={row} name={nameOf(row, spec)} kind={kind || spec.technique_kind} level={level}>
+      {steps.map((s) => <StepView key={s.id} step={s} rows={list} row={row} name={nameOf(row, spec)} kind={kind || spec.technique_kind} level={level} shows={helpShows(prefs)}>
         {s.visual.compare && pageId && <StackCompare pageId={pageId} spec={spec} step={s} row={row} items={list} level={level} />}
       </StepView>)}
     </section>
@@ -212,7 +211,7 @@ export function FocusStack({ spec, rows, row, kind, pageId }) {
 
 export default function Focus({ app, page, spec, filters, prefs, start, onSwitch, onCount, onPlace, onChanged }) {
   const steps = stepsOf(spec);
-  const choices = decideChoices(spec);
+  const choices = choicesOf(spec);
   const level = motionOf(prefs || {}, prefersReduced());
   const kind = page.kind || spec.technique_kind;
   const [load, setLoad] = useState({ items: null, error: '' });
@@ -227,7 +226,7 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
   useEffect(() => {
     let live = true;
     const pages = async (rows = []) => {
-      const data = await getRecords({ page: page.id, filters, offset: rows.length, limit: LOAD });
+      const data = await getRecords({ page: page.id, filters, ...windowParams({ window: 'all' }), offset: rows.length, limit: LOAD });
       const got = data?.rows || [];
       rows = rows.concat(got);
       return got.length < LOAD || rows.length >= (data?.total ?? 0) ? rows : pages(rows);
@@ -268,7 +267,7 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
     setBusy(true);
     setProblem('');
     try {
-      await actRecords({ page: page.id, record_keys: [key], seen: { [key]: String(row._inspire_version) }, action: choice.action, values: actionValues(choice.action, note) });
+      await actRecords({ page: page.id, record_keys: [key], seen: { [key]: String(row._inspire_version) }, action: choice.action, values: actionValues(choice.action, note), rows: false });
       onChanged?.();
       if (level === 'off') next(choice.action);
       else { setChecked(true); timer.current = setTimeout(() => next(choice.action), 450); }
@@ -283,15 +282,15 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
     <section className="focus" data-focus aria-label="One by one">
       <header className="focus-head">
         <span className="focus-count" data-focus-count>Item {at.i + 1} of {items.length}</span>
-        <ol className="focus-dots" data-focus-dots aria-label="Steps">
+        <ol className="focus-dots" data-focus-dots aria-label={stepLabel(steps, at.step)}>
           {steps.map((s, n) => <li key={s.id} data-dot aria-current={n === at.step ? 'step' : undefined} className={n <= at.step ? 'is-on' : ''} />)}
         </ol>
       </header>
       <div className={`focus-item${checked ? ' is-saved' : ''}`} data-focus-item data-key={key} key={key}>
         <h2 className="focus-name">{name}</h2>
-        <StepView key={step.id} step={step} rows={items} row={row} name={name} kind={kind} level={level}>
+        <StepView key={step.id} step={step} rows={items} row={row} name={name} kind={kind} level={level} shows={helpShows(prefs)}>
           {step.visual.compare && !gone && <Compare key={`${key}:${step.id}`} page={page} spec={spec} step={step} row={row} items={items} level={level} onGone={() => setGone(true)} />}
-          {last && <Decide choices={choices} busy={busy || checked} onPick={pick} />}
+          <Decide choices={choices} busy={busy || checked} onPick={pick} />
           {checked && <svg className="focus-check" viewBox="0 0 24 24" role="img" aria-label="Saved"><path d="M5 13l4 4 10-10" /></svg>}
           {problem && <p className="focus-problem" role="alert">{problem}</p>}
           <AskHere app={app} page={page} step={step} row={row} name={name} kind={kind} />

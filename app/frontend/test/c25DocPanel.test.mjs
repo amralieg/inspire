@@ -99,7 +99,8 @@ test('REQ-593g-2: (b) PDF: the card carries every business section and no techni
   const story = mine;
   assert.equal(story.length, 1, 'the use case is one page and carries its value story');
   const text = flat(story.map(({ p }) => p.svg).join(' '));
-  for (const t of [...STORY_TEXT, ...projectionText, 'Value story', 'Basis']) assert.ok(text.includes(t), `the story page carries "${t}"`);
+  for (const t of [STORY_TEXT[0], 'Value story', 'Basis']) assert.ok(text.includes(t), `the story page carries "${t}"`);
+  for (const t of [...STORY_TEXT.slice(5), ...projectionText]) assert.ok(!text.includes(t), `C178 (Amr, 28 Dec 2026: "too many numbers"): the page drops "${t}"`);
   assert.equal(own('P01-U02').length, 1, 'no value, still one page');
   assert.ok(flat(pages.filter((p) => p.kind === 'cards').map((p) => p.svg).join(' ')).includes('Value not calculated yet'), 'the unvalued card keeps saying so');
   assert.ok(pages.every((p) => p.used <= p.room), 'no page overflows');
@@ -144,6 +145,6 @@ for (const style of ['original', 'midnight']) {
   });
 }
 
-test('(e) Generate docs passes the card views to the infographic', () => {
+test('(e) Strategy Docs passes the card views to the infographic', () => {
   assert.match(read('../src/lib/generateDocs.js'), /infographicSvg\(m, theme, buildAgentModel\(agent\)\.ranked\)/);
 });

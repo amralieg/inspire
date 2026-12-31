@@ -1,10 +1,9 @@
 import { AlertCircle, Boxes, Building2, CheckCircle2, ChevronRight, FileText, Layers, LayoutGrid, Loader2, ShieldAlert, Star, Target, Wrench } from 'lucide-react';
-import { DataAccessBadge, InsightsGrid, SignalColumnGapsNote } from '../../components/ResultsInsights';
+import { DataAccessBadge, InsightsGrid, SignalColumnGapsNote, TableCoverageNote } from '../../components/ResultsInsights';
 import StatBox from '../../components/StatBox';
 import { RunValuePanel } from '../../components/ValueTotalsPanel';
 import { displayCleanText, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 import { mvpCounts } from '../../lib/implementWizard';
-import ValueMap from './ValueMap';
 import { EXEC_LABEL } from '../../lib/docgen/storyParts';
 
 const MVP_TILES = [
@@ -20,7 +19,7 @@ function MvpTiles({ counts, active, onPick }) {
   return (
     <div role="group" aria-label="MVPs" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
       {MVP_TILES.map(({ id, label, icon: Icon }) => (
-        <button
+        <button data-variant="secondary"
           key={id}
           type="button"
           aria-pressed={active === id}
@@ -44,7 +43,7 @@ function MvpTiles({ counts, active, onPick }) {
 
 /** The Story of the Overview of Results: the run's value at stake, the executive summary, the figure tiles, the MVPs group and the insights. Moved from ResultsPage. */
 export default function ResultsBusiness({
-  allUseCases, avgInspireScore, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, runCounts, onRunValueRow, onShowUseCases, openUseCase, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
+  allUseCases, avgInspireScore, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, runCounts, onShowUseCases, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
 }) {
   return (
     <>
@@ -64,7 +63,7 @@ export default function ResultsBusiness({
               </div>
               <div className="px-4 py-4 sm:px-6 sm:py-4 space-y-3">
                 {summaryParagraphs.map((text, i) => { const label = EXEC_LABEL.exec(text)?.[0]; return (
-                  <p key={i} className="text-sm leading-relaxed text-text-secondary sm:text-base">{label ? <><strong className="font-semibold text-text-primary">{label}</strong>{text.slice(label.length)}</> : text}</p>
+                  <p key={i} className="max-w-[72ch] text-sm leading-relaxed text-text-secondary sm:text-base">{label ? <><strong className="font-semibold text-text-primary">{label}</strong>{text.slice(label.length)}</> : text}</p>
                 ); })}
                 {(() => {
                   const domRaw = domainsSummary;
@@ -124,10 +123,7 @@ export default function ResultsBusiness({
               />
             )}
 
-
-        {/* REQ-510 L5: the chart comes first, so the page opens on one picture and the value breakdown follows below the fold. */}
-        {allUseCases.length > 0 && <ValueMap useCases={allUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />}
-
+        {/* REQ-657: summary, then figure tiles. REQ-1551: the value map has its own Value Map tab. */}
 
         {showRunValue && results && valueTotals?.run && (
           <RunValuePanel run={valueTotals.run} counts={runCounts} useCases={valueTotals.use_cases}
@@ -138,6 +134,7 @@ export default function ResultsBusiness({
               <>
                 <DataAccessBadge results={results} />
                 <SignalColumnGapsNote results={results} />
+                <TableCoverageNote results={results} />
                 <InsightsGrid
                   results={results}
                   feedback={feedbackState}

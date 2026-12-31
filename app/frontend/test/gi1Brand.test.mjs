@@ -39,3 +39,18 @@ test('xlsxDoc uses the shared use case link, not a local copy', () => {
   assert.doesNotMatch(x, /const useCaseLink/);
   assert.match(x, /from '\.\.\/brand\.js'/);
 });
+
+// REQ-624: the Excel Summary carries the go/inspire name in its title cell and embeds the Nova mark as an image.
+test('REQ-624: the Excel Summary shows go/inspire and the Nova mark image', async () => {
+  const { createRequire } = await import('node:module');
+  const { buildXlsx } = await import('../src/lib/docgen/xlsxDoc.js');
+  const { buildDocModel } = await import('../src/lib/docgen/docModel.js');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
+  const model = buildDocModel({ businessName: 'Acme', useCases: [{ id: 'AI1-UC1', name: 'Predict churn', domain: 'Sales', score: 8 }], values: {}, options: { languages: ['English'] } });
+  const blob = await buildXlsx({ ...model, nova: { bytes: new Uint8Array(png) } }, ['name']);
+  const JSZip = createRequire(import.meta.url)('jszip');
+  const zip = await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
+  const strings = await zip.file('xl/sharedStrings.xml').async('string');
+  assert.ok(strings.includes('go/inspire'), 'the Summary names go/inspire');
+  assert.ok(Object.keys(zip.files).some((f) => /^xl\/media\/image\d*\.png$/.test(f)), 'the Nova mark is embedded as a PNG');
+});

@@ -133,6 +133,18 @@ export function actOutcome(out) {
     changed: Array.isArray(out?.changed) ? out.changed.map(String) : [] };
 }
 
+/** REQ-257: an act that wrote every record it named updates those rows in place; any other outcome (a match, a conflict, a left-out record, an undo) reloads the list. */
+export const patchesOf = (out) => {
+  const o = actOutcome(out);
+  const rows = Array.isArray(out?.rows) ? out.rows : [];
+  const wrote = howMany(out?.written);
+  return rows.length && rows.length === wrote && !o.conflicts && !o.leftOut && o.matched == null ? rows : null;
+};
+export const patchRows = (rows, patches) => {
+  if (!patches?.size) return rows;
+  return rows.map((r) => { const p = patches.get(String(recordKeyOf(r))); return p ? { ...r, ...p } : r; });
+};
+
 export function reviewedText(keys, nameOf = (k) => k) {
   const n = keys.length;
   if (!n) return '';
@@ -337,8 +349,8 @@ export function splitEstimate(text) {
   return { text: raw.replace(ESTIMATE_PHRASE, '').replace(/\s+/g, ' ').trim(), note: `Estimate, based on ${from}.` };
 }
 
-const PREPOSITION = /\s+(for|of|by|to|in|on|with|at|from|and)\s+/i;
-const singular = (word) => (/ies$/.test(word) ? word.replace(/ies$/, 'y') : /(ss|us|is|ics)$/.test(word) || word.length <= 3 || !/s$/.test(word) ? word : word.slice(0, -1));
+const PREPOSITION = /\s+(for|of|by|to|in|on|with|at|from|and|across|among|between|against|per|before|after|during|through|over|under|into)\s+/i;
+const singular = (word) => (/ies$/.test(word) ? word.replace(/ies$/, 'y') : /(ch|sh|ss|x)es$/.test(word) ? word.slice(0, -2) : /(ss|us|is|ics)$/.test(word) || word.length <= 3 || !/s$/.test(word) ? word : word.slice(0, -1));
 
 /** REQ-302: the use case name as an action in the singular, e.g. "Review Risky Card Payments" reads "Review risky card payment". */
 export function actionPhrase(name) {
@@ -352,7 +364,7 @@ export function actionPhrase(name) {
 }
 
 /** REQ-302: the drawer title, "<action> for <record identifier>". Without a use case name the record name stands alone. */
-export const recordHeading = (phrase, name) => (phrase ? `${phrase} for ${name}` : name);
+export const recordHeading = (phrase, name) => (phrase && name ? `${phrase} for ${name}` : phrase || name);
 
 /** REQ-302: the goal under the title, taken from the use case question. */
 export function goalLine(question, record = '') {
@@ -706,4 +718,10 @@ export function approvalValues(decision, reason = '') {
     return { [APPROVAL_COLUMN]: 'rejected', [APPROVAL_NOTE_COLUMN]: why };
   }
   return { error: 'Not an approval decision.' };
+}
+
+export function noteBoxes(kind, closing) {
+  if (kind === 'dismissed') return ['dismiss_reason'];
+  if (closing && kind === 'done') return ['realized_note'];
+  return ['action_note'];
 }

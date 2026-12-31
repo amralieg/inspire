@@ -1,26 +1,30 @@
 // REQ-577, REQ-578: the Start New Discovery wizard shell. A modal with step pills, Next and Back, and the steps of lib/startWizard.js stepsOf().
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HardDrive, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
+import WizardStepper from '../WizardStepper';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
 import DataStep, { AccessNote } from './DataStep';
 import { scopeCounts } from './ScopeStep';
+import { createLimiter, memoListing, queuedListing } from '../../lib/listQueue';
 import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
+import { askRunCheck } from '../../lib/runCheckAsk';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, usableChosen, leaveOut,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, linksMounted, stepsOf, tablesIn, usableChosen, leaveOut,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
 import { footerText } from '../../lib/runPlanner';
 import { WIZ_STAMP, clearWizardDraft, pickDraft, readWizardDraft, resumeStep, wizDraftKey, wizStore, writeWizardDraft } from '../../lib/wizardDraft';
 
+const KNOWN_USERS = new Map(); // host -> the username /api/me named
 const NO_PICKS = [];
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: DATA_FIND, catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
 
@@ -39,9 +43,11 @@ async function planClient() {
   return load();
 }
 
+const GUIDED_LOADED = {};
+const GUIDED_PRELOAD = Promise.all(Object.entries(GUIDED_FILES).map(([file, load]) => load().then((mod) => { GUIDED_LOADED[file] = mod.default; }).catch(() => {})));
 function GuidedStep({ id, props }) {
   const load = GUIDED_FILES[GUIDED_FILE[id]];
-  const [Loaded, setLoaded] = useState(null);
+  const [Loaded, setLoaded] = useState(() => GUIDED_LOADED[GUIDED_FILE[id]] || null);
   useEffect(() => {
     let live = true;
     if (load) load().then((mod) => { if (live && mod.default) setLoaded(() => mod.default); }).catch(() => {});
@@ -62,14 +68,8 @@ const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; ret
 
 function Pills({ steps, index }) {
   return (
-    <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
-      {steps.map((item, i) => (
-        <li key={item.id} aria-current={i === index ? 'step' : undefined}
-          className={`shrink-0 whitespace-nowrap rounded-full ${i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
-          <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span>
-        </li>
-      ))}
-    </ol>
+    <WizardStepper index={index} items={steps.map((item, i) => ({ key: item.id,
+      content: <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span> }))} />
   );
 }
 
@@ -79,7 +79,7 @@ function WizHeader({ titleId, title, onClose, steps, index, heading, stepId }) {
     <div className="shrink-0 space-y-3 border-b border-border px-5 pt-5 pb-3">
       <div className="flex items-start gap-3">
         <h2 id={titleId} className="min-w-0 flex-1 text-base font-bold text-text-primary">{title}</h2>
-        <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={16} /></button>
+        <button data-variant="secondary" type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={16} /></button>
       </div>
       <Pills steps={steps} index={index} />
       <h3 data-wiz-heading="" className="flex items-center gap-2 text-base font-bold text-text-primary"><StepIcon id={stepId} size={16} />{heading}</h3>
@@ -93,7 +93,7 @@ function StartStep({ onNoData, setSlot }) {
       <div ref={setSlot} />
       {onNoData && (
         <p>
-          <button type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-primary-fg underline">Try it on sample tables</button>
+          <button data-variant="secondary" type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-db-red-fg underline">Try it on sample tables</button>
         </p>
       )}
     </section>
@@ -105,7 +105,7 @@ function PathStep({ draft, setDraft }) {
     <section data-wiz-step="path" className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[PATH_DISCOVER, PATH_MATCH].map((id) => (
-          <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id, dataChoice: id === PATH_MATCH ? DATA_CHOOSE : DATA_FIND })}
+          <button data-variant="secondary" key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id, dataChoice: id === PATH_MATCH ? DATA_CHOOSE : DATA_FIND })}
             className={`rounded-lg border p-4 text-start transition-smooth glow-focus ${draft.path === id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
             {id === PATH_DISCOVER ? <Sparkles size={20} aria-hidden className="mb-2 text-db-red-fg" /> : <ListChecks size={20} aria-hidden className="mb-2 text-db-red-fg" />}
             <span className="block text-sm font-semibold text-text-primary">{PATH_TEXT[id]}</span>
@@ -126,14 +126,20 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
   const [pending, setPending] = useState([]); // REQ-C47-WALK-B4: the backend answers 200 with `pending` when the check outlasts its bound; that is not "ready"
   const [again, setAgain] = useState(0);
   const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
+  const lastBody = useRef(body);
+  const lastAgain = useRef(again);
   useEffect(() => {
     let live = true;
-    setLines([]);
-    setUnreadable([]);
+    // D-C138-AUD04: the first scan's answer stays on every step; entering a step asks again (the fallback) and replaces it, but never blanks it while it waits.
+    // Only a changed pick (a new body) or a retry clears the answer.
+    const keep = lastBody.current === body && again === lastAgain.current;
+    lastBody.current = body;
+    lastAgain.current = again;
+    if (!keep) { setLines([]); setUnreadable([]); }
     setPending([]);
     const ctl = new AbortController(); // REQ-803: a burst of ticks asks once (debounced) and a newer ask or leaving the step aborts the one in flight
     const show = (c, msg) => { if (live) { setPending(Array.isArray(c?.pending) ? c.pending : []); setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
-    const timer = body ? setTimeout(() => apiFetch('/api/run/check', { raise: false, method: 'POST', body, signal: ctl.signal }).then((c) => show(c)).catch((e) => { if (e?.name !== 'AbortError') show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw
+    const timer = body ? setTimeout(() => askRunCheck(apiFetch, body, { raise: true, signal: ctl.signal, onPending: (c) => show(c) }).then((c) => show(c)).catch((e) => { if (e?.name === 'AbortError') return; show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw; ISS-C85-02 REQ-406: its grants open the Permission Required dialog, as the launch's own check does (LaunchPage)
     return () => { live = false; clearTimeout(timer); ctl.abort(); };
   }, [apiFetch, body, entry, again]); // REQ-AUD-04: asked again on entering each step
   return { lines, unreadable, pending, retry: () => setAgain((n) => n + 1) };
@@ -143,9 +149,10 @@ function CheckLines({ lines }) {
   return lines.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />);
 }
 
-// RC5-DIS-09: value cannot be measured on the built-in samples catalog; the how-to copies the tables into a catalog the person owns.
-const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
-const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
+
+// REQ-793: each schema's count is asked once (shared by every tick) and at most 6 at a time: 100 ticked schemas sent about 5,000 unbounded calls before.
+const COUNT_LIMIT = createLimiter(6);
+const TABLE_COUNTS = new Map();
 
 // RC3-W2b-04: the table count of what was ticked: a table is one, a schema its own count, a catalog its count from the scope counts.
 function useTableCount(apiFetch, warehouseId, picks) {
@@ -158,7 +165,7 @@ function useTableCount(apiFetch, warehouseId, picks) {
     const one = (p) => {
       const [c, s, t] = p.split('.');
       if (t) return Promise.resolve(1);
-      if (s) return apiFetch(`/api/tables/${encodeURIComponent(c)}/${encodeURIComponent(s)}?warehouse_id=${wh}`).then((d) => d.count ?? (d.tables || []).length);
+      if (s) return memoListing(TABLE_COUNTS, `${c}.${s}|${wh}`, () => queuedListing(COUNT_LIMIT, () => apiFetch(`/api/tables/${encodeURIComponent(c)}/${encodeURIComponent(s)}?warehouse_id=${wh}`).then((d) => d.count ?? (d.tables || []).length)));
       // a catalog the scope counts do not list (the built-in samples, or no counts) is added up from its schemas
       return scopeCounts(apiFetch, warehouseId || '').then((d) => ((d.catalogs || []).find((x) => x.name === c) || {}).tables ?? NaN, () => NaN)
         .then((n) => (Number.isNaN(n) ? apiFetch(`/api/catalogs/${encodeURIComponent(c)}/schemas?warehouse_id=${wh}`).then((d) => Promise.all((d.schemas || []).map((x) => one(`${c}.${x.name}`)))).then((a) => a.reduce((x, y) => x + y, 0)) : n));
@@ -179,7 +186,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const catalogCache = useRef({});
   const [ready, setReady] = useState({});
   const [locked, setLocked] = useState([]); // catalogs the Data grid shows without access
-  const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', summary: {} });
+  const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', launchNote: '', summary: {} });
   const [slot, setSlot] = useState(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
@@ -195,14 +202,15 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const steps = stepsOf(draft.path);
   const step = steps[Math.min(index, steps.length - 1)];
   // RC7W-W1a-03: the draft comes back once /api/me names the user, and is kept as the person goes; "Start over" and a successful start clear it.
-  const [draftKey, setDraftKey] = useState('');
+  // The person /api/me named for this host stays known for the page's life, so a reopened wizard restores its draft at once, not after /api/me answers again.
+  const [draftKey, setDraftKey] = useState(() => (KNOWN_USERS.has(settings.databricksHost) ? wizDraftKey({ host: settings.databricksHost, user: KNOWN_USERS.get(settings.databricksHost) }) : ''));
   const [draftBack, setDraftBack] = useState(false);
   const restored = useRef(false);
   useEffect(() => {
-    const key = (user) => setDraftKey(wizDraftKey({ host: settings.databricksHost, user }));
+    const key = (user) => { KNOWN_USERS.set(settings.databricksHost, user); setDraftKey(wizDraftKey({ host: settings.databricksHost, user })); };
     apiFetch('/api/me', { raise: false }).then((me) => key(me?.person?.username || '')).catch(() => key(''));
   }, [apiFetch, settings.databricksHost]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!draftKey) return;
     if (!restored.current) {
       restored.current = true;
@@ -270,6 +278,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       setDraft({ currency: s.currency });
     }
     setDraft((d) => (d.profileId === s.profileId ? {} : { profileId: s.profileId }));
+    // REQ-369: the columns left out (Read unticked) are part of the picks the draft keeps, so a reload brings them back.
+    if (s.tableScopes) setDraft((d) => (JSON.stringify(d.tableScopes || {}) === JSON.stringify(s.tableScopes) ? {} : { tableScopes: s.tableScopes }));
   }, [setDraft]);
   useEffect(() => {
     if (draft.businessName !== lpBusiness.current) api.current.setBusinessName?.(draft.businessName);
@@ -278,24 +288,26 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     if (draft.currency && draft.currency !== lpCurrency.current) api.current.setCurrency?.(draft.currency);
   }, [draft.currency]);
 
-  const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
+  const launchParams = useCallback((withScope = false) => (api.current.launchParams ? api.current.launchParams(withScope) : {}), []);
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
   const found = useMemo(() => (draft.dataChoice !== DATA_CHOOSE && Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : undefined), [draft.dataChoice, draft.tables]);
   const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined,
-    found, catalogCache };
+    found, catalogCache, tableScopes: draft.tableScopes };
   const lpStep = step.id === 'start' ? 'business' : step.id === 'filters' ? 'filters' : step.id === 'review' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals') : 'hold';
 
   const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? usableChosen(draft.chosen, locked) : []);
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
   const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && steps.findIndex((x) => x.id === 'data') <= steps.indexOf(step) && steps.indexOf(step) >= 0, step.id); // REQ-AUD-04: from Data to Review, asked on entering each step
   const named = Boolean((draft.businessName || '').trim());
+  const [guidedUp, setGuidedUp] = useState(Object.keys(GUIDED_FILES).every((f) => GUIDED_LOADED[f]));
+  useEffect(() => { GUIDED_PRELOAD.then(() => setGuidedUp(true)); }, []);
   const canNext = !checked.pending.length && (() => {
     switch (step.id) {
       case 'start': return named;
       case 'path': return Boolean(draft.path);
       case 'data': return ready.data === true;
       case 'tree': case 'links': return ready[step.id] === true; // loading or an error leaves the step's onReady false
-      case 'domains': return ready.domainsSettled === true; // loading or an error; invalid names do not block Next
+      case 'domains': return ready.domainsSettled === true && guidedUp; // loading or an error; invalid names do not block Next
       case 'usecases': return ready.usecases === true;
       case 'filters': return true;
       default: return false;
@@ -308,7 +320,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     setStartError('');
     try {
       if (findPath) {
-        const p = launchParams();
+        const p = launchParams(true); // REQ-171: the start carries the row filters of the Filters step
         if (draft.path === PATH_MATCH) p['15_operation'] = OPERATION_MATCH;
         // The launch body of today's flow also holds the business name and a session id; launchPlan gives each planned run its own session id.
         p['00_business_name'] = draft.businessName;
@@ -349,7 +361,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
   const stillChecking = checked.pending.length ? `Still checking ${checked.pending.join(', ')}. Next and Start stay off until the check completes.` : '';
-  const dataChecks = [...(stillChecking ? [stillChecking] : []), ...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked.lines, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
+  const dataChecks = [...(stillChecking ? [stillChecking] : []), ...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked.lines];
   const late = ['tree', 'links', 'filters', 'domains', 'review'].includes(step.id) ? checked.unreadable.filter((t) => !(draft.leftOut || []).includes(t)) : []; // REQ-AUD-04
   const body = (() => {
     switch (step.id) {
@@ -362,7 +374,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         </AdvancedStep>
       );
       case 'filters': return <section data-wiz-step="filters" className="space-y-4"><div ref={setSlot} /></section>;
-      case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} locked={locked} onLocked={setLocked} checks={dataChecks} unreadable={checked.unreadable} />;
+      case 'data': return <DataStep {...stepProps} tableScope={lp.summary?.tableScope} onReady={readyFor('data')} count={count} locked={locked} onLocked={setLocked} checks={dataChecks} unreadable={checked.unreadable} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
@@ -381,11 +393,11 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
           {index === 0 ? 'Enter a business name to continue' : step.id === 'path' ? 'Pick one to continue' : last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : !canNext && !last ? 'Next unlocks when this step finishes' : known}
         </span>
       )}
-      {draftBack && <button type="button" data-wiz-start-over="" onClick={startOver} disabled={busy} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg underline">Start over</button>}
+      {draftBack && <button data-variant="secondary" type="button" data-wiz-start-over="" onClick={startOver} disabled={busy} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg underline">Start over</button>}
       {error && <PlainMessage text={error} open role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
       {busy && (
         <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">
-          {progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : <>Creating the run<Elapsed /></>}
+          {progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : <>{lp.launchNote || 'Creating the run'}<Elapsed /></>}
           <ProgressBar done={progress?.done} total={progress?.total} label="Creating the run" />
         </span>
       )}
@@ -412,7 +424,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
             {step.id !== 'data' && late.length > 0 && <AccessNote tables={late} count={count} onLeave={() => setDraft(leaveOut(draft, late))} />}
             {body}
             {/* REQ-603: the Links read starts when Classify finishes, so the one Links step stays mounted (hidden) from then on. */}
-            {(step.id === 'links' || (Array.isArray(draft.tables) && draft.tables.length > 1)) && (
+            {linksMounted(step.id, draft.tables) && (
               <div hidden={step.id !== 'links'}><GuidedStep id="links" props={{ ...stepProps, draft: linksDraft, onReady: readyFor('links') }} /></div>
             )}
           </div>

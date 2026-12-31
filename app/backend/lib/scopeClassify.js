@@ -11,8 +11,9 @@ const { replyContent } = require('./appFeedback');
 const { readCounts } = require('./scopeCounts');
 const RP = require('./routePolicy');
 const { within } = require('./answerWithin');
-const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
+const { isInspireOwnSchema, isInspireOwnName } = require('../../frontend/src/lib/inspireOwnObjects.js');
 const { isReadDenied } = require('./inspireImplement');
+const { isMetricViewType } = require('./metricViews');
 
 const UNSURE = 'unsure, kept';
 const UNSURE_OUT = 'unsure, left out (over 100 tables)';
@@ -25,6 +26,10 @@ const FOLLOW_READ_SHARE = 0.8;
 const BATCH = 300;
 const MIN_BATCH = 25;
 const AT_ONCE = 4;
+// C65-CLS5K (REQ-793): a 300-table call takes about 18 s live, so at 4 at a time a 45 s request finished 8 of a 5,000-table pick's 17 calls and
+// Next waited for three requests (127 s). At 9 at a time two waves cover the 17 calls, so one request sorts them; a refused call falls back to the
+// next model. (A larger pool would sort past the biggest schemas in one call of a whole metastore, which RC11K5-K00-01 keeps for the follow-up.)
+const TABLE_AT_ONCE = 9;
 const READ_AT_ONCE = 16; // catalog reads are cheap metadata queries: 200 catalogs must fit the read share, not queue behind 4 workers
 const MODEL_TOKENS = 4000;
 // REQ-803: one classify session re-asks (follow-ups) many times; each used to re-read the whole catalog's information_schema (~15 s at 5,000 tables).
@@ -107,7 +112,8 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   const startedAt = deps.now();
   const readSql = (sql) => (deps.cached ? deps.cached(sql, () => deps.query(sql)) : deps.query(sql)); // the per-catalog reads: reused across the follow-ups of one session
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : REQUEST_CAP_MS;
-  const over = () => deps.now() - startedAt >= budget;
+  let cut = false;
+  const over = () => cut || deps.now() - startedAt >= budget;
   // a follow-up (picks) reads only the picked catalogs, so its reads may use more of the budget
   const readShare = (picks || []).length ? FOLLOW_READ_SHARE : READ_SHARE;
   const readOver = () => deps.now() - startedAt >= budget * readShare;
@@ -118,7 +124,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   // One model call; null when the budget is spent or the call failed (its nodes stay unsure or pending).
   const ask = async (prompt) => {
     if (over()) return { late: true };
-    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { return over() ? { late: true } : { failed: true }; }
+    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { if (err.message === 'budget') cut = true; return err.message === 'budget' || over() ? { late: true } : { failed: true }; } // the budget timer can fire a millisecond before the clock reads the budget: its cut is late, never failed
   };
   const pool = async (items, run, size = AT_ONCE) => {
     let next = 0;
@@ -141,6 +147,8 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   const parents = new Set(pickList.flatMap((p) => p.split('.').map((_, i, a) => a.slice(0, i).join('.')).filter(Boolean)));
   const under = (fqn) => !pickList.length || pickSet.has(fqn) || fqn.split('.').some((_, i, a) => i && i < a.length && pickSet.has(a.slice(0, i).join('.')));
   const parentOfPick = (fqn) => parents.has(fqn);
+  // User input wins (CLAUDE.md section 6): a schema or table the person ticked in Let me choose is never put out by a model verdict.
+  const byPick = (fqn, verdict) => (chosen && !verdict.in && pickSet.has(fqn) ? { ...verdict, in: true, reason: 'Picked by you' } : verdict);
   const only_ = (catalog, column) => { // ' AND <column> IN (...)' for the schemas the picks name under this catalog; '' unless the person chose the data (a follow-up of a whole-catalog first call shares that call's cached read), or when a pick is the whole catalog
     const mine = pickList.map((p) => p.split('.')).filter((a) => a[0] === catalog);
     return !chosen || !mine.length || mine.some((a) => a.length < 2) ? '' : ` AND ${column} IN (${[...new Set(mine.map((a) => a[1]))].map((n) => `'${n.replace(/\\/g, '\\\\').replace(/'/g, "''")}'`).join(', ')})`;
@@ -171,7 +179,8 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
         if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
       for (const r of await reads[1]) {
-        if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
+        if (isMetricViewType(r.table_type)) continue;
+        if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`) && !isInspireOwnName(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
     } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; denied = isReadDenied(err.message); /* only a permission refusal makes the catalog unreadable; a slow or failed read keeps what was read */ }
@@ -221,7 +230,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     // every schema called technical in a catalog kept as business leaves nothing to pick (BUG-C52-CLASSIFY): that verdict is unsure, kept
     const none = got.reply != null && asked.length === cat.children.length && asked.every((s) => verdicts[s.name] === 't');
     asked.forEach((s) => {
-      if (none) Object.assign(s, unsureOf(false)); else if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name], big));
+      if (none) Object.assign(s, unsureOf(false)); else if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, byPick(s.fqn, schemaVerdict(verdicts[s.name], big)));
       if (!s.in) leftOut(s, 'Schema');
     });
   });
@@ -240,9 +249,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     const got = await ask(treePrompt(batch));
     const labels = got.reply != null ? parseTables(got.reply, batch) : {};
     slice.forEach((t) => {
-      if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn], big));
+      if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, byPick(t.fqn, tableVerdict(labels[t.fqn], big)));
     });
-  });
+  }, TABLE_AT_ONCE);
 
   nodes.forEach(clean);
   const partial = skipped.schemas + skipped.tables + skipped.reads > 0 || l1.late === true;

@@ -72,6 +72,7 @@ def _honest_types():
 
 
 LOADER_STUBS = {}
+REAL_TYPES = {}
 
 
 def ensure_loader_module(name):
@@ -129,6 +130,21 @@ def install_types():
     tmod = sys.modules["pyspark.sql.types"]
     for name, cls in _honest_types().items():
         if vars(tmod).get(name) is not cls:
+            if LOADER_STUBS.get("pyspark.sql.types") is not tmod and name in vars(tmod):
+                REAL_TYPES.setdefault(name, vars(tmod)[name])
+            setattr(tmod, name, cls)
+
+
+@contextlib.contextmanager
+def real_types_restored():
+    tmod = sys.modules.get("pyspark.sql.types")
+    held = {name: vars(tmod)[name] for name in REAL_TYPES if name in vars(tmod)} if tmod else {}
+    for name, cls in REAL_TYPES.items():
+        setattr(tmod, name, cls)
+    try:
+        yield
+    finally:
+        for name, cls in held.items():
             setattr(tmod, name, cls)
 
 
@@ -204,9 +220,12 @@ def install_stubs():
         cfg.Config = type("Config", (), {"__init__": (lambda self, **kw: None)})
     svc = _ensure_module("databricks.sdk.service")
     ws = _ensure_module("databricks.sdk.service.workspace")
+    for n in ("ImportFormat", "ExportFormat", "Language"):
+        if n not in vars(ws):
+            setattr(ws, n, types.SimpleNamespace(SOURCE="SOURCE", JUPYTER="JUPYTER", AUTO="AUTO", PYTHON="PYTHON"))
     jobs = _ensure_module("databricks.sdk.service.jobs")
     for n in ("JobSettings", "Task", "NotebookTask", "SubmitTask", "QueueSettings",
-              "TaskDependency"):
+              "TaskDependency", "JobEnvironment"):
         if n not in vars(jobs):
             def _mk(_n):
                 def _init(self, **kw):

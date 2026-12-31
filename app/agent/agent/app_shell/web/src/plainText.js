@@ -7,7 +7,8 @@ const SQLSTATE = /\s*\(?\bSQLSTATE:\s*\w+\)?/g;
 const MACHINE_PATH = /\s*\([^()]*(?:https?:\/\/|(?<![\w.])\/(?:home|tmp|local_disk0|databricks|root)\/)[^()]*\)|(?:\s+(?:at|from)(?=\s))?\s*\b(?:https?:\/\/[^\s)]+|(?<![\w.])\/(?:home|tmp|local_disk0|databricks|root)\/[^\s)]*)/g;
 export const MACHINE_ID = /\s*\((?:[^()]*\s)?(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)|\s*(?<![\w/])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\s*(?<![\w./-])\d{10,}(?![\w-])|\s*(?<![\w./-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{16}(?![\w-])/gi;
 const GRANTEE = /\b(?:TO|FROM)\s+`?([^`\s]+)`?$/;
-const ASK_TO_RUN = /\b(?:please\s+)?ask\s+(?:the\s+|your\s+)?(?:data\s+)?owner(?:\s+of\s+[`\w.-]+)?\s+to\s+run:?\s*/i;
+const OWNER_EMAIL = String.raw`(?:\s+(?:is\s+)?\(?[\w.+-]+@[\w.-]+\)?)?`; // REQ-041: a denial may name the owner by email; the card says "your data owner"
+const ASK_TO_RUN = new RegExp(String.raw`\b(?:please\s+)?ask\s+(?:the\s+|your\s+)?(?:data\s+)?owner(?:\s+of\s+[\x60\w.-]+)?${OWNER_EMAIL}\s+to\s+run:?\s*`, 'i');
 
 export const DETAILS_LABEL = 'Details';
 export const CODE_ONLY_TEXT = 'Only an error code came back, listed under Details';
@@ -123,6 +124,8 @@ export function splitTechnical(text, { securable = '' } = {}) {
   const asked = forPerson(details) ? ASK_OWNER_TEXT : ASK_OWNER_APP_TEXT;
   plain = plain.replace(API_PATH, keep).replace(MACHINE_PATH, keep).replace(ERROR_CODE, keep).replace(SQLSTATE, keep).replace(HTTP_STATUS, keep).replace(MACHINE_ID, keep);
   if (!details.length) return { plain: raw, details };
+  plain = plain.replace(/\bcontact\s+(?:the\s+|your\s+)?(?:(?:data|table|schema|catalog)\s+)?owner\s*\(?[\w.+-]+@[\w.-]+\)?(?:\s+or run)?/ig, asked)
+    .replace(/\b(?:the\s+|your\s+)?(?:(?:data|table|schema|catalog)\s+)?owner\s*(?:is\s+)?\(?[\w.+-]+@[\w.-]+\)?/ig, 'your data owner').replace(/\s+or run\s*$/i, '');
   plain = plain.replace(ASK_TO_RUN, (m) => `${m[0] === 'A' ? 'A' : 'a'}${asked.slice(1)} `)
     .replace(/\(\s*\)/g, '')
     .replace(/(?:\s*[;,])+(\s*(?:[;,]|$))/g, '$1')
@@ -133,12 +136,20 @@ export function splitTechnical(text, { securable = '' } = {}) {
     .replace(/\s{2,}/g, ' ')
     .replace(/[\s;,:]+$/, '')
     .trim();
+  const sentences = plain.split(/(?<=\.)\s+(?=[A-Z])/);
+  const ask = sentences.findIndex((s) => s.startsWith(asked.slice(0, 30)));
+  if (sentences.length > 1 && ask >= 0 && details.some((d) => /^INSUFFICIENT_PERMISSIONS$/.test(d))) {
+    const lead = sentences[0].match(/^.*?\bcould not load:\s+/)?.[0] ?? '';
+    details.unshift(...sentences.filter((_, i) => i !== ask).map((s) => s.replace(/\.$/, '')).map((s, i) => (i === 0 ? s.slice(lead.length) : s)));
+    plain = `${ask > 0 ? lead : ''}${sentences[ask]}`;
+  }
   return { plain, details };
 }
 
 // The owner of an App-owned view is Inspire itself, so its page names no person to ask: the App owner presses Check again after a
 // rebuild, or Inspire grants it on the next build. A service principal id is never named.
 export const INSPIRE_OWNER = 'go/inspire';
+export const accessPrimary = (access) => (access?.you_can_grant ? 'grant' : access?.sql ? 'copy' : 'check');
 export const WAITING_INSPIRE_ACTION = 'Its owner can press Check again after a rebuild, or go/inspire grants it on the next build.';
 const PRINCIPAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

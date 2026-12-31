@@ -126,3 +126,28 @@ test('WZ2-H: volume source tag', async () => {
   assert.equal(by(boxes(base), 'volume').source, 'data');
   assert.equal(by(boxes({ ...base, plan: { ...PLAN, groups: [] } }), 'volume').source, 'assumption');
 });
+
+test('C86-VALUE-RECORDS0: before the case plan is in, Records counted shows the scope rows, never 0', async () => {
+  const { boxes } = await load(FILE);
+  const pre = { plan: { drivers: [], economic_factors: [] }, answers: { drivers: {}, scope: { phrase: 'All data', rows_after: 4200000 } }, yearly: null, status: 'idle', current: 'data' };
+  const v = by(boxes(pre), 'volume');
+  assert.equal(v.reached, true);
+  assert.doesNotMatch(v.text, /^0$/);
+  assert.match(v.text, /4[.,]?2|4,200,000/);
+  assert.equal(v.source, 'data');
+  assert.equal(v.sub, 'records in scope', 'the sub-label is the volume term\'s own unit, not "a year"');
+  // With the plan in, the plan's yearly groups still win.
+  assert.match(by(boxes(base), 'volume').text, /12/);
+});
+
+test('C86-VALUE-RECORDS0: Records counted never reads 0 while the count is unknown; "records in scope" before the plan, "records a year" after', async () => {
+  const { boxes, render } = await load(FILE);
+  const open = { plan: { case_noun: 'record', groups: [], drivers: [] }, answers: { drivers: {} }, yearly: null, status: 'idle', current: 'data' };
+  const unknown = by(boxes(open), 'volume');
+  assert.deepEqual([unknown.text, unknown.sub], ['Not set', 'records in scope']);
+  assert.doesNotMatch(render(open), /<b[^>]*>0<\/b>|0 records/);
+  const scoped = by(boxes({ ...open, answers: { drivers: {}, scope: { rows_after: 50 } } }), 'volume');
+  assert.deepEqual([scoped.text, scoped.sub], ['50', 'records in scope']);
+  const planned = by(boxes({ ...open, plan: PLAN, answers: ANSWERS }), 'volume');
+  assert.deepEqual([planned.text, planned.sub], ['12,000', 'records a year']);
+});

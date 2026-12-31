@@ -487,7 +487,7 @@ test('the interpreter is the first python3 or python on PATH that imports fastap
   }
 });
 
-test('a python that starts the page server but cannot import requests, which every query of the page needs, is passed over', async (t) => {
+test('REQ-080: a python with fastapi and uvicorn only runs the page, since the page server imports no requests', async (t) => {
   const real = await H.pythonFor(process.env.PATH, process.cwd(), async () => true);
   if (!real) {
     t.skip('no python3 or python on PATH');
@@ -505,12 +505,20 @@ test('a python that starts the page server but cannot import requests, which eve
       return bin;
     };
     const serverOnly = make('server-only', ['fastapi', 'uvicorn']);
-    const complete = make('complete', ['fastapi', 'uvicorn', 'requests']);
-    assert.equal(await H.pythonFor(serverOnly, tmp), '', 'a python without requests would start the page and fail its first query');
-    assert.equal(await H.pythonFor(`${serverOnly}:${complete}`, tmp), path.join(complete, 'python3'));
+    const noServer = make('no-server', ['fastapi']);
+    assert.equal(await H.pythonFor(serverOnly, tmp), path.join(serverOnly, 'python3'), 'the 503 "found no Python" came from also demanding requests');
+    assert.equal(await H.pythonFor(noServer, tmp), '', 'a python without uvicorn cannot start the page');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('REQ-080: go/inspire demands no module the page server never imports (the check list is fastapi plus uvicorn, the launcher)', async () => {
+  const { appShellFiles, appShellPayload, bundledAppShellText } = require('../lib/appShell');
+  const files = appShellFiles(appShellPayload(bundledAppShellText()));
+  const importsRequests = Object.entries(files).filter(([f, body]) => f.endsWith('.py') && /^\s*(?:from|import)\s+requests\b/m.test(String(body))).map(([f]) => f);
+  assert.deepEqual(importsRequests, [], 'if a shell module imports requests again, the check list must name it');
+  assert.deepEqual([...H.HOSTED_PYTHON_MODULES].sort(), ['fastapi', 'uvicorn']);
 });
 
 test('every module the page server imports on a read as the viewer is one go/inspire checks for before it runs the page', async (t) => {
@@ -533,7 +541,8 @@ test('every module the page server imports on a read as the viewer is one go/ins
   const notOnViewerRead = { databricks: 'the service principal sign-in, which a hosted page never gets', psycopg: 'Lakebase', sqlglot: 'Lakebase' };
   const unchecked = [...imported.keys()].filter((m) => !stdlib.has(m) && !H.HOSTED_PYTHON_MODULES.includes(m) && !notOnViewerRead[m]);
   assert.deepEqual(unchecked, [], `imported by the page server but not checked: ${unchecked.map((m) => `${m} (${imported.get(m)})`).join(', ')}`);
-  assert.ok(imported.has('requests') && imported.has('fastapi'), 'the scan reads the page server source');
+  // REQ-C47-004 made the shell stdlib-only (no requests); the probe names two third-party imports the page server still makes.
+  assert.ok(imported.has('fastapi') && imported.has('sqlglot'), 'the scan reads the page server source');
 });
 
 test('the alerts of a page are answered by go/inspire from the raw request before any body parser, never by the page process', async () => {
@@ -821,6 +830,30 @@ test('the proxy passes the browser Accept-Encoding to the page for its files, bu
     const plain = await call(s.base, `/run/${rec.id}/assets/app.js`, { headers: TOKEN });
     assert.equal(plain.status, 200);
     assert.equal(Object.hasOwn(s.up.seen.at(-1).headers, 'accept-encoding'), false, 'no Accept-Encoding is invented');
+  } finally {
+    await s.close();
+  }
+});
+
+test('D-C166-11 High 2: under the no-person-grants header the page process and every decision step get the header, and the proxy runs held', async () => {
+  const P = require('../lib/requestPerson');
+  const rec = record('n01-u01-held');
+  const s = await setup({ folders: folderOf(rec), step: () => JSON.stringify({ status: 200, body: { written: [] } }) });
+  const held = [];
+  s.hosted.useDecisions(async () => {
+    held.push(P.grantNotRun('/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ statement: 'GRANT SELECT ON TABLE a.b.c TO `u`' }) }));
+    return { result_table: 'main.inspire.churn_out', writer: { token: 'inspire-own-token', warehouse: 'wh1' } };
+  });
+  try {
+    s.hosted.setListed([{ ...entry(rec), session_id: '42', use_case_id: 'N01-U01' }], { key: 'db' });
+    const headers = { ...TOKEN, [P.NO_PERSON_GRANTS_HEADER]: '1', 'content-type': 'application/json' };
+    const page = await call(s.base, `/run/${rec.id}/api/records?x=1`, { method: 'POST', headers, body: '{}' });
+    assert.equal(page.status, 200, page.text);
+    assert.equal(s.up.seen[0].headers[P.NO_PERSON_GRANTS_HEADER], '1', 'the page shell is told to run no grant');
+    const acted = await call(s.base, `/run/${rec.id}/api/records/act`, { method: 'POST', headers, body: JSON.stringify({ page: 'n01_u01', record_keys: ['k1'], values: {} }) });
+    assert.equal(acted.status, 200, acted.text);
+    assert.equal(s.steps[0].request.headers[P.NO_PERSON_GRANTS_HEADER], '1', 'the decision step is told to run no grant');
+    assert.match(held[0], /^not run: GRANT SELECT/, 'go/inspire\'s own calls for the page run held');
   } finally {
     await s.close();
   }

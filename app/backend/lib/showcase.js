@@ -252,7 +252,10 @@ function replay(res, answers, method, pathname, query, body) {
   // RC11J-W3-02: Review lists the run's docs_<session> folder, which the demos were recorded before; an unrecorded one is an empty folder.
   const docs = !recorded && key.startsWith('GET /api/workspace/list') && /^docs_[^/]+$/.test(String(query && query.path || '').split('/').pop())
     ? { status: 200, body: { files: [], resolved_path: query.path } } : undefined;
-  const found = builtin && (!recorded || recorded.status === 404) ? builtin : recorded || listed || docs;
+  // REQ-1466: a probe of where a run's folder may be (optional=1) is an empty 200 for a folder the recording lacks, as on the live route, so Open the demo logs no console 404.
+  const probe = !recorded && !docs && key.startsWith('GET /api/workspace/list') && String(query && query.optional) === '1'
+    ? { status: 200, body: { files: [], resolved_path: null, missing: true } } : undefined;
+  const found = builtin && (!recorded || recorded.status === 404) ? builtin : recorded || listed || docs || probe;
   const answer = found && key === 'GET /api/app' && isObject(found.body) ? { ...found, body: gatedApp(found.body, answers) } : found;
   res.set('Cache-Control', 'no-store');
   if (answer && answer.base64) return res.status(answer.status).set('X-Content-Type-Options', 'nosniff').type(answer.type).send(Buffer.from(answer.body, 'base64'));

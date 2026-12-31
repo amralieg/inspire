@@ -1,8 +1,9 @@
-// FX-114 (REQ-503): "✦ Generate docs" shows in the selection toolbar when one or more use cases are selected, and is hidden when none is.
+// FX-114 (REQ-503): "✦ Strategy Docs" shows in the selection toolbar when one or more use cases are selected, and is hidden when none is.
 // It opens a multi-page wizard (approved wireframe v2: "do not stuff too many things in one page, split into pages inside the wizard"):
 // Documents, Layout and language, What to include, Style and color (live SVG preview), Excel columns (only when Excel is chosen), Review and
 // generate. Files are made in the browser (runtime A) and saved through POST /api/inspire/docs/save (FX-115, mocked here), one per planned
 // file, then "N files ready" and Go to Assets. A second language is translated through POST /api/inspire/docs/translate (FX-115, mocked).
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
@@ -56,7 +57,7 @@ async function openResults(mount, viewport = { width: 1440, height: 900 }) {
   return ui;
 }
 const pick = async (page, names) => { for (const n of names) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check(); };
-const genButton = (page) => page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ });
+const genButton = (page) => page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ });
 const on = async (loc) => (await loc.getAttribute('aria-checked')) === 'true';
 const currentPage = async (dialog) => dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
 const next = (dialog) => dialog.getByRole('button', { name: /^Next/ }).click();
@@ -71,12 +72,12 @@ const poll = async (check, what, timeout = 30000) => {
 async function openWizard(page) {
   await pick(page, PICKED.map((p) => p.name));
   await genButton(page).click();
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
   return dialog;
 }
 
-test('W1: Generate docs shows only while one or more use cases are selected', async () => {
+test('W1: Strategy Docs shows only while one or more use cases are selected', async () => {
   const ui = await openResults(backend().mount);
   const { page } = ui;
   try {
@@ -85,9 +86,9 @@ test('W1: Generate docs shows only while one or more use cases are selected', as
     await pick(page, ['Predict churn']);
     await bar.waitFor();
     await genButton(page).waitFor();
-    assert.match((await genButton(page).innerText()).trim(), /^Generate docs for 1$/);
+    assert.match((await genButton(page).innerText()).trim(), /^Strategy Docs for 1$/);
     await page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).uncheck();
-    await poll(async () => (await genButton(page).count()) === 0, 'Generate docs hidden again');
+    await poll(async () => (await genButton(page).count()) === 0, 'Strategy Docs hidden again');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -270,6 +271,35 @@ test('W6: Infographic chosen: the infographic picker shows on exactly one page a
   }
 });
 
+// REQ-662 (Amr: "when I select info graphics, I have to click on the wizard three times to move"): with only the infographic picked, the real
+// wizard shows no pages that do not apply to it, and every one Next click lands on a page with different visible content.
+test('W6b: only Infographic picked: one Next click moves to a new page every time, with no content or Excel-columns page (REQ-662)', async () => {
+  const ui = await openResults(backend().mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    await dialog.locator('[data-doc-scope="each"]').click();
+    for (const k of ['pptx', 'pdf', 'xlsx']) if (await dialog.locator(`[data-doc-kind="${k}"]`).count() && await on(dialog.locator(`[data-doc-kind="${k}"]`))) await dialog.locator(`[data-doc-kind="${k}"]`).click();
+    assert.ok(await on(dialog.locator('[data-doc-kind="infographic"]')), 'only the infographic is ticked');
+    const pages = [await currentPage(dialog)];
+    const texts = [await dialog.locator('[data-docs-page]:visible').first().innerText()];
+    let clicks = 0;
+    while (pages.at(-1) !== 'review' && clicks < 12) {
+      await next(dialog); clicks += 1;
+      pages.push(await currentPage(dialog));
+      texts.push(await dialog.locator('[data-docs-page]:visible').first().innerText());
+      assert.notEqual(pages.at(-1), pages.at(-2), `REQ-662: Next click ${clicks} stayed on ${pages.at(-1)}`);
+      assert.notEqual(texts.at(-1), texts.at(-2), `REQ-662: Next click ${clicks} showed the same content (${pages.join(' > ')})`);
+    }
+    assert.equal(pages.at(-1), 'review', `reached Review (${pages.join(' > ')})`);
+    assert.ok(!pages.includes('include') && !pages.includes('columns'), `REQ-662: no content-blocks or Excel-columns page for an infographic (${pages.join(' > ')})`);
+    assert.ok(clicks <= 5, `REQ-662: ${clicks} Next clicks to reach Review (${pages.join(' > ')})`);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
 // REQ-663: each style thumbnail is a readable 4:3 crop of the top of the document, not the whole document squeezed into a tall strip.
 test('W7: the style thumbnails are readable 4:3 crops, at least 96px wide (REQ-663)', async () => {
   const ui = await openResults(backend().mount);
@@ -282,12 +312,14 @@ test('W7: the style thumbnails are readable 4:3 crops, at least 96px wide (REQ-6
     const shapes = await thumbs.evaluateAll((els) => Promise.all(els.map(async (img) => {
       await img.decode().catch(() => {});
       const r = img.getBoundingClientRect();
-      return { natural: img.naturalWidth / Math.max(1, img.naturalHeight), w: r.width, h: r.height };
+      return { natural: img.naturalWidth / Math.max(1, img.naturalHeight), nw: img.naturalWidth, w: r.width, h: r.height, shown: !!img.offsetParent };
     })));
     assert.ok(shapes.length >= 4, 'a thumbnail per design');
     for (const [i, t] of shapes.entries()) {
       assert.ok(t.natural > 1.2 && t.natural < 1.45, `REQ-663 thumb ${i}: the picture is a 4:3 crop (width/height ${t.natural.toFixed(3)}, 4:3 is 1.333)`);
       assert.ok(t.w >= 96, `REQ-663 thumb ${i}: shown at least 96px wide, got ${t.w}`);
+      assert.ok(t.nw > 0, `REQ-663 thumb ${i}: the picture loaded (naturalWidth ${t.nw})`);
+      assert.ok(t.w <= t.nw + 1, `REQ-663 thumb ${i}: not upscaled past its natural size (shown ${Math.round(t.w)}px of ${t.nw}px)`);
     }
   } finally {
     await ui.close();
@@ -311,14 +343,20 @@ test('W8: each saved file downloads from the wizard, from memory (REQ-664/665)',
       assert.ok(be.calls.saves.some((s) => s.name === f.name), `REQ-665: ${f.name} was saved`);
       assert.equal(be.calls.exports.length, 0, 'REQ-664/665: the wizard downloads from memory, not through the workspace');
       assert.equal(dl.suggestedFilename(), f.name);
+      // REQ-665: the downloaded file is real, not empty: a PDF starts with %PDF, the others with their format's magic bytes.
+      const got = readFileSync(await dl.path());
+      assert.ok(got.length > 200, `REQ-665: ${f.name} downloaded ${got.length} bytes`);
+      const ext = f.name.split('.').pop();
+      if (MAGIC[ext]) assert.deepEqual([...got.subarray(0, MAGIC[ext].length)], MAGIC[ext], `REQ-665: ${f.name} starts with its format's magic bytes`);
+      if (ext === 'pdf') assert.equal(got.subarray(0, 5).toString('latin1'), '%PDF-', 'REQ-665: the PDF starts with %PDF');
     }
   } finally {
     await ui.close();
   }
 });
 
-// REQ-664: a file that cannot be read shows its problem above the Generate documents dialog, never behind it.
-test('W9: a download problem inside the Generate documents dialog shows above the dialog (REQ-664)', async () => {
+// REQ-664: a file that cannot be read shows its problem above the Strategy Docs dialog, never behind it.
+test('W9: a download problem inside the Strategy Docs dialog shows above the dialog (REQ-664)', async () => {
   const be = backend();
   const ui = await openResults(be.mount);
   const { page } = ui;
@@ -340,14 +378,14 @@ test('W9: a download problem inside the Generate documents dialog shows above th
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return Boolean(hit && el.contains(hit));
     });
-    assert.ok(onTop, 'REQ-664: the download problem is above the Generate documents dialog, not hidden behind it');
+    assert.ok(onTop, 'REQ-664: the download problem is above the Strategy Docs dialog, not hidden behind it');
   } finally {
     await ui.close();
   }
 });
 
-// C49-LF-01: the problem is shown inside the Generate documents dialog, once (no toast behind it).
-test('W10: a View problem shows inside the Generate documents dialog, not as a separate toast (C49-LF-01)', async () => {
+// C49-LF-01: the problem is shown inside the Strategy Docs dialog, once (no toast behind it).
+test('W10: a View problem shows inside the Strategy Docs dialog, not as a separate toast (C49-LF-01)', async () => {
   const be = backend();
   const ui = await openResults(be.mount);
   const { page } = ui;

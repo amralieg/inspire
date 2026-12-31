@@ -1,11 +1,13 @@
 import { ArrowRight, ExternalLink, Sparkles } from 'lucide-react';
 import ImplementStatusBadge from './ImplementStatusBadge';
 import { START_MVP_LABEL } from '../lib/implementWizard';
+import { useMvpGate } from './MvpAgreementDialog';
 
 const PRIMARY = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-primary-solid hover:bg-primary-solid-hover shadow-sm shadow-db-red/20 transition-smooth';
 const OUTLINE = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle transition-smooth';
 
 export default function ImplementCardActions({ status = null, onImplement, onOpen, notebookUrl = '', links = [], className = 'px-5 pb-3', showStatus = true }) {
+  const { gate, dialog } = useMvpGate();
   const open = status?.kind === 'mvp' && typeof onOpen === 'function';
   const canStart = !open && typeof onImplement === 'function';
   const notebook = status?.kind === 'notebook' && status.group === 'ready' && notebookUrl ? notebookUrl : '';
@@ -14,7 +16,7 @@ export default function ImplementCardActions({ status = null, onImplement, onOpe
   return (
     <div className={`${className} flex flex-wrap items-center gap-2`} data-implement-actions="">
       {open && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(); }} className={PRIMARY}>
+        <button type="button" onClick={(e) => { e.stopPropagation(); gate(onOpen)(); }} className={PRIMARY}>
           <ArrowRight size={14} /> Open MVP
         </button>
       )}
@@ -35,6 +37,7 @@ export default function ImplementCardActions({ status = null, onImplement, onOpe
         </a>
       )}
       {showStatus && <ImplementStatusBadge state={status} />}
+      {dialog && <span onClick={(e) => e.stopPropagation()}>{dialog}</span>}
     </div>
   );
 }

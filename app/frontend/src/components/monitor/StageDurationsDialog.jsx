@@ -1,27 +1,29 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ModalDialog from '../ModalDialog';
+import BusyNote from '../BusyNote';
 import { formatDuration } from '../../lib/formatWhen';
 import { aiWording } from '../../lib/aiWording';
+import { stageLabel } from '../../lib/runPhases';
+import { slowSteps } from '../../lib/slowStep';
 
-// REQ-511 Monitor C (F186): how long each stage took, from the first and last time its steps were saved.
-export function stageDurationsOf(steps) {
-  const spans = new Map();
-  for (const s of Array.isArray(steps) ? steps : []) {
-    const at = Date.parse(s.last_updated);
-    if (Number.isNaN(at)) continue;
-    const name = s.stage_name || 'Pipeline';
-    const span = spans.get(name) || { first: at, last: at };
-    spans.set(name, { first: Math.min(span.first, at), last: Math.max(span.last, at) });
+// REQ-511 Monitor C (F186), REQ-555/REQ-1555: how long each stage worked, from the step ledger's start and end of every step (busy time, overlaps counted once).
+export function stageDurationsOf(stages) {
+  const merged = new Map();
+  for (const s of Array.isArray(stages) ? stages : []) {
+    const name = stageLabel(s.name) || 'Pipeline'; // REQ-1556: one label per stage
+    merged.set(name, (merged.get(name) || 0) + (Number(s.ms) || 0));
   }
-  return [...spans.entries()].sort((a, b) => a[1].first - b[1].first).map(([name, span]) => ({ name, ms: span.last - span.first }));
+  return [...merged.entries()].map(([name, ms]) => ({ name, ms }));
 }
 
-export default function StageDurationsDialog({ steps, elapsed, onClose }) {
-  const rows = useMemo(() => stageDurationsOf(steps), [steps]);
+export function StageDurationsBody({ stages, elapsed }) {
+  const rows = useMemo(() => stageDurationsOf(stages), [stages]);
+  const slow = useMemo(() => slowSteps(rows.map((r) => ({ name: r.name, seconds: r.ms / 1000 }))), [rows]);
   return (
-    <ModalDialog titleId="stage-durations-title" title="Stage durations" onClose={onClose} widthClass="max-w-md">
+    <>
       {elapsed && <p className="text-sm text-text-secondary">The whole run: <span className="font-medium text-text-primary tabular-nums">{elapsed}</span></p>}
-      {rows.length === 0 ? <p className="text-sm text-text-secondary">No stage has saved a step yet.</p> : (
+      {slow.length > 0 && <p className="text-sm text-text-primary">Far slower than the other stages: {slow.map((n) => aiWording(n)).join(', ')}.</p>}
+      {stages === null ? <BusyNote text="Reading the stage times" /> : rows.length === 0 ? <p className="text-sm text-text-secondary">No stage has recorded its work time yet.</p> : (
         <ul role="list" className="divide-y divide-border text-sm">
           {rows.map((r) => (
             <li key={r.name} className="flex items-center justify-between gap-3 py-2">
@@ -31,6 +33,20 @@ export default function StageDurationsDialog({ steps, elapsed, onClose }) {
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+export default function StageDurationsDialog({ query, apiFetch, elapsed, onClose }) {
+  const [stages, setStages] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    apiFetch(`/api/inspire/stage-durations?${query}`).then((r) => { if (alive) setStages(r.stages || []); }).catch(() => { if (alive) setStages([]); });
+    return () => { alive = false; };
+  }, [apiFetch, query]);
+  return (
+    <ModalDialog titleId="stage-durations-title" title="Stage durations" onClose={onClose} widthClass="max-w-md">
+      <StageDurationsBody stages={stages} elapsed={elapsed} />
     </ModalDialog>
   );
 }

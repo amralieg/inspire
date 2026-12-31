@@ -23,8 +23,8 @@ test('(d) a valid PNG logo previews with a data: URL and no error; an invalid fi
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
     for (const n of ['Predict churn', 'Score upsell']) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor();
     const pageId = () => dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
     while ((await pageId()) !== 'vibe') await dialog.getByRole('button', { name: /^Next/ }).click();

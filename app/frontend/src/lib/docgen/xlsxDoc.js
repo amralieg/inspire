@@ -72,7 +72,7 @@ const put = (cell, c) => {
 };
 // One sheet from a header (strings) and rows (arrays of cell objects), with the header's fill, its widths, and optionally the frozen header row and ID column plus a filter on every column.
 function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, tones = [], rtl = false } = {}) {
-  const ws = wb.addWorksheet(name, frozen || rtl ? { views: [{ ...(frozen ? { state: 'frozen', xSplit: 1, ySplit: 1 } : {}), ...(rtl ? { rightToLeft: true } : {}) }] } : {});
+  const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1, ...(frozen ? { xSplit: 1 } : {}), ...(rtl ? { rightToLeft: true } : {}) }] });
   ws.columns = header.map((_, i) => ({ width: widths[i] || 16 }));
   const head = ws.addRow(header);
   head.eachCell((c, k) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(tones[k - 1] ? tone(tones[k - 1]) : headFill); c.alignment = { vertical: 'middle', wrapText: true }; });
@@ -80,7 +80,7 @@ function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, 
     const row = ws.addRow([]);
     r.forEach((c, k) => { put(row.getCell(k + 1), c); if (i % 2 && !c.fill) row.getCell(k + 1).fill = fill('F6F4F0'); }); // banded rows
   });
-  if (frozen && header.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: header.length } };
+  if (header.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: header.length } };
   return ws;
 }
 
@@ -97,6 +97,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const headFill = (theme?.headFill || '#1B3139').replace('#', '');
   const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();
+  wb.creator = BRAND_NAME; wb.company = BRAND_NAME; wb.title = `${BRAND_NAME} use cases`;
   const us = model.useCases;
   const money = (n) => ({ value: moneyText(model.total?.currency, n, model.language), font: VALUE_FONT() });
 
@@ -150,7 +151,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   // Data used: one row per table, with the use cases that use it.
   const used = new Map();
   us.forEach((u) => (u.tables || []).forEach((t) => used.set(t, [...(used.get(t) || []), u.id])));
-  const data = [...used].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([t, ids]) => [{ value: t }, { value: ids.length }, { value: ids.join(', ') }]);
+  const data = [...used].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([t, ids]) => [{ value: t }, { value: ids.length }, link(runUrl(model.appUrl, model.sessionId), ids.join(', '))]);
   sheet(wb, 'Data used', ['Table', 'Use cases', 'Use case IDs'], data, { widths: [60, 12, 80], headFill, rtl: !!model.rtl });
 
   // exceljs writes the quotes of a formula as &quot;; plain quotes are valid in element text and keep the formulas readable to every reader (and to the tests).

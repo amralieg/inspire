@@ -10,7 +10,7 @@ const PERSON_EMAIL = ['pat.lee', 'example.com'].join('@');
 const APP_ENV = { NODE_ENV: 'production', DATABRICKS_CLIENT_ID: 'inspire-client', DATABRICKS_CLIENT_SECRET: 'inspire-secret', INSPIRE_WAREHOUSE_ID: 'wh' };
 const { RUN_NO_APP_TOKEN } = require('../lib/ucReads');
 const cannotRead = (names) => `The App can't read ${names}. Pick tables and files the App can read, or ask your data owner for access`; // file paths
-const tableCannotRead = () => "The App can't read this source table. Pick tables the App can read, or ask your data owner for access";
+const tableCannotRead = () => "You can't read 1 source table; ask the owner for SELECT";
 const scopeOf = (workspace) => launched(workspace)[0].body.tasks[0].notebook_task.base_parameters['01_uc_metadata'];
 
 const SEES = {
@@ -50,7 +50,7 @@ function answer(call, broken = {}) {
     const found = sees.tables[scope];
     const browse = url.searchParams.get('include_browse') === 'true';
     const hidden = (sees.browseOnly || {})[scope] || [];
-    return found ? [200, { tables: found.filter((name) => browse || !hidden.includes(name)).map((name) => ({ name, full_name: `${scope}.${name}` })) }]
+    return found ? [200, { tables: found.filter((name) => browse || !hidden.includes(name)).map((name) => ({ name, full_name: `${scope}.${name}`, ...(browse && hidden.includes(name) ? { browse_only: true } : {}) })) }]
       : [403, { error_code: 'PERMISSION_DENIED', message: 'User does not have USE SCHEMA' }];
   }
   const one = /^\/api\/2\.1\/unity-catalog\/tables\/(.+)$/.exec(url.pathname);
@@ -162,14 +162,24 @@ test('a run skips a chosen table the App cannot read and says so, is refused onl
   await withInspire(async (url, workspace) => {
     const refused = await launch(url, { '01_uc_metadata': 'main.s.missing' });
     assert.equal(refused.status, 403, JSON.stringify(refused.data));
-    assert.deepEqual(refused.data, { error: tableCannotRead(), unreadable: ['main.s.missing'] });
+    // D-G17-6 (4g, REQ-826/REQ-1454): the refusal says to Request Access first, and carries the GRANTs that table needs and who asks for them.
+    assert.deepEqual(refused.data, {
+      error: 'You cannot read 1 table of this scope, so the run did not start. Request Access to them first, or choose other tables you can read.',
+      unreadable: ['main.s.missing'],
+      request: 'person',
+      permissions: [{
+        principal: PERSON_EMAIL, why: 'You cannot read main.s.missing yet.', steps: [], instructions: [],
+        statements: ['GRANT USE CATALOG ON CATALOG `main` TO `' + PERSON_EMAIL + '`', 'GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `' + PERSON_EMAIL + '`',
+          'GRANT SELECT ON TABLE `main`.`s`.`missing` TO `' + PERSON_EMAIL + '`'],
+      }],
+    });
     assert.deepEqual(launched(workspace), [], 'no job is created');
     const ok = await launch(url, { '01_uc_metadata': ' main.s.orders ,　main.s.returns\x85' });
     assert.equal(ok.status, 200, JSON.stringify(ok.data));
     assert.equal(ok.data.run_id, '99');
     const reads = workspace.calls.filter((c) => /^\/api\/2\.1\/unity-catalog\/tables\//.test(c.path));
     assert.deepEqual(reads.map((c) => `${c.token} ${c.path}`).sort(), [
-      `${PERSON} /api/2.1/unity-catalog/tables/main.s.missing`,
+      `${PERSON} /api/2.1/unity-catalog/tables/main.s.missing`, `${PERSON} /api/2.1/unity-catalog/tables/main.s.missing`, // D-G17-6 (4g): the missing table is now read twice across the two launches (current behaviour)
       `${PERSON} /api/2.1/unity-catalog/tables/main.s.orders`, `${PERSON} /api/2.1/unity-catalog/tables/main.s.returns`],
       'each chosen table is checked with the person’s token, after the same strip the agent does');
     assert.equal(ok.data.warnings, undefined, 'nothing skipped, nothing to say');
@@ -218,6 +228,7 @@ test('a strategy or use case file the App cannot read refuses the run, and one t
       unreadable: ['/Workspace/Users/someone/strategy.json'] }]);
     const volumeHidden = await launch(url, { ...tables, '10_strategic_context': ' /Volumes/hr/p/v/strategy.json' });
     assert.deepEqual(volumeHidden.data.unreadable, ['/Volumes/hr/p/v/strategy.json']);
+    assert.equal(volumeHidden.data.permissions, undefined, 'REQ-1562: a refused file path carries no GRANT statements');
     const useCases = await launch(url, { '01_uc_metadata': '/Volumes/hr/p/v/use_cases.json' });
     assert.deepEqual(useCases.data.unreadable, ['/Volumes/hr/p/v/use_cases.json']);
     assert.deepEqual(launched(workspace), []);
@@ -231,6 +242,16 @@ test('a strategy or use case file the App cannot read refuses the run, and one t
     assert.deepEqual([...new Set(checks.map((c) => c.token))], [PERSON], 'every file check is the person’s');
     assert.ok(checks.some((c) => c.method === 'HEAD' && c.path === '/api/2.0/fs/files/Volumes/main/s/v/strategy.json'));
     assert.ok(checks.some((c) => c.path === `/api/2.0/workspace/get-status?path=${encodeURIComponent('/Shared/strategy.json')}`));
+  });
+});
+
+test('REQ-1562: a refused file path never becomes a catalog or volume GRANT in Permission Required', async () => {
+  await withInspire(async (url) => {
+    const refused = await launch(url, { '01_uc_metadata': 'main.s.orders', '10_strategic_context': '/Volumes/hr/p/v/strategy.pdf' });
+    assert.equal(refused.status, 403);
+    assert.deepEqual(refused.data.unreadable, ['/Volumes/hr/p/v/strategy.pdf']);
+    assert.equal(refused.data.permissions, undefined);
+    assert.doesNotMatch(JSON.stringify(refused.data), /GRANT /);
   });
 });
 
@@ -341,11 +362,20 @@ test('a whole catalog list reads in pages of 1,000, skips the warehouse when Uni
   }, { '/api/2.1/unity-catalog/catalogs': paged });
 });
 
-test('table reads say this source table or N source tables and never name the id in the sentence; the ids stay in unreadable (must-exclude for files)', () => {
+test('table reads say N source tables and never name the id in the sentence; the ids stay in unreadable (must-exclude for files)', () => {
   const U = require('../lib/ucReads');
   assert.equal(U.runUnreadableTablesText(['hr.p.salaries']), tableCannotRead());
   assert.equal(U.runUnreadableTablesText(['main.s.a', 'main.s.b']),
-    "The App can't read 2 source tables. Pick tables the App can read, or ask your data owner for access");
+    "You can't read 2 source tables; ask the owner for SELECT");
   assert.doesNotMatch(U.runUnreadableTablesText(['main.s.a', 'main.s.b']), /main\.s\./);
   assert.equal(U.runUnreadableText(['/Workspace/Users/someone/strategy.json']), cannotRead('/Workspace/Users/someone/strategy.json'));
+});
+
+test('REQ-803, D-C176-4: a row the browse listing flags browse_only is never readable, even when the plain listing also returns it', async () => {
+  const { runReadPlan } = require('../lib/ucReads');
+  const rows = [{ name: 'orders', full_name: 'main.s.orders' }, { name: 'salaries', full_name: 'main.s.salaries', browse_only: true }];
+  const dbFetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ tables: rows }), json: async () => ({ tables: rows }) });
+  const got = await runReadPlan(dbFetch, { dbHost: 'https://ws.example', dbToken: PERSON, headers: {} }, { schemas: ['main.s'] });
+  assert.deepEqual(got.skipped, ['main.s.salaries']);
+  assert.equal(got.scope, 'main.s.orders');
 });

@@ -36,7 +36,7 @@ test('Results lands on Use cases: the nav lists Use cases and Overview in that o
   const { page } = ui;
   try {
     await nav(page).waitFor();
-    assert.deepEqual((await nav(page).locator('[data-results-nav-item]').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim().replace(/ \d+$/, '')), ['Use cases', 'Overview']);
+    assert.deepEqual((await nav(page).locator('[data-results-nav-item]').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim().replace(/ \d+$/, '')), ['Use cases', 'Overview', 'Value Map']);
     assert.equal(await item(page, 'Use cases').getAttribute('aria-current'), 'page');
     assert.equal(await item(page, 'Overview').getAttribute('aria-current'), null);
     assert.match(await item(page, 'Use cases').innerText(), /6/, 'Use cases carries its count');
@@ -74,7 +74,7 @@ test('the Domains tree folds and unfolds, and a domain narrows the cards', async
   }
 });
 
-test('Overview shows the executive summary first, then the figure tiles, then the value map, with no use-case table, no build order and no cards; an MVP tile leads back to the cards it filters', async () => {
+test('Overview shows the executive summary first, then the figure tiles, with no value map (REQ-1551: it has its own tab), no use-case table, no build order and no cards; an MVP tile leads back to the cards it filters', async () => {
   const ui = await open();
   const { page } = ui;
   try {
@@ -85,10 +85,11 @@ test('Overview shows the executive summary first, then the figure tiles, then th
     await mvps(page).waitFor();
     assert.equal(await figures(page).locator('[data-stat="Use Cases"]').count(), 1);
     // REQ-657 (Amr 2 Dec: "Executve summary at bottom, are you serious, should be top, with starts, then graph"): the summary, then the figures, then the value map.
-    const order = await page.evaluate(() => ['[data-executive-summary]', 'section[aria-label="Figures of this run"]', '[data-value-map]']
+    const order = await page.evaluate(() => ['[data-executive-summary]', 'section[aria-label="Figures of this run"]']
       .map((sel) => { const el = document.querySelector(sel); return el ? Math.round(el.getBoundingClientRect().top + window.scrollY) : null; }));
-    assert.ok(order.every((y) => y != null), `summary, figures and value map all show on Overview: ${order}`);
-    assert.ok(order[0] < order[1] && order[1] < order[2], `REQ-657: executive summary first, then the figures, then the graph (tops ${order})`);
+    assert.ok(order.every((y) => y != null), `summary and figures show on Overview: ${order}`);
+    assert.ok(order[0] < order[1], `REQ-657: executive summary first, then the figures (tops ${order})`);
+    assert.equal(await page.locator('[data-value-map]').count(), 0, 'REQ-1551: the value map is not on Overview');
     // REQ-657: no use-case table on Overview (neither the All use cases table nor the per-use-case value rows), no Suggested build order, no Download Excel.
     assert.equal(await page.locator('[data-overview-table]').count(), 0, 'REQ-657: no All use cases table on Overview');
     assert.equal(await page.locator('[data-value-run-panel] table, [data-value-row]').count(), 0, 'REQ-657: no per-use-case value table on Overview');
@@ -148,12 +149,12 @@ test('the view lives in the URL: it survives a reload and Back returns to the vi
   }
 });
 
-test('at 390 px the nav is a row of 2 tabs above the content and no view scrolls sideways', async () => {
+test('at 390 px the nav is a row of 3 tabs above the content and no view scrolls sideways', async () => {
   const ui = await open({ init: (page) => page.setViewportSize({ width: 390, height: 800 }) });
   const { page } = ui;
   try {
     await nav(page).waitFor();
-    const tabs = await Promise.all(['Use cases', 'Overview'].map((n) => item(page, n).boundingBox()));
+    const tabs = await Promise.all(['Use cases', 'Overview', 'Value Map'].map((n) => item(page, n).boundingBox()));
     assert.ok(tabs.every((b) => Math.abs(b.y - tabs[0].y) < 2), `one row: ${JSON.stringify(tabs)}`);
     const cardTop = (await cards(page).first().boundingBox()).y;
     assert.ok(tabs.every((b) => b.y + b.height <= cardTop), 'tabs sit above the cards');

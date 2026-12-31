@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import { pickerLabel, restoredProfile } from '../lib/profilePicker';
 import { createPortal } from 'react-dom';
 import UcIcon from '../components/UcIcon';
 import { TABLE_ELECTION_DECIDE, TABLE_ELECTION_VALID, canonicalTableElection } from '../lib/tableElection';
@@ -76,11 +77,13 @@ import { responseError } from '../lib/apiClient';
 import { placeholderWords } from '../lib/placeholderWords';
 import { inspireScoreFromUc, nameOfUseCase } from '../lib/useCaseFields';
 import { counted } from '../lib/plural';
-import { catalogListNote, droppedCatalogNames, pickedScope, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
+import { catalogListNote, droppedCatalogNames, pickedScope, restoredWholeCatalogs, savedWholeCatalogs, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
 import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVERY_STANDARD, DISCOVERY_TYPE_DEFAULT, discoveryTypeOf } from '../lib/discoveryType';
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
 import { withStartDeadline } from '../lib/startDeadline';
+import { followLaunch } from '../lib/launchPoll';
+import { askRunCheck, RUN_CHECK_POLL_MAX_MS } from '../lib/runCheckAsk';
 
 /* ─── Constants — notebook v1.2.0 widget `05_use_cases_quality` ─── */
 const QUALITY_OPTIONS = ['Good', 'High', 'Ultra High'];
@@ -200,7 +203,7 @@ const LISTS = ['customPriorities', 'selectedCatalogs', 'selectedSchemas', 'selec
 
 function draftFormOf(params, form) {
   const priorityChecks = Object.fromEntries(Object.entries(form.priorityChecks).filter(([, on]) => on === true));
-  return { ...form, priorityChecks, tableScopes: form.tableScopes, params: Object.fromEntries(DRAFT_PARAMS.map((key) => [key, params[key]])) };
+  return { ...form, priorityChecks, wholeCatalogs: savedWholeCatalogs(form), tableScopes: form.tableScopes, params: Object.fromEntries(DRAFT_PARAMS.map((key) => [key, params[key]])) };
 }
 
 const PRISTINE_FORM = JSON.stringify(draftFormOf(defaultParams(''), FORM_DEFAULTS));
@@ -208,7 +211,6 @@ const PRISTINE_FORM = JSON.stringify(draftFormOf(defaultParams(''), FORM_DEFAULT
 function restoredForm(draft) {
   const spec = draft && draft.step === START_DRAFT_STEP ? draft.spec : null;
   if (!spec || typeof spec !== 'object') return null;
-  const listOf = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
   const checks = (v, fallback) => (v && typeof v === 'object' && !Array.isArray(v)
     ? Object.fromEntries(Object.entries(v).filter(([, on]) => typeof on === 'boolean')) : fallback);
   const saved = spec.params && typeof spec.params === 'object' ? spec.params : {};
@@ -219,10 +221,7 @@ function restoredForm(draft) {
     ...Object.fromEntries(LISTS.map((key) => [key, Array.isArray(spec[key]) ? spec[key].filter((x) => typeof x === 'string') : []])),
     // A draft saved before wholeCatalogs existed took every listed catalog as whole, so it restores that way. A catalog with a picked
     // schema or table under it is not whole (REQ-388), so a profile saved before that fix restores without the stale flag.
-    wholeCatalogs: wholeCatalogsWithoutPicks(
-      (Array.isArray(spec.wholeCatalogs) ? spec.wholeCatalogs : Array.isArray(spec.selectedCatalogs) ? spec.selectedCatalogs : [])
-        .filter((x) => typeof x === 'string'),
-      listOf(spec.selectedSchemas), listOf(spec.selectedTables)),
+    wholeCatalogs: restoredWholeCatalogs(spec),
     tableScopes: scopesFromObject(spec.tableScopes).scopes,
     dataFilterLabel: restoredLabel(spec.dataFilterLabel),
     relationships: restoredRelationshipList(spec.relationships),
@@ -244,6 +243,7 @@ const NOOP = () => {};
 
 const NO_SCOPES = {};
 const NO_SCOPE = { catalogs: [], schemas: [], tables: [] };
+const SAVE_NAME_WHY = 'Name the profile to save it.';
 export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpenResults, step, wiz }) {
   const wizMode = Boolean(step);
   const { databricksHost, token, notebookPath, warehouseId, inspireDatabase, serverEnvHasPat } = settings;
@@ -254,7 +254,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [draftBack, setDraftBack] = useState(Boolean(draft));
   const start = draft || FORM_DEFAULTS;
   // The profile the form was loaded from, with its saved settings (REQ-364). Declared before the draft effect, which saves it.
-  const [loadedProfile, setLoadedProfile] = useState(start.profile || null);
+  const [loadedProfile, setLoadedProfile] = useState(restoredProfile(start.profile));
   const [profileQuery, setProfileQuery] = useState('');
 
   // ── Widget params (must match notebook widget names exactly) ──
@@ -298,7 +298,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // ── Launch state ──
   const [launching, setLaunching] = useState(false);
+  const launchInFlight = useRef(false); // C69-DOUBLE-LAUNCH: state lags a double click, so one press at a time is held here
   const [launchError, setLaunchError] = useState('');
+  const [launchNote, setLaunchNote] = useState(''); // C65-RUNLAUNCH-SYNC: what a launch that answered 202 is waiting on, in words
   const [launchId, setLaunchId] = useState(null); // REQ-585 9: the pending launch's session id; useServerCount reads how many tables the App has labelled for it
   const labelCount = useServerCount(settings, launchId);
   const labelProgress = labelCount.total > 0 ? labelCount : null;
@@ -535,6 +537,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     [selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs, inspireBlocked, wiz?.chosen]); // eslint-disable-line react-hooks/exhaustive-deps
   // RC5-JOIN-01: the wizard's grid pick of a schema or catalog expands to its tables (the listing Data Management reads), so Relationships sees them.
   const wizListing = useDataTables({ scope: Array.isArray(wiz?.chosen) ? scope : NO_SCOPE, scopes: tableScopes, apiFetch, warehouseId });
+  // REQ-171: the find path has no grid picks; the tables the Filters step scoped are the tables the plan may read, and each planned run keeps its own (the backend narrows).
+  const wizFindScope = Boolean(wiz) && !Array.isArray(wiz?.chosen); // a boolean, not `wiz`: the wizard rebuilds that object every render, which would re-run the onState effect forever (REQ-603)
+  const scopePicks = useMemo(() => (wizFindScope ? { ...scope, tables: [...new Set([...(scope.tables || []), ...Object.keys(tableScopes)])] } : scope), [scope, tableScopes, wizFindScope]);
   const scopeTables = useMemo(() => (Array.isArray(wiz?.chosen) ? wizListing.tables : pickedTableNames(tableScopes, scope)), [tableScopes, scope, wiz?.chosen, wizListing.tables.join('\n')]); // eslint-disable-line react-hooks/exhaustive-deps
   // RC7-B-07: the basket and the footer count what the person picked; `scope` is what the run reads (a schema Inspire cannot read yet is left out of it).
   const pickedAll = useMemo(() => pickedScope(selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs.filter((c) => !inspireBlocked.has(c))),
@@ -727,7 +732,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     electionTouched, discoveryTouched, strategyTouched, prioritiesTouched,
   }), [params, priorityChecks, customPriorities, strategyBase, selectedCatalogs, wholeCatalogs, selectedSchemas, selectedTables, handScopes, dataFilterLabel, relationships,
     electionTouched, discoveryTouched, strategyTouched, prioritiesTouched]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (wizMode) return;
     if (JSON.stringify(draftForm) === PRISTINE_FORM && !loadedProfile) clearWizardDraft(draftKey);
     else writeWizardDraft(draftKey, { stamp: START_DRAFT_STAMP, spec: draftForm, step: START_DRAFT_STEP, profile: loadedProfile });
@@ -905,7 +910,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const profileCards = [{ id: '', label: 'No profile', icon: User, disabled: profileBusy || launching },
     ...[...(loadedProfile ? [loadedProfile] : []), ...profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id)].map((p) => ({
       id: p.profile_id, icon: Bookmark, disabled: profileBusy || launching, detail: profileDetail(p),
-      label: p.profile_id === loadedProfile?.profile_id && !sameSettings(draftForm, loadedProfile.spec) ? `${p.name} (changed)` : p.name }))];
+      label: pickerLabel(p.name, p.profile_id === loadedProfile?.profile_id, !loadedProfile || sameSettings(draftForm, loadedProfile.spec)) }))];
   const profileNamed = (name) => profiles.find((p) => String(p.name).trim().toLowerCase() === String(name || '').trim().toLowerCase()) || null;
 
   const saveAndRun = async () => {
@@ -937,6 +942,15 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // The launch itself: the grant check, then the run. A profile id links the run to its profile once it is submitted.
   const launchNow = async (profileId = '') => {
+    if (launchInFlight.current) return;
+    launchInFlight.current = true;
+    try {
+      await launchNowOnce(profileId);
+    } finally {
+      launchInFlight.current = false;
+    }
+  };
+  const launchNowOnce = async (profileId = '') => {
     setLaunching(true);
     setLaunchError('');
     const finalParams = { ...params };
@@ -953,35 +967,38 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       // REQ-585 9: while the launch request is pending, ask how many tables the App has labelled so far.
       setLaunchId(finalParams['14_session_id']);
       try {
-        const data = await withStartDeadline((signal) => apiFetch('/api/run', {
-          method: 'POST',
-          signal,
-          body: JSON.stringify({
-            notebook_path: notebookPath,
-            params: finalParams,
-            warehouse_id: warehouseId,
-            profile_id: profileId || undefined,
-          }),
-        }), { label: 'The launch' });
+        // REQ-793 + C65-RUNLAUNCH: a slow scope answers launch_pending (202, with the launch id); the same body is asked again and joins that launch, and followLaunch keeps following a launch that still says `starting`
+        const launchBody = JSON.stringify({
+          notebook_path: notebookPath,
+          params: finalParams,
+          warehouse_id: warehouseId,
+          profile_id: profileId || undefined,
+        });
+        const data = await withStartDeadline(async (signal) => {
+          // a launch that answers `starting` is followed by its id (no second request); one that answers `launch_pending` without an id is asked again with the same body, which joins it
+          for (;;) {
+            const got = await followLaunch(await apiFetch('/api/run', { method: 'POST', signal, body: launchBody }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote });
+            if (!got?.launch_pending) return got;
+            await new Promise((resolve) => setTimeout(resolve, Math.min(Math.max(Number(got.retry_after_ms) || 3000, 500), 10000)));
+          }
+        }, { label: 'The launch', ms: RUN_CHECK_POLL_MAX_MS + 60000 });
+        const runSession = data.session_id ? String(data.session_id) : finalParams['14_session_id']; // C69-DOUBLE-LAUNCH: a joined launch belongs to the first press's session
         clearWizardDraft(draftKey);
-        rememberRunCurrency(finalParams['14_session_id'], finalParams.currency);
+        rememberRunCurrency(runSession, finalParams.currency);
         update('inspireDatabase', finalParams['02_inspire_database']);
-        onLaunched?.(finalParams['14_session_id'], data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
+        onLaunched?.(runSession, data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
           Array.isArray(data.warning_details) ? data.warning_details : []);
       } catch (err) {
         setLaunchError(parseApiErrorMessage(err.message));
       } finally {
         setLaunchId(null);
+        setLaunchNote('');
         setLaunching(false);
       }
     };
     try {
-      const check = await withStartDeadline((signal) => apiFetch('/api/run/check', {
-        raise: false,
-        method: 'POST',
-        signal,
-        body: JSON.stringify({ params: finalParams, warehouse_id: warehouseId }),
-      }), { label: 'The launch check' });
+      const check = await withStartDeadline((signal) => askRunCheck(apiFetch, JSON.stringify({ params: finalParams, warehouse_id: warehouseId }), { signal }),
+        { label: 'The launch check' }); // REQ-793: a large scope answers pending first; the check is asked again until it settles
       if (Array.isArray(check.pending) && check.pending.length) { // REQ-C47-WALK-B4: a 200 with `pending` is not ready; nothing starts, the person retries Start
         setLaunchError(`Still checking ${check.pending.join(', ')}, so nothing was started. Press Start run again in a minute.`);
         setLaunching(false);
@@ -1003,14 +1020,15 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // The wizard shell's handle on this form: the notebook params it holds, the start (no save-profile question) and the finish.
   const profileToStart = loadedProfile && sameSettings(draftForm, loadedProfile.spec) ? loadedProfile.profile_id : '';
-  const launchParams = () => {
+  // withScope: the start sends the Table Scope the Filters step holds (REQ-171); the run checks ask with the label only, as their tables are a subset.
+  const launchParams = (withScope = false) => {
     const out = {};
     Object.entries(params).forEach(([key, value]) => {
       if (WIZ_PARAM_KEY.test(key) && (key !== '04_table_election' || !wiz?.findPath)) out[key] = value;
     });
     if (!wiz?.findPath) out['01_uc_metadata'] = params['01_uc_metadata'];
     out.currency = params.currency || DEFAULT_CURRENCY;
-    const labelText = launchTableScopeText({}, {}, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)); // the label the Filters step takes reaches every planned run (C38-02)
+    const labelText = launchTableScopeText(withScope ? tableScopes : {}, withScope ? scopePicks : {}, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)); // the label the Filters step takes reaches every planned run (C38-02)
     if (labelText) out['17_table_scope'] = labelText;
     out['15_operation'] = 'Discover Use Cases'; // REQ-578: the Discover path of the wizard has no Operation choice
     return out;
@@ -1031,11 +1049,19 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizHasData = Boolean(params['01_uc_metadata']);
   const wizProfile = loadedProfile ? loadedProfile.profile_id : '';
   const wizOnState = wiz?.onState;
-  const wizTableScope = useMemo(() => launchTableScope(tableScopes, scope, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scope, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
+  const wizTableScope = useMemo(() => launchTableScope(tableScopes, scopePicks, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scopePicks, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
+  // REQ-369: a reload gives the wizard its draft back; the table scopes (columns left out) in it come back here once, never over picks made on this page.
+  const wizSavedScopes = wiz?.tableScopes;
+  const wizRestorePending = Boolean(wizSavedScopes && Object.keys(wizSavedScopes).length && !Object.keys(handScopes || {}).length);
   useEffect(() => {
-    wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
+    if (!wizMode || !wizSavedScopes || Object.keys(handScopes || {}).length) return;
+    const back = scopesFromObject(wizSavedScopes).scopes;
+    if (Object.keys(back).length) { setTableScopes(back); setFocusMode('hand'); }
+  }, [wizSavedScopes]);
+  useEffect(() => {
+    wizOnState?.({ tableScopes: wizRestorePending ? undefined : handScopes, business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, launchNote, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
-  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
+  }, [wizOnState, handScopes, wizRestorePending, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, launchNote, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
 
   // Get Started asks to save the settings as a profile. A loaded profile whose settings are unchanged runs without asking.
   const handleLaunch = () => {
@@ -1122,7 +1148,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       : dataFilterProblems.length ? `Fix the data filters: ${dataFilterProblems[0]}`
       : bestOfBestInvalid ? 'Fix Best of Best stars: use a whole number from 0 to 100, or leave it empty.'
         : ['refused', 'error'].includes(outputCheck.state) ? 'Change the Generation Path: go/inspire cannot write to it.' : '';
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (advancedProblem) setShowAdvanced(true);
   }, [advancedProblem]);
 
@@ -1234,14 +1260,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     {/* The loaded profile is its own option, so the picker shows its name even when the list below does not carry it (REQ-390). */}
                     {loadedProfile && (
                       <option value={loadedProfile.profile_id}>
-                        {sameSettings(draftForm, loadedProfile.spec) ? loadedProfile.name : `${loadedProfile.name} (changed)`}
+                        {pickerLabel(loadedProfile.name, true, sameSettings(draftForm, loadedProfile.spec))}
                       </option>
                     )}
                     {profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id && p.name.toLowerCase().includes(profileQuery.trim().toLowerCase())).map((p) => <option key={p.profile_id} value={p.profile_id}>{profileLabel(p)}</option>)}
                   </select>
                   {/* Most used: no usage field on a profile, so the first 3 in the list's own order. */}
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary"><span>Most used:</span>
-                    {profiles.slice(0, 3).map((p) => <button key={p.profile_id} type="button" disabled={profileBusy || launching} onClick={() => pickProfile(p.profile_id)}
+                    {profiles.slice(0, 3).map((p) => <button data-tone="secondary" key={p.profile_id} type="button" disabled={profileBusy || launching} onClick={() => pickProfile(p.profile_id)}
                       className="rounded-full border border-border bg-surface px-2.5 py-1 text-text-primary hover:bg-bg-subtle">{p.name}</button>)}
                   </div>
                   </div>
@@ -1258,7 +1284,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     : `You changed the profile ${loadedProfile.name}. Start run asks whether to save these settings.`}
                 </p>
               )}
-              {profilesError && <PlainMessage text={profilesError} role="alert" data-launch-profile-error="" className="mt-2 text-xs text-error-fg" />}
+              {profilesError && <PlainMessage text={profilesError} role="status" data-launch-profile-error="" className="mt-2 text-xs text-text-secondary" />}
             </Field>
   );
   const ucField = (
@@ -1275,7 +1301,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     <div className="flex items-center gap-2 mb-2">
                       <ShoppingCart size={14} className="text-text-secondary" />
                       <span className="text-xs font-bold text-text-primary">Selected Metadata</span>
-                      <span className="text-xs text-text-tertiary ms-auto">
+                      <span data-scope-summary="" className="text-xs text-text-tertiary ms-auto">
                         {scopeText}
                       </span>
                     </div>
@@ -1289,7 +1315,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         <span key={`${i}-${t}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface text-text-primary text-xs font-medium border border-border">
                           <UcIcon kind="table" size={14} />
                           {t.split('.').pop()}
-                          <button aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                           {tableScopeOf(tableScopes, t) && (
                             <span data-table-scope-summary={t} className="text-text-secondary ms-0.5">{tableScopeSummary(tableScopeOf(tableScopes, t))}</span>
                           )}
@@ -1298,14 +1324,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       {selectedSchemas.map((s, i) => (
                         <span key={`${i}-${s}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           {s}
-                          <button aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                         </span>
                       ))}
                       {selectedCatalogs.filter((c) => !inspireBlocked.has(c)).map((c, i) => (
                         <span key={`${i}-${c}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           <UcIcon kind="catalog" size={14} />
                           {c}
-                          <button aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                         </span>
                       ))}
                     </div>
@@ -1313,7 +1339,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 )}
 
                 {/* Collapsible picker toggle */}
-                <button
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setPickerExpanded(!pickerExpanded)}
                   className="flex items-center gap-2 mb-2 min-h-6 text-xs font-semibold text-text-secondary hover:text-text-primary transition-smooth"
@@ -1380,7 +1406,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                             {c.partial ? (
                               <div data-catalog-partial={c.name} className="px-2.5 pb-1.5 text-xs text-warning-fg">
                                 go/inspire can read only part of this catalog.{' '}
-                                <button type="button" className="font-semibold underline" onClick={() => raisePermissions(grantOfCatalog(catalogPermissions, c))}>Show the missing grant</button>
+                                <button data-tone="secondary" type="button" className="font-semibold underline" onClick={() => raisePermissions(grantOfCatalog(catalogPermissions, c))}>Show the missing grant</button>
                               </div>
                             ) : null}
                           </>
@@ -1443,7 +1469,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                                                 {loadingTables && <Loader2 data-tables-loading="" size={14} className="animate-spin text-text-tertiary" />}
                       </div>
                       {pickableTables.length > 0 && (
-                        <button
+                        <button data-tone="secondary"
                           type="button"
                           onClick={toggleAllTables}
                           className="mb-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-smooth border border-border hover:border-border-strong text-text-secondary hover:text-db-red-fg"
@@ -1509,7 +1535,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   const active = params['03_discovery_type'] === opt.key;
                   const Icon = opt.icon;
                   return (
-                    <button
+                    <button data-tone="secondary"
                       key={opt.key}
                       type="button"
                       data-discovery-option={opt.key}
@@ -1560,7 +1586,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   {BUSINESS_PRIORITIES.map((bp) => {
                     const active = !!priorityChecks[bp.key];
                     return (
-                      <button
+                      <button data-tone="secondary"
                         key={bp.key}
                         type="button"
                         onClick={() => toggleBuiltInPriority(bp.key)}
@@ -1585,7 +1611,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     >
                       <Target size={14} className="text-db-red-fg shrink-0" />
                       <span className="truncate" title={name}>{name}</span>
-                      <button
+                      <button data-tone="secondary"
                         type="button"
                         aria-label={`Remove ${name}`}
                         onClick={() => removeCustomPriority(name)}
@@ -1611,7 +1637,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     aria-label="Add your own business priority"
                     className="flex-1 px-3 py-2 text-sm border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth"
                   />
-                  <button
+                  <button data-tone="secondary"
                     type="button"
                     onClick={addCustomPriority}
                     disabled={!customPriorityDraft.trim()}
@@ -1638,7 +1664,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   );
   const strategyBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-strategy">
-                <button
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setShowStrategy(!showStrategy)}
                   aria-expanded={showStrategy}
@@ -1680,7 +1706,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const findScope = useMemo(() => (Array.isArray(wiz?.found) ? pickedScope([...new Set(wiz.found.map((x) => x.split('.')[0]))], [], wiz.found, []) : null), [wiz?.found]); // eslint-disable-line react-hooks/exhaustive-deps
   const dataFilterBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-data-filters">
-                <button
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setShowDataFilters(!showDataFilters)}
                   aria-expanded={showDataFilters}
@@ -1756,7 +1782,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     {QUALITY_OPTIONS.map((q) => {
                       const active = params['05_use_cases_quality'] === q;
                       return (
-                        <button
+                        <button data-tone="secondary"
                           key={q}
                           type="button"
                           onClick={() => updateParam('05_use_cases_quality', q)}
@@ -1830,7 +1856,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     settings: (
       <>
         {discoveryField}
-        <button type="button" data-wiz-more-settings="" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}
+        <button data-tone="secondary" type="button" data-wiz-more-settings="" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}
           className="text-sm font-semibold text-primary-fg hover:underline">
           More settings
         </button>
@@ -1862,7 +1888,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             ['Recent runs', History, () => { setShowRecentRuns(true); setExperimentsOverviewExpanded(true); }],
             ['How go/inspire keeps your data private', Shield, () => setShowPrivacyNote(true)],
           ].map(([label, Icon, onClick]) => (
-            <button key={label} type="button" aria-label={label} title={label} onClick={onClick}
+            <button data-tone="secondary" key={label} type="button" aria-label={label} title={label} onClick={onClick}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-text-secondary hover:text-text-primary hover:border-border-strong glow-focus transition-smooth">
               <Icon size={16} aria-hidden="true" />
             </button>
@@ -1870,7 +1896,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
         {draftBack && (
           <div role="note" aria-label="Your draft" data-launch-draft="" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-info-bg px-3 py-2 text-[12px] text-text-primary">
             <span>{DRAFT_BACK_NOTE}</span>
-            <button type="button" data-launch-start-over="" onClick={startOver} className="text-[12px] font-medium text-db-red-fg underline-offset-2 hover:underline glow-focus">{DRAFT_START_OVER}</button>
+            <button data-tone="secondary" type="button" data-launch-start-over="" onClick={startOver} className="text-[12px] font-medium text-db-red-fg underline-offset-2 hover:underline glow-focus">{DRAFT_START_OVER}</button>
           </div>
         )}
       </div>
@@ -1881,7 +1907,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
           className="mb-8 rounded-xl border border-border bg-surface/80 backdrop-blur-sm shadow-sm overflow-hidden"
           aria-label="Discovery Overview"
         >
-          <button
+          <button data-tone="secondary"
             type="button"
             onClick={() => setExperimentsOverviewExpanded((v) => !v)}
             className="flex w-full items-center gap-3 px-5 py-3 border-b border-border bg-bg-subtle/50 text-start transition-colors hover:bg-bg-subtle/80"
@@ -1979,7 +2005,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <button
+                          <button data-tone="secondary"
                             type="button"
                             onClick={() => onQuickViewToggle(s.session_id)}
                             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -1998,7 +2024,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                             />
                           </button>
                           {typeof onOpenResults === 'function' && (
-                            <button
+                            <button data-tone="secondary"
                               type="button"
                               onClick={() => onOpenResults(sidStr)}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:border-db-red/40 hover:text-db-red-fg transition-colors"
@@ -2111,7 +2137,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             SECTION 2: ADVANCED (Collapsible)
            ═══════════════════════════════════════════════ */}
         <section className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
-          <button
+          <button data-tone="secondary"
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
             aria-expanded={showAdvanced}
@@ -2231,6 +2257,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             )}
           </Button>
         </div>
+        {launching && launchNote && <p id="launch-note" data-launch-note="" role="status" className="text-xs text-text-secondary mt-2 text-center">{launchNote}</p>}
         {launchBlock && !launching && <p id="launch-block" data-launch-block="" role="status" className="text-xs text-text-secondary mt-2 text-center">{launchBlock}</p>}
         {saveAsk && (
           <ModalDialog titleId="launch-save-profile-title" title="Save these settings as a business profile?"
@@ -2241,7 +2268,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <Button variant="secondary" data-launch-run-unsaved="" onClick={runWithoutSaving} disabled={saving}>
                   Run without saving
                 </Button>
-                <Button data-launch-save-run="" onClick={saveAndRun} disabled={saving || !saveAsk.name.trim()}>
+                <Button data-launch-save-run="" onClick={saveAndRun} disabled={saving || !saveAsk.name.trim()} title={!saving && !saveAsk.name.trim() ? SAVE_NAME_WHY : undefined} aria-describedby={!saving && !saveAsk.name.trim() ? 'launch-save-why' : undefined}>
                   {saving ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Saving…</> : profileNamed(saveAsk.name) && saveAsk.confirmReplace ? 'Replace and run' : 'Save and run'}
                 </Button>
               </>
@@ -2252,6 +2279,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 onChange={(e) => setSaveAsk({ name: e.target.value, confirmReplace: false })}
                 className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary glow-focus" />
             </label>
+            {!saving && !saveAsk.name.trim() && <p id="launch-save-why" data-save-why="" className="text-xs text-text-secondary">{SAVE_NAME_WHY}</p>}
             {profileNamed(saveAsk.name) && !saveAsk.confirmReplace && (
               <p data-launch-profile-replace="" className="text-xs text-warning-fg">
                 A profile named {profileNamed(saveAsk.name).name} already exists. Saving replaces it.
@@ -2403,7 +2431,7 @@ function PickerList({ items, selected, onToggle, getKey, getLabel, extraOf = () 
               <div key={key} className={need.length ? 'flex items-start' : undefined}>
               {requestBox}
               <div className={need.length ? 'min-w-0 flex-1' : undefined}>
-              <button
+              <button data-tone="secondary"
                 type="button"
                 title={label}
                 disabled={Boolean(reason)}

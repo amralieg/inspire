@@ -15,7 +15,7 @@ dbutils.widgets.text("inspire_database", "", "3. Inspire tracking: catalog._insp
 dbutils.widgets.text("session_id", "", "4. Session ID")
 dbutils.widgets.text("business_name", "Demo", "5. Business display name (fallback display_name)")
 dbutils.widgets.text("demo_schema", "", "6. Demo schema name (under inspire_catalog)")
-dbutils.widgets.text("warehouse_id", "", "7. SQL warehouse (SP CAN_USE)")
+dbutils.widgets.text("warehouse_id", "", "7. SQL warehouse (SP CAN_MANAGE)")
 dbutils.widgets.text("app_sp_application_id", "", "8. Inspire App service principal applicationId")
 dbutils.widgets.text("plant_kind_signals", "yes", "9. Add the tables that show every use-case kind (yes or no)")
 dbutils.widgets.text("chat_model", "", "10. Chat model to try first (empty: the best one this workspace serves)")
@@ -112,7 +112,7 @@ def _resolve_app_sp_application_id(explicit_id):
     return None
 
 
-def _grant_warehouse_can_use(sp_app_id, wh_id):
+def _grant_warehouse_can_manage(sp_app_id, wh_id):
     if not sp_app_id or not wh_id:
         return
     try:
@@ -128,13 +128,13 @@ def _grant_warehouse_can_use(sp_app_id, wh_id):
             },
             json={
                 "access_control_list": [
-                    {"service_principal_name": sp_app_id, "permission_level": "CAN_USE"}
+                    {"service_principal_name": sp_app_id, "permission_level": "CAN_MANAGE"}
                 ]
             },
             timeout=60,
         )
         if resp.status_code == 200:
-            print(f"  ✓ CAN_USE on warehouse {wh_id}")
+            print(f"  ✓ CAN_MANAGE on warehouse {wh_id}")
         else:
             print(f"  warehouse grant note: {resp.status_code} {resp.text[:200]}")
     except Exception as e:
@@ -185,7 +185,7 @@ def _grant_inspire_app_service_principal(sp_app_id, catalog, track_schema, demo_
     except Exception as e:
         print(f"  browse-other-catalogs note: {e}")
 
-    _grant_warehouse_can_use(sp_app_id, warehouse_id)
+    _grant_warehouse_can_manage(sp_app_id, warehouse_id)
     print("Service principal grants complete.")
 
 
@@ -1255,6 +1255,21 @@ import re
 import time
 
 CHAT_TASK = "llm/v1/chat"
+
+
+def _chat_content_text(content):
+    """Text of a chat message content: a string, or a list of content parts (strings or {"type": "text", "text": ...})."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, dict):
+        if content.get("type", "text") != "text":
+            return ""
+        return _chat_content_text(content.get("text") if content.get("text") is not None else content.get("content"))
+    if isinstance(content, (list, tuple)):
+        return "".join(_chat_content_text(part) for part in content)
+    return str(content)
 NOT_CHAT_MODEL = re.compile(r"embed|\bbge\b|\bgte\b|rerank|whisper|\btts\b|image|moderation|guard", re.I)
 CHAT_UNUSABLE_STATUS = (400, 401, 403, 404)
 CHAT_BUSY_STATUS = (429, 503)
@@ -1287,6 +1302,29 @@ def _listed_chat_models(host, token, http):
     return sorted(dict.fromkeys(names), key=_chat_model_order)
 
 
+GATEWAY_MODEL_PREFIX = "system.ai."
+GATEWAY_MODEL_LISTS = ("/ai-gateway/codex/v1/models", "/ai-gateway/anthropic/v1/models")
+GATEWAY_CHAT_PATH = "/ai-gateway/mlflow/v1/chat/completions"
+
+
+def _gateway_chat_models(host, token, http):
+    names = []
+    for path in GATEWAY_MODEL_LISTS:
+        try:
+            resp = http.get(f"{host}{path}", headers={"Authorization": f"Bearer {token}"}, timeout=60)
+            answer = resp.json() if resp.status_code < 400 else {}
+        except Exception:
+            continue
+        rows = [m.get("slug") for m in (answer.get("models") or []) if isinstance(m, dict)]
+        rows += [m.get("id") for m in (answer.get("data") or []) if isinstance(m, dict)]
+        names += [str(n) for n in rows if str(n or "").startswith(GATEWAY_MODEL_PREFIX)]
+    return sorted(dict.fromkeys(names), key=_chat_model_order)
+
+
+def _gateway_name(name):
+    return GATEWAY_MODEL_PREFIX + name[len("databricks-"):] if name.startswith("databricks-") and len(name) > 11 else ""
+
+
 def _busy_wait(attempt, retry_after=""):
     try:
         asked = float(str(retry_after or "").strip())
@@ -1313,18 +1351,29 @@ def _post_chat(http, url, headers, payload, sleep=time.sleep):
 def _complete_with_chat_model(host, token, prompt, preferred="", http=None, sleep=time.sleep):
     if http is None:
         import requests as http
-    listed = _listed_chat_models(host, token, http)
-    models = list(dict.fromkeys(([preferred] if preferred else []) + listed))
+    try:
+        listed = _listed_chat_models(host, token, http)
+    except RuntimeError:
+        listed = []
+    gateway = _gateway_chat_models(host, token, http)
+    models = []
+    for name in ([preferred] if preferred else []) + listed:
+        if _gateway_name(name) in gateway:
+            models.append(_gateway_name(name))
+        models.append(name)
+    models = list(dict.fromkeys(models + gateway))
     if not models:
         raise RuntimeError("No chat model is served to this run: the workspace lists no ready serving endpoint for chat "
                            f"({CHAT_TASK}). Ask a workspace admin to enable a Foundation Model API chat model, or name a "
-                           "chat endpoint in the chat_model widget.")
+                           "chat endpoint in the chat_model widget. On a workspace that enforces Unity Gateway, grant this run's identity EXECUTE "
+                           "on a system.ai model service (with USE CATALOG on system and USE SCHEMA on system.ai).")
     url = f"{host}/serving-endpoints/chat/completions"
+    gateway_url = f"{host}{GATEWAY_CHAT_PATH}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     tried = []
     for model in models:
         for max_tokens in CHAT_TOKEN_STEPS:
-            resp = _post_chat(http, url, headers, {"model": model, "messages": [{"role": "user", "content": prompt}],
+            resp = _post_chat(http, gateway_url if model.startswith(GATEWAY_MODEL_PREFIX) else url, headers, {"model": model, "messages": [{"role": "user", "content": prompt}],
                                                    "max_tokens": max_tokens}, sleep)
             if resp.status_code == 400 and "token" in resp.text.lower() and max_tokens != CHAT_TOKEN_STEPS[-1]:
                 continue
@@ -1333,7 +1382,7 @@ def _complete_with_chat_model(host, token, prompt, preferred="", http=None, slee
             tried.append(f"{model} (HTTP {resp.status_code}: {resp.text[:160]})")
             continue
         data = resp.json()
-        raw = ((((data.get("choices") or [{}])[0] or {}).get("message") or {}).get("content") or "").strip()
+        raw = _chat_content_text((((data.get("choices") or [{}])[0] or {}).get("message") or {}).get("content")).strip()
         if not raw:
             tried.append(f"{model} (empty answer)")
             continue
@@ -1617,11 +1666,16 @@ _grant_inspire_app_service_principal(
 # COMMAND ----------
 
 
+_task_values = {}
+
+
 def _set_task_value(key, value):
-    dbutils.jobs.taskValues.set(key=key, value=str(value) if value is not None else "")
+    _task_values[key] = str(value) if value is not None else ""
+    dbutils.jobs.taskValues.set(key=key, value=_task_values[key])
 
 
 _set_task_value("uc_metadata", uc_metadata)
+_set_task_value("readable_tables", json.dumps(sorted({t.replace("`", "").strip().lower() for t in tables})))
 _set_task_value("display_name", display_name)
 _set_task_value("business_name", business_name)
 _set_task_value("catalog", inspire_catalog)
@@ -1638,3 +1692,5 @@ for i, t in enumerate(tables):
     _set_task_value(f"table_{i}", t)
 
 print(f"Step 1 complete: {len(tables)} Delta tables with UC descriptions ready for Inspire.")
+
+dbutils.notebook.exit(json.dumps({k: _task_values[k] for k in _task_values}))

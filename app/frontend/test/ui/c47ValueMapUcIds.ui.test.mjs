@@ -31,7 +31,7 @@ test('C47-B14: every value map circle has its UC id label, 12px+, no label overl
   const ui = await openUi('results', { ...REVIEW_STATE, results: SCORED }, '', { mount, init: (page) => page.setViewportSize({ width: 390, height: 844 }) });
   try {
     const { page } = ui;
-    await toView(page, 'Overview');
+    await toView(page, 'Value Map');
     const map = page.getByRole('region', { name: 'Value map' });
     await map.locator('[data-map-point]').first().waitFor({ timeout: 15000 });
     const m = await map.evaluate((el) => {

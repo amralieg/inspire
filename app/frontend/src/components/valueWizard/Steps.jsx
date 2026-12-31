@@ -5,7 +5,8 @@ import Ask from './Ask.jsx';
 import StepQuestion from './StepQuestion.jsx';
 import FormulaLine from './FormulaLine.jsx';
 import ValueCharts from './ValueCharts.jsx';
-import { Receipt, Shield, Sparkles, Timer, TrendingUp, Users } from 'lucide-react';
+import HelpTip from './HelpTip.jsx';
+import { Receipt, Shield, Sigma, Sparkles, Timer, TrendingUp, Users } from 'lucide-react';
 // RC7W-W4-13: icons live here, not in lib/valueWizard.js, which the backend also loads (valueTotals.js) and which must not import React icons.
 const DRIVER_ICONS = { risk_avoided: Shield, time_saved: Timer, revenue_uplift: TrendingUp, cost_cut: Receipt, productivity: Users };
 
@@ -23,7 +24,7 @@ export function StepData({ plan, answers }) {
       <div className="flex flex-wrap items-center gap-4">
         <div className="rounded-lg border border-ok/30 bg-ok-bg px-4 py-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-ok-fg">From your data</p>
-          <p data-records-per-year="" className="text-2xl font-extrabold tabular-nums text-ok-fg">{countText(recordsOf(plan, answers))} <span className="text-sm font-normal">{plan.case_noun}s a year</span></p>
+          <p data-records-per-year="" className="text-2xl font-extrabold tabular-nums text-ok-fg">{recordsOf(plan, answers) === null ? 'Not set' : countText(recordsOf(plan, answers))} <span className="text-sm font-normal">{plan.case_noun}s a year</span></p>
         </div>
       </div>
       <div aria-label="How value is built" className="flex flex-wrap items-center gap-2 text-sm">
@@ -44,18 +45,16 @@ export function StepKinds({ plan, answers, onToggle }) {
   const likely = likelyLineOf(plan.likely_value, answers.attribution_pct);
   return (
     <div data-wizard-page="kinds" className="space-y-2">
-      <StepQuestion question="In what ways will this use case make or save money?" explainer="Tick every kind of value this use case creates. Each one you include gets its own page." example="it can cut running costs and also avoid losses, so tick both." />
+      <StepQuestion question="How does this make or save money?" explainer="Tick every applicable." example="savings." />
       {likely && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likely}</p>}
       <div className="grid grid-cols-2 gap-2">
         {plan.drivers.map((d) => {
           const on = Boolean(answers.drivers[d.id]?.on);
           return (
-            <label key={d.id} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-start ${on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border hover:bg-bg-subtle'}`}>
-              <input type="checkbox" aria-label={`Include ${d.label}`} checked={on} onChange={() => onToggle(d.id)} className="mt-1" />
+            <label key={d.id} title={d.verb} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-start ${on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border hover:bg-bg-subtle'}`}>
+              <input type="checkbox" aria-label={`Include ${d.label}`} data-driver-id={d.id} checked={on} onChange={() => onToggle(d.id)} className="mt-1" />
               <span aria-hidden="true" className="text-xl leading-none">{(() => { const I = DRIVER_ICONS[d.id] || Sparkles; return <I size={20} />; })()}</span>
-              <span className="min-w-0 flex-1"><b className="block text-sm text-text-primary">{d.label}</b><span className="block text-sm text-text-secondary">{rangesAsMoney(d.why, answers.currency)}</span>
-                <span className="mt-0.5 block text-sm font-semibold uppercase tracking-wide text-text-secondary">{d.verb}</span></span>
-              <span className="shrink-0 text-sm font-semibold text-text-secondary">Include</span>
+              <span className="flex min-w-0 flex-1 items-center gap-1"><b className="text-sm text-text-primary">{d.label}</b><HelpTip text={rangesAsMoney(d.why, answers.currency)} /></span>
             </label>
           );
         })}
@@ -65,7 +64,7 @@ export function StepKinds({ plan, answers, onToggle }) {
 }
 
 // Steps 3: one kind, its asks, its amount and the running total.
-export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInput, status, error }) {
+export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearly, onInput, status, error }) {
   const stale = status === 'error';
   const part = stale ? null : partOf(yearly, driver.id);
   const unit = yearly?.total?.unit;
@@ -74,10 +73,10 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
   const [held, setHeld] = useState(null);
   const release = () => setHeld(null);
   return (
-    <div data-wizard-page={`driver:${driver.id}`} onInput={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
+    <div data-wizard-page={`driver:${driver.id}`} onInput={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
       {/* FX-106: the title row sits over the formula and charts, in the column beside the inputs, so the page fits the body with every input listed. */}
       <div className="lg:col-span-2">
-        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example={`if one ${plan.case_noun} costs 40 today and this use case saves a quarter of it, enter 25%.`} />
+        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example="25% better." />
       </div>
       <div className="flex min-w-0 items-center gap-3 lg:col-span-2">
         <span aria-hidden="true" className="text-xl">{(() => { const I = DRIVER_ICONS[driver.id]; return I && <I size={24} />; })()}</span>
@@ -86,11 +85,11 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
       <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-3">
       <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="rounded-lg border border-border px-3 py-0.5 text-end"><p data-kind-amount="" className="text-lg font-extrabold tabular-nums text-text-primary">{part ? moneyText(unit, part.amount) : stale ? 'Not set' : '...'}{part && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
-        <div className="flex items-baseline gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><p className="text-sm uppercase tracking-wide text-text-secondary">Running total</p><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{stale ? liveTotal : held ?? liveTotal}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
+        <div role="group" aria-label="Total" title="Total" className="flex items-center gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><Sigma size={16} aria-hidden="true" className="text-text-secondary" /><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{stale ? liveTotal : held ?? liveTotal}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
       <div className="min-w-0 space-y-1.5">
-        <ValueCharts plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} wide={2} />
+        <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} wide={2} showShare={false} />
       </div>
       </div>
       <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-3 lg:flex lg:flex-col lg:justify-between">

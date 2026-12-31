@@ -22,6 +22,8 @@ const POLL_MS = 5000;
 const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', planned: 'Planned', archived: 'Archived' };
 // RUN-1: the backend's label (Running, Enqueued, Completed, Archived...) is what the person reads; an older answer without one keeps the state's name.
 const stateOf = (r) => (r.status === 'archived' || r.label === 'Archived' ? 'archived' : r.status);
+// A run sits in a section by its state; with Show archived off no archived row shows, even before the list read without them answers.
+export const inSection = (section, showArchived) => (r) => section.states.includes(stateOf(r)) && (showArchived || stateOf(r) !== 'archived');
 const labelOf = (r) => r.label || STATE_LABEL[stateOf(r)] || r.status;
 const FINISHED = ['done', 'failed', 'cancelled'];
 const SECTIONS = [
@@ -43,7 +45,7 @@ function progressOf(run) {
   return { done, total, pct: Math.max(0, Math.min(100, pct)) };
 }
 
-function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove, onArchive, onRestore, onDelete }) {
+function RunRow({ run, value, mvpsLive, useCases, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove, onArchive, onRestore, onDelete }) {
   const { done, total, pct } = progressOf(run);
   const missing = Array.isArray(run.missing_tables) ? run.missing_tables : [];
   const state = stateOf(run);
@@ -76,7 +78,7 @@ function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel,
           <span className="block h-full bg-primary-solid" style={{ width: `${pct}%` }} />
         </span>
         <span className="text-text-secondary">{total ? `${done} of ${total}` : live ? 'No progress yet' : state === 'done' ? 'Finished' : ''}</span>
-        <RunValueLine value={value} mvpsLive={mvpsLive} compact />
+        <RunValueLine value={value} mvpsLive={mvpsLive} useCases={useCases} compact />
       </span>
       {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
       <Button variant="secondary" size="sm" className="md:col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
@@ -202,9 +204,9 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
   };
   const openRun = runs.find((r) => `${r.session_id}/${r.plan_id}` === paneId);
   const byOrder = (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity);
-  const upNext = runs.filter((r) => r.status === 'queued' || r.status === 'planned').sort(byOrder).slice(0, 3);
+  const upNext = runs.filter((r) => stateOf(r) === 'queued' || stateOf(r) === 'planned').sort(byOrder).slice(0, 3);
   // REQ-648: the next best run is the first queued run in plan order (the plan ranks by business fit), else the best deferred one; its benefit is the plan's reason.
-  const nextBest = upNext[0] || runs.filter((r) => r.status === 'deferred').sort(byOrder)[0];
+  const nextBest = upNext[0] || runs.filter((r) => stateOf(r) === 'deferred').sort(byOrder)[0]; // an archived run is never suggested
   return (
     <div className={`${FRAME} space-y-4`}>
       <UiPageHeader icon={ListChecks} title="Runs" subtitle="Up to 2 runs run at a time; the rest wait in order. Open any run to read it, then choose to run it or not." />
@@ -216,15 +218,15 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
             <h2 className="text-sm font-semibold text-text-primary">Up next</h2>
             <div className="grid grid-cols-3 gap-2">
               {[0, 1, 2].map((i) => (upNext[i]
-                ? <button key={upNext[i].plan_id} type="button" data-up-next-run={upNext[i].plan_id} onClick={() => setOpenId(upNext[i].plan_id)} className="h-16 overflow-hidden rounded-lg border border-border px-3 py-2 text-start text-[12px] hover:border-primary">
+                ? <button data-variant="secondary" key={upNext[i].plan_id} type="button" data-up-next-run={upNext[i].plan_id} onClick={() => setOpenId(upNext[i].plan_id)} className="h-16 overflow-hidden rounded-lg border border-border px-3 py-2 text-start text-[12px] hover:border-primary">
                   <span className="block truncate font-semibold text-text-primary">{upNext[i].domain || upNext[i].plan_id}</span>
                   <span className="block text-text-secondary">{(upNext[i].core_tables || []).length} core tables</span>
                 </button>
                 : <div key={i} className="flex h-16 items-center rounded-lg border border-dashed border-border px-3 text-[12px] text-text-secondary">Nothing queued</div>))}
             </div>
-            {nextBest?.reason && (
+            {nextBest && (
               <p data-next-best-run={nextBest.plan_id} className="text-[12px] text-text-secondary">
-                <b className="text-text-primary">Next best run: {nextBest.domain || nextBest.plan_id}.</b> {nextBest.reason}
+                <b className="text-text-primary">Next best run: {nextBest.domain || nextBest.plan_id}.</b>{nextBest.reason ? ` ${nextBest.reason}` : ''}
               </p>
             )}
           </section>
@@ -232,18 +234,18 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
           <div role="tablist" aria-label="Runs" className="flex gap-2 border-b border-border">
             {TABS.map((t) => {
               const n = runs.filter((r) => (r.status === 'deferred') === (t.id === 'deferred') && stateOf(r) !== 'archived').length;
-              return <button key={t.id} type="button" role="tab" data-runs-tab={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 text-sm font-semibold ${tab === t.id ? 'border-b-2 border-primary text-text-primary' : 'text-text-secondary'}`}>{t.label} ({n})</button>;
+              return <button data-variant="secondary" key={t.id} type="button" role="tab" data-runs-tab={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 text-sm font-semibold ${tab === t.id ? 'border-b-2 border-primary text-text-primary' : 'text-text-secondary'}`}>{t.label} ({n})</button>;
             })}
           </div>
       {SECTIONS.filter((section) => (section.tab || 'active') === tab).map((section) => {
-        const rows = runs.filter((r) => section.states.includes(stateOf(r)));
+        const rows = runs.filter(inSection(section, showArchived));
         if (!rows.length) return null;
         const title = section.labelled && rows[0].label && rows.every((r) => r.label === rows[0].label) ? rows[0].label : section.title;
         return (
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={`${run.session_id}/${run.plan_id}`} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
+              {rows.map((run) => <RunRow key={`${run.session_id}/${run.plan_id}`} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} useCases={portfolio?.sessions?.[String(run.session_id)]?.use_cases} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
             </ul>
           </section>
         );

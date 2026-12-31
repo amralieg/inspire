@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node ../scripts/dist-stamp.mjs --write",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:ui": "node --test --test-concurrency=6 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'"
+    "test:ui": "node --test --test-concurrency=6 --test-timeout=300000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'"
   },
   "dependencies": {
     "canvas-confetti": "1.9.4",
@@ -17,6 +17,7 @@
     "jszip": "3.10.2",
     "lucide-react": "^0.575.0",
     "pako": "^2.2.0",
+    "pdfjs-dist": "^6.5.438",
     "pptxgenjs": "4.0.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

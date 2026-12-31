@@ -54,3 +54,16 @@ test('REQ-AUD-06: A builds, B runs then builds, C runs: each step is 200 and no 
     await srv.close();
   }
 });
+
+test('REQ-AUD-06: planted, a GRANT run with another person\'s token and a GRANT MANAGE are both caught by the walk\'s checks; a clean step is not', () => {
+  const made = { sqlCalls: [{ sql: 'GRANT SELECT ON TABLE main.s.t TO x', token: TOKEN.A }, { sql: 'GRANT MANAGE ON TABLE main.s.t TO x', token: TOKEN.B }, { sql: 'SELECT 1', token: TOKEN.B }],
+    fetches: [{ path: '/api/2.0/permissions/jobs/7', opts: { method: 'PUT' }, token: TOKEN.A }, { path: '/api/2.1/jobs/run-now', opts: { method: 'POST' }, token: TOKEN.B }] };
+  const others = [TOKEN.B, TOKEN.C];
+  const bad = grantsOf(made, { sql: 0, fetch: 0 }).filter((g) => others.includes(g.token));
+  assert.equal(bad.length, 1, 'the manage grant under B\'s token is another person\'s grant when A acts');
+  assert.ok(grantsOf(made, { sql: 0, fetch: 0 }).some((g) => /GRANT\s+MANAGE/i.test(g.what)), 'GRANT MANAGE is seen');
+  assert.ok(tokensOf(made, { sql: 0, fetch: 0 }).some((t) => others.includes(t)), 'another person\'s token is seen');
+  const clean = { sqlCalls: [{ sql: 'SELECT 1', token: TOKEN.A }], fetches: [{ path: '/api/2.1/jobs/run-now', opts: { method: 'POST' }, token: TOKEN.A }] };
+  assert.deepEqual(grantsOf(clean, { sql: 0, fetch: 0 }), []);
+  assert.deepEqual(tokensOf(clean, { sql: 0, fetch: 0 }).filter((t) => others.includes(t)), []);
+});

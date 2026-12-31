@@ -38,7 +38,7 @@ export default function ShowcaseBar({ showcase, showcases = [], onSwitch, onGetS
             Get Started
             <ArrowRight size={14} aria-hidden="true" />
           </button>
-          <button
+          <button data-variant="secondary"
             type="button"
             onClick={onLeave}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-smooth"

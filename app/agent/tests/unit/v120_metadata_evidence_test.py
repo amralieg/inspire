@@ -18,6 +18,8 @@ import time
 
 import pytest
 
+from _agentload import stub_get_or_create
+
 
 @pytest.fixture(autouse=True)
 def fast_polling(monkeypatch):
@@ -316,7 +318,7 @@ def sales_model():
 @pytest.fixture
 def make_loader(agent_ns, monkeypatch):
     def _make(spark, catalogs="", schemas="", tables="", sampling=True):
-        monkeypatch.setattr(agent_ns["SparkSession"].builder, "getOrCreate", staticmethod(lambda: spark))
+        stub_get_or_create(monkeypatch, agent_ns, spark)
         logger = CapturingLogger()
         loader = agent_ns["DataLoader"](catalogs=catalogs, schemas=schemas, tables=tables, logger=logger,
                                         enable_two_pass=True, enable_column_sampling=sampling, max_parallelism=4)
@@ -394,7 +396,7 @@ def test_c07_single_pass_mode_also_batches_metadata(agent_ns, monkeypatch):
     for i in range(20):
         model["main"]["sales"][f"extra_{i:02d}"] = T([("id", "BIGINT", None)])
     spark = SqliteSpark(model)
-    monkeypatch.setattr(agent_ns["SparkSession"].builder, "getOrCreate", staticmethod(lambda: spark))
+    stub_get_or_create(monkeypatch, agent_ns, spark)
     loader = agent_ns["DataLoader"](catalogs="", schemas="main.sales", tables="", logger=CapturingLogger(),
                                     enable_two_pass=False, enable_column_sampling=True, max_parallelism=4)
     rows = drain_tables(loader)
@@ -686,7 +688,7 @@ def test_c05_inferred_fks_not_merged_into_tables_with_declared_fks(agent_ns):
 def test_c05_a_loader_from_its_constructor_merges_inferred_fks_without_person_joins(agent_ns, monkeypatch):
     """REQ-373 regression guard: the constructor path (the only one the agent runs) initialises the person-join state, so a loader
     that never called set_person_relationships still merges naming-inferred FKs."""
-    monkeypatch.setattr(agent_ns["SparkSession"].builder, "getOrCreate", staticmethod(lambda: object()))
+    stub_get_or_create(monkeypatch, agent_ns, object())
     loader = agent_ns["DataLoader"](catalogs="", schemas="", tables="", logger=CapturingLogger(), enable_two_pass=False)
     details = cols("invoices", ("region_id", "bigint")) + cols("regions", ("region_id", "bigint"))
     assert loader.merge_inferred_foreign_keys(details) == 1

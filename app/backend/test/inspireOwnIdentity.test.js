@@ -15,7 +15,7 @@ test('the build receives Inspire App client id from the environment only, and an
 test('the identity rides the implement job parameters and survives the notebook parameter filter', () => {
   const built = I.implementJobParams({ '02_inspire_database': 'main.inspire' }, 'N01-U01', 3, 'insp-client-1');
   assert.equal(built.inspire_app_client_id, 'insp-client-1');
-  assert.equal(JP.sanitizeInspireNotebookJobParams({ ...built }).inspire_app_client_id, 'insp-client-1');
+  assert.equal(JP.sanitizeInspireNotebookJobParams({ ...built, '00_business_name': 'Test Business' }).inspire_app_client_id, 'insp-client-1');
   assert.equal(I.implementJobParams({}, 'N01-U01', 3).inspire_app_client_id, '');
   assert.equal(JP.INSPIRE_JOB_ONLY_PARAM_KEYS.includes(I.IMPLEMENT_INSPIRE_CLIENT_PARAM), true);
 });

@@ -83,6 +83,21 @@ test('3: a Standard walk and an Advanced walk with only Next clicks submit the s
   assert.deepEqual(standard, advanced);
 });
 
+test('3b: a Build clicked while the saved answers are still loading waits for the default money rule, so the spec still carries it', async () => {
+  const ui = await openUi('wizard', ME, '', { build: null, mount: (app) => {
+    mountPuts(app);
+    app.get('/api/inspire/value/answers', (_req, res) => setTimeout(() => res.json({ answers: {} }), 4000));
+  } });
+  try {
+    await nextButton(ui.page).click();
+    await startMvp(ui.page);
+    await ui.page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+    assert.ok(submittedSpec(ui.made).money, 'the spec sent before the money rule was seeded has no money rule');
+  } finally {
+    await ui.close();
+  }
+});
+
 test('4: the Advanced choice has no Measure step, How to build first, and opens on What to deliver', async () => {
   const ui = await openUi('wizard', ME, '', { build: 'advanced' });
   const { page } = ui;

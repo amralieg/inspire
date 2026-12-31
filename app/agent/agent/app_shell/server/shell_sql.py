@@ -951,8 +951,16 @@ def spec_problems(page: dict, stored=None) -> list:
         if kpi.get("open_work") is not None and not isinstance(kpi.get("open_work"), bool):
             problems.append(f"{where} open_work must be true or false")
         elif kpi.get("open_work") and not shape and not (kpi_counts_result_rows(page, kpi) and keeps_record_key(page, kpi.get("dataset"))):
+            fixes = []
+            if not kpi_counts_result_rows(page, kpi):
+                fixes.append(f"its expression {kpi.get('expression')!r} and dataset {kpi.get('dataset')} are not a plain "
+                             f"COUNT(*), COUNT(col) or COUNT(DISTINCT col) over the result table")
+            if not keeps_record_key(page, kpi.get("dataset")):
+                fixes.append(f"dataset {kpi.get('dataset')} does not select record_key")
             problems.append(f"{where} is marked open_work, so it must be a plain count of the result table "
-                            f"(COUNT(*), COUNT(col) or COUNT(DISTINCT col)) over a dataset that reads it and keeps record_key")
+                            f"(COUNT(*), COUNT(col) or COUNT(DISTINCT col)) over a dataset that reads it and keeps record_key; "
+                            f"{' and '.join(fixes)}. Either restore that count and select record_key, or set open_work to false "
+                            f"on this KPI (a filtered or grouped figure is not open work)")
         problems += _format_problems(where, kpi)
         if kpi.get("good", "neutral") not in GOODS:
             problems.append(f"{where} good must be up, down or neutral")
@@ -1890,11 +1898,27 @@ def kind_problems(page: dict, kinds, skipped=()) -> tuple:
 
 
 def decision_problems(page: dict) -> list:
-    if layout_decides(page_layout(page)) and not any(isinstance(d, dict) and d.get("name") == RECORDS_DATASET
-                                                     for d in page.get("datasets") or []):
+    if not layout_decides(page_layout(page)):
+        return []
+    records = next((d for d in page.get("datasets") or [] if isinstance(d, dict) and d.get("name") == RECORDS_DATASET), None)
+    if records is None:
         return [f"the page has no dataset named {RECORDS_DATASET}: it is the decision list, every row of the latest run, with a "
                 "records section that names its columns"]
-    return []
+    return unlinked_problems(page, records)
+
+
+def unlinked_problems(page: dict, records: dict) -> list:
+    """C72-GENAPP-NODECISION: a decision list the App cannot join to the result table offers no decision (list_context.join is None), so the page is sent back."""
+    meta = page.get("records")
+    if not isinstance(meta, dict):
+        return []
+    key = meta.get("key")
+    head = re.match(r"\s*SELECT\s+(.*?)\s+FROM\s", str(records.get("sql") or ""), flags=re.I | re.S)
+    selected = head.group(1) if head else ""
+    if "*" in selected or re.search(r"(?<![\w])`?(record_key" + (f"|{re.escape(str(key))}" if key else "") + r")`?(?![\w])", selected):
+        return []
+    return [f"the {RECORDS_DATASET} dataset selects neither record_key nor the records key {key or '(unset)'} from the result table, so no row of the "
+            "decision list can record a decision: select record_key from the current rows of the result table"]
 
 
 def _plain_words(text) -> str:
@@ -2252,7 +2276,7 @@ def contract_problems(page: dict, left_out=()) -> list:
         companion = shell_facts.companion(result, suffix)
         if companion in left_out:
             continue
-        if read and not any(reads_table(sqls.get(d), companion) for d in read):
+        if read and not any(reads_table_fit(sqls.get(d), companion) for d in read):
             problems.append(f"the {section} section of a {page_layout(page)} page reads {companion}, the companion table its notebook writes "
                             f"with {', '.join(suffixes[suffix])}; point its dataset at that table")
     return problems
@@ -3248,6 +3272,9 @@ def chart_query(page: dict, ident: str, values: dict) -> tuple:
                    for i, y in enumerate(chart["y"]))
     if chart["type"] == "scatter":
         group = quote(chart["group"])
+        by = money_scope(page, chart["dataset"])["currency"] if money else ""
+        if by:
+            group = f"concat_ws(' · ', CAST({group} AS STRING), CAST({quote(by)} AS STRING))"
         text = (f"SELECT CAST({group} AS STRING) AS x_label, {chart['x']['expression']} AS x, {ys} FROM ({sql}) AS d{where} "
                 f"GROUP BY {group} LIMIT {int(chart.get('limit', 200))}")
         return text, params.items
@@ -3644,9 +3671,12 @@ def dataset_columns_query(page: dict, name: str) -> tuple:
     return f"SELECT * FROM ({_dataset(page, name)}) AS d LIMIT 0", []
 
 
-def list_columns(page: dict) -> list:
+def list_columns(page: dict, every: bool = False) -> list:
+    """The columns the decision list names; every adds the ones it filters, details and groups by (REQ-288: what a compare may read)."""
     records = page.get("records") or {}
     names = [records.get(k) for k in ("rank", "label", "tier", "key", "sublabel")] + [c.get("column") for c in records.get("columns") or []]
+    if every:
+        names += [c.get("column") for k in ("column_filters", "detail") for c in records.get(k) or []] + [(records.get("group") or {}).get("column")]
     return list(dict.fromkeys(n for n in names if n))
 
 
@@ -3893,7 +3923,7 @@ def list_request(page: dict, data: dict, context: dict, now: datetime.datetime =
         raise ValueError(f"due_within goes with a window and takes a whole number of days from 0 to {CAPS['due_within_days']}")
     allowed = list_columns(page) + (list(ACTION_SORTS) if context["actions"] else [])
     overdue_tab = data.get("focus") == "overdue"
-    due_first = (bool(data.get("due_first")) or overdue_tab) and bool(context["actions"])
+    due_first = not sort and (bool(data.get("due_first")) or overdue_tab) and bool(context["actions"])
     now = now or datetime.datetime.now(datetime.timezone.utc)
     ranked = not sort and (bool(window) or due_first)
     return dict(_list_request(page, data, context, allowed), window=window, ranked=ranked, due_first=due_first, today=now.date().isoformat(),
@@ -4487,6 +4517,16 @@ def reads_table(sql: str, table: str) -> bool:
     return any(match.group(1) for match in _table_reads(table).finditer(str(sql or "")))
 
 
+_IDENTIFIER_CALL = re.compile(r"\bIDENTIFIER\s*\(\s*(['\"])([\w`.\s-]+)\1\s*\)", re.I)
+_DOTTED_GAP = re.compile(r"(?<=[\w`])\s*\.\s*(?=[\w`])")
+
+
+def reads_table_fit(sql: str, table: str) -> bool:
+    text = _SQL_COMMENTS.sub(lambda m: m.group(1) or " ", str(sql or ""))
+    text = _IDENTIFIER_CALL.sub(lambda m: " " + m.group(2).strip(), text)
+    return reads_table(_DOTTED_GAP.sub(".", text).replace("`", ""), table)
+
+
 def runs_compare_sql(sql: str, table: str, columns, backs=(0, 1), history=None, scopes=False, facts=None) -> str:
     backs = sorted(set(backs))
     if not backs or any(isinstance(b, bool) or not isinstance(b, int) or not 0 <= b <= ALERT_BASELINE_RUNS for b in backs):
@@ -4824,10 +4864,14 @@ def _window_extra(context: dict) -> list:
         if context.get("checked") else [])
 
 
+def _staked(context: dict) -> bool:
+    return bool(context.get("money")) or MONEY_COLUMN in (context.get("types") or {})
+
+
 def _stake(context: dict, prefix: str = "") -> str:
     if context.get("money"):
         return f"{prefix}{quote(MONEY_SORT)}"
-    return f"{prefix}{quote(MONEY_COLUMN)}" if MONEY_COLUMN in (context.get("types") or {}) else "CAST(NULL AS DOUBLE)"
+    return f"{prefix}{quote(MONEY_COLUMN)}" if _staked(context) else "CAST(NULL AS DOUBLE)"
 
 
 def _ai_value(name: str) -> str:
@@ -5857,6 +5901,30 @@ def thread_events_query(page: dict, person: str) -> tuple:
             f"ORDER BY `changed_at` ASC, `event_id` ASC LIMIT {THREAD_CAPS['events']}", params.items)
 
 
+MVP_ACK_SUFFIX = "_mvp_acks"
+
+
+def mvp_acks_table(page: dict) -> str:
+    return sibling_table(page, MVP_ACK_SUFFIX)
+
+
+def mvp_acks_create_sql(page: dict) -> str:
+    return f"CREATE TABLE IF NOT EXISTS {mvp_acks_table(page)} (`person` STRING, `acknowledged_at` TIMESTAMP) USING DELTA"
+
+
+def mvp_ack_write(page: dict, person: str) -> tuple:
+    params = _Params()
+    cell = params.add(person)
+    table = mvp_acks_table(page)
+    return (f"INSERT INTO {table} (`person`, `acknowledged_at`) SELECT {cell}, current_timestamp() "
+            f"WHERE NOT EXISTS (SELECT 1 FROM {table} WHERE `person` = {cell})", params.items)
+
+
+def mvp_ack_query(page: dict, person: str) -> tuple:
+    params = _Params()
+    return f"SELECT `person` FROM {mvp_acks_table(page)} WHERE `person` = {params.add(person)} LIMIT 1", params.items
+
+
 def threads_of(rows: list) -> list:
     """Group a person's saved turns into threads: newest thread first, each with its title (the first question) and its turns."""
     grouped = {}
@@ -6839,6 +6907,13 @@ def current_query(table: str, keys: list) -> tuple:
             f"AND `record_key` IN ({_key_list(params, keys)})", params.items)
 
 
+def list_row_patch(version: dict) -> dict:
+    """REQ-257: one current record version as the list's row fields an action changes (key, version, owner, status, choice, snooze)."""
+    return {"record_key": str(version.get("record_key")), VERSION_COLUMN: str(version.get("valid_from_us") or ""),
+            "_inspire_owner": version.get("action_owner"), "_inspire_status": version.get("action_status"),
+            "_inspire_choice": version.get(CHOICE_COLUMN), "_inspire_snooze": version.get(SNOOZE_COLUMN)}
+
+
 def population_query(table: str, stake: str, tier: str, stake_value) -> tuple:
     """One aggregate over the current rows: how many, their mean and sample spread of the stake, how many sit above or below
     this stake, and how many are flagged (a non-empty tier). Portable SQL (CASE sums, no COUNT_IF), so it runs on Serverless and Lakebase."""
@@ -6852,20 +6927,37 @@ def population_query(table: str, stake: str, tier: str, stake_value) -> tuple:
             params.items)
 
 
-def compare_cohort_stats_query(table: str, measure: str, cohort: str, cohort_value) -> tuple:
+def compare_rows(page: dict, listed: bool = False) -> str:
+    """REQ-531, REQ-288: the rows a compare reads, as `FROM ... WHERE <condition>` without the WHERE word's tail: the result table's
+    current rows, or, when the measure or cohort is a column only the decision list carries (its records dataset joins it in), the
+    rows of that dataset, keyed by the list's key as `record_key`."""
+    if not listed:
+        return f"{table_name(page['result_table'])} WHERE {CURRENT_ROWS}"
+    key = quote((page.get("records") or {}).get("key") or "record_key")
+    return f"(SELECT *, CAST({key} AS STRING) AS `_inspire_ck` FROM ({_dataset(page, RECORDS_DATASET)}) AS d) AS c WHERE TRUE"
+
+
+def compare_listed_query(page: dict, keys: list) -> tuple:
+    """REQ-288: the decision list's own rows for these keys, for a compare whose columns the result table does not carry."""
+    params = _Params()
+    return (f"SELECT * FROM {compare_rows(page, True)} AND `_inspire_ck` IN ({_key_list(params, keys)})", params.items)
+
+
+def compare_cohort_stats_query(table: str, measure: str, cohort: str, cohort_value, rows: str = "") -> tuple:
     """REQ-531: how many current rows share this cohort value, with the mean and sample spread of the measure over them."""
     params = _Params()
     return (f"SELECT COUNT({quote(measure)}) AS n, AVG({quote(measure)}) AS mean, STDDEV_SAMP({quote(measure)}) AS sd, "
-            f"COUNT({quote(measure)}) AS `_inspire_cohort_n` FROM {table_name(table)} WHERE {CURRENT_ROWS} "
+            f"COUNT({quote(measure)}) AS `_inspire_cohort_n` FROM {rows or f'{table_name(table)} WHERE {CURRENT_ROWS}'} "
             f"AND CAST({quote(cohort)} AS STRING) = {params.add(str(cohort_value))}", params.items)
 
 
-def compare_cohort_sample_query(table: str, measure: str, cohort: str, cohort_value, lower: bool, limit: int = 20) -> tuple:
+def compare_cohort_sample_query(table: str, measure: str, cohort: str, cohort_value, lower: bool, limit: int = 20, rows: str = "") -> tuple:
     """REQ-531: up to `limit` rows of the cohort, best first (ascending when lower is better)."""
     params = _Params()
-    return (f"SELECT `record_key`, {quote(measure)} AS `x` FROM {table_name(table)} WHERE {CURRENT_ROWS} "
+    key = "`_inspire_ck`" if rows else "`record_key`"
+    return (f"SELECT {key + ' AS `record_key`' if rows else key}, {quote(measure)} AS `x` FROM {rows or f'{table_name(table)} WHERE {CURRENT_ROWS}'} "
             f"AND {quote(measure)} IS NOT NULL AND CAST({quote(cohort)} AS STRING) = {params.add(str(cohort_value))} "
-            f"ORDER BY {quote(measure)} {'ASC' if lower else 'DESC'}, `record_key` ASC LIMIT {int(limit)}", params.items)
+            f"ORDER BY {quote(measure)} {'ASC' if lower else 'DESC'}, {key} ASC LIMIT {int(limit)}", params.items)
 
 
 def keys_within(match: dict, keys: list) -> tuple:
@@ -7484,7 +7576,7 @@ def part_table_problems(page: dict, section: str) -> list:
         if gone:
             problems.append(f"table {table.get('id')} in {section} shows the columns {', '.join(PART_COLUMNS[section])} of {companion}; "
                             f"add {', '.join(gone)}")
-        if page.get("result_table") and not reads_table(sqls.get(table.get("dataset")), companion):
+        if page.get("result_table") and not reads_table_fit(sqls.get(table.get("dataset")), companion):
             problems.append(f"table {table.get('id')} in {section} reads {companion}; point its dataset at that table")
         produced = projected_columns(sqls.get(table.get("dataset")))
         lost = [c for c in PART_COLUMNS[section] if produced is not None and c not in produced]
@@ -7749,3 +7841,7 @@ def sibling_items(rows, own) -> list:
     for at, item in enumerate(out, 1):
         item["name"] = item["name"] or f"Use case ({at})"  # D-C49-03: never show the raw use-case id
     return out
+
+
+def mvp_ack_all(page: dict) -> tuple:
+    return f"SELECT `person` FROM {mvp_acks_table(page)}", []

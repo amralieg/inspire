@@ -156,3 +156,22 @@ def test_req_198_the_run_start_guard_a_generated_notebook_inlines_reads_no_name_
             walk(child)
     walk(top)
     assert sorted(({"INSPIRE_ONE_MODEL_FAMILIES", "TECHNIQUE_EXECUTION_FAMILY"} & used) - defined) == []
+
+
+def _spec(grouping, vibes=""):
+    return {"config": {"widgets": {"group_by": grouping}}, "vibes": vibes}
+
+
+@pytest.mark.parametrize("technique", sorted(ONE_MODEL_TECHNIQUES))
+def test_c93_a_proposed_id_grouping_on_a_one_model_kind_falls_back_to_all_instead_of_stopping_the_build(agent_ns, technique):
+    """C93-MVP-GROUPING-ID: a segmentation build stopped on a Grouping of order_id the build itself proposed. The wizard never saves a column
+    Grouping for a one-model kind, so it drops to all with a warning; a Grouping a vibe names stays refused, and all or no Grouping is kept."""
+    drop = agent_ns["implement_drop_one_model_grouping"]
+    spec, warning = drop(_spec("order_id"), technique, "")
+    assert agent_ns["implement_grouping_of"](spec) == "all" and "order_id" in warning and "all" in warning
+    plan = agent_ns["implement_grouping_plan"](technique, CANDIDATES, agent_ns["implement_grouping_of"](spec), "", [], "Inspire")
+    assert "problem" not in plan and plan["default"] == "all"
+    for kept in ("all", ""):
+        assert drop(_spec(kept), technique, "") == (_spec(kept), "")
+    assert drop(_spec("order_id"), "Anomaly Detection", "")[1] == ""
+    assert drop(_spec("order_id", "group by region"), technique, "")[1] == ""

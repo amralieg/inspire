@@ -1,3 +1,4 @@
+import WizardStepper from '../components/WizardStepper';
 import { useState, useEffect, useCallback } from 'react';
 import {
   CheckCircle2, XCircle, Loader2, ArrowRight, ArrowLeft,
@@ -289,9 +290,9 @@ export default function SetupWizard({ settings, update, onComplete }) {
         <PageHeader className="mb-10" title="go/inspire Setup" subtitle="Let's get your workspace connected in under 2 minutes." />
 
         {/* Step indicators */}
-        <div className="flex flex-wrap items-center justify-center gap-y-2 gap-1 mb-8">
-          {healthKnown && shown.map((s, i) => (
-            <div key={s.id} className="flex items-center">
+        {healthKnown && <WizardStepper index={shown.findIndex((st) => st.index === step)} className="mb-8 justify-center" items={shown.map((s, i) => ({ key: s.id,
+          content: (
+            <span className="flex items-center">
               <button
                 onClick={() => s.index < step && setStep(s.index)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-transparent text-xs font-medium transition-colors ${
@@ -303,13 +304,12 @@ export default function SetupWizard({ settings, update, onComplete }) {
                 {s.index < step ? <CheckCircle2 size={14} /> : <s.icon size={14} />}
                 <span className="hidden sm:inline">{s.label}</span>
               </button>
-              {i < shown.length - 1 && <div className={`w-6 h-px mx-1 ${s.index < step ? 'bg-success' : 'bg-border'}`} />}
-            </div>
-          ))}
-        </div>
+              {i < shown.length - 1 && <span className={`w-6 h-px mx-1 ${s.index < step ? 'bg-success' : 'bg-border'}`} />}
+            </span>
+          ) }))} />}
 
         {/* Step content */}
-        <div className="glass rounded-2xl p-8 shadow-xl page-enter" key={step}>
+        <div className="glass rounded-2xl p-8 shadow-xl route-enter" data-route-view="setup-step" key={step}>
           <h2 className="text-lg font-bold text-text-primary mb-1">{STEPS[step].desc}</h2>
           {healthKnown && <p className="text-xs text-text-tertiary mb-6">Step {position + 1} of {shown.length}</p>}
 
@@ -348,7 +348,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
                 <>
                   <div className="flex gap-2 mb-4">
                     {['pat', 'sp'].map(mode => (
-                      <button
+                      <button data-variant="secondary"
                         key={mode}
                         onClick={() => update('authMode', mode)}
                         className={`flex-1 px-4 py-2.5 rounded-xl text-xs font-medium border transition-colors ${
@@ -415,7 +415,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
                 <>
                   <p className="text-xs text-text-secondary mb-2">Select a SQL warehouse for executing queries:</p>
                   {warehouses.map(wh => (
-                    <button
+                    <button data-variant="secondary"
                       key={wh.id}
                       onClick={() => update('warehouseId', wh.id)}
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-start transition-colors ${
@@ -543,7 +543,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
                   )}
 
                   {!verification.ok && (
-                    <button onClick={runVerification} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 mt-2 border border-border text-text-secondary text-xs rounded-xl hover:bg-bg-subtle transition-colors">
+                    <button data-variant="secondary" onClick={runVerification} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 mt-2 border border-border text-text-secondary text-xs rounded-xl hover:bg-bg-subtle transition-colors">
                       <RefreshCw size={14} /> Re-check after fixing
                     </button>
                   )}
@@ -554,7 +554,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
 
           {/* Navigation */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
-            <button
+            <button data-variant="secondary"
               onClick={() => setStep(s => prevStep(s))}
               disabled={step === 0}
               className="flex items-center gap-1.5 px-4 py-2 text-sm text-text-secondary hover:text-text-primary disabled:opacity-30 transition-colors"
@@ -563,7 +563,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
             </button>
 
             <div className="flex items-center gap-3">
-              <button
+              <button data-variant="secondary"
                 onClick={onComplete}
                 className="text-xs text-text-tertiary hover:text-text-secondary transition-colors"
               >

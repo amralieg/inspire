@@ -184,7 +184,7 @@ export default function MvpProgress({
           <Heading title={title} active={summary.active} tone={chip?.tone} line={line} lineClass={lineClass} />
           <div data-progress-actions="" className={ACTION_ROW}>
             {!view.open && stop}
-            <button type="button" data-progress-show="" aria-expanded={view.open} aria-controls={view.open ? panelId : undefined}
+            <button data-variant="secondary" type="button" data-progress-show="" aria-expanded={view.open} aria-controls={view.open ? panelId : undefined}
               onClick={view.open ? view.close : view.show} className={SHOW_CLASS}>
               <PanelRightOpen size={14} aria-hidden /> {view.open ? 'Hide progress' : 'Show progress'}
             </button>

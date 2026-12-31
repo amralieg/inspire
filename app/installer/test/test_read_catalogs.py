@@ -6,7 +6,10 @@ read GRANT per picked catalog to the App's service principal, and prints the GRA
 the person cannot grant on. A refused grant never fails the install.
 """
 import contextlib
+import json
 import io
+import os
+import tempfile
 import re
 import types
 import unittest
@@ -16,10 +19,10 @@ import support
 import test_setup as ts
 
 setup = support.load_setup()
-READ = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `{0}` TO `SP`"
+READ = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG `{0}` TO `SP`"
 DATA_KEY = "99_advanced_data_catalogs_inspire_may_read"
 ALL = "All catalogs you can use (default)"
-CONSENT = "Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA) on: {0}\n"
+CONSENT = "Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME) on: {0}\n"
 
 
 def cat(name, kind="MANAGED_CATALOG"):
@@ -152,7 +155,7 @@ class ConsentAndGrantTest(unittest.TestCase):
 
     def test_each_picked_catalog_gets_one_read_grant_to_the_app_and_the_inspire_catalog_is_not_granted_twice(self):
         grants, _, _, _ = self.grant_read(["main", "ops", "sales"], listed=("ops", "main", "sales"))
-        read = [g for g in grants if g.startswith("GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG ")]
+        read = [g for g in grants if g.startswith("GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG ")]
         self.assertEqual(read, [READ.format("main"), READ.format("sales")])
 
     def test_the_consent_line_names_the_catalogs_and_the_read_privileges_in_one_line(self):
@@ -195,6 +198,15 @@ class ConsentAndGrantTest(unittest.TestCase):
         self.assertTrue(grants)
         self.assertFalse([g for g in grants if re.search(r"USE_CATALOG|USE_SCHEMA|CREATE_TABLE|CREATE_SCHEMA", g)], grants)
 
+    def test_c73_the_app_gets_create_schema_only_on_the_install_catalog_it_writes_to_never_on_a_read_only_data_catalog(self):
+        """C73-INSTALL-SPGRANT: the data-catalog step itself grants CREATE SCHEMA on the install catalog in schema mode (the App creates its schemas there)."""
+        ran = []
+        ctx = {"w": object(), "WAREHOUSE_ID": "wh", "CATALOG": "ops", "SCHEMA_MODE": True, "DATA_CATALOGS": ["ops", "sales"]}
+        with mock.patch.object(setup, "_grant_error", lambda w, wh, sql: ran.append(sql) or ""), contextlib.redirect_stdout(io.StringIO()):
+            setup._grant_data_catalogs(ctx, "SP")
+        self.assertIn("GRANT CREATE SCHEMA ON CATALOG `ops` TO `SP`", ran)
+        self.assertEqual([g for g in ran if "CREATE SCHEMA" in g], ["GRANT CREATE SCHEMA ON CATALOG `ops` TO `SP`"], "never on the read-only `sales`")
+
     def test_system_and_samples_get_no_read_grant_even_when_the_plan_lists_them(self):
         grants, _, _, _ = self.grant_read(["sales"], listed=("ops", "sales", "samples", "system"))
         self.assertFalse([g for g in grants if "`samples`" in g or "`system`" in g], grants)
@@ -219,7 +231,7 @@ class UnmanagedCatalogGrantsTest(unittest.TestCase):
         rights = {"ops": ("MANAGE",), "sales": ("MANAGE",), "finance": ("MANAGE",), "a": ("USE_CATALOG", "SELECT"), "b": ("USE_CATALOG",)}
         grants, _, executed, said = ConsentAndGrantTest.grant_read(
             self, ["a", "b", "finance", "ops", "sales"], listed=("ops", "sales", "finance", "a", "b"), rights=rights, fail=refuse, data_all=True)
-        read = [g for g in grants if g.startswith("GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG ")]
+        read = [g for g in grants if g.startswith("GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG ")]
         self.assertEqual(read, [READ.format("finance"), READ.format("sales")], "the managed catalogs are granted")
         self.assertEqual(self.ctx["DATA_CATALOGS"], ["finance", "ops", "sales"], "the App is offered only what it can read")
         self.assertFalse([sql for sql, _ in executed if "`a`" in sql or "`b`" in sql], "nothing is attempted on a catalog the person cannot grant on")
@@ -269,6 +281,55 @@ class JourneyTest(unittest.TestCase):
         self.assertIn("before it deploys", message)
 
 
+class StaleWritePrivilegeRevokeTest(unittest.TestCase):
+    """REQ-1468: an App an older build installed keeps the MANAGE, MODIFY or ALL PRIVILEGES that build gave it on source data; the install takes it back."""
+
+    def run_grants(self, held, picked=("sales",), catalog="ops", schema="inspire", schema_mode=False, refuse=()):
+        ran = []
+
+        def run_statement(_w, _wh, sql):
+            ran.append(sql)
+            if sql.startswith("REVOKE") and any(needle in sql for needle in refuse):
+                raise RuntimeError("PERMISSION_DENIED: only the owner can revoke")
+
+        def rows(_w, _wh, sql):
+            name = sql.split("`")[1]
+            return [dict(zip(("kind", "schema_name", "table_name", "privilege_type"), r)) for c, r in held if c == name]
+
+        ctx = {"w": object(), "WAREHOUSE_ID": "wh", "CATALOG": catalog, "SCHEMA": schema, "SCHEMA_MODE": schema_mode, "DATA_CATALOGS": list(picked)}
+        with mock.patch.object(setup, "_run_statement", run_statement), mock.patch.object(setup, "_statement_rows", rows), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            setup._grant_data_catalogs(ctx, "SP")
+        return ctx, [sql for sql in ran if sql.startswith("REVOKE")], out.getvalue()
+
+    def test_a_manage_the_app_holds_on_a_picked_source_catalog_is_revoked(self):
+        _ctx, revokes, _out = self.run_grants([("sales", ("CATALOG", "", "", "MANAGE"))])
+        self.assertEqual(revokes, ["REVOKE MANAGE ON CATALOG `sales` FROM `SP`"])
+
+    def test_write_privileges_at_schema_and_table_level_are_revoked_too_and_read_grants_never(self):
+        held = [("sales", ("SCHEMA", "raw", "", "MODIFY")), ("sales", ("TABLE", "raw", "orders", "ALL PRIVILEGES")),
+                ("sales", ("TABLE", "raw", "orders", "MANAGE"))]
+        _ctx, revokes, _out = self.run_grants(held)
+        self.assertEqual(revokes, ["REVOKE MODIFY ON SCHEMA `sales`.`raw` FROM `SP`",
+                                   "REVOKE ALL PRIVILEGES, MANAGE ON TABLE `sales`.`raw`.`orders` FROM `SP`"])
+        self.assertFalse([r for r in revokes if "SELECT" in r or "USE CATALOG" in r])
+
+    def test_the_app_keeps_its_write_rights_on_its_own_install_schema_in_schema_mode(self):
+        held = [("ops", ("SCHEMA", "inspire", "", "MANAGE")), ("ops", ("TABLE", "inspire", "ledger", "MODIFY")), ("ops", ("CATALOG", "", "", "MANAGE"))]
+        _ctx, revokes, _out = self.run_grants(held, picked=("ops",), schema_mode=True)
+        self.assertEqual(revokes, ["REVOKE MANAGE ON CATALOG `ops` FROM `SP`"], "the catalog is source data; its own schema is not")
+
+    def test_a_refused_revoke_is_printed_for_the_owner_and_does_not_stop_the_install(self):
+        ctx, revokes, out = self.run_grants([("sales", ("CATALOG", "", "", "MANAGE"))], refuse=("`sales`",))
+        self.assertEqual(ctx["WRITE_REVOKE_REFUSED"], revokes)
+        self.assertIn("Permission Required", out)
+        self.assertIn("REVOKE MANAGE ON CATALOG `sales` FROM `SP`", out.splitlines())
+
+    def test_nothing_held_means_no_revoke(self):
+        _ctx, revokes, _out = self.run_grants([])
+        self.assertEqual(revokes, [])
+
+
 class DroppedCatalogRevokeTest(unittest.TestCase):
     """REQ-420: a re-run with fewer catalogs revokes only what an earlier Inspire install granted on the dropped ones."""
 
@@ -296,7 +357,7 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
     def test_a_rerun_with_a_and_b_after_a_b_and_c_revokes_only_the_inspire_read_grants_on_c(self):
         ctx, ran, _out = self.run_grants(["a", "b"], ["a", "b", "c"])
         revokes = [sql for sql in ran if sql.startswith("REVOKE")]
-        self.assertEqual(revokes, ["REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `c` FROM `SP`"])
+        self.assertEqual(revokes, ["REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG `c` FROM `SP`"])
         self.assertEqual([sql for sql in ran if sql.startswith("GRANT")], [READ.format("a"), READ.format("b")], "the picked catalogs are granted again (must-keep)")
         self.assertEqual(ctx["READ_REVOKED"], ["c"])
 
@@ -315,7 +376,7 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
         ctx, _ran, out = self.run_grants(["a"], ["a", "c"], refuse=("REVOKE",))
         self.assertEqual(ctx["READ_REVOKED"], [])
         self.assertIn("Permission Required", out)
-        self.assertIn("REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `c` FROM `SP`", out)
+        self.assertIn("REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG `c` FROM `SP`", out)
 
     def test_many_refused_revokes_print_one_summary_and_a_short_list_not_every_statement(self):
         cats = [f"c{i}" for i in range(216)]
@@ -323,6 +384,17 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
         self.assertIn("216 catalogs", out)
         self.assertLess(len(out.splitlines()), 40)
         self.assertLess(len("\n".join(setup._grants_failed_summary())), 5000)
+
+    def test_a_dropped_catalog_not_yet_revoked_stays_in_the_record_so_a_later_confirmed_run_revokes_it(self):
+        with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_NO):
+            kept = setup.unrevoked_drops(["a", "b", "c", "ops"], ["a", "b"], "ops")
+        self.assertEqual(kept, ["c"])
+        with tempfile.TemporaryDirectory() as folder:
+            text = setup.write_app_yaml_deploy(os.path.join(folder, "feat420_app.yaml"), "ops._inspire", "wh", "/n", "sp", None, None,
+                                               setup.granted_catalog_env(["a", "b"], "ops", kept))
+        self.assertEqual(setup.catalogs_recorded_in_app_yaml(text), ["a", "b", "c"], "run 2 without confirm must not lose c")
+        with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_YES):
+            self.assertEqual(setup.unrevoked_drops(["a", "b", "c"], ["a", "b"], "ops"), [], "a confirmed run records only the picks")
 
     def test_the_record_is_the_granted_list_in_app_yaml_and_falls_back_to_the_older_pick_list(self):
         import os as _os
@@ -355,3 +427,46 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
         self.assertEqual(setup._previous_granted_catalogs(api, current), ["a", "c"])
         self.assertIn("/Shared/inspire/src/app.yaml", " ".join(asked).replace("%2F", "/"))
         self.assertEqual(setup._previous_granted_catalogs(api, {}), [], "an App with no deployment has no record")
+
+
+class SchemaModeInstallCatalogRecord(unittest.TestCase):
+    def record(self, ctx):
+        env = setup.granted_catalog_env(ctx["DATA_CATALOGS"], setup._app_owned_catalog(ctx))
+        return json.loads(env[setup.GRANTED_CATALOGS_ENV]) if env else []
+
+    def test_req1563_schema_mode_records_the_install_catalog_it_granted_reads_on(self):
+        ctx = {"CATALOG": "ops", "SCHEMA_MODE": True, "DATA_CATALOGS": ["ops", "a"]}
+        self.assertEqual(self.record(ctx), ["ops", "a"])
+        self.assertEqual(setup._read_catalogs(ctx), ["ops", "a"])
+
+    def test_req1563_normal_mode_still_leaves_the_owned_install_catalog_out(self):
+        ctx = {"CATALOG": "ops", "SCHEMA_MODE": False, "DATA_CATALOGS": ["ops", "a"]}
+        self.assertEqual(self.record(ctx), ["a"])
+
+    def test_req1563_a_schema_mode_un_pick_of_the_install_catalog_stays_recorded_until_the_revoke_is_confirmed(self):
+        ctx = {"CATALOG": "ops", "SCHEMA_MODE": True}
+        with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_NO):
+            self.assertEqual(setup.unrevoked_drops(["ops", "a"], ["a"], setup._app_owned_catalog(ctx)), ["ops"])
+
+
+class SchemaModeInstallCatalogRevoke(unittest.TestCase):
+    def revokes(self, previous, picked, schema_mode=True):
+        ran = []
+        ctx = {"w": object(), "WAREHOUSE_ID": "wh", "CATALOG": "ops", "SCHEMA_MODE": schema_mode, "DATA_CATALOGS": picked, "PREVIOUS_GRANTED_CATALOGS": previous}
+        with mock.patch.object(setup, "_run_statement", lambda _w, _wh, sql: ran.append(sql)), \
+                mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_YES), contextlib.redirect_stdout(io.StringIO()):
+            setup._grant_data_catalogs(ctx, "SP")
+        return [sql for sql in ran if sql.startswith("REVOKE")]
+
+    def test_req1563_h1_un_picking_the_install_catalog_revokes_its_read_grant(self):
+        self.assertEqual(self.revokes(["ops", "a"], ["a"]), ["REVOKE SELECT, READ METADATA, READ VOLUME ON CATALOG `ops` FROM `SP`"])
+
+    def test_req1563_h1_schema_mode_access_on_the_install_catalog_is_never_revoked(self):
+        revoke = " ".join(self.revokes(["ops", "a"], ["a"]))
+        for kept in ("USE CATALOG", "USE SCHEMA", "BROWSE"):
+            self.assertNotIn(kept, revoke)
+
+    def test_req1563_h1_another_dropped_catalog_still_loses_every_read_grant(self):
+        self.assertEqual(self.revokes(["ops", "c"], ["a"]), [
+            "REVOKE SELECT, READ METADATA, READ VOLUME ON CATALOG `ops` FROM `SP`",
+            "REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG `c` FROM `SP`"])

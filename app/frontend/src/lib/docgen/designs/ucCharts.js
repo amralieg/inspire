@@ -5,7 +5,7 @@
 // Contract: each chart is a standalone <svg> string whose root carries data-chart="<type>" and, for one use case, data-uc="<id>".
 import { esc } from './core.js';
 import { LB } from '../docLabels.js';
-import { TIERS, TIER_PW, TIER_RADII, tierPlot, tierIndexOf, tierOf } from '../../../../../shared/useCaseTier.mjs';
+import { TIERS, TIER_PW, TIER_RADII, tierArc, tierBand, tierPlot, tierIndexOf, tierOf } from '../../../../../shared/useCaseTier.mjs';
 import { ucPartOf } from '../../../../../shared/useCaseId.mjs';
 import { fieldOf, inspireScoreFromUc, scoreOf, trackingIdOf } from '../../useCaseFields.js';
 import { moneyText } from '../../valueWizard.js';
@@ -85,7 +85,7 @@ export function chartTypesFor(uc) {
 
 // ---- drawing helpers (plain SVG strings) ----
 const r1 = (n) => Math.round(n * 10) / 10;
-const txt = (x, y, s, { size = 11, fill, weight = 400, anchor = 'start', op } = {}) => `<text x="${r1(x)}" y="${r1(y)}" font-size="${Math.max(12, size)}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${op != null ? ` fill-opacity="${op}"` : ''}>${esc(LB(s))}</text>`;
+const txt = (x, y, s, { size = 11, fill, weight = 400, anchor = 'start', op } = {}) => `<text x="${r1(x)}" y="${r1(y)}" font-size="${Math.max(13, size)}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${op != null ? ` fill-opacity="${op}"` : ''}>${esc(LB(s))}</text>`;
 const box = (x, y, w, h, fill, o = {}) => `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(Math.max(0, w))}" height="${r1(Math.max(0, h))}"${o.rx ? ` rx="${o.rx}"` : ''} fill="${fill}"${o.op != null ? ` fill-opacity="${o.op}"` : ''}${o.stroke ? ` stroke="${o.stroke}" stroke-width="${o.sw || 1}"` : ''}/>`;
 const seg = (x1, y1, x2, y2, c, w = 1, dash = '') => `<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`;
 const dot = (cx, cy, r, fill, o = {}) => `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}" fill="${fill}"${o.op != null ? ` fill-opacity="${o.op}"` : ''}${o.stroke ? ` stroke="${o.stroke}" stroke-width="${o.sw || 1.5}"` : ''}/>`;
@@ -106,7 +106,7 @@ const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 function frame(type, { w, h, P, uc, title, tag, note, accent }, body) {
   title = LB(title); tag = LB(tag); // a fixed text is translated before it is clipped
   const ink = P.ink; const a = accent || P.cats[0];
-  const head = `${box(0, 0, w, h, P.bg, { rx: 10, stroke: P.grid })}${box(0, 0, w, 5, a, { rx: 2 })}${txt(14, 24, clip(title, Math.floor((w - (tag ? 146 : 28)) / 6.6)), { size: 12.5, fill: ink, weight: 700 })}`
+  const head = `${box(0, 0, w, h, P.bg, { rx: 10, stroke: P.grid })}${box(0, 0, w, 5, a, { rx: 2 })}${txt(14, 24, clip(title, Math.floor((w - (tag ? 146 : 28)) / 7.6)), { size: 12.5, fill: ink, weight: 700 })}`
     + (tag ? `${box(w - 132, 11, 118, 19, P.soft, { rx: 9.5 })}${txt(w - 73, 25, tag, { size: 12, fill: P.muted, anchor: 'middle' })}` : '')
     + (note ? txt(14, h - 10, clipWords(note, Math.floor((w - 28) / 6.4)), { size: 12, fill: P.muted }) : '');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FONT}" data-chart="${type}"${uc ? ` data-uc="${esc(uc)}"` : ''} role="img" aria-label="${esc(title)}">${head}${body}</svg>`;
@@ -215,7 +215,7 @@ const LEAD = {
       + `${seg(ix, p.y, ix, p.y + p.h - 16, P.cats[1], 1.6)}${txt(ix + 5, p.y + 12, 'Intervention', { size: 10, fill: P.cats[1], weight: 700 })}${txt(p.x, p.y + p.h, 'Actual', { size: 10, fill: P.cats[0], weight: 700 })}${txt(p.x + p.w, p.y + p.h, 'Without the change', { size: 10, fill: P.muted, anchor: 'end' })}`;
   } },
   bridge: { title: 'What drives the change', draw(p, P, rnd) {
-    const parts = Array.from({ length: 5 }, () => 0.3 + rnd()); const tot = parts.reduce((a, b) => a + b, 0); const rh = (p.h - 16) / 6; let x = p.x + 70; const W2 = p.w - 76; let out = '';
+    const nd = Math.max(2, Math.min(5, Math.floor((p.h - 16) / 16) - 1)); const parts = Array.from({ length: nd }, () => 0.3 + rnd()); const tot = parts.reduce((a, b) => a + b, 0); const rh = (p.h - 16) / (nd + 1); let x = p.x + 70; const W2 = p.w - 76; let out = '';
     out += `${txt(p.x, p.y + rh * 0.7, 'Total', { size: 10.5, fill: P.ink, weight: 700 })}${box(p.x + 70, p.y + rh * 0.15, W2, rh * 0.7, P.cats[0], { rx: 3 })}`;
     parts.forEach((v, i) => { const bw = (v / tot) * W2; const y = p.y + (i + 1) * rh; out += `${txt(p.x, y + rh * 0.7, LB(`Driver ${i + 1}`), { size: 10, fill: P.muted })}${box(x, y + rh * 0.15, bw, rh * 0.7, P.cats[(i % 5) + 1], { rx: 3 })}${seg(x, y - rh * 0.15, x, y + rh * 0.15, P.muted, 1, '2 2')}`; x += bw; });
     return out;
@@ -271,7 +271,7 @@ const SCORE = {
     const axes = scoreAxes(f).slice(0, 4); const n = Math.max(1, axes.length); const cw = p.w / n; const r = Math.min(cw / 2 - 8, (p.h - 26) / 2);
     return axes.map(([l, v, max], i) => { const cx = p.x + cw * i + cw / 2; const cy = p.y + r + 2; const t = Math.max(0.001, Math.min(0.999, v / max)); const c = P.cats[i % P.cats.length];
       return `${dot(cx, cy, r, 'none', { stroke: P.track, sw: r * 0.32 })}<path d="${arcPath(cx, cy, r * 0.84, r * 1.16, -Math.PI / 2, -Math.PI / 2 + t * Math.PI * 2)}" fill="${c}"/>`
-        + `${txt(cx, cy + 5, fmt(v), { size: Math.max(11, r * 0.5), fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + r + 18, `${l} / ${max}`, { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
+        + `${txt(cx, cy + 5, fmt(v), { size: Math.max(11, r * 0.5), fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + r + 18, clip(`${l} / ${max}`, Math.floor((cw - 6) / 7.2)), { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
   } },
   'value-years': { title: 'Value by year', draw(p, P, f) {
     const ys = f.yearly; const top = Math.max(1, ...ys.map((y) => y.high ?? y.likely)); const gw = p.w / ys.length; const H = p.h - 40;
@@ -323,7 +323,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const rows = [...doms].filter((d) => !withValue || d.amount > 0).sort((a, b) => (withValue ? b.amount - a.amount : b.n - a.n) || a.name.localeCompare(b.name)).slice(0, Math.max(1, Math.min(12, Math.floor(p.h / 17))));
     const max = Math.max(1, ...rows.map((d) => (withValue ? d.amount : d.n))); const rh = p.h / Math.max(rows.length, 1); const lw = Math.min(170, p.w * 0.36);
     const body = rows.map((d, i) => { const v = withValue ? d.amount : d.n; const y = p.y + i * rh; const bw = (p.w - lw - 70) * (v / max);
-      return `${txt(p.x, y + rh * 0.66, clip(d.name, Math.floor(lw / 6.6)), { size: 12, fill: P.ink })}${box(p.x + lw, y + rh * 0.18, p.w - lw - 70, rh * 0.64, P.track, { rx: 3 })}${box(p.x + lw, y + rh * 0.18, Math.max(3, bw), rh * 0.64, P.cats[i % P.cats.length], { rx: 3 })}`
+      return `${txt(p.x, y + rh * 0.66, clip(d.name, Math.floor(lw / 7.2)), { size: 12, fill: P.ink })}${box(p.x + lw, y + rh * 0.18, p.w - lw - 70, rh * 0.64, P.track, { rx: 3 })}${box(p.x + lw, y + rh * 0.18, Math.max(3, bw), rh * 0.64, P.cats[i % P.cats.length], { rx: 3 })}`
         + txt(p.x + p.w, y + rh * 0.66, withValue ? moneyText(cur, v) : String(v), { size: 12, fill: P.ink, weight: 700, anchor: 'end' }); }).join('');
     return frame('domain-value', { w, h, P, title: withValue ? 'Value at stake by business domain' : 'Use cases by business domain', note }, body);
   }
@@ -331,7 +331,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const rows = [...doms].sort((a, b) => b.n - a.n); const tot = list.length || 1; const r = Math.min(p.h / 2 - 2, p.w / 4); const cx = p.x + r + 6; const cy = p.y + p.h / 2; let a = -Math.PI / 2;
     const arcs = rows.map((d, i) => { const b = a + (d.n / tot) * Math.PI * 2; const s = `<path d="${arcPath(cx, cy, r * 0.6, r, a, b - 0.015)}" fill="${P.cats[i % P.cats.length]}" fill-opacity="${i < P.cats.length ? 1 : 0.6}"/>`; a = b; return s; }).join('');
     const shown = rows.slice(0, Math.max(1, Math.floor(p.h / 16))); const lh = p.h / Math.max(shown.length, 1);
-    const leg = shown.map((d, i) => `${box(cx + r + 18, p.y + i * lh + lh / 2 - 6, 11, 11, P.cats[i % P.cats.length], { rx: 3, op: i < P.cats.length ? 1 : 0.6 })}${txt(cx + r + 34, p.y + i * lh + lh / 2 + 4, `${clip(d.name, Math.floor((w - cx - r - 70) / 6.6))} (${d.n})`, { size: 10.5, fill: P.ink })}`).join('');
+    const leg = shown.map((d, i) => `${box(cx + r + 18, p.y + i * lh + lh / 2 - 6, 11, 11, P.cats[i % P.cats.length], { rx: 3, op: i < P.cats.length ? 1 : 0.6 })}${txt(cx + r + 34, p.y + i * lh + lh / 2 + 4, `${clip(d.name, Math.floor((w - cx - r - 70) / 7.2))} (${d.n})`, { size: 10.5, fill: P.ink })}`).join('');
     return frame('domain-donut', { w, h, P, title: 'The portfolio by business domain', note }, `${arcs}${txt(cx, cy, String(list.length), { size: 22, fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + 15, 'use cases', { size: 10, fill: P.muted, anchor: 'middle' })}${leg}`);
   }
   if (type === 'quality-mix') {
@@ -343,45 +343,60 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     return frame('quality-mix', { w, h, P, title: 'Quality mix', note }, bar + leg);
   }
   if (type === 'matrix') {
-    // REQ-812: a wave chart. x = Inspire Score, y = value a year (feasibility when no use case has a value), bubble area = tables used; three dashed superellipse curves from the bottom-left corner cut four tiers.
+    // REQ-812: a wave chart. x = Inspire Score, y = value a year (feasibility when no use case has a value), bubble area = tables used; three dashed superellipse curves centred on the top-right corner cut four tiers.
     const { sc, yOf, anyValue, pts, strip, nx, ny } = tierPlot(list);
     const L = p.x + 30; const R = p.x + p.w - 10; const T = p.y; const B = p.y + p.h - 16; const SH = strip ? 22 : 0; const MB = B - SH - (strip ? 6 : 0);
     const X = (v) => L + nx(v) * (R - L); const Y = (v) => MB - ny(v) * (MB - T);
-    const PW = TIER_PW; const RS = TIER_RADII; const TN = TIERS; const TC = tierColors(P);
+    const RS = TIER_RADII; const TN = TIERS; const TC = tierColors(P);
     const yTitle = anyValue ? 'Value a year' : LB('Feasibility');
-    const curves = RS.map((r) => { const q = []; for (let i = 0; i <= 48; i += 1) { const t = (i / 48) * Math.PI / 2; const a = r * Math.cos(t) ** (2 / PW); const b = r * Math.sin(t) ** (2 / PW); q.push(`${r1(L + a * (R - L))} ${r1(MB - b * (MB - T))}`); } return `<path d="M${q.join(' L')}" fill="none" stroke="${P.muted}" stroke-width="1.5" stroke-dasharray="6 5" stroke-linecap="round"/>`; }).join('');
+    const pt = ([a, b]) => `${r1(L + a * (R - L))} ${r1(MB - b * (MB - T))}`;
+    const bands = TN.map((n, i) => `<path data-tier-band="${i}" d="M${tierBand(i).map(pt).join(' L')}Z" fill="${TC[i]}" fill-opacity="${[0.06, 0.12, 0.2, 0.3][i]}"/>`).join('');
+    const curves = bands + RS.map((r) => `<path d="M${tierArc(r).map(pt).join(' L')}" fill="none" stroke="${P.muted}" stroke-width="1.5" stroke-dasharray="6 5" stroke-linecap="round"/>`).join('');
     const axes = `${seg(L, B, R, B, P.muted, 1)}${seg(L, T, L, MB, P.muted, 1)}${strip ? `${box(L, MB + 6, R - L, SH, P.soft, { op: 0.7 })}${txt(L + 6, MB + 6 + SH / 2 + 4, 'No value yet', { size: 12, fill: P.muted })}` : ''}${txt(L + (R - L) / 2, p.y + p.h - 2, 'go/inspire Score', { size: 12, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yTitle, { size: 12, fill: P.muted })}`;
     // Bubble area follows the tables used (a minimum radius keeps the smallest visible). Each UCyyy label sits on a short leader; a label that would cover another label, a bubble or the plot edge slides along a spiral until it clears them.
     const tmax = Math.max(1, ...pts.map((f) => f.tables)); const rad = (f) => Math.sqrt(7 * 7 + (22 * 22 - 7 * 7) * (f.tables / tmax));
     const circ = pts.map((f) => ({ x: X(sc(f)), y: yOf(f) === null ? MB + 6 + SH / 2 : Y(yOf(f)), r: rad(f), f }));
     const LW = 44; const LH = 16;
     const hit = (a, b) => a[0] < b[0] + b[2] + 2 && b[0] < a[0] + a[2] + 2 && a[1] < b[1] + b[3] + 2 && b[1] < a[1] + a[3] + 2;
-    // REQ-813: each tier name sits on the left axis inside its own band (between the curve ends), at the height that touches the fewest bubbles; the axis title is an obstacle too.
-    const near = (rc, c) => Math.hypot(Math.min(rc[0] + rc[2], Math.max(rc[0], c.x)) - c.x, Math.min(rc[1] + rc[3], Math.max(rc[1], c.y)) - c.y) < c.r + 1;
-    const rects = [[p.x, p.y - 4, txtW(yTitle) + 12, 18]];
-    const names = TN.map((n, i) => { const lo = MB - (i < 3 ? RS[i] : 1) * (MB - T) + 12; const hi = MB - (i ? RS[i - 1] : 0) * (MB - T) - 4; const mid = (lo + hi) / 2; let best = null;
-      for (let j = 0; j < 8 && !(best && best[1] === 0); j += 1) for (let k = 0; k <= 12; k += 1) { const y = mid + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (y < lo - 6 || y > hi + 2) continue; const rc = [L + 3 + j * 26, y - 14, txtW(n) + 20, 18];
-        const co = rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length; if (!best || co < best[1]) best = [rc, co, y]; }
-      const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; rects.push(rc);
-      return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
-    // Perf (W86): a candidate stops counting once it can no longer beat the best one (the pick is the first strictly lower cost, so the result is the same).
-    const cost = (rc, limit = Infinity) => { let n = 0; for (const o of rects) if (hit(rc, o) && (n += 2) >= limit) return n; for (const c of circ) if (near(rc, c) && (n += 1) >= limit) return n; return n; };
+    // REQ-813: each tier name sits along the top edge inside its own band (between the curve ends), at the height that touches the fewest bubbles; the axis title is an obstacle too.
+    const near = (rc, c) => c.x + c.r + 1 > rc[0] && c.x - c.r - 1 < rc[0] + rc[2] && c.y + c.r + 1 > rc[1] && c.y - c.r - 1 < rc[1] + rc[3] && Math.hypot(Math.min(rc[0] + rc[2], Math.max(rc[0], c.x)) - c.x, Math.min(rc[1] + rc[3], Math.max(rc[1], c.y)) - c.y) < c.r + 1;
+    // Perf (REQ-806): the labels placed so far and the bubbles sit in a grid of 32 px cells, so a candidate is tested only against what shares a cell with
+    // it: the same count as a scan of every label and bubble (a hit or a near touch overlaps the candidate's box, so they share a cell), with 600 bubbles.
+    const G = 32; const cells = new Map(); const items = []; const seen = []; let stamp = 0;
+    const cellsOf = (x0, y0, x1, y1, f) => { for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i += 1) for (let j = Math.floor(y0 / G); j <= Math.floor(y1 / G); j += 1) f((i + 4096) * 8192 + j + 4096); };
+    const put = (item, x0, y0, x1, y1) => { const at = items.push(item) - 1; cellsOf(x0, y0, x1, y1, (k) => { const l = cells.get(k); if (l) l.push(at); else cells.set(k, [at]); }); };
+    const place = (rc) => put({ rc }, rc[0] - 2, rc[1] - 2, rc[0] + rc[2] + 2, rc[1] + rc[3] + 2);
+    circ.forEach((c) => put({ c }, c.x - c.r - 1, c.y - c.r - 1, c.x + c.r + 1, c.y + c.r + 1));
+    // the cost of a label box: 2 for each label it hits, 1 for each bubble it touches. Perf (W86): a candidate stops counting once it can no longer beat the
+    // best one (the pick is the first strictly lower cost, so the result is the same).
+    const cost = (rc, limit = Infinity) => { let n = 0; stamp += 1; let over = false;
+      cellsOf(rc[0], rc[1], rc[0] + rc[2], rc[1] + rc[3], (k) => { if (over) return; for (const at of cells.get(k) || []) { if (seen[at] === stamp) continue; seen[at] = stamp; const it = items[at];
+        if (it.rc ? hit(rc, it.rc) && (n += 2) >= limit : near(rc, it.c) && (n += 1) >= limit) { over = true; return; } } });
+      return n; };
+    place([p.x, p.y - 4, txtW(yTitle) + 12, 18]);
+    const rankAt = (px, py) => { const d = ((1 - (px - L) / (R - L)) ** TIER_PW + (1 - (MB - py) / (MB - T)) ** TIER_PW) ** (1 / TIER_PW); return RS.filter((r) => d >= r).length; };
+    const names = TN.map((n, i) => { const k = TN.length - 1 - i; const lo = L + (k === 3 ? 0 : 1 - RS[k]) * (R - L); let best = null;
+      for (let j = 0; j < 30 && !(best && best[1] === 0); j += 1) for (let m = 0; m <= 80; m += 1) { const y = T + 16 + m * 2; const rc = [lo + 3 + j * 8, y - 14, txtW(n) + 20, 18];
+        if (rc[0] + rc[2] > p.x + p.w || ![[rc[0], y - 12], [rc[0] + rc[2], y - 12], [rc[0], y + 2], [rc[0] + rc[2], y + 2]].every(([px, py]) => rankAt(px, py) === k)) continue;
+        const co = cost(rc); if (!best || co < best[1]) best = [rc, co, y]; }
+      const [rc, , y] = best || [[lo + 3, T + 2, txtW(n) + 20, 18], 0, T + 16]; place(rc);
+      return `<g data-tier-label="${i}">${box(rc[0], rc[1], rc[2], rc[3], P.bg, { rx: 4 })}${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}</g>`; }).join('');
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
         if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc, best ? best[1] : Infinity); if (!best || co < best[1]) best = [rc, co]; }
-      const rc = best ? best[0] : [Math.min(p.x + p.w - LW, Math.max(p.x, c.x - LW / 2)), Math.min(p.y + p.h - LH, Math.max(p.y + 2, c.y - c.r - LH - 4)), LW, LH]; rects.push(rc);
+      const rc = best ? best[0] : [Math.min(p.x + p.w - LW, Math.max(p.x, c.x - LW / 2)), Math.min(p.y + p.h - LH, Math.max(p.y + 2, c.y - c.r - LH - 4)), LW, LH]; place(rc);
       const ex = Math.min(rc[0] + LW, Math.max(rc[0], c.x)); const ey = Math.min(rc[1] + LH, Math.max(rc[1], c.y)); const dd = Math.hypot(ex - c.x, ey - c.y) || 1;
       return { c, rc, ex, ey, sx: c.x + ((ex - c.x) / dd) * c.r, sy: c.y + ((ey - c.y) / dd) * c.r }; });
     const bub = out.map((o) => dot(o.c.x, o.c.y, o.c.r, TC[tierIndexOf(o.c.f, list)], { op: 0.85, stroke: '#ffffff', sw: 1.2 })).join('');
     const lab = out.map((o) => `${seg(o.sx, o.sy, o.ex, o.ey, P.muted, 1)}${txt(o.rc[0] + LW / 2, o.rc[1] + LH - 4, ucPartOf(o.c.f.id), { size: 12, fill: P.ink, weight: 700, anchor: 'middle' })}`).join('');
-    return frame('matrix', { w, h, P, title: 'Use case priority', note: LB('bubble = tables used') }, curves + axes + names + bub + lab);
+    return frame('matrix', { w, h, P, title: 'Use case priority', note: LB('bubble = tables used') }, curves + axes + bub + names + lab);
   }
   // top: the strongest use cases by Inspire score.
   const top = list.filter((f) => f.score !== null).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, 6);
   // Each row: the name over its bar (the full name fits), the score at the end of the bar.
   const rows = top.slice(0, Math.max(1, Math.floor(p.h / 26))); const rh = p.h / Math.max(rows.length, 1); const bh = Math.max(6, Math.min(10, rh - 18));
   const body = rows.map((f, i) => { const y = p.y + i * rh; const bw = (p.w - 40) * (f.score / 10);
-    return `${txt(p.x, y + 12, clip(f.name, Math.floor((p.w - 40) / 6.6)), { size: 12, fill: P.ink })}${box(p.x, y + 16, p.w - 40, bh, P.track, { rx: bh / 2 })}${box(p.x, y + 16, bw, bh, P.cats[i % P.cats.length], { rx: bh / 2 })}`
+    return `${txt(p.x, y + 12, clip(f.name, Math.floor((p.w - 40) / 7.2)), { size: 12, fill: P.ink })}${box(p.x, y + 16, p.w - 40, bh, P.track, { rx: bh / 2 })}${box(p.x, y + 16, bw, bh, P.cats[i % P.cats.length], { rx: bh / 2 })}`
       + txt(p.x + p.w, y + 16 + bh, fmt(f.score), { size: 12, fill: P.ink, weight: 800, anchor: 'end' }); }).join('');
   return frame('top', { w, h, P, title: 'Top opportunities by go/inspire Score', note }, body);
 }

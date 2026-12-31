@@ -113,3 +113,12 @@ def test_the_round_passes_the_spec_pairs_to_the_check(agent_ns):
     source = "".join("".join(cell["source"]) for cell in nb["cells"])
     assert 'joins=spec_nb.get("joins")' in source, "the check call passes the spec's pairs"
     assert '"joins": self._genie_joins(use_case),' in source, "the Genie spec carries the use case's pairs"
+
+
+def test_a_build_join_that_adds_a_filter_beside_the_linked_keys_still_passes(agent_ns):
+    """unt49 REQ-373: the linked key may sit beside another condition, and a second statement on other keys in the same cell is judged alone."""
+    check = agent_ns["implement_join_key_problems"]
+    both = "SELECT * FROM main.sales.orders o JOIN main.sales.customers c ON o.customer_id = c.customer_id AND c.active = true"
+    assert check([("cell 1", both)], [PAIR]) == []
+    other = "SELECT * FROM main.sales.orders o JOIN main.sales.customers c ON o.region = c.region"
+    assert len(check([("cell 1", both), ("cell 2", other)], [PAIR])) == 1, "only the cell that joins on other keys is refused"

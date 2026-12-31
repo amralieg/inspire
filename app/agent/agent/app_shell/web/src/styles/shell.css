@@ -30,6 +30,7 @@ select{background:var(--card);color:var(--ink)}
 .nothing-fix p{margin:0 0 6px;font-size:14px}
 .nothing-fix .nothing-run{color:var(--muted)}
 .mark{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:start;min-width:0}
+.mark-in{display:flex;align-items:center;gap:10px;min-width:0}
 .mark-tile{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--btn-bg);color:var(--btn-fg)}
 .mark-t{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .mark-t b{font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -214,6 +215,7 @@ a.switch-i{color:inherit;text-decoration:none}
 .g-empty .i{color:var(--brand-ink);width:30px;height:30px}
 .g-sugg{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}
 [data-genie-full] .g-sugg,[data-genie-full] .g-in{box-sizing:border-box;width:100%;max-width:780px;margin-inline:auto}
+[data-genie-full] .g-in{padding-inline:0}
 .g-pick{max-width:340px}
 .g-pick-list{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:12px}
 .g-pick-list .sugg{border-radius:10px;color:var(--ink)}
@@ -306,6 +308,7 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
 .nav-t small.warn{color:var(--amber-ink)}
 .nav-t small.bad{color:var(--danger)}
 .pg-h{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin-bottom:4px}
+.pg-h>h1,.ph h1{text-wrap:balance}
 .pg-h>div,.pg-h>h1{flex:1 1 0;min-width:min(360px,100%)}
 .pg-h>.ph-tools{flex:0 1 auto;min-width:0;max-width:100%;align-items:flex-start}
 /* The header's own width decides whether its tools keep their labels: below 961px (a 360px title, 12px gap and the 590px labelled tools) the tools
@@ -388,9 +391,11 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
   .mark-t small,.auth{display:none}
 }
 @container app (max-width: 560px){
-  .top{padding:8px 12px;gap:6px}
+  .top{padding:8px 12px;gap:4px}
+  .mvp-badge span{display:none}
+  .mvp-badge{padding:3px}
   .top .fresh{display:none}
-  .top .switch{min-width:64px}
+  .top .switch{min-width:28px}
   .fresh-d .fresh-pt{display:flex}
   .top>.mark{position:absolute;width:1px;height:1px;min-width:0;overflow:hidden;clip:rect(0 0 0 0)}
   .genie-btn span{display:none}
@@ -398,9 +403,13 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
   :is(.top,.ph-tools) :is(.top-ic,.top-ic2)>span{display:none}
   :is(.top,.ph-tools) .btn:is(.top-ic,.top-ic2){min-width:40px;padding:0 9px;justify-content:center}
   .top .av-n{display:none}
+  .top .mvp-badge{padding:3px;gap:0}
+  .top .mvp-badge>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .top .switch-ic{display:none}
   .top .mode-b{padding-inline:8px}
-  .top .value-chip{padding-inline:8px}
+  .top .top-value{flex:0 1 auto;min-width:76px}
+  .top .value-chip-wrap{display:block;min-width:0}
+  .top .value-chip{display:block;max-width:100%;padding-inline:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .top .av-b{min-width:40px;min-height:40px;justify-content:center;padding:0}
   .page{padding:16px 14px 32px}
   .ph h1,.pg-h h1{font-size:22px}
@@ -436,9 +445,16 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
 .value-strip b{font-weight:700}
 .value-strip .value-disclaimer{flex-basis:100%;margin:0;font-size:12px;line-height:1.4;color:var(--muted,#6b7280)}
 .value-footer{box-sizing:border-box;max-width:calc(80ch + 48px);margin:24px 0 0 max(0px,calc((100% - 1320px) / 2));padding-inline:24px;font-size:12px;line-height:1.4;color:var(--muted,#6b7280)}
+.value-warn{color:var(--warn,#b45309);vertical-align:-2px;margin-inline-end:2px}
 .value-info{position:relative;display:inline-block;margin-inline-start:6px;vertical-align:middle;font-size:12px;font-weight:400;line-height:1.4}
 .value-info>button{all:unset;display:inline-flex;cursor:pointer;color:var(--muted,#6b7280)}
 .value-info>button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .value-info-text{position:absolute;inset-inline-start:0;top:100%;z-index:50;width:280px;margin-top:4px;padding:8px;border:1px solid var(--line,#d1d5db);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111827);text-align:start;text-transform:none;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .value-info-text[hidden]{display:none}
 .value-info-text ol{margin:0;padding-inline-start:16px}
+.mvp-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 11px/1.6 inherit}
+.mvp-scrim{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:16px}
+.mvp-box{max-width:480px;width:100%;padding:22px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.mvp-box h2{margin:0 0 8px;font-size:18px}
+.mvp-ack{display:flex;gap:8px;align-items:flex-start;margin:12px 0}
+.mvp-actions{display:flex;justify-content:flex-end}

@@ -39,3 +39,19 @@ test('REQ-806: a 600 use case Review paints its first row within 3 s, no task ru
     assert.ok(await longest() < LONG_TASK_MS, `a task of Overview or Documents ran ${await longest()} ms`);
   } finally { await ui.close(); }
 });
+
+const probeStarts = (page) => page.addInitScript(() => { window.__lts = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lts.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true }); } catch {} });
+test('REQ-806: on a CPU six times slower, the fill-in of the 600 rows as full rows runs no task over 1 s', async () => {
+  const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS }, '', { mount, init: probeStarts });
+  try {
+    await ui.page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
+    const cdp = await ui.page.context().newCDPSession(ui.page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    await ui.page.getByRole('button', { name: `Show all ${N}` }).click();
+    await ui.page.getByRole('region', { name: 'Use case list' }).getByText(`Scale case ${N}`, { exact: true }).first().waitFor({ state: 'attached', timeout: 60000 });
+    const from = await ui.page.evaluate(() => Math.round(performance.now())); // the render of the Show all click is over; what follows is the fill-in
+    await ui.page.waitForTimeout(9000); // the fill-in of full rows starts 1.5 s after the list is quiet
+    const after = (await ui.page.evaluate(() => window.__lts)).filter(([start]) => start >= from).map(([, ms]) => ms);
+    assert.ok(Math.max(0, ...after) < LONG_TASK_MS, `a task ran ${Math.max(0, ...after)} ms in the fill-in on a 6x slower CPU (${after.join(',')})`);
+  } finally { await ui.close(); }
+});

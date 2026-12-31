@@ -1,4 +1,4 @@
-// C28 (REQ-571): the two names the Generate docs dialog codes against. infographicFor draws one use case as an SVG (the style, palette and
+// C28 (REQ-571): the two names the Strategy Docs dialog codes against. infographicFor draws one use case as an SVG (the style, palette and
 // custom colour pick the theme when no theme is given); INFOGRAPHIC_STYLES lists the scenario layouts with a thumbnail each.
 import { infographicFor as draw, infographicStyles } from './designs/infographic.js';
 import { resolveTheme } from './docStyles.js';

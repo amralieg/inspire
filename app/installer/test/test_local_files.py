@@ -1,4 +1,6 @@
+import os
 import pathlib
+import shutil
 import tempfile
 import unittest
 
@@ -21,6 +23,9 @@ class LocalFilesTest(unittest.TestCase):
     def setUp(self):
         self.ns = load_root_installer()
         self.folder = tempfile.mkdtemp(prefix="inspire_local_")
+        self.ns["STAGE"] = tempfile.mkdtemp(prefix="inspire_stage_")
+        self.addCleanup(shutil.rmtree, self.ns["STAGE"], True)
+        self.addCleanup(shutil.rmtree, self.folder, True)
 
     def test_local_files_setting_never_asks_github(self):
         asked = []
@@ -52,3 +57,12 @@ class LocalFilesTest(unittest.TestCase):
         with self.assertRaises(self.ns["InspireNotInstalled"]):
             self.ns["acquire"](self.folder, "nb", {"local_files": "0"}, opener=opener, exporter=None)
         self.assertEqual(len(asked), 1)
+
+
+class StageFolderIsPrivateTest(unittest.TestCase):
+    def test_the_release_stage_is_one_folder_per_person_never_a_shared_fixed_tmp_path(self):
+        ns = load_root_installer()
+        shared = os.path.join(tempfile.gettempdir(), "inspire_release")
+        self.assertNotEqual(ns["STAGE"], shared)
+        if hasattr(os, "getuid"):
+            self.assertTrue(ns["STAGE"].endswith(f"_{os.getuid()}"))

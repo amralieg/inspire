@@ -10,7 +10,7 @@ export default function BulkCalculateDialog({ total, have, edited, onCancel, onS
   return (
     <ModalDialog titleId="bulk-calc-title" title={`Calculate value for ${total} use cases`} onClose={onCancel} dialogAttrs={{ 'aria-label': 'Calculate value' }}
       footer={<>
-        <button type="button" onClick={onCancel} className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-subtle">Cancel</button>
+        <button data-variant="secondary" type="button" onClick={onCancel} className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-subtle">Cancel</button>
         <button type="button" onClick={() => onStart(all)} className="rounded-md bg-primary-solid px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-solid-hover">Calculate {all ? total : none}</button>
       </>}>
       <p className="text-sm text-text-primary text-start">{have} of them already have a value, {edited} of those edited by you.</p>

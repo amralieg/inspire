@@ -101,3 +101,38 @@ def test_ten_thousand_tables_in_one_connected_scope_are_grouped_in_seconds(agent
     assert len(first["domains"]) >= 2 and sum(len(d["home"]) for d in first["domains"]) == len(tables)
     rnd.shuffle(edges)
     assert agent_ns["inspire_table_domains"](list(reversed(tables)), edges, {})["domains"] == first["domains"]
+
+
+def _scale_scope(n=5000, isolated=25):
+    """n tables, every one with the same key-like column; all but `isolated` of them chained by a declared FK."""
+    scope = [f"c.s{i % 100}.t{i:05d}" for i in range(n)]
+    cols = {f: [(*f.split("."), "customer_id", "bigint", ""), (*f.split("."), "name", "string", "")] for f in scope}
+    chain = scope[:n - isolated]
+    graph = {chain[i]: [("customer_id", chain[i - 1], "customer_id", "declared")] for i in range(1, len(chain))}
+    return scope, cols, graph
+
+
+def test_c70_cls5k_s12_domains_adjacency_of_5000_tables_sharing_one_key_column_is_built_in_seconds(agent_ns):
+    """C70-CLS5K-S12-DOMAINS: the unmeasured join graph paired every table that shares a key column (12.5M pairs, ~57 s at 5,000)."""
+    scope, cols, graph = _scale_scope()
+    cls = agent_ns["DatabricksInspire"]
+    start = time.monotonic()
+    adjacency, sources = cls._join_adjacency(scope, cols, graph)
+    elapsed = time.monotonic() - start
+    assert elapsed < 20, f"S12: the 5,000-table join adjacency took {elapsed:.1f}s"
+    lone = scope[-1]
+    assert len(adjacency[lone]) == 4999 and sources[frozenset((lone, scope[0]))] == "shared_key"
+    assert adjacency[scope[10]] >= {scope[9], scope[11]} and scope[20] not in adjacency[scope[10]]
+
+
+def test_c70_cls5k_s12_domains_isolated_only_shared_edges_keep_the_adjacency_of_the_full_pairing(agent_ns):
+    cls = agent_ns["DatabricksInspire"]
+    scope, cols, graph = _scale_scope(n=60, isolated=5)
+    known = {f.lower(): f for f in scope}
+    full = cls._join_edges(scope, cols, graph, None, measured=False)
+    isolated = {f for f in scope if not any(e["via"] == "fk_graph" and f in (e["left"], e["right"]) for e in full)}
+    want = {frozenset((e["left"], e["right"])) for e in full if e["via"] == "fk_graph"}
+    want |= {frozenset((e["left"], e["right"])) for e in full if e["via"] == "shared_column" and (e["left"] in isolated or e["right"] in isolated)}
+    adjacency, _ = cls._join_adjacency(scope, cols, graph)
+    got = {frozenset((a, b)) for a, bs in adjacency.items() for b in bs}
+    assert {frozenset(known[x] for x in p) for p in want} == got

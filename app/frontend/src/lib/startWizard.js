@@ -103,6 +103,9 @@ export function stepsOf(path) {
   return path === PATH_MATCH ? [STEP.start, STEP.path, STEP.usecases, ...rest] : [STEP.start, STEP.path, ...rest];
 }
 
+// REQ-603: the Links read starts by itself once Classify has left more than one table in, so the Links step is mounted (hidden) from then on, on both data choices.
+export const linksMounted = (stepId, tables) => stepId === 'links' || (Array.isArray(tables) && tables.length > 1);
+
 // RC7W-W1a-02: "Choose catalogs" starts with none ticked (null means the whole Unity Catalog, which ticks all).
 // REQ-AUD-04: Leave them out drops table-level picks the person cannot read and remembers the names (a catalog or schema pick stays; the Runs step leaves unreadable tables out of every run).
 // C38 d02_5: the picks a person can use: nothing under a catalog the person cannot read.

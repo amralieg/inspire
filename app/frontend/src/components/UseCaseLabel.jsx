@@ -18,7 +18,7 @@ export default function UseCaseLabel({ scopes, tables, label, onLabel }) {
   const name = useCaseLabelOf(label, scopes, tables);
   return (
     <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-use-case-label">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+      <button data-variant="secondary" type="button" onClick={() => setOpen(!open)} aria-expanded={open}
         className="w-full flex items-start gap-2 px-4 py-3 text-start hover:bg-bg-subtle/50 transition-smooth">
         <Tag size={14} className="text-text-tertiary mt-0.5 shrink-0" />
         <span className="min-w-0">
@@ -33,7 +33,7 @@ export default function UseCaseLabel({ scopes, tables, label, onLabel }) {
           <input dir="auto" type="text" aria-label="Use case label" data-use-case-label-text value={shown} placeholder="Leave empty to name no use case"
             onChange={(e) => onLabel({ text: e.target.value })} className={`${FIELD} w-full`} />
           {label.text != null && prefill !== label.text && (
-            <button type="button" className={BUTTON} onClick={() => onLabel({ text: null })}>Use the filter values</button>
+            <button data-variant="secondary" type="button" className={BUTTON} onClick={() => onLabel({ text: null })}>Use the filter values</button>
           )}
           <p className="text-text-tertiary">
             With no filter set, every use case gets this name. With filters set, only the use cases that read a filtered table do.

@@ -74,7 +74,7 @@ const ESTIMATES = Object.fromEntries(['N01-U01', 'N01-U02', 'N01-U03', 'N01-U04'
 
 export const withEstimates = (answers = {}) => ({ ...ESTIMATES, ...answers });
 
-export function mountWizard({ plans = [], previews = [], puts = [], posts = [], saved = null, history = [], planReply = null, previewDelay = 0, putReply = null } = {}) {
+export function mountWizard({ plans = [], previews = [], puts = [], posts = [], saved = null, history = [], planReply = null, previewDelay = 0, putReply = null, putDelay = 0 } = {}) {
   return (app) => {
     mountScopeRoutes(app);
     app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
@@ -95,8 +95,9 @@ export function mountWizard({ plans = [], previews = [], puts = [], posts = [], 
     });
     app.put('/api/inspire/value/answers', (req, res) => {
       puts.push(req.body);
-      if (putReply?.status) return res.status(putReply.status).json(putReply.body);
-      return res.json({ version: 3, yearly: fakeYearly({ plan: req.body.answers.plan, answers: req.body.answers }, { calculated: true }), disclaimer: 'x' });
+      const reply = () => (putReply?.status ? res.status(putReply.status).json(putReply.body)
+        : res.json({ version: 3, yearly: fakeYearly({ plan: req.body.answers.plan, answers: req.body.answers }, { calculated: true }), disclaimer: 'x' }));
+      return putDelay ? setTimeout(reply, putDelay) : reply();
     });
     app.post('/api/inspire/value/answers/undo', (req, res) => {
       posts.push(req.body);
@@ -123,14 +124,18 @@ export const openWizard = async (page, card) => {
   await dialog.waitFor();
   return dialog;
 };
-export const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true }).click();
+export async function next(dialog) {
+  const from = await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => null);
+  await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+  if (from) await dialog.page().waitForFunction((p) => document.querySelector('[role=dialog] [data-wizard-page]')?.getAttribute('data-wizard-page') !== p, from, { timeout: 3000 }).catch(() => {});
+}
 // REQ-544/REQ-782: the dialog has 8 pages: data, kinds, driver:<id>, market, adjustments, economics, story, terms. The older page names still mark the sections inside them
 // (scope:facts, scope:choice and filter on Data; factors and macro:* on Market and public data; economics:ramp and economics:cost on Over time and cost;
 // story:draft, story:params on the Value story; save once saved),
 // so a test names the section it wants and goTo walks to its page, opens the folds around it, and picks the Filter card for 'filter'.
 const STORY_SECTIONS = ['story:draft', 'story:params'];
 const pageOfSection = (page) => (page === 'scope:facts' || page === 'scope:choice' || page === 'filter' ? 'data'
-  : STORY_SECTIONS.includes(page) ? 'story' : page === 'factors' || page.startsWith('macro:') ? 'market' : page.startsWith('economics:') ? 'economics'
+  : STORY_SECTIONS.includes(page) ? 'story' : page === 'factors' ? 'market' : page.startsWith('economics:') || page.startsWith('macro:') ? 'story'
     : page === 'story:approve' || page === 'save' ? 'terms' : page);
 export const openFolds = (dialog, marker) => dialog.locator(`[data-wizard-page="${marker}"]`).first().evaluate((el) => {
   for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
@@ -151,6 +156,10 @@ export async function goTo(dialog, page) {
     await dialog.locator('[data-wizard-page], [role="alert"]').first().waitFor({ timeout: 15000 });
     if (await dialog.locator(`[data-wizard-page="${marker(target)}"]`).count()) {
       if (page === 'filter' && !(await dialog.locator('[data-wizard-page="filter"]').count())) await dialog.locator('[data-scope-choice="filter"]').click();
+      if (/^(economics|macro):/.test(page)) {
+        await dialog.locator('[data-story-fold]').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
+        await dialog.locator(`[data-wizard-page="${page}"]`).first().waitFor({ timeout: 15000 });
+      }
       await openFolds(dialog, page).catch(() => {});
       if (target !== 'data' && target !== 'kinds') await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
       return;

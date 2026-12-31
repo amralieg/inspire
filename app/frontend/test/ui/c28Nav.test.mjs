@@ -38,13 +38,13 @@ async function open() {
   return ui;
 }
 
-test('the nav has exactly Overview and Use cases, and no Assets', async () => {
+test('the nav has exactly Overview, Use cases and Value Map (REQ-1551), and no Assets', async () => {
   const ui = await open();
   const { page } = ui;
   try {
     await nav(page).waitFor();
     const names = (await nav(page).locator('[data-results-nav-item]').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim().replace(/ \d+$/, ''));
-    assert.deepEqual([...names].sort(), ['Overview', 'Use cases']);
+    assert.deepEqual([...names].sort(), ['Overview', 'Use cases', 'Value Map']);
     assert.equal(await nav(page).getByText(/Assets|Business/).count(), 0);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
@@ -57,7 +57,7 @@ test('Overview shows the left panel with Story and Documents; Story keeps the bu
     await nav(page).getByRole('tab', { name: /^Overview/ }).click();
     await entry(page, 'story').waitFor();
     await entry(page, 'documents').waitFor();
-    assert.equal(await page.locator('[data-overview-nav] [data-overview-panel]').count(), 2);
+    assert.equal(await page.locator('[data-overview-nav] [data-overview-panel]').count(),3);
     assert.equal(await entry(page, 'story').getAttribute('aria-current'), 'page');
     await page.locator('[data-executive-summary]').waitFor();
     await page.getByRole('region', { name: 'Figures of this run' }).waitFor();

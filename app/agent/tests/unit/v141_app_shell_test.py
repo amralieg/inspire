@@ -7,6 +7,8 @@ import sys
 
 import pytest
 
+from v120_artifacts_support import TEST_HOST
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SERVER = os.path.join(ROOT, "agent", "app_shell", "server")
 if SERVER not in sys.path:
@@ -465,6 +467,15 @@ def shell(tmp_path, settings=None, pages=None):
 
 def call(s, method, path, query=None, headers=None, body=None):
     return s.handle(method, path, query or {}, headers or {}, json.dumps(body).encode() if body is not None else b"")
+
+
+def test_the_genie_off_sentence_never_shows_a_uuid_or_a_file_path_req044():
+    noisy = "Genie 01f0aa11-bb22-cc33-dd44-ee5566778899 failed in /databricks/python3/envs/py311/bin/python and C:\\envs\\py\\python.exe"
+    assert shell_core.plain_note(noisy) == "Genie failed in and"
+    assert shell_core.plain_note(None) == ""
+    settings = dict(SETTINGS, genie=None, genie_note=noisy)
+    assert shell_core.page_genie(settings, [PAGE], PAGE) == (None, "Genie failed in and")
+    assert shell_core.page_genie(settings, [PAGE], dict(PAGE, genie=None, genie_note=noisy)) == (None, "Genie failed in and")
 
 
 def test_settings_problems():
@@ -978,3 +989,120 @@ def test_the_shell_lockfile_resolves_every_package_from_the_public_npm_registry(
     resolved = {name: entry["resolved"] for name, entry in packages.items() if entry.get("resolved")}
     assert resolved
     assert [name for name, url in resolved.items() if not url.startswith("https://registry.npmjs.org/")] == []
+
+
+def test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_apps_runtime_does_not_install(monkeypatch):
+    # C66-C47004-CHIP: on the Apps runtime only requirements.txt (fastapi, uvicorn) is installed, so `import requests` raised
+    # ModuleNotFoundError on every /api route (HTTP 500). The client and the service principal's sign-in use the standard library.
+    import http.server
+    import threading
+    for name in ("requests", "databricks", "databricks.sdk", "databricks.sdk.core"):
+        monkeypatch.setitem(sys.modules, name, None)
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.setenv(name, TEST_HOST)  # a CI runner's proxy settings must not intercept the test server
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def reply(self, code, body):
+            data = json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            seen.append((self.command, self.path, self.headers.get("Authorization")))
+            self.reply(403 if self.path.startswith("/denied") else 200, {"message": "no access"} if self.path.startswith("/denied") else {"ok": True})
+
+        def do_POST(self):
+            seen.append((self.command, self.path, self.rfile.read(int(self.headers["Content-Length"])).decode()))
+            self.reply(200, {"access_token": "sp-token", "expires_in": 3600})
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer((TEST_HOST, 0), Handler)  # sync Q-C22-5: serverless refuses TCP to the loopback literal, the runner exports its own IPv4
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        host = f"http://{TEST_HOST}:{server.server_port}"
+        ws = shell_db.Workspace(host, lambda: {"Authorization": "Bearer person"})
+        assert ws.call("GET", "/api/2.0/ok", params={"a": "1"}) == {"ok": True}
+        with pytest.raises(shell_db.QueryError, match="HTTP 403: no access"):
+            ws.call("GET", "/denied")
+        env = {"DATABRICKS_HOST": host, "DATABRICKS_CLIENT_ID": "cid", "DATABRICKS_CLIENT_SECRET": "sec"}
+        headers = shell_db.service_principal_headers(env)
+        assert headers() == {"Authorization": "Bearer sp-token"} and headers() == {"Authorization": "Bearer sp-token"}
+        assert [s for s in seen if s[0] == "POST"] == [("POST", "/oidc/v1/token", "grant_type=client_credentials&scope=all-apis&client_id=cid&client_secret=sec")]
+        monkeypatch.setattr(os, "environ", dict(os.environ, **env))
+        assert shell_core.sp_workspace_factory().auth_headers() == {"Authorization": "Bearer sp-token"}
+    finally:
+        server.shutdown()
+
+
+APP_RUNTIME_IMPORTS = {"fastapi", "starlette", "uvicorn"}  # requirements.txt names fastapi and uvicorn; nothing else is installed at run time
+APP_VENDORED_IMPORTS = {"sqlglot", "psycopg"}  # shipped inside the App as wheels, imported inside functions of the Lakebase module only
+APP_GUARDED_IMPORTS = {("shell_build.py", "databricks")}  # inside try/except: the shell runs without it
+
+
+def _foreign_imports(name, source):
+    """C80-MVPAPP-500: (file, line, module) for every import a generated App would fail on: a package neither the platform installs nor the App ships."""
+    import ast
+    local = {f[:-3] for f in os.listdir(SERVER) if f.endswith(".py")}
+    found = []
+
+    def visit(node, in_function):
+        for child in ast.iter_child_nodes(node):
+            inner = in_function or isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+            modules = [a.name for a in child.names] if isinstance(child, ast.Import) else \
+                [child.module or ""] if isinstance(child, ast.ImportFrom) and not child.level else []
+            for module in (m.split(".")[0] for m in modules):
+                if module in sys.stdlib_module_names or module in local or module in APP_RUNTIME_IMPORTS:
+                    continue
+                if in_function and module in APP_VENDORED_IMPORTS and name == "shell_pg.py":
+                    continue
+                if in_function and (name, module) in APP_GUARDED_IMPORTS:
+                    continue
+                found.append((name, child.lineno, module))
+            visit(child, inner)
+
+    visit(ast.parse(source), False)
+    return found
+
+
+def _shell_sources():
+    return {f: open(os.path.join(SERVER, f), encoding="utf-8").read() for f in sorted(os.listdir(SERVER)) if f.endswith(".py")}
+
+
+def test_every_module_of_the_generated_app_imports_only_what_the_app_runtime_or_the_app_itself_provides():
+    # C80-MVPAPP-500: a generated App answered HTTP 500 on GET /api/app (`No module named requests`) because one module imported a package
+    # that requirements.txt (fastapi, uvicorn) does not install. Every site is checked, not the one that failed.
+    sources = _shell_sources()
+    assert "shell_db.py" in sources and "shell_pg.py" in sources
+    assert [hit for name, source in sources.items() for hit in _foreign_imports(name, source)] == []
+
+
+def test_a_planted_requests_import_in_any_shell_module_fails_the_runtime_import_gate():
+    old_client = "class Workspace:\n    def __init__(self, session=None):\n        if session is None:\n            import requests\n            session = requests.Session()\n"
+    assert _foreign_imports("shell_db.py", old_client) == [("shell_db.py", 4, "requests")]
+    assert _foreign_imports("shell_core.py", "def f():\n    import pandas\n") == [("shell_core.py", 2, "pandas")]
+    assert _foreign_imports("shell_core.py", "def f():\n    import sqlglot\n") != [], "vendored packages are allowed in the Lakebase module only"
+    assert _foreign_imports("shell_pg.py", "import psycopg\n") != [], "a vendored package imported at module level breaks every route when it is absent"
+    assert _foreign_imports("shell_pg.py", "def f():\n    import psycopg\n") == []
+
+
+def test_the_embedded_shell_the_installer_ships_imports_only_what_the_app_runtime_provides():
+    import base64
+    import zlib
+    with open(os.path.join(ROOT, "agent", "app_shell", "app_shell.b64"), encoding="utf-8") as handle:
+        files = json.loads(zlib.decompress(base64.b64decode(handle.read())))["files"]
+    embedded = {n: v for n, v in files.items() if n.endswith(".py")}
+    assert embedded, "the embed carries the shell modules"
+    assert [hit for n, v in embedded.items() for hit in _foreign_imports(os.path.basename(n), v)] == []
+
+
+def test_the_no_requests_shell_test_binds_the_runners_test_host_not_the_loopback_literal():
+    # C77: serverless refuses TCP to 127.0.0.1 (Connection refused on python_12of16), so a test server binds TEST_HOST (sync Q-C22-5).
+    import inspect
+    source = inspect.getsource(test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_apps_runtime_does_not_install)
+    assert "127.0.0.1" not in source and source.count("TEST_HOST") >= 3

@@ -37,7 +37,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
   const reasons = (permissions || []).filter((p) => p?.why).map((p) => p.why);
   const asked = statementsOf(permissions);
   const listKey = grantListKey(permissions);
-  const advancedOpen = advancedState ?? (offer !== null && !offerShown(offer));
+  // The grants stay readable while the access check is still out (ISS-C85-02 REQ-406); an offer to send the request is what folds them.
+  const advancedOpen = advancedState ?? (offer === null || !offerShown(offer));
   useEffect(() => {
     setOffer(null);
     setRequestText('');
@@ -92,8 +93,10 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
   };
   const rowTry = (link) => (readNow.has(link.full_name)
     ? <span className="ms-2 text-xs text-success-fg">You can read {link.full_name} now</span>
-    : <button type="button" onClick={() => recheck([link])} className="ms-2 text-xs underline text-text-primary">Try again</button>);
+    : <button data-variant="secondary" type="button" onClick={() => recheck([link])} className="ms-2 text-xs underline text-text-primary">Try again</button>);
+  // REQ-230: pressing a Copy button is a choice to keep Advanced open, so the access offer arriving later cannot fold it over the Copied label.
   const copySteps = async () => {
+    setAdvancedState(true);
     try {
       await navigator.clipboard.writeText(steps);
       setStepsStatus('Copied');
@@ -102,6 +105,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     }
   };
   const copy = async () => {
+    setAdvancedState(true);
     try {
       await navigator.clipboard.writeText(text);
       setStatus('Copied');
@@ -128,7 +132,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
       {open && <button type="button" onClick={openPage} className={PRIMARY}>Open the Permissions page</button>}
       {!open && asked.length > 0 && <button type="button" onClick={requestAccess} disabled={requesting} className={phase === 'sent' ? BUTTON : PRIMARY} data-request-access="">{requesting ? <><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden />Requesting</> : 'Request access'}</button>}
       <button type="button" onClick={onRetry || (() => recheck(statementObjects(asked)))} className={phase === 'sent' ? PRIMARY : BUTTON}>Try again</button>
-      {onStart && <button type="button" onClick={onStart} className={BUTTON}>Start anyway</button>}
+      {onStart && <button data-variant="secondary" type="button" onClick={onStart} className={BUTTON}>Start anyway</button>}
     </>
   );
   return (
@@ -172,7 +176,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
         </div>
       )}
       {(text || steps) && (
-        <details data-permission-advanced="" open={advancedOpen} onToggle={(e) => setAdvancedState(e.currentTarget.open)} className="space-y-3">
+        <details data-permission-advanced="" open={advancedOpen} onToggle={(e) => { if (e.currentTarget.open !== advancedOpen) setAdvancedState(e.currentTarget.open); }} className="space-y-3">
           <summary className="cursor-pointer text-xs font-semibold text-text-primary">Advanced</summary>
           {text && <p className="text-sm text-text-primary">{ADVANCED_LINE}</p>}
           {granted.length > 0 && (
@@ -194,8 +198,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            {text && <button type="button" onClick={copy} className={BUTTON}>{status === 'Copied' ? 'Copied' : 'Copy'}</button>}
-            {steps && <button type="button" onClick={copySteps} className={BUTTON}>{stepsStatus === 'Copied' ? 'Copied' : 'Copy steps'}</button>}
+            {text && <button data-variant="secondary" type="button" onClick={copy} className={BUTTON}>{status === 'Copied' ? 'Copied' : 'Copy'}</button>}
+            {steps && <button data-variant="secondary" type="button" onClick={copySteps} className={BUTTON}>{stepsStatus === 'Copied' ? 'Copied' : 'Copy steps'}</button>}
           </div>
           {steps && (
             <div data-permission-steps="" className="max-h-56 overflow-y-auto rounded-md bg-bg-subtle p-3">

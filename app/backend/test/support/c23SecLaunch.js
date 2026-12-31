@@ -1,6 +1,6 @@
 // c23 security batch: a fake workspace plus the real server process for the Discover launch gate (SEC-02, SEC-03, SEC-06).
 // Options of launch(): route ('/api/run' or '/api/run/check'), tables (what the App lists under the picked schema), personProbe ('ok' | 'denied' | 'warehouse'), deniedTables (names the
-// person cannot read), appDeniedTables (names the App cannot read), noAppToken (the App's token cannot be got), appProbe ('warehouse': the App's probe fails for a reason that is not a denial), browseTables (names the person may list), policied (tables with a row filter), headers, scope.
+// person cannot read), appDeniedTables (names the App cannot read), noAppToken (the App's token cannot be got), appProbe ('warehouse': the App's probe fails for a reason that is not a denial), browseTables (names the person may list), policied (tables with a row filter), headers, scope, body (the whole request body, for a route that is not a plain launch such as /api/inspire/plan/start), unseenTables (names the person's GET of the table refuses).
 const { fakeWorkspace, startInspire } = require('./serverProcess');
 
 const SP_TOKEN = 'sp-token';
@@ -24,6 +24,8 @@ function workspaceFor(opts, live) {
     const sql = String((call.body && call.body.statement) || '');
     if (call.path === '/api/2.0/workspace/import' && /\.inspire_snapshots\//.test(String(call.body && call.body.path))) return [200, {}]; // REQ-593a: the launch's snapshot file
     if (call.path === '/oidc/v1/token') return opts.noAppToken ? [401, { error: 'invalid_client' }] : [200, { access_token: SP_TOKEN, expires_in: 3600 }];
+    const tableGet = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/tables\/(.+)$/); // unseenTables: names the person's GET of the table refuses (REQ-406: the read plan, before the probe)
+    if (tableGet && (opts.unseenTables || []).includes(decodeURIComponent(tableGet[1]))) return [403, { error_code: 'PERMISSION_DENIED', message: 'User does not have SELECT on table.' }];
     if (url.pathname.startsWith('/api/2.0/preview/scim/v2/Me')) {
       return [200, call.token === SP_TOKEN ? { userName: 'sp-app-id', applicationId: 'sp-app-id', displayName: 'inspire-app' } : { userName: PERSON_EMAIL }];
     }
@@ -59,6 +61,7 @@ function workspaceFor(opts, live) {
         return rows([]);
       }
       if (/information_schema/.test(sql)) return rows([]);
+      if (/^\s*(CREATE TABLE IF NOT EXISTS|INSERT INTO|DESCRIBE|ALTER TABLE|SELECT 1 AS seen FROM|SELECT [a-z_ ,()]*launched_by FROM)/i.test(sql)) return rows([]); // the plan table of /api/inspire/plan/start and the launch ledger it reads
       if (/__inspire_launch_params/.test(sql)) return rows([]); // REQ-617: a launch past the parameter budget saves its large values in one row
     }
     if (url.pathname === '/api/2.0/workspace/get-status' && url.searchParams.get('path') === '/Shared/inspire/dbx_inspire_ai_agent') {
@@ -87,7 +90,7 @@ async function launch(opts = {}) {
     live.inflight += 1; live.peak = Math.max(live.peak, live.inflight);
     call.burst = live.inflight > o.effBurst; if (call.burst) live.throttled += 1;
     return 100;
-  } : o.sqlMs ? (call) => (call.path === '/api/2.0/sql/statements' ? o.sqlMs : 0) : null; // sqlMs: every SQL statement takes this long
+  } : o.sqlMs ? (call) => (call.path === '/api/2.0/sql/statements' ? o.sqlMs : 0) : o.jobsListMs ? (call) => (/jobs\/list/.test(call.path) ? o.jobsListMs : 0) : null; // sqlMs: every SQL statement takes this long; jobsListMs: the capability probe's jobs list takes this long
   // latency: { rest, sql }, a fixed delay in ms per REST call and per SQL statement
   if (o.latency) delay = (call) => (new URL(`http://x${call.path}`).pathname === '/api/2.0/sql/statements' ? o.latency.sql : o.latency.rest);
   const workspace = await fakeWorkspace(workspaceFor(o, live), { delay });
@@ -96,7 +99,7 @@ async function launch(opts = {}) {
     inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV, ...(o.latency ? { DATABRICKS_APP_NAME: 'inspire' } : {}) });
     const sent = Date.now();
     const resp = await fetch(`${inspire.url}${o.route || '/api/run'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...o.headers },
-      body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': o.scope } }) });
+      body: JSON.stringify(o.body || { params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': o.scope } }) });
     const calls = workspace.calls;
     const data = await resp.json();
     return { sent, status: resp.status, ended: Date.now(), data, text: JSON.stringify(data), calls, live,

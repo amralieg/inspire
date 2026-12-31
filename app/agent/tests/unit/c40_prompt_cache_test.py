@@ -153,7 +153,8 @@ def test_chat_client_sets_timeouts_on_the_sdk_config_not_the_constructor(agent_n
     monkeypatch.setitem(agent_ns, "_LLM_CHAT_CLIENTS", {})
     agent_ns["_llm_chat_client"](120)
     assert [name for name, _ in made] == ["Config", "WorkspaceClient"], made
-    assert made[0][1] == {"http_timeout_seconds": 120, "retry_timeout_seconds": 1}
+    assert made[0][1]["http_timeout_seconds"] == 120 and set(made[0][1]) == {"http_timeout_seconds", "retry_timeout_seconds"}
+    assert 10 <= made[0][1]["retry_timeout_seconds"] <= 120, "C67-LLM-RETRY1S: a 1 s SDK retry window turns one transient 429/5xx into 'Timed out after 0:00:01'"
     assert set(made[1][1]) == {"config"} and type(made[1][1]["config"]).__name__ == "Config"
 
 

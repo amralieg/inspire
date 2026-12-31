@@ -1,7 +1,8 @@
 // REQ-587 W7: "Runs Inspire proposes". Plans the runs from draft.domains / draft.hubs (and draft.useCases for Match) with lib/runPlanner,
 // lets the user drag to reorder, tick or untick, and merge a small domain. Writes draft.runPlan = { key, plannedAt, runType, runs: [{ ...run, plan, selected }], ... }
 // where each plan is a G2 plan object (plan_version 1). Props (lib/startWizard.js): draft, setDraft, onReady. The launch is not here (W8 / launcher).
-import { useEffect, useMemo, useState } from 'react';
+import { RUN_ORDER_NOTE } from '../../lib/runOrderNote';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { RECOMMENDED_RUNS, foldRuns, mergeDomains, moveTable, planRuns, reorderRuns, selectRecommended, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import { estimateRunSeconds, formatEstimate, sumSeconds } from '../../lib/runTimeEstimate';
@@ -9,6 +10,7 @@ import BusyNote from '../BusyNote';
 import Button from '../ui/Button';
 import RunTables from './RunTables';
 import { leftOutText, splitReadable, withoutTables } from '../../lib/readableTables';
+import { askRunCheck } from '../../lib/runCheckAsk';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const runName = (r) => [r.domain, ...r.subdomains].join(' / ');
@@ -30,9 +32,11 @@ const withPlans = (whole, key, sessionId, plannedAt) => {
 };
 
 // RC7W-W1a-09: the run check the launch makes, asked once for the whole list; its refusal names every table the person cannot read.
-const readCheck = (apiFetch, warehouseId, launchParams) => (names) => apiFetch('/api/run/check', { raise: false, method: 'POST',
-  body: JSON.stringify({ params: { ...launchParams(), '01_uc_metadata': names.join(',') }, warehouse_id: warehouseId }) })
+const readCheck = (apiFetch, warehouseId, launchParams) => (names) => askRunCheck(apiFetch,
+  JSON.stringify({ params: { ...launchParams(), '01_uc_metadata': names.join(',') }, warehouse_id: warehouseId }))
   .then((c) => (Array.isArray(c?.pending) && c.pending.length ? { ok: false, unreadable: [], error: `still checking ${c.pending.join(', ')}` } : { ok: true }), (err) => ({ ok: false, unreadable: err?.body?.unreadable_all || err?.body?.unreadable || [], error: err?.message }));
+
+const RunTick = memo(({ id, checked, label, disabled, toggleRef }) => <input type="checkbox" checked={checked} aria-label={label} disabled={disabled} onChange={() => toggleRef.current(id)} className="mt-0.5 size-6 shrink-0" />, (a, b) => a.checked === b.checked && a.label === b.label && a.disabled === b.disabled && a.id === b.id);
 
 export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, settings, launchParams }) {
   const raw = useMemo(() => inputOf(draft), [draft?.domains, draft?.hubs, draft?.links, draft?.tables, draft?.path, draft?.useCases]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,6 +71,8 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   useEffect(() => { onReady?.(!checking && !error && selected > 0); }, [selected, onReady, checking, error]);
 
   const change = (next) => setDraft({ runPlan: withPlans(next, key, sessionId, state.plannedAt) });
+  const toggleRef = useRef(null);
+  toggleRef.current = (id) => change(toggleRun(state, id));
   const drop = (to) => { if (dragFrom >= 0) change(reorderRuns(state, dragFrom, to)); setDragFrom(-1); };
   const isMatch = state.runType === 'Match';
   const comments = useMemo(() => new Map((Array.isArray(draft?.tables) ? draft.tables : []).map((t) => [t.name, t.comment || ''])), [draft?.tables]);
@@ -88,16 +94,16 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
     <section data-wiz-step="runsPlan" className="space-y-4">
       {checking && <BusyNote text="Checking which tables you can read" className="text-sm text-text-secondary" />}
       <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
-      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected; use Deselect all or Select recommended (the top 3) to narrow them. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then tick any others you want now; unselected runs go to the Runs page as Deferred.</p>
+      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected; use Deselect all or Select recommended (the top 3) to narrow them. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then tick any others you want now; unselected runs go to the Runs page as Deferred. {RUN_ORDER_NOTE}</p>
       <div className="flex gap-2">
-        {[['Select all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: true })) })], ['Deselect all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: false })) })], ['Select recommended', selectRecommended]].map(([label, fn]) => <button key={label} type="button" onClick={() => change(fn(state))} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
+        {[['Select all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: true })) })], ['Deselect all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: false })) })], ['Select recommended', selectRecommended]].map(([label, fn]) => <button data-variant="secondary" key={label} type="button" onClick={() => change(fn(state))} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
       </div>
       <ol className="space-y-2">
         {foldRuns(state.runs, expanded).shown.map((r, i) => (
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)} onKeyDown={(e) => onRowKey(e, i, r.id)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
-            <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
-            <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} disabled={!r.coreTables.length} onChange={() => change(toggleRun(state, r.id))} className="mt-0.5 size-6 shrink-0" />
+            <button data-variant="secondary" type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
+            <RunTick id={r.id} checked={r.selected} label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} disabled={!r.coreTables.length} toggleRef={toggleRef} />
             <div data-run-info className="min-w-0 flex-1 text-sm text-text-primary">
               <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}{!isMatch && i < RECOMMENDED_RUNS && state.runs.length > RECOMMENDED_RUNS && <span data-run-recommended className="ms-2 rounded-full border border-border px-2 py-0.5 text-xs">Top domain: start here</span>}{formatEstimate(secsOf(r)) && <span data-run-estimate className="ms-2 text-text-secondary">{formatEstimate(secsOf(r))}</span>}</p>
               {!r.coreTables.length && <p className="text-error-fg">{unreadable.length ? 'You cannot read any table of this run, so it cannot start.' : 'This run has no tables, so it cannot start.'}</p>}
@@ -106,13 +112,13 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
               ) : r.signalText ? <p className="text-text-secondary">Signal: {r.signalText}</p> : null}
               {offerOf(r) && (
                 <p data-merge-offer={offerOf(r).domain} className="text-text-secondary">{offerOf(r).domain} has only {plural(offerOf(r).tableCount, 'table')}.{' '}
-                  <button type="button" className="inline-flex min-h-6 items-center text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
+                  <button data-variant="secondary" type="button" className="inline-flex min-h-6 items-center text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
                 </p>
               )}
             </div>
             <div className="flex shrink-0 items-center gap-1 text-xs">
               {[['up', -1, ChevronUp], ['down', 1, ChevronDown]].map(([dir, d, Icon]) => (
-                <button key={dir} type="button" aria-label={`Move run ${i + 1} ${dir}`} disabled={i + d < 0 || i + d >= state.runs.length} onClick={() => move(i, i + d, r.id)} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>
+                <button data-variant="secondary" key={dir} type="button" aria-label={`Move run ${i + 1} ${dir}`} disabled={i + d < 0 || i + d >= state.runs.length} onClick={() => move(i, i + d, r.id)} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>
               ))}
               {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
                 <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`font-semibold ${r.selected ? 'text-db-red-fg' : 'text-text-secondary'}`}>{r.selected ? 'Runs now' : 'Waits'}</span>
@@ -123,8 +129,8 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
               <div className="mt-2">
                 <RunTables rows={rowsOf(r.coreTables)} label={`Search tables in ${runName(r)}`} rowAttr="data-run-table-row" actions={(t) => (
                   <>
-                    {state.runs.filter((o) => o.id !== r.id).map((o) => <button key={o.id} type="button" data-run-chip aria-label={`Move ${t.name} to run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)}
-                    <button type="button" aria-label={`Exclude ${t.name}`} onClick={() => change(moveTable(state, t.name, ''))} className="rounded-lg border border-border px-2 py-1 text-xs">Exclude</button>
+                    {state.runs.filter((o) => o.id !== r.id).map((o) => <button data-variant="secondary" key={o.id} type="button" data-run-chip aria-label={`Move ${t.name} to run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)}
+                    <button data-variant="secondary" type="button" aria-label={`Exclude ${t.name}`} onClick={() => change(moveTable(state, t.name, ''))} className="rounded-lg border border-border px-2 py-1 text-xs">Exclude</button>
                   </>
                 )} />
               </div>
@@ -132,7 +138,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
           </li>
         ))}
       </ol>
-      {foldRuns(state.runs, expanded).hidden > 0 && <button type="button" data-runs-expand onClick={() => setExpanded(true)} className="rounded-lg border border-border px-2 py-1 text-xs">{plural(foldRuns(state.runs, expanded).hidden, 'more run')} (expand)</button>}
+      {foldRuns(state.runs, expanded).hidden > 0 && <button data-variant="secondary" type="button" data-runs-expand onClick={() => setExpanded(true)} className="rounded-lg border border-border px-2 py-1 text-xs">{plural(foldRuns(state.runs, expanded).hidden, 'more run')} (expand)</button>}
       {unreadable.length > 0 && (
         <details data-unreadable-left-out="" className="rounded-xl border border-border bg-surface p-3 text-sm">
           <summary className="cursor-pointer font-semibold text-text-primary">{leftOutText(unreadable.length)}</summary>
@@ -144,10 +150,10 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
         <div data-left-out="" className="space-y-2 rounded-xl border border-border bg-surface p-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-semibold text-text-primary">Left out: {plural(state.leftOut.length, 'table')}</p>
-            <button type="button" aria-expanded={showLeft} onClick={() => setShowLeft((v) => !v)} className="rounded-lg border border-border px-2 py-1 text-xs">{showLeft ? 'Hide' : 'View'}</button>
+            <button data-variant="secondary" type="button" aria-expanded={showLeft} onClick={() => setShowLeft((v) => !v)} className="rounded-lg border border-border px-2 py-1 text-xs">{showLeft ? 'Hide' : 'View'}</button>
           </div>
           {showLeft && <RunTables rows={rowsOf(state.leftOut)} label="Search tables left out" rowAttr="data-left-out-row" actions={(t) => (
-            state.runs.map((o) => <button key={o.id} type="button" data-run-chip aria-label={`Include ${t.name} in run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)
+            state.runs.map((o) => <button data-variant="secondary" key={o.id} type="button" data-run-chip aria-label={`Include ${t.name} in run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)
           )} />}
         </div>
       )}

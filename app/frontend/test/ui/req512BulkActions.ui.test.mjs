@@ -23,12 +23,12 @@ async function pickTwo({ page, row }) {
   return { bar, names };
 }
 
-test('B1: Generate docs for 2 opens the docs wizard for those 2 use cases', async () => {
+test('B1: Strategy Docs for 2 opens the docs wizard for those 2 use cases', async () => {
   const r = await openReview();
   try {
     const { bar, names } = await pickTwo(r);
-    await bar.getByRole('button', { name: /^Generate docs for 2/ }).click();
-    const dialog = r.page.getByRole('dialog', { name: 'Generate documents' });
+    await bar.getByRole('button', { name: /^Strategy Docs for 2/ }).click();
+    const dialog = r.page.getByRole('dialog', { name: 'Strategy Docs' });
     await dialog.waitFor({ timeout: 10000 });
     const text = (await dialog.innerText()).replace(/\s+/g, ' ');
     for (const n of names) assert.ok(text.includes(n.slice(0, 20)), `the docs wizard names ${n}: ${text.slice(0, 300)}`);
@@ -78,12 +78,12 @@ async function openCalc({ withValue = {}, hold = false, state = {} } = {}) {
   return { ui, page: ui.page, bar, asked, release };
 }
 
-test('C1: Select all shows "Calculate value for 6" between Build MVP and Generate docs', async () => {
+test('C1: Select all shows "Calculate value for 6" between Build MVP and Strategy Docs', async () => {
   const r = await openCalc();
   try {
     const names = await r.bar.getByRole('button').allInnerTexts();
     const at = (re) => names.findIndex((n) => re.test(n));
-    assert.ok(at(/^Build MVP for 6/) < at(/^Calculate value for 6/) && at(/^Calculate value for 6/) < at(/^Generate docs for 6/), names.join('|'));
+    assert.ok(at(/^Build MVP for 6/) < at(/^Calculate value for 6/) && at(/^Calculate value for 6/) < at(/^Strategy Docs for 6/), names.join('|'));
   } finally { await r.ui.close(); }
 });
 

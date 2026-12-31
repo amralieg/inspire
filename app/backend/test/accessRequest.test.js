@@ -79,7 +79,7 @@ test('denied: the workspace refuses the request, and the refusal is the reason',
     'POST /api/3.0/rfa/requests': { ok: false, status: 403, data: { message: 'PERMISSION_DENIED: you cannot request this securable' } },
   });
   const got = await AR.sendAccessRequest({ call, who: WHO, statements: GRANTS });
-  assert.deepEqual(strip(got), { sent: false, destinations: [], reason: 'PERMISSION_DENIED: you cannot request this securable' });
+  assert.deepEqual(strip(got), { sent: false, destinations: [], reason: 'you cannot request this securable' });
 });
 
 test('the API is unreachable for this App (missing scope): the check is not offered and the reason is plain, with no OAuth or ReqId text', async () => {
@@ -109,7 +109,7 @@ test('an App grant is resolved to its service principal and sent as its own requ
   const post = calls.find((c) => c.method === 'POST');
   assert.equal(post.body.requests.length, 2, 'the person and the App are two principals, so two request objects');
   const forApp = post.body.requests.find((r) => r.behalf_of);
-  assert.deepEqual(forApp.behalf_of, { id: APP_SCIM, principal_type: 'SERVICE_PRINCIPAL' });
+  assert.deepEqual(forApp.behalf_of, { id: APP_ID, principal_type: 'SERVICE_PRINCIPAL' }, 'REQ-795: the Request for Access API names a service principal by its application id; its SCIM id is refused with "Service principal ID is missing"');
   assert.deepEqual(forApp.securable_permissions.map((p) => p.securable.full_name), ['main.s.orders']);
   assert.equal(post.body.requests.find((r) => !r.behalf_of).securable_permissions[0].securable.full_name, 'main');
 });
@@ -263,4 +263,24 @@ test('REQ-315: a table owner that is a special destination with no address is of
   });
   const got = await AR.sendAccessRequest({ call, who: WHO, statements: [GRANTS[2]] });
   assert.deepEqual(strip(got), { sent: true, destinations: ['the owner of table main.s.orders'], reason: '' });
+});
+
+// c61 vb08d (REQ-315): the table's own destination is an id, not an email. Request access is still offered and sent, and names the id.
+test('REQ-315: a table whose owner destination is an id (not an email) still offers and sends Request access, naming that id', async () => {
+  const ID_DEST = { destinations: [{ destination_id: '7d1e2c3a-0000-4000-8000-0123456789ab', destination_type: 'NOTIFICATION_DESTINATION' }] };
+  const answers = {
+    'GET /api/3.0/rfa/destinations/catalog/main': { ok: true, status: 200, data: EMAIL_DEST },
+    'GET /api/3.0/rfa/destinations/schema/main.s': { ok: true, status: 200, data: EMAIL_DEST },
+    'GET /api/3.0/rfa/destinations/table/main.s.orders': { ok: true, status: 200, data: ID_DEST },
+    'POST /api/3.0/rfa/requests': { ok: true, status: 200, data: {} },
+  };
+  const table = [GRANTS[2]];
+  const check = await AR.checkAccessRequest({ call: fakeCall(answers).call, who: WHO, statements: table });
+  assert.equal(check.offered, true, 'the id destination does not hide Request access');
+  assert.deepEqual(check.destinations, ['7d1e2c3a-0000-4000-8000-0123456789ab']);
+  assert.equal(check.reason, '');
+  const { call, calls } = fakeCall(answers);
+  const got = await AR.sendAccessRequest({ call, who: WHO, statements: table });
+  assert.deepEqual(strip(got), { sent: true, destinations: ['7d1e2c3a-0000-4000-8000-0123456789ab'], reason: '' });
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 1);
 });

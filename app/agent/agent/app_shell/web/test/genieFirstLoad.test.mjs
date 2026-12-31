@@ -40,6 +40,22 @@ test('a browser session lands on Work with Genie closed, and Screen chosen after
   }
 });
 
+test('REQ-092: Screen chosen after the first-load Genie stays chosen when the App is reached by a bare page link', async () => {
+  const { page, context } = await openApp(browser, served.base, appInfo(), { genie: 'open' });
+  try {
+    await page.locator('[data-genie-full]').waitFor({ state: 'visible', timeout: 20000 });
+    await page.locator('[data-mode-switch] [data-mode="screen"]').click();
+    await page.locator('[data-genie-full]').waitFor({ state: 'detached', timeout: 10000 });
+    await page.evaluate(() => { const route = decodeURIComponent(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]); location.hash = `#/${encodeURIComponent(route)}`; });
+    await page.waitForTimeout(1500);
+    assert.equal(await genieOpen(page), 0, 'a closed Genie does not reopen on a bare page link');
+    await page.locator('[data-mode-switch] [data-mode="genie"]').click();
+    await page.locator('[data-genie-full]').waitFor({ state: 'visible', timeout: 10000 });
+  } finally {
+    await context.close();
+  }
+});
+
 const ACTIVE = { run_id: '9', result: 'running', state: 'running', started: new Date(Date.now() - 60000).toISOString(), stage: 'Running the use case', stage_index: 2, stage_total: 5, rows_done: null, rows_total: null, percent: null, eta_s: null, silent_since: null, source: 'marker' };
 const LAST = { run_id: '8', status: 'done', started: new Date(Date.now() - 3600000).toISOString(), ended: new Date(Date.now() - 3000000).toISOString(), trigger: 'refresh', by: '' };
 

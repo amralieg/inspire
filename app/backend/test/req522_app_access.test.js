@@ -177,6 +177,36 @@ test('REQ-522: every schema row says whether Inspire can read it, from the App e
   });
 });
 
+test('C68-DATA-EXPAND-SCHEMAS (REQ-387): SHOW SCHEMAS is always merged when a warehouse is set, and a slow one never holds the picker past its budget', async () => {
+  const isShow = (c) => c.path === '/api/2.0/sql/statements' && /^SHOW SCHEMAS IN/.test(String(c.body && c.body.statement || ''));
+  const base = answerWith({});
+  const answer = (call) => (isShow(call)
+    ? [200, { status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [{ name: 'databaseName' }] } }, result: { data_array: [['from_sql']] } }]
+    : base(call));
+  const run = async (delayMs, check) => {
+    const workspace = await fakeWorkspace(answer, { delay: (c) => (isShow(c) ? delayMs : 0) });
+    const inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', INSPIRE_PICKER_BUDGET_MS: '1500', ...APP_ENV });
+    try {
+      const started = Date.now();
+      const main = await getJson(`${inspire.url}/api/catalogs/main/schemas?warehouse_id=wh1`);
+      assert.equal(main.status, 200, JSON.stringify(main.data));
+      await check(main.data, Date.now() - started, workspace.calls.filter(isShow).length);
+    } finally {
+      await inspire.stop();
+      await workspace.close();
+    }
+  };
+  await run(0, (data, ms, asked) => {
+    assert.equal(asked, 1, 'SHOW SCHEMAS is asked although REST answered');
+    assert.ok(data.schemas.some((s) => s.full_name === 'main.from_sql'), 'its rows are merged when it answers in time');
+  });
+  await run(20000, (data, ms) => {
+    assert.ok(ms < 8000, `the picker answered in ${ms} ms, inside its budget`);
+    assert.ok(data.schemas.length >= 1, 'the REST schemas are still listed');
+    assert.ok(!data.schemas.some((s) => s.full_name === 'main.from_sql'), 'a late SHOW SCHEMAS is not waited for');
+  });
+});
+
 test('REQ-522: every table row says whether Inspire can read it; a browse-only table is probed with the App token only', async () => {
   await withInspire(async (url, workspace, probes) => {
     const tables = await getJson(`${url}/api/tables/main/s?include_unreadable=1`);
@@ -210,9 +240,9 @@ test('REQ-522: Request Access asks for the person and for the App (behalf_of) in
     const requests = posts[0].body.requests;
     assert.equal(requests.length, 2, `REQ-522: Not implemented: Request Access asks only for the person, never for the App: ${JSON.stringify(requests)}`);
     const mine = requests.find((r) => r.behalf_of && r.behalf_of.id === PERSON_SCIM);
-    const app = requests.find((r) => r.behalf_of && r.behalf_of.id === SP_SCIM);
+    const app = requests.find((r) => r.behalf_of && r.behalf_of.id === SP_ID);
     assert.deepEqual(mine && mine.behalf_of, { id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' }, 'the person is named by her own SCIM id (REQ-645)');
-    assert.deepEqual(app.behalf_of, { id: SP_SCIM, principal_type: 'SERVICE_PRINCIPAL' }, 'the App is named by its own SCIM id, never by anything in the body');
+    assert.deepEqual(app.behalf_of, { id: SP_ID, principal_type: 'SERVICE_PRINCIPAL' }, 'REQ-795: the App is named by its application id (the API refuses its SCIM id), never by anything in the body');
     assert.deepEqual(asked(mine), { 'CATALOG:hr': CAT, 'CATALOG:vault': CAT });
     assert.deepEqual(asked(app), { 'CATALOG:ops': CAT, 'CATALOG:vault': CAT, 'TABLE:main.s.noapp': ['SELECT'] });
     const scim = workspace.calls.filter((c) => c.path.startsWith('/api/2.0/preview/scim/v2/') && !c.path.startsWith('/api/2.0/preview/scim/v2/Me'));

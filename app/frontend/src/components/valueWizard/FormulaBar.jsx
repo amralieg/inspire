@@ -20,10 +20,10 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
   const box = (id, label, text, sub, source, step, focus) => {
     const i = order.indexOf(step);
     const reached = i >= 0 && i <= at;
-    return { id, label, text: reached ? text : '?', sub: reached ? sub : `step ${new Set(order.slice(0, i + 1).map((k) => (k.startsWith('kind:') ? 'kind' : k))).size}`, source, step, ...(focus ? { focus } : {}), reached };
+    return { id, label, text: reached ? text : '?', sub: reached ? sub : `step ${new Set(order.slice(0, i + 1).map((k) => (k === 'kinds' || k.startsWith('kind:') ? 'kind' : k))).size}`, source, step, ...(focus ? { focus } : {}), reached };
   };
   const vol = totalFormulaOf({ plan, answers, yearly: y }).terms[0];
-  const boxes = [box('volume', 'Records counted', countText(vol.value), `${plan?.case_noun || 'record'}s a year`, vol.source, 'data')];
+  const boxes = [box('volume', 'Records counted', vol.value === null ? 'Not set' : countText(vol.value), vol.unit, vol.source, 'data')];
   for (const d of (plan?.drivers || []).filter((x) => answers?.drivers?.[x.id]?.on)) {
     const part = partOf(y, d.id);
     boxes.push(box(d.id, d.label, money(part?.amount), part?.base_amount !== undefined && part?.base_amount !== null ? 'adjusted by you' : d.verb || '', answers.drivers[d.id].source || 'input', `kind:${d.id}`, d.id));
@@ -35,13 +35,13 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
   }
   const adj = y?.adjustments;
   const rows = Array.isArray(adj) ? adj : [];
-  boxes.push(box('adjustments', 'Your adjustments', !y ? 'Not set' : rows.length ? rows.map((r) => adjustmentLine(r, cur)).join(' ') : 'none', rows.length ? `${rows.length} added by you` : 'optional', 'user', 'adjustments'));
+  boxes.push(box('adjustments', 'Your own items', !y ? 'Not set' : rows.length ? rows.map((r) => adjustmentLine(r, cur)).join(' ') : 'none', rows.length ? `${rows.length} added by you` : 'optional', 'user', 'adjustments'));
   const before = num(y?.before_adjustments);
-  boxes.push(box('value', 'Value / year', money(y?.total?.amount), before === null ? 'full effect' : `before your adjustments ${moneyText(cur, before)}`, 'calculated', 'adjustments'));
+  boxes.push(box('value', 'Value a year', money(y?.total?.amount), before === null ? 'full effect' : `before your adjustments ${moneyText(cur, before)}`, 'calculated', 'adjustments'));
   const years = y?.projection?.years || [];
   const p = y?.projection;
-  const sub = ['after ramp-up', num(p?.payback_months) !== null && `payback ${p.payback_months} months`].filter(Boolean).join(', ');
-  boxes.push(box('three_years', 'Over 3 years', years.length ? money(years.reduce((s, r) => s + (num(r.likely) || 0), 0)) : 'Not set', sub, 'calculated', 'economics'));
+  const sub = ['once it is fully up and running', num(p?.payback_months) !== null && `payback ${p.payback_months} months`].filter(Boolean).join(', ');
+  boxes.push(box('three_years', 'Value in 3 years', years.length ? money(years.reduce((s, r) => s + (num(r.likely) || 0), 0)) : 'Not set', sub, 'calculated', 'economics'));
   return boxes;
 }
 
@@ -58,7 +58,7 @@ export default function FormulaBar({ plan, answers, yearly, status, steps, curre
           <span className="truncate text-text-secondary">{b.label}</span>
           <b className="truncate text-sm text-text-primary">{b.text}</b>
           <span className="flex gap-1 text-text-secondary"><span className="truncate">{b.sub}</span>
-            {b.reached && <button type="button" data-formula-edit={b.id} data-edit-step={b.step} aria-label={`Edit ${b.label}`} onClick={() => onEdit?.({ step: b.step, ...(b.focus ? { focus: b.focus } : {}) })} className="ms-auto shrink-0 text-primary underline">Edit</button>}</span>
+            {b.reached && <button data-variant="secondary" type="button" data-formula-edit={b.id} data-edit-step={b.step} aria-label={`Edit ${b.label}`} onClick={() => onEdit?.({ step: b.step, ...(b.focus ? { focus: b.focus } : {}) })} className="ms-auto shrink-0 text-primary underline">Edit</button>}</span>
         </div>
       ))}
     </div>

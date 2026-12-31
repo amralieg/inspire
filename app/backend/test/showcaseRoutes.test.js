@@ -51,6 +51,7 @@ test('the inventory reads the real routes: frontend calls, backend routes and th
     assert.ok(frontend.has(p), `the frontend inventory has ${p}: ${[...frontend.keys()].sort().join(' ')}`);
   }
   assert.ok(![...frontend.keys()].some((p) => WORKSPACE_API.test(p) || p.includes('?') || p.includes('$')), 'no workspace REST path, query or template text');
+  assert.ok(![...frontend.values()].some((files) => [...files].some((f) => /(^|[/\\])test[/\\]/.test(f))), 'a walk fixture test names routes to fake, it does not call them: no test file is a page call');
   assert.ok(frontend.size >= 50, `the frontend calls ${frontend.size} paths`);
   const backend = backendRoutes();
   for (const r of ['POST /api/inspire/implement/settings/save', 'DELETE /api/inspire/session', 'GET /api/catalogs/:p/schemas', 'GET /api/showcase', 'POST /api/run/:p/cancel']) {
@@ -69,6 +70,15 @@ test('every route a page can call is recorded by the demo walk, refused by the d
     reads: DEMO_READS, readsWhen: DEMO_READS_WHEN, notInDemo: NOT_IN_DEMO, canRead: S.showcaseCanRead,
   });
   assert.deepEqual(gaps, []);
+});
+
+test('the guard reads the pages\' calls, not the live-walk tooling: a planted page call is found, a walk probe of a removed route is not', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'showcase-frontend-'));
+  fs.mkdirSync(path.join(dir, 'frontend', 'src'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'scripts', 'live_walk'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'frontend', 'src', 'Page.jsx'), "fetch('/api/inspire/planted');\n");
+  fs.writeFileSync(path.join(dir, 'scripts', 'live_walk', 'probe.mjs'), "fetch('/api/inspire/removed-route');\n");
+  assert.deepEqual([...frontendPaths(dir).keys()], ['/api/inspire/planted']);
 });
 
 test('the guard finds an unrecorded read, a stale or doubled entry, a write listed as a read, a call nothing serves, and a missing reason', () => {

@@ -84,3 +84,33 @@ test('a run launched against the shared fake workspace passes the App write chec
   assert.deepEqual(refused.workspace.model.created, []);
   assert.equal(refused.workspace.calls.filter((c) => c.path.startsWith('/api/2.1/jobs/')).length, 0, 'no job is created');
 });
+
+// C94-REVIEW-CONSOLE-ERRS: the route lists a folder; a probe for a folder that is not there (optional=1) is an empty 200, a plain read of it stays a 404.
+test('GET /api/workspace/list resolves a folder, and answers an optional probe of a missing folder with an empty 200', async () => {
+  const listed = [];
+  const workspace = await fakeWorkspace((call) => {
+    const url = new URL(`http://x${call.path}`);
+    if (url.pathname !== '/api/2.0/workspace/list') return null;
+    listed.push(url.searchParams.get('path'));
+    if (url.searchParams.get('path') === '/Shared/demos') return [200, { objects: [{ path: '/Shared/demos/a', object_type: 'NOTEBOOK' }] }];
+    return [404, { error_code: 'RESOURCE_DOES_NOT_EXIST', message: 'not there' }];
+  });
+  let inspire = null;
+  try {
+    inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NODE_ENV: 'test' });
+    const get = async (path, extra = '') => {
+      const resp = await fetch(`${inspire.url}/api/workspace/list?path=${encodeURIComponent(path)}${extra}`, { headers: { 'x-forwarded-access-token': PERSON, 'x-forwarded-email': EMAIL } });
+      return { status: resp.status, body: await resp.json() };
+    };
+    const found = await get('/Shared/demos');
+    assert.equal(found.status, 200);
+    assert.deepEqual(found.body.files.map((f) => f.path), ['/Shared/demos/a']);
+    const probe = await get('/Shared/gone', '&optional=1');
+    assert.equal(probe.status, 200, JSON.stringify(probe.body));
+    assert.deepEqual(probe.body.files, []);
+    assert.equal((await get('/Shared/gone')).status, 404, 'a read that is not a probe still says the folder is not there');
+  } finally {
+    if (inspire) await inspire.stop();
+    await workspace.close();
+  }
+});

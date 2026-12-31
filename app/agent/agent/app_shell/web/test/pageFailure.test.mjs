@@ -67,12 +67,14 @@ test('the same long error on every card shows once at the top with Try again, Co
   const top = page.locator('[data-page-failure]');
   assert.equal(await top.count(), 1);
   const said = await top.locator('p').innerText();
-  assert.match(said, /^6 parts of this page could not load: The SQL warehouse/);
+  assert.match(said, /^6 parts of this page could not load: Ask your data owner to give you the access listed under Details$/);
+  const kept = await top.locator('[data-technical-details] pre').textContent();
+  for (const raw of ['The SQL warehouse', 'Insufficient privileges', 'INSUFFICIENT_PERMISSIONS', 'GRANT SELECT', 'SQLSTATE']) assert.ok(kept.includes(raw), `${raw} sits under Details: ${kept}`);
   for (const raw of ['INSUFFICIENT_PERMISSIONS', 'GRANT SELECT', 'SQLSTATE']) assert.ok(!said.includes(raw), `${raw} stays under Details: ${said}`);
   assert.equal(await top.getAttribute('role'), 'alert');
   assert.deepEqual(await top.locator('[data-choices] button').evaluateAll((all) => all.map((b) => b.innerText)), ['Try again', 'Copy what to send', 'See the runs']);
   assert.equal(await page.locator('[data-technical-details]').count(), 1, 'the raw error sits once under Details, at the top');
-  const body = await page.locator('.page').innerText();
+  const body = await page.locator('.page').evaluate((n) => n.textContent);
   assert.equal(body.split('Insufficient privileges').length - 1, 1, 'the long sentence is on the page once');
   const notes = await page.locator('[data-shared-failure]').evaluateAll((all) => all.map((n) => n.innerText));
   assert.deepEqual(notes, FAILED.map(() => SHARED_CARD_TEXT), 'every failed card says it in a short note');
@@ -83,7 +85,9 @@ test('the same long error on every card shows once at the top with Try again, Co
   await top.getByRole('button', { name: 'Copy what to send' }).click();
   await page.waitForFunction((t) => document.querySelector('.toast .toast-t')?.textContent === t, COPIED_SEND_TEXT);
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  assert.match(copied, /^6 parts of this page could not load: The SQL warehouse/);
+  assert.match(copied, /^6 parts of this page could not load: Ask your data owner/);
+  assert.match(copied, /The SQL warehouse/);
+  assert.match(copied, /Insufficient privileges/);
   assert.match(copied, /GRANT SELECT ON TABLE main\.sales\.loss/);
   const asked = seen.pages.length;
   await top.getByRole('button', { name: 'Try again' }).click();
@@ -123,11 +127,12 @@ test('the page message keeps its focus ring, contrast and fit in light, dark and
 test('a page that cannot load at all says so once, and no card keeps loading beside it', async () => {
   const routes = { page: ({ json }) => json(502, { error: LONG }) };
   const { page, seen, context } = await openApp(browser, served.base, appInfo(), { routes, hash: '#/n01_u05/dashboard', ready: '[data-page-failure]' });
-  assert.match(await page.locator('[data-page-failure] p').innerText(), /^This page could not load: The SQL warehouse/);
+  assert.match(await page.locator('[data-page-failure] p').innerText(), /^This page could not load: Ask your data owner to give you the access listed under Details$/);
+  assert.match(await page.locator('[data-page-failure] [data-technical-details] pre').textContent(), /The SQL warehouse/);
   await page.waitForFunction(() => !document.querySelector('.kpi .skel, [data-card] .chart-skel'));
   const cards = EXAMPLE.kpis.length + EXAMPLE.charts.length;
   assert.equal(await page.locator('[data-shared-failure]').count(), cards, 'every card says it could not load');
-  assert.equal(await page.locator('.page').innerText().then((t) => t.split('Insufficient privileges').length - 1), 1);
+  assert.equal(await page.locator('.page').evaluate((n) => n.textContent).then((t) => t.split('Insufficient privileges').length - 1), 1);
   assert.equal(await page.locator('[data-page-failure]').count(), 1);
   assert.ok(seen.errors.every((e) => /502/.test(e)), `only the failed read is logged: ${seen.errors}`);
   await context.close();
@@ -139,6 +144,7 @@ test('a line the App fixed shows once at the top, its card shows the chart with 
     hash: '#/n01_u05/dashboard', ready: '[data-fixed-note]' });
   const notes = await page.locator('[data-fixed-note]').evaluateAll((all) => all.map((n) => n.innerText));
   assert.deepEqual(notes, [line], 'the same line shows once');
+  await page.locator('[data-card="loss_trend"] canvas').waitFor({ timeout: 15000 }); // the chart code loads in its own chunk after the note shows
   assert.equal(await page.locator('[data-card="loss_trend"] canvas').count(), 1, 'the fixed card shows its chart');
   assert.equal(await page.locator('[data-card="loss_trend"] [data-retry]').count(), 0, 'the fixed card has no failure note');
   assert.equal(await page.locator('[data-card="pareto"] [data-retry]').count(), 1, 'a card that was not fixed keeps Try again');

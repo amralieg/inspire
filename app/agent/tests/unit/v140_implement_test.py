@@ -1,5 +1,6 @@
 """Start Use Case MVP with Genie: the __inspire_implement spec contract, change classes, artifact checkers, the Databricks AI runner
 and the Implement Use Cases operation flow, offline."""
+import tempfile
 import ast
 import base64
 import copy
@@ -172,6 +173,18 @@ def test_plan_never_deletes_an_unticked_output_unless_asked(agent_ns):
     asked = validate(dict(VALID, outputs=after["outputs"], removed_outputs={"dashboard": "delete"}))[0]
     plan = plan_fn(before, asked, assets, has_built_notebook=True)
     assert plan["delete"] == ["dashboard"] and plan["keep_unmanaged"] == []
+
+
+def test_halert2_a_first_build_with_alert_ticked_plans_the_alert_step(agent_ns):
+    # REQ-1457: the wizard's Alert tick (with a recipient) survives validation and is in the build list of a first MVP build.
+    validate = agent_ns["validate_implement_spec"]
+    ticked = dict(VALID["outputs"], alert=True, alert_recipients=["owner@example.com"])
+    spec, errors = validate(dict(VALID, outputs=ticked))
+    assert errors == [] and spec["outputs"]["alert"] is True
+    plan = agent_ns["implement_plan"](None, spec, {}, has_built_notebook=False)
+    assert "alert" in plan["build"] and plan["build"][-1] == "alert"
+    # an Alert tick with nobody to email is refused up front, never silently dropped
+    assert any("recipient" in e for e in validate(dict(VALID, outputs=dict(ticked, alert_recipients=[])))[1])
 
 
 def test_outputs_only_edit_builds_the_new_output_without_rebuilding(agent_ns):
@@ -1070,7 +1083,7 @@ _NB_SPEC = {"family": "F", "decision_basis": "measured", "result_table": "main.i
 
 def _flow_inspire(ns, previews):
     inst = _inspire(ns, FakeSpark())
-    inst.local_log_output_dir = "/tmp/inspire_test_implement"
+    inst.local_log_output_dir = tempfile.mkdtemp(prefix="inspire_test_")
     inst._sanitize_name = lambda s: str(s).replace(" ", "_")
     inst._genie_notebook_spec = lambda uc: dict(_NB_SPEC)
     inst.updates = []
@@ -1309,6 +1322,20 @@ def test_genie_space_smoke_requires_a_query_answer(agent_ns):
     answers[:] = [{"conversation_id": "c", "message_id": "m"}, {"status": "FAILED", "error": {"error": "no warehouse"}}]
     with pytest.raises(RuntimeError, match="no warehouse"):
         inst._implement_genie_smoke("s1", "q", poll_s=0)
+    denied = "Permission to use the space's delegated credentials was denied. Ask a space manager to check the space's credentials"
+    answers[:] = [{"conversation_id": "c", "message_id": "m"}, {"status": "FAILED", "error": {"error": denied}}]
+    with pytest.raises(agent_ns["ImplementBlocked"], match="space manager"):
+        inst._implement_genie_smoke("s1", "q", poll_s=0)
+
+
+def test_a_genie_space_credentials_denial_is_a_refusal_with_no_second_genie_round(agent_ns):
+    inst = _flow_inspire(agent_ns, [])
+    runner = _FakeRunner([{"exit": 0}] * 3)
+    denial = agent_ns["ImplementBlocked"]("the Genie Agent cannot answer because its credentials were refused")
+    with pytest.raises(agent_ns["ImplementBlocked"]):
+        inst._implement_genie_loop({"uc_id": "N01-U01", "key": (5150, "N01-U01", 1)}, runner, "Genie Agent", "write it",
+                                   lambda w: (_ for _ in ()).throw(denial))
+    assert len(runner.prompts) == 1
 
 
 def test_one_failure_marks_the_spec_failed_and_always_releases_the_lock(agent_ns):
@@ -2980,6 +3007,7 @@ def test_not_found_errors_are_recognised_and_others_are_not(agent_ns):
     coded = RuntimeError("boom")
     coded.error_code = "NOT_FOUND"
     assert found(coded)
+    assert found(RuntimeError("Path (/Users/x/app_source) doesn't exist."))  # REQ-330 REQ-331: workspace file read of a missing App source dir
     assert not found(RuntimeError("PERMISSION_DENIED")) and not found(RuntimeError("QUOTA_EXCEEDED: 50 apps"))
 
 
@@ -5449,9 +5477,9 @@ def test_the_app_is_built_from_genie_page_json_checked_at_its_defaults_then_depl
     settings, page = json.loads(files["inspire_app.json"]), json.loads(files["pages/n01_u01.json"])
     assert (name, page["id"], page["use_case_id"], settings["pages"]) == ("churn-desk", "n01_u01", "N01-U01", ["n01_u01"])
     assert settings["genie"]["space_id"] == "g1" and space_id == "g1" and settings["title"] == "Predict churn"
-    assert reads == ["main.s.orders", "main.inspire.churn_out"]
+    assert reads == ["main.inspire.churn_out"] and not any("main.s.orders" in r for r in reads)
     assert seen["checked"] == [(_without_requirements(files), "wh1")], "the App's own query path runs once, on the files that deploy"
-    assert files["requirements.txt"] == "", "an App on Delta tables deploys an empty requirements.txt, which drops any Lakebase packages"
+    assert files["requirements.txt"] == "fastapi\nuvicorn\n", "an App on Delta tables deploys a requirements.txt that names fastapi and uvicorn, which the shell's app.yaml needs to run"
     assert {"app.py", "shell_core.py", "static/index.html"} <= set(files)
 
 
@@ -5468,7 +5496,7 @@ def test_an_app_without_a_ready_genie_agent_deploys_with_ask_genie_off_and_a_war
     _name, files, reads, space_id = seen["deployed"][0]
     settings = json.loads(files["inspire_app.json"])
     assert settings["genie"] is None and settings["genie_note"] == note and space_id == ""
-    assert reads == ["main.s.orders", "main.inspire.churn_out"]
+    assert reads == ["main.inspire.churn_out"] and not any("main.s.orders" in r for r in reads)
 
 
 def _app_deploy_raising(ns, tmp_path, error, **stubs):
@@ -5862,3 +5890,23 @@ def test_schedule_without_an_enabled_choice_is_created_unpaused(agent_ns, sdk_st
         update=lambda job_id, new_settings: updates.append(new_settings)))
     inst._implement_schedule("N01-U01", 7, schedule)
     assert updates[0].schedule.pause_status.value == "UNPAUSED"
+
+
+def test_every_app_source_written_to_the_workspace_installs_the_packages_its_command_runs(agent_ns):
+    """C67-MVP-BUILD-FAIL, fail-pre: the shell's app.yaml runs `uvicorn app:app`, and the empty requirements.txt installed nothing, so the
+    deploy failed with: App environment setup failed: command "uvicorn" not found. The one writer adds the runtime packages."""
+    import base64
+    inst = _inspire(agent_ns, FakeSpark())
+    calls = []
+    inst.w_client = type("Client", (), {"workspace": type("Ws", (), {"mkdirs": staticmethod(lambda path: None)})()})()
+    inst._implement_api = lambda method, path, body=None, **_kw: calls.append(body) or {}
+    inst._implement_require_current_shell = lambda *a, **k: None
+    for held in ("", "psycopg[binary]==3.2.1\nfastapi>=0.100\n"):
+        calls.clear()
+        inst._implement_write_app_files("/W/app", {"app.py": "x", "requirements.txt": held})
+        written = {c["path"]: base64.b64decode(c["content"]).decode() for c in calls}
+        lines = written["/W/app/requirements.txt"].splitlines()
+        assert written["/W/app/app.py"] == "x"
+        assert [l for l in lines if l.split(">")[0].split("=")[0] == "uvicorn"] == ["uvicorn"], lines
+        assert sum(l.startswith("fastapi") for l in lines) == 1, "a package the file already names is not added twice"
+        assert held.splitlines() == [l for l in lines if l in held.splitlines()], "the packages the file held stay"

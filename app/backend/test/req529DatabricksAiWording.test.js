@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const APP = path.resolve(__dirname, '..', '..');
 const ROOTS = ['frontend/src', 'backend', 'installer', 'scripts', 'docs', 'CLAUDE.md'];
-const SKIP_DIR = new Set(['node_modules', 'dist', 'build', 'test', 'tests', '__pycache__', 'docgen', 'agent']);
+const SKIP_DIR = new Set(['node_modules', 'dist', 'build', 'test', 'tests', '__pycache__', 'docgen', 'agent', 'live_walk']); // live_walk is walk test tooling: its negative probes name the old wording on purpose
 const SKIP_FILE = /^(GenerateDocs.*|ledger\.md)$/;
 const EXT = /\.(js|jsx|mjs|py|md|json|sh)$/;
 // Visible wording: "Genie Code" with space or hyphen in any case, but the lowercase kebab id genie-code stays.
@@ -29,13 +29,13 @@ function walk(p, out) {
   return out;
 }
 
-test('REQ-529 no visible "Genie Code" text remains in the App source, installer, scripts and docs', () => {
+function visibleHits(app) {
   const hits = [];
   for (const r of ROOTS) {
-    const root = path.join(APP, r);
+    const root = path.join(app, r);
     if (!fs.existsSync(root)) continue;
     for (const f of walk(root, [])) {
-      const rel = path.relative(APP, f);
+      const rel = path.relative(app, f);
       fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
         if (!VISIBLE.test(line)) return;
         // lowercase kebab ids such as genie-code alone are identifiers
@@ -46,7 +46,21 @@ test('REQ-529 no visible "Genie Code" text remains in the App source, installer,
       });
     }
   }
+  return hits;
+}
+
+test('REQ-529 no visible "Genie Code" text remains in the App source, installer, scripts and docs', () => {
+  const hits = visibleHits(APP);
   assert.deepEqual(hits, []);
+});
+
+test('REQ-529 the guard still catches old wording in App source and ignores a walk negative probe', () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'req529-'));
+  fs.mkdirSync(path.join(dir, 'frontend', 'src'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'scripts', 'live_walk'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'frontend', 'src', 'Planted.jsx'), "const t = 'Ask Genie Code';\n");
+  fs.writeFileSync(path.join(dir, 'scripts', 'live_walk', 'probe.mjs'), "c.ok(!/Genie Code/.test(t), 'no old wording');\n");
+  assert.deepEqual(visibleHits(dir).map((h) => h.split(':')[0]), [path.join('frontend', 'src', 'Planted.jsx')]);
 });
 
 test('REQ-529 identifiers and old job names still resolve', () => {

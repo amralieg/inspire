@@ -93,11 +93,11 @@ export default function ReportedIssues({ issues, onDraft, locked = '' }) {
               {item.status === 'vibe' && item.vibe_text && <p className="text-xs text-text-secondary" data-issue-vibe="">Vibe: {item.vibe_text}</p>}
               {item.status === 'new' && view?.editable && (
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <button type="button" className={BUTTON} disabled={Boolean(busy) || Boolean(locked)} title={locked || undefined}
+                  <button data-variant="secondary" type="button" className={BUTTON} disabled={Boolean(busy) || Boolean(locked)} title={locked || undefined}
                     onClick={() => act(item, 'vibe')} data-issue-vibe-draft="">
                     <Sparkles size={14} /> {busy === `vibe:${item.feedback_id}` ? 'Drafting…' : 'Add to vibe'}
                   </button>
-                  <button type="button" className={BUTTON} disabled={Boolean(busy)} onClick={() => act(item, 'close')} data-issue-close="">
+                  <button data-variant="secondary" type="button" className={BUTTON} disabled={Boolean(busy)} onClick={() => act(item, 'close')} data-issue-close="">
                     <X size={14} /> Not a change
                   </button>
                 </div>

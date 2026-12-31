@@ -25,6 +25,7 @@ from unittest.mock import patch
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from _agentload import stub_get_or_create  # noqa: E402
 from conftest import FakeServingEndpoint, FakeWorkspaceClient  # noqa: E402
 from v120_metadata_evidence_test import (CapturingLogger, SqliteSpark, T, drain_tables,  # noqa: E402
                                          sales_model)
@@ -243,6 +244,10 @@ def test_L1_rate_limits_timeouts_and_server_errors_never_trip_the_breaker(fresh_
     assert spark.ops_for(BAD)[-1]["id"] == spark.ops[-1]["id"], "the endpoint keeps serving after transient errors"
 
 
+SDK_DENIED = ("Principal 'Ann' does not have READ METADATA on Table 'samples.tpcds_sf1.item'. Config: host=https://example.cloud.databricks.com, "
+              "workspace_id=1111111111111111, auth_type=runtime, retry_timeout_seconds=300")
+
+
 @pytest.mark.parametrize("message,kind", [
     (BATCH_REJECTION.format(ep=BAD), "endpoint_unusable"),
     ("RESOURCE_DOES_NOT_EXIST: Endpoint with name 'databricks-x' does not exist", "endpoint_unusable"),
@@ -256,9 +261,24 @@ def test_L1_rate_limits_timeouts_and_server_errors_never_trip_the_breaker(fresh_
     ("LLM call timed out after 300 seconds (model: claude-opus-4-8)", "timeout"),
     ("[gateway] 503 Service Unavailable", "server"),
     ("StatusCode.UNAVAILABLE: connection reset by peer", "server"),
+    (SDK_DENIED, "other"),
+    (SDK_DENIED.replace("READ METADATA", "SELECT").replace("retry_timeout_seconds=300", "http_timeout_seconds=600"), "other"),
+    ("LLM call timed out after 300 seconds. Config: host=https://example.cloud.databricks.com, auth_type=runtime", "timeout"),
 ])
 def test_L1_error_taxonomy_separates_capability_errors_from_transient_ones(agent_ns, message, kind):
     assert agent_ns["_classify_runtime_error"](RuntimeError(message)) == kind
+
+
+def test_L1_a_permission_denial_from_a_client_with_a_retry_timeout_is_raised_after_one_attempt(agent_ns):
+    calls = []
+
+    def denied():
+        calls.append(1)
+        raise RuntimeError(SDK_DENIED)
+    with pytest.raises(RuntimeError, match="READ METADATA"):
+        agent_ns["RetryHandler"].execute_with_retry(denied, max_attempts=5, base_delay=0.0, retry_if=agent_ns["implement_transient"])
+    assert len(calls) == 1
+    assert not agent_ns["is_context_overflow_error"](SDK_DENIED.replace("workspace_id=1111111111111111", "workspace_id=400 model"))
 
 
 def test_L1_error_taxonomy_types(agent_ns):
@@ -404,7 +424,7 @@ class TaggedSqliteSpark(SqliteSpark):
 
 
 def make_loader(ns, spark, monkeypatch, schemas="main.sales"):
-    monkeypatch.setattr(ns["SparkSession"].builder, "getOrCreate", staticmethod(lambda: spark))
+    stub_get_or_create(monkeypatch, ns, spark)
     logger = CapturingLogger()
     loader = ns["DataLoader"](catalogs="", schemas=schemas, tables="", logger=logger, enable_two_pass=True,
                               enable_column_sampling=True, max_parallelism=4)
@@ -702,3 +722,14 @@ def test_L6_label_is_idempotent_and_leaves_unknown_fields_alone(agent_ns):
     assert once["value_chain"] == ""
     assert label_fn(once, "acme") == once
     assert label_fn("not a dict", "acme") == "not a dict"
+
+
+def test_L1_no_test_or_walk_note_carries_a_real_workspace_id():
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parents[3]
+    pattern = re.compile(r"(?:workspace_id=|-)(\d{16})(?:\b|\.)")
+    found = [str(p.relative_to(root)) for base in (root / "agent" / "tests", root / "walks") for p in base.rglob("*")
+             if p.is_file() and p.suffix in (".py", ".md") and p != pathlib.Path(__file__).resolve()
+             and any(m != "1111111111111111" for m in pattern.findall(p.read_text(encoding="utf-8", errors="ignore")))]
+    assert found == [], found

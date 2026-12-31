@@ -12,7 +12,7 @@ const SIZES = {
 /** The one button. A disabled button turns neutral grey; it is never a faded colour. */
 export default function Button({ variant = 'primary', size = 'md', type = 'button', className = '', children, ...rest }) {
   return (
-    <button type={type} {...rest}
+    <button type={type} data-variant={variant} {...rest}
       className={`inline-flex items-center justify-center rounded-md font-semibold transition-colors disabled:cursor-not-allowed glow-focus ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${className}`.trim()}>
       {children}
     </button>

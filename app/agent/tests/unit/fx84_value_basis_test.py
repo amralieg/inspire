@@ -100,3 +100,31 @@ def test_the_read_is_parameterized_and_returns_the_basis(agent_ns):
     text, args = seen[0]
     assert "__inspire_value_answers" in text and ":sid" in text and ":uc" in text and "N01-U01" not in text
     assert args == {"sid": "7", "uc": "N01-U01"}
+
+
+def test_the_saved_one_million_reaches_the_app_the_build_makes(agent_ns):
+    """REQ-484: the value the user calculated (1M) goes from the saved answer, through the build's own settings step, into the App's settings."""
+    cls = agent_ns["DatabricksInspire"]
+    obj = cls.__new__(cls)
+    obj.inspire_database = "cat.db"
+    obj.business_name = ""
+    obj.logger = agent_ns["logging"].getLogger("fx84-value-basis")
+    row = _row(amount=1_000_000)
+
+    class Row:
+        def __getitem__(self, i):
+            return [json.dumps(row["answers"]), json.dumps(row["yearly"]), row["version"], row["saved_at"]][i]
+
+    obj.spark = types.SimpleNamespace(sql=lambda text, args=None: types.SimpleNamespace(collect=lambda: [Row()]))
+    for name in ("_genie_involved_tables", "_implement_siblings"):
+        setattr(obj, name, lambda *a, **k: [])
+    obj._implement_scope_columns = lambda *a, **k: {}
+    obj._implement_app_admin = lambda *a, **k: ""
+    obj._implement_alert_link = lambda *a, **k: ""
+    obj._implement_mvp_dirs = lambda *a, **k: {"mvp": "/tmp/mvp"}
+    modules = {"shell_core": types.SimpleNamespace(SETTINGS_VERSION=1), "shell_sql": types.SimpleNamespace(sibling_items=lambda *a, **k: [])}
+    context = {"key": (7,), "uc_id": "N01-U01", "use_case": {"No": "N01-U01", "Name": "Claims"}, "job_id": 1}
+    built = obj._implement_app_settings(context, modules, {"id": "p1"}, None, "", {"app_access": "sp"})
+    basis = built["value_basis"]["p1"]
+    assert basis["amount"] == 1_000_000 and basis["currency"] == "USD" and basis["cases_per_year"] == 1000
+    assert basis["disclaimer"]["short"], "the App carries the estimate disclaimer with the figure"

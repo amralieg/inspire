@@ -310,6 +310,36 @@ test('RC11K3-K00-01: the default budget is under the 60 s proxy limit; a hung mo
   assert.ok(Number(/REQUEST_CAP_MS = (\d+)/.exec(src)[1]) <= 50000, 'default budget leaves room under the proxy limit');
 });
 
+// unt26fix: the call cut by the budget timer is late even when the clock still reads just under the budget (a timer can fire a
+// millisecond before Date.now() reaches it, which made RC11K3-K00-01 flaky): its batch stays pending and the result is partial, never "unsure".
+test('RC11K3-K00-01b: a model call cut by the budget timer is late, not failed, even when the clock has not reached the budget yet', async () => {
+  const { classifyScope } = load();
+  const names = Array.from({ length: 600 }, (_, i) => `t${i}`);
+  let tableCalls = 0;
+  const t0 = Date.now();
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'main', comment: '' }];
+      if (/\.schemata/i.test(sql)) return [{ catalog_name: 'main', schema_name: 'a', comment: '' }, { catalog_name: 'main', schema_name: 'b', comment: '' }];
+      if (/\.tables/i.test(sql)) return names.map((n, i) => ({ table_catalog: 'main', table_schema: i < 300 ? 'a' : 'b', table_name: n, table_type: 'MANAGED', comment: '' }));
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      if (/TABLES:/.test(prompt)) { tableCalls += 1; if (tableCalls > 1) return new Promise(() => {}); return lines.map(([, n]) => `${n}|p|m`).join('\n'); }
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      return lines.map(([, n]) => `${n}|b`).join('\n');
+    },
+    now: () => t0, // a clock that has not moved when the budget timer fires
+  };
+  const out = await classifyScope(deps, { budgetMs: 200 });
+  const tables = [];
+  walk(out.catalogs, (n) => { if (n.level === 'table') tables.push(n); });
+  assert.equal(out.partial, true, 'the cut call leaves a rest to sort');
+  assert.equal(tables.filter((t) => !t.pending).length, 300, 'the finished batch keeps its labels');
+  assert.equal(tables.filter((t) => t.pending && t.in).length, 300, 'the cut batch is pending, not unsure');
+});
+
 // c29 RC11K5-K00-01 / RC11K3-K00-02: a catalog whose read outruns the read share is kept pending (resumable), not silently unread; a follow-up
 // call with picks reads only the picked catalog (with more of the budget) and finishes it, so the person ends with a full split.
 test('RC11K5-K00-01: a slow catalog read leaves that catalog pending with the rest classified; a follow-up with picks finishes it and reads nothing else', async () => {
@@ -468,4 +498,55 @@ test('c46-SCALE-01: 5,000 tables in 60 schemas: follow-ups on pending tables ask
   assert.equal(pendingOf(cur).length, 0, 'all 5,000 tables sorted');
   assert.equal(parentAsks, 0, 'no catalog or schema prompt in a follow-up on tables');
   assert.ok(calls <= 4, `${calls} follow-up calls`);
+});
+
+// C65-CLS5K (REQ-793): live, 100 picked schemas of 50 tables (5,000) took three classify requests (45 s, 45 s, 37 s) before Classify's Next unlocked,
+// because the table calls ran 4 at a time: a 300-table model call takes about 18 s, so a 45 s request finished 8 of the 17 calls (2,400 tables) and
+// cut the rest. Here time runs 10x faster (a 4.5 s request, a model call of 20 ms + 6 ms per item, so 300 tables take 1.82 s). The first request now
+// sorts every table, so Next waits for one request, not three.
+test('C65-CLS5K: 5,000 picked tables in 100 schemas are all sorted in the first classify request at the live model pace', async () => {
+  const { classifyScope } = load();
+  const schemas = Array.from({ length: 100 }, (_, i) => `s${String(i).padStart(3, '0')}`);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let peak = 0;
+  let live = 0;
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'c', comment: '' }];
+      if (/\.schemata/i.test(sql)) return schemas.map((s) => ({ catalog_name: 'c', schema_name: s, comment: '' }));
+      if (/\.tables/i.test(sql)) return schemas.flatMap((s) => Array.from({ length: 50 }, (_, k) => ({ table_catalog: 'c', table_schema: s, table_name: `t${k}`, table_type: 'MANAGED', comment: '' })));
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      live += 1; peak = Math.max(peak, live);
+      await sleep(20 + 6 * lines.length);
+      live -= 1;
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      if (/SCHEMAS of/.test(prompt)) return lines.map(([, n]) => `${n}|b`).join('\n');
+      return lines.map(([, n]) => `${n}|p|m`).join('\n');
+    },
+    now: Date.now,
+  };
+  const out = await classifyScope(deps, { picks: schemas.map((s) => `c.${s}`), chosen: true, budgetMs: 4500 });
+  let tables = 0;
+  let pending = 0;
+  walk(out.catalogs, (n) => { if (n.level === 'table') { tables += 1; if (n.pending) pending += 1; } });
+  assert.equal(tables, 5000);
+  assert.equal(pending, 0, `${pending} of 5,000 tables were left for a follow-up request (${peak} model calls at once)`);
+  assert.equal(out.partial, false);
+});
+
+// C78-AUD03-W05-TECHTABLE: the model called two plain picked tables technical, "1 in, 2 out" left the wizard's Next disabled. A table the person ticked is theirs to keep.
+test('C78-AUD03-W05-TECHTABLE: a table picked in Let me choose stays in when the model says technical; an unpicked one is still out (must-fail on the base)', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  const picks = ['main.sales.job_log', 'main.sales.orders'];
+  const out = await classifyScope(w.deps, { catalogs: ['main'], picks, chosen: true });
+  const log = find(out.catalogs, 'main.sales.job_log'); // TABLE_VERDICT job_log = p|x (technical)
+  assert.equal(log.in, true, 'the picked technical table is in');
+  assert.equal(log.reason, 'Picked by you');
+  assert.equal(find(out.catalogs, 'main.sales.orders').in, true);
+  const unchosen = await classifyScope(world().deps, { catalogs: ['main'], picks });
+  assert.equal(find(unchosen.catalogs, 'main.sales.job_log').in, false, 'without Let me choose the model verdict still stands');
 });

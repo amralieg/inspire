@@ -22,7 +22,7 @@ function useWide() {
 
 const KEEP_OPEN = '[aria-modal="true"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]';
 
-export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Close', focusKey = null, focusOnOpen = true, onClose, title, actions = null, below = null, footer = null, center = false, fixed = false, side = false, dock = null, bodyRef = null, bodyProps = {}, children, ...rest }) {
+export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Close', focusKey = null, focusOnOpen = true, onClose, title, actions = null, below = null, footer = null, center = false, fixed = false, side = false, dock = null, bodyRef = null, railRef = null, bodyProps = {}, children, ...rest }) {
   const panelRef = useRef(null);
   const openerRef = useRef(null);
   const openedByPerson = useRef(false);
@@ -73,7 +73,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
 
   const panel = (
     <>
-      {!side && <button type="button" aria-label={closeLabel} className="absolute inset-0 bg-black/40 cursor-default" style={SCRIM_STYLE} onClick={onClose} />}
+      {!side && <button data-variant="secondary" type="button" aria-label={closeLabel} className="absolute inset-0 bg-black/40 cursor-default" style={SCRIM_STYLE} onClick={onClose} />}
     <div
       ref={panelRef}
       tabIndex={-1}
@@ -81,7 +81,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
       aria-modal={side ? 'false' : 'true'}
       aria-label={label}
       className={`relative flex ${fixed ? '' : 'w-full'} flex-col bg-surface shadow-e3 outline-none ${side ? 'pointer-events-auto' : ''} ${
-        fixed ? 'h-[min(820px,96vh)] w-[min(1280px,94vw)] rounded-lg border border-border dialog-enter'
+        fixed ? 'h-[min(820px,98vh)] w-[min(1280px,94vw)] rounded-lg border border-border dialog-enter'
         : center ? 'max-h-[92dvh] max-w-[44rem] rounded-lg border border-border dialog-enter'
           : `drawer-enter h-full border-s border-border md:w-[var(--drawer-width)] ${side ? 'md:max-w-[40vw]' : 'md:max-w-[calc(100vw-3rem)]'}`}`}
       style={center || fixed ? undefined : { '--drawer-width': `${width}px` }}
@@ -90,12 +90,12 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
         <PaneResizer width={width} onWidth={(next) => setWidth(paneWidth(DRAWER_WIDTH, next))} limits={DRAWER_WIDTH} grows={-1}
           label="Resize this panel" data-drawer-resizer="" className="absolute inset-y-0 -start-1.5 z-10" />
       )}
-      <div className="shrink-0 border-b border-border px-6 pt-5 pb-4">
+      <div className={`shrink-0 border-b border-border px-6 ${fixed ? 'pt-2 pb-1.5' : 'pt-5 pb-4'}`}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">{title}</div>
           <div className="flex shrink-0 items-center gap-1">
             {actions}
-            <button type="button" onClick={onClose} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle" aria-label={closeButtonLabel} title="Close (Esc)">
+            <button data-variant="secondary" type="button" onClick={onClose} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle" aria-label={closeButtonLabel} title="Close (Esc)">
               <X size={16} />
             </button>
           </div>
@@ -103,12 +103,23 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
         {below && <div className={docked ? 'md:max-h-[12dvh] md:overflow-y-auto' : undefined}>{below}</div>}
       </div>
 
-      <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5" {...bodyProps}>
-        {children}
-      </div>
+      {/* REQ-1542 option A: with railRef the panel keeps a side column for the step list (a portal target), above the body on a narrow screen. */}
+      {(() => {
+        const body = (
+          <div ref={bodyRef} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5${railRef ? ' min-w-0' : ''}`} {...bodyProps}>
+            {children}
+          </div>
+        );
+        return railRef ? (
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <aside ref={railRef} data-wizard-rail="" className="shrink-0 overflow-y-auto border-b border-border px-6 py-3 md:w-56 md:border-b-0 md:border-e md:px-4 md:py-5" />
+            {body}
+          </div>
+        ) : body;
+      })()}
 
       {footer && (
-        <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-panel px-4 py-3">
+        <div className={`shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-panel px-4 ${fixed ? 'py-1.5' : 'py-3'}`}>
           {footer}
         </div>
       )}

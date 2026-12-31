@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { moneyText } from './ValueBox';
 import ValueInfo from './ValueInfo';
 import Badge from './ui/Badge';
@@ -71,7 +72,7 @@ export function Bar({ parts, label }) {
 
 export function TotalBox({ label, totals, sub }) {
   return (
-    <div data-value-total="" data-metric="value" className="flex min-w-[9rem] flex-col items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 text-center">
+    <div data-value-total="" data-metric="value" className={`flex min-w-[9rem] flex-col items-center justify-center rounded-xl border ${metricStyle('value').box} px-4 py-3 text-center`}>
       <span className="text-caption tracking-wide text-text-primary">{label}{totals.length > 0 && <ValueInfo />}</span>
       {totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{moneyText(t.currency, t.amount)}</span>)
         : <span data-total-amount="" className="text-[22px] font-extrabold text-text-tertiary">None yet</span>}
@@ -145,7 +146,7 @@ export function RunValuePanel({ run, useCases, nameOf, counts }) {
       <p className="text-[12px] text-text-secondary">The sum of every use case&apos;s value in this run. Use cases with no value yet add nothing.</p>
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <TotalBox label="BUSINESS VALUE" totals={run.totals || []} sub={statusCounts(run.n_calculated, run.n_estimated)} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <RunValueKinds value={run} className="text-[12px] text-text-secondary" />
           <Bar parts={split(run.totals || [], provisional.shown)} label={`${STATUS_LABELS.calculated}s vs ${STATUS_LABELS.estimated.toLowerCase()}s`} />
           {Object.keys(provisional.leftOut).length > 0 && <p data-left-out="" className="mt-0.5 text-caption text-text-secondary">{Object.entries(provisional.leftOut).map(([c, n]) => `${moneyText(c, n)} left out of the total`).join(' · ')}</p>}
@@ -160,11 +161,12 @@ export function RunValuePanel({ run, useCases, nameOf, counts }) {
 }
 
 // All runs: reply = C6 without session_id: { runs, all, truncated }. REQ-487: the number only, no per-run list.
-export function AllRunsValuePanel({ reply, total = 0 }) {
+export function AllRunsValuePanel({ reply, total = 0, onClose }) {
   const all = reply.all || { totals: [] };
   return (
-    <section aria-label="Value across runs" data-value-all-panel="" data-value-overall="" className="mb-4 rounded-xl border border-border bg-surface p-4">
-      <h2 className="text-base font-bold text-text-primary">Business value across all runs</h2>
+    <section aria-label="Value across runs" data-value-all-panel="" data-value-overall="" className="relative mb-4 rounded-xl border border-border bg-surface p-4">
+      {onClose && <button type="button" aria-label="Close value across all runs" onClick={onClose} className="absolute end-3 top-3 rounded p-1 text-text-secondary hover:bg-bg-subtle hover:text-text-primary"><X size={16} aria-hidden="true" /></button>}
+      <h2 className="pe-8 text-base font-bold text-text-primary">Business value across all runs</h2>
       {reply.truncated && total > (reply.cap || (reply.runs || []).length) && <p className="text-[12px] text-text-secondary">{`The total counts only the newest ${reply.cap || (reply.runs || []).length} of ${total} runs`}</p>}
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <TotalBox label="ALL RUNS" totals={all.totals || []} sub={statusCounts(all.n_calculated ?? 0, all.n_estimated ?? 0)} />
@@ -239,7 +241,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
   return (
     <div data-inspire-value-box="" data-consultant-saved="" data-metric="saved" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('saved').box} ${className}`}>
       <span className="font-semibold uppercase tracking-wide text-text-secondary">Discovery effort saved</span>
-      {counts ? <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="self-start text-start text-[18px] font-extrabold tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(got.currency, got.amount)}</button> : <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>}
+      {counts ? <button data-variant="secondary" type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="self-start text-start text-[18px] font-extrabold tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(got.currency, got.amount)}</button> : <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>}
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(got.currency, got.rate_per_hour)} an hour`}</span>
       <span className="text-caption text-text-secondary">{CONSULTANT_COPY}</span>
       {open && counts && <ConsultantHours counts={counts} className="mt-2 border-t border-border pt-2" />}
@@ -248,10 +250,10 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
 }
 
 // REQ-488, REQ-631: the run's total in the value-red box (metricStyle, a light red tint; the amount stays dark ink). The green/amber dot and word say calculated or estimated.
-export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', compact = false, plain = false, mvpsLive }) {
+export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', compact = false, mvpsLive, useCases }) {
   const totals = value?.totals || [];
   // F18: a caller that knows the run's live MVPs passes mvpsLive; without it the value's own MVP build count is the fallback.
-  const counts = consultantCounts({ useCases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvpsLive: mvpsLive ?? value?.n_mvps, docs: value?.n_docs }); // REQ-594k: n_docs is the run's documents from the portfolio
+  const counts = consultantCounts({ useCases: useCases ?? value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvpsLive: mvpsLive ?? value?.n_mvps, docs: value?.n_docs }); // REQ-594k: n_docs is the run's documents from the portfolio
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const n = value ? statusCounts(value.n_calculated ?? 0, value.n_estimated ?? 0) : '';
   return (
@@ -278,7 +280,7 @@ export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', c
         <RunValueTotal value={value} />
       )}
       <RunValueKinds value={value} className="mt-1" />
-      {totals.length > 0 && <ConsultantSavedBox counts={plain ? undefined : counts} got={consultantSaved(counts, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
+      {totals.length > 0 && <ConsultantSavedBox counts={counts} got={consultantSaved(counts, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
     </div>
   );
 }

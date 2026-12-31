@@ -12,6 +12,7 @@ import RequestAccessBar from '../RequestAccessBar';
 import CatalogGrid from './CatalogGrid';
 import { KindChoice } from './DiscoverKindStep';
 import ScopeStep from './ScopeStep';
+import { sourceFilterCounts } from '../../lib/tableScope';
 
 
 function SelectionBar({ chosen, count, checks }) {
@@ -26,13 +27,13 @@ function SelectionBar({ chosen, count, checks }) {
       <div data-wiz-selection="" className="sticky -top-4 z-10 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
         <div className="flex items-center gap-3">
           <span data-wiz-selection-counts="" className="font-semibold text-text-primary">{counts || (chosen.length ? '' : 'Nothing picked yet')}</span>
-          {chosen.length > 0 && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg hover:underline">View all</button>}
+          {chosen.length > 0 && <button data-variant="secondary" type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg hover:underline">View all</button>}
         </div>
         {warning && (
           <div className="mt-1 flex items-center gap-2 text-xs text-warning-fg">
             <AlertCircle size={14} aria-hidden className="shrink-0" />
             <span data-wiz-selection-warning="" role="status" title={warning} className="min-w-0 truncate">{warning}</span>
-            <button type="button" aria-expanded={why} onClick={() => setWhy((v) => !v)} className="glow-focus inline-flex min-h-6 shrink-0 items-center font-semibold underline">Why?</button>
+            <button data-variant="secondary" type="button" aria-expanded={why} onClick={() => setWhy((v) => !v)} className="glow-focus inline-flex min-h-6 shrink-0 items-center font-semibold underline">Why?</button>
           </div>
         )}
         {(why || chosen.length === 0) && <p data-production-advice="" className="mt-1 text-xs text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
@@ -50,12 +51,31 @@ export function AccessNote({ tables, count, onLeave }) {
     <div data-data-access-note="" role="status" className="space-y-2 rounded-lg border border-border bg-surface p-3 text-sm text-warning-fg">
       <p>{typeof count === 'number' && bad >= 0 ? `You can read ${shown(bad)} of ${plural(count, 'table')}. ` : ''}{tables.length} need access: {tables.join(', ')}. Request Access first, or choose other tables you can read.</p>
       <RequestAccessBar objects={tables.map((t) => ({ type: 'table', full_name: t }))} onSent={() => {}} />
-      <button type="button" onClick={onLeave} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold underline">Leave them out</button>
+      <button data-variant="secondary" type="button" onClick={onLeave} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold underline">Leave them out</button>
     </div>
   );
 }
 
-export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [], unreadable = [], locked = [], onLocked }) {
+function SourceFilters({ sources, scope, onEdit }) {
+  const rows = sourceFilterCounts(sources, scope);
+  if (!rows.length) return null;
+  return (
+    <div data-source-filters="" className="space-y-1 rounded-lg border border-border bg-surface p-3 text-sm">
+      <p className="font-semibold text-text-primary">Filters</p>
+      <ul className="space-y-1">
+        {rows.map((r) => (
+          <li key={r.source} data-source-filter={r.source} className="flex flex-wrap items-center gap-2 text-text-secondary">
+            <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{r.source}</span>
+            <span>{plural(r.columnTables, 'table')} with column filters, {plural(r.rowFilters, 'row filter')}</span>
+            <button data-variant="secondary" type="button" aria-label={`Edit filters for ${r.source}`} onClick={onEdit} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold underline">Edit filters</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [], unreadable = [], locked = [], onLocked, onEditStep, tableScope }) {
   const left = Array.isArray(draft?.leftOut) ? draft.leftOut : [];
   const shown = unreadable.filter((t) => !left.includes(t));
   const chosen = Array.isArray(draft?.chosen) ? draft.chosen : [];
@@ -72,6 +92,7 @@ export default function DataStep({ draft, setDraft, apiFetch, settings, onReady,
       {choice === DATA_CHOOSE && shown.length > 0 && <AccessNote tables={shown} count={count} onLeave={() => setDraft(leaveOut(draft, shown))} />}
       {choice === DATA_CHOOSE && <SelectionBar chosen={usable} count={count} checks={checks} />}
       {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} onLoaded={loaded} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
+      {onEditStep && <SourceFilters sources={choice === DATA_CHOOSE ? usable : (Array.isArray(draft?.tables) ? draft.tables.map((t) => t.name) : [])} scope={tableScope} onEdit={() => onEditStep('filters')} />}
     </section>
   );
 }

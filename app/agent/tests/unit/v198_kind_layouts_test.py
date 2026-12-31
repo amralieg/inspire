@@ -645,6 +645,19 @@ def test_a_deciding_layout_that_drops_its_whole_decision_list_is_sent_back_and_a
         assert shell_sql.decision_problems(page) == [], layout
 
 
+def test_a_decision_list_the_app_cannot_join_to_the_result_table_is_sent_back_C72_GENAPP_NODECISION(agent_ns, tmp_path):
+    shell_sql = _modules(agent_ns, tmp_path)[1]["shell_sql"]
+    def page(sql, result_table="c.s.t", key="entity"):
+        return {"layout": "decision_queue", "result_table": result_table, "datasets": [{"name": "records", "sql": sql}],
+                "records": {"key": key, "label": "entity", "columns": []}}
+    joined = "SELECT record_key, entity, amount FROM c.s.t"
+    assert shell_sql.decision_problems(page(joined)) == []
+    assert shell_sql.decision_problems(page("SELECT t.`record_key` AS k, amount FROM c.s.t t")) == []
+    assert shell_sql.decision_problems(page("SELECT entity, amount FROM c.s.t", key="entity")) == []
+    assert any("record_key" in p for p in shell_sql.decision_problems(page("SELECT amount FROM c.s.t")))
+    assert shell_sql.decision_problems(dict(page("SELECT amount FROM c.s.t"), layout="dashboard")) == []
+
+
 def test_the_layout_brief_names_its_sections_minimums_and_companion_tables_and_drops_the_list_only_for_a_layout_without_one(agent_ns, tmp_path):
     shell_sql = _modules(agent_ns, tmp_path)[1]["shell_sql"]
     brief = agent_ns["implement_layout_brief"]

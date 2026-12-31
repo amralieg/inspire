@@ -74,9 +74,9 @@ async function buildMetadataSnapshot({ executeSql, host, warehouseId, personToke
 }
 
 // Saves the snapshot in the person's run folder with the person's token (the run check already proved the folder is theirs); returns the path the job reads.
-async function snapshotForLaunch({ host, warehouseId, personToken, scope, folder, session, executeSql, dbFetch }) {
+async function snapshotForLaunch({ host, warehouseId, personToken, scope, folder, session, plan = '', executeSql, dbFetch }) {
   const { gz } = await buildMetadataSnapshot({ executeSql, host, warehouseId, personToken, scope });
-  const path = `${String(folder).replace(/\/+$/, '')}/${SNAPSHOT_FOLDER}/${String(session || Date.now()).replace(/[^\w.-]/g, '_')}.jsonl.gz`;
+  const path = `${String(folder).replace(/\/+$/, '')}/${SNAPSHOT_FOLDER}/${`${session || Date.now()}${plan ? `_${plan}` : ''}`.replace(/[^\w.-]/g, '_')}.jsonl.gz`;
   const volume = path.startsWith('/Volumes/');
   const wsPath = path.replace(/^\/Workspace/, '');
   const put = () => dbFetch(host, personToken, '/api/2.0/workspace/import', { method: 'POST', body: JSON.stringify({ path: wsPath, format: 'AUTO', overwrite: true, content: gz.toString('base64') }) });

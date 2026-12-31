@@ -2,6 +2,8 @@ import { valueEstimateOf } from '../lib/v130UseCase';
 
 // REQ-078: the rule-based estimate from /api/inspire/value/estimates. Measured money is never shown as an estimate.
 const amountText = (n, currency) => `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })} ${currency}`;
+// The one sentence a compact surface (the Review row) shows for a route estimate with a figure.
+export const estimatedText = (e) => (e && e.status === 'estimated' ? `Estimated ${amountText(e.amount, e.currency)}` : '');
 
 function RuleEstimateLine({ estimate, className, onSetRule, oneLine = false }) {
   const base = `text-xs leading-snug text-text-secondary ${oneLine ? 'truncate' : ''} ${className}`;
@@ -17,7 +19,7 @@ function RuleEstimateLine({ estimate, className, onSetRule, oneLine = false }) {
     return (
       <p data-value-estimate="set-rule" className={base}>
         Set a money rule to see the value at stake.
-        {onSetRule && <button type="button" className="lnk ms-2" onClick={onSetRule} data-value-set-rule="">Set rule</button>}
+        {onSetRule && <button data-variant="secondary" type="button" className="lnk ms-2 inline-flex min-h-6 items-center" onClick={onSetRule} data-value-set-rule="">Set rule</button>}
       </p>
     );
   }

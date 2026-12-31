@@ -1,4 +1,4 @@
-// REQ-507 L8 wiring (with REQ-503): the Results page feeds Generate documents from docValuesOf(calculated.byId). A saved value's
+// REQ-507 L8 wiring (with REQ-503): the Results page feeds Strategy Docs from docValuesOf(calculated.byId). A saved value's
 // approved story and its 3-year projection must reach the document model; an unapproved story shows "Story not approved yet";
 // a ledger entry with no story keeps the FX-114 sentence naming the biggest part. Pure, no browser.
 import test from 'node:test';

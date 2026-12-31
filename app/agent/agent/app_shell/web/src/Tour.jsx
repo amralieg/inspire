@@ -8,7 +8,10 @@ import './styles/tour.css';
 export const TOUR_MAX_STOPS = 5;
 const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
-const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
+const viewport = () => {
+  const v = window.visualViewport;   // the part of the page the person sees; it is smaller than the window when a phone page is wider than the screen
+  return v ? { width: v.width, height: v.height, left: v.offsetLeft, top: v.offsetTop } : { width: window.innerWidth, height: window.innerHeight };
+};
 
 function shownAnchor(anchor) {
   return [...document.querySelectorAll(`[data-tour="${anchor}"]`)].find((el) => {

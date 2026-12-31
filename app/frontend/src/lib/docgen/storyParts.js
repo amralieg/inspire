@@ -15,7 +15,7 @@ const firstSentence = (t) => { const x = plainBusiness(String(t ?? '').trim()).s
 const statementOf = (u) => u?.statement || (Array.isArray(u?.narrative) ? (u.narrative.find((n) => n[0] === 'statement') || [])[2] : '') || '';
 const byScore = (a, b) => (b.f.score ?? -1) - (a.f.score ?? -1) || (b.f.priority ?? -1) - (a.f.priority ?? -1) || a.f.id.localeCompare(b.f.id);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const wordCount = (s) => s.split(/\s+/).filter((w) => /[A-Za-z]{2,}/.test(w)).length;
+const wordCount = (s) => s.split(/\s+/).filter(Boolean).length; // REQ-808: every token a reader counts (numbers, "1.", "$100K" too), the same count the 300-word cap is tested with
 
 // The business domains of the portfolio: domain, use case count, value, best score and one line built from its use cases.
 export function domainsListOf(useCases) {
@@ -42,7 +42,7 @@ export function domainsListOf(useCases) {
 // The executive summary (REQ-808), five short labelled paragraphs, answer first: the opportunity, the story, what Inspire did, where to start, the next step.
 // Every number and name comes from the use cases, their values and the session summary. Paragraphs are plain strings.
 export const EXEC_LABEL = /^(The opportunity|The story|What go\/inspire did|Where to start|Next step)\. /; // the lead-in a renderer sets apart from the body
-export function execSummaryParas(model, { statements = true } = {}) {
+export function execSummaryParas(model, { statements = true, runTotal = null } = {}) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
   if (!n) return [`No use cases were found for ${name} in this run.`];
@@ -52,13 +52,17 @@ export function execSummaryParas(model, { statements = true } = {}) {
   const valued = list.filter((x) => x.f.amount !== null); const cur = valued[0]?.f.currency; const same = valued.filter((x) => x.f.currency === cur);
   const byValue = [...same].sort((a, b) => b.f.amount - a.f.amount || byScore(a, b));
   const top = (byValue.length ? [...byValue, ...list.filter((x) => !same.includes(x)).sort(byScore)] : [...list].sort(byScore)).slice(0, 3);
-  const total = same.reduce((a, x) => a + x.f.amount, 0);
-  const share = total > 0 ? Math.round((top.filter((x) => same.includes(x)).reduce((a, x) => a + x.f.amount, 0) / total) * 100) : 0;
+  // REQ-530: the run's counted total (runValueTotal) wins over a plain sum, so the summary reads the number the header and the value map read.
+  const total = runTotal ? runTotal.amount : same.reduce((a, x) => a + x.f.amount, 0);
+  const nValued = runTotal ? runTotal.n : same.length; const totalCur = runTotal ? runTotal.currency : cur;
+  const share = total > 0 ? Math.min(100, Math.round((top.filter((x) => same.includes(x)).reduce((a, x) => a + x.f.amount, 0) / total) * 100)) : 0;
   const out = [];
-  out.push(total > 0
-    ? `The opportunity. ${name} can capture ${moneyText(cur, total, model.language)} a year from ${plural(same.length, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
-      + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
-    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
+  const topDomains = domains.length ? ` Top domains: ${domains.slice(0, 3).map((d) => `${d.domain} (${plural(d.count, 'use case', 'use cases')}${d.value ? `, ${d.value.text} a year` : ''})`).join(', ')}.` : '';
+  out.push((total > 0
+    ? `The opportunity. ${name} can capture ${moneyText(totalCur, total, model.language)} a year from ${plural(nValued, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
+      + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ` All ${n} carry a value estimate.`}`
+      + ` The use cases cover ${joinWords(domains.slice(0, 3).map((d) => `${d.domain} (${d.count})`))}${domains.length > 3 ? ` and ${plural(domains.length - 3, 'other area', 'other areas')}` : ''}.`
+    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`) + topDomains); // REQ-1539: the opportunity names the top domains; the PPTX short form keeps them (briefExecSummary)
   const outside = (Array.isArray(model?.outside) ? model.outside : []).map((x) => String(x).toLowerCase());
   const story = (outside.length ? summary.join(' ').split(/(?<=[.!?])\s+/).filter((s) => !outside.some((o) => s.toLowerCase().includes(o))) : summary).join(' ');
   if (story) out.push(`The story. ${story}`);
@@ -114,14 +118,15 @@ export function briefExecSummary(paras, words) {
       const items = rest.split(/\s(?=\d\. )/);
       return /^Where to start\. $/.test(label) ? `${label}${items.slice(0, 3).map((i) => i.replace(/\s*\(.*$/, '').replace(/[.:;,]$/, '')).join(' ')}` : `${label}${items[0].split(/[,;]/)[0].replace(/\.$/, '')}`;
     }
+    if (/^The opportunity\. $/.test(label)) { const td = parts.find((x) => /^Top domains: /.test(x)); const first = parts.find((x) => x !== td) || rest; return `${label}${first.split(/;|, | - /)[0].replace(/\.$/, '')}.${td ? ` Top domains: ${td.slice(13).replace(/\s*\([^)]*\)/g, '').replace(/\.$/, '')}.` : ''}`; } // the opportunity's first clause and the domain names
     return `${label}${(parts[0] || rest).split(/;|, | - /)[0].replace(/:$/, '')}`; // a whole first sentence keeps its full stop
   });
   // The story's first sentence is kept whole while another paragraph can still give up words (down to 4 words each, then 2, the story last, so the slide stays within the budget).
   // REQ-808/810: the opportunity keeps its words up to the money and the next step its whole first action: a slide that loses them does not tell the opportunity or say what to do.
   const money = (p) => { const w = p.slice(sentencesOf(p).label.length).split(/\s+/); const k = w.findIndex((x) => /^[^\p{L}\s]*\d/u.test(x)); return k < 0 ? 4 : k + 1; };
   const whole = out.map((p) => /^(The story|Next step)\. /.test(p)); const opp = out.map((p) => /^The opportunity\. /.test(p));
-  const keep = out.map((p, i) => (whole[i] ? wc(p.slice(sentencesOf(p).label.length)) : opp[i] ? Math.max(4, money(p)) : 4));
-  for (const floor of [(i) => keep[i], (i) => (whole[i] || opp[i] ? keep[i] : 2)]) {
+  const keep = out.map((p, i) => (whole[i] ? wc(p.slice(sentencesOf(p).label.length)) : opp[i] ? (/ Top domains: /.test(p) ? wc(p.slice(sentencesOf(p).label.length).split(' Top domains: ')[0]) + 3 : Math.max(4, money(p))) : 4)); // the opportunity keeps its words up to the money and "Top domains:" with the first domain name (REQ-1539)
+  for (const floor of [(i) => keep[i], (i) => (whole[i] ? keep[i] : opp[i] ? Math.max(4, money(out[i])) : 2)]) {
     for (;;) {
       if (out.reduce((a, p) => a + wc(p), 0) <= words) return out;
       const body = out.map((p) => p.slice(sentencesOf(p).label.length));

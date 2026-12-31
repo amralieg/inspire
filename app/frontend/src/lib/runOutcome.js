@@ -94,6 +94,15 @@ export function unfinishedStepsOf(results) {
   return lines;
 }
 
+// C71-MONITOR-NOUC: the run figures are read from the use-case table, so a read made while the run is live (0 so far) is stale once
+// the run finishes. The read is repeated whenever the session's state changes (progress, completion, status), so a finished run is
+// counted from the finished table and never from the first read.
+export const figuresKeyOf = (session) => (session ? [session.processing_status, session.completed_on, session.completed_percent].map((v) => String(v ?? '')).join('|') : '');
+
+export function liveCountsOf(figures) {
+  return figures && Number.isFinite(Number(figures.total)) && figures.meets != null ? { found: Number(figures.total), meets: Number(figures.meets) } : null;
+}
+
 export function runOutcomeOf(results, counts = null) {
   const r = results && typeof results === 'object' ? results : {};
   const bar = r.quality_bar && typeof r.quality_bar === 'object' ? r.quality_bar : null;
@@ -103,8 +112,9 @@ export function runOutcomeOf(results, counts = null) {
   const emptyTables = Array.isArray(bar?.empty_tables) ? bar.empty_tables.map(String).filter(Boolean) : [];
   const runMessage = withoutStoredCount(outcomeMessage(r.run_message));
   const empty = known === 0 && Object.keys(r).length > 0;
-  const failed = r.run_status === 'failed' || empty;
-  const failureKind = failed ? String(r.run_failure_kind || (empty ? 'no_use_cases' : 'error')) : '';
+  const cancelled = r.run_status === 'cancelled';
+  const failed = r.run_status === 'failed' || cancelled || empty;
+  const failureKind = failed ? String(r.run_failure_kind || (cancelled ? 'cancelled' : empty ? 'no_use_cases' : 'error')) : '';
   const belowAll = found > 0 && meets === 0;
   const missingDocuments = missingDocumentsOf(r);
   const unfinishedSteps = unfinishedStepsOf(r);

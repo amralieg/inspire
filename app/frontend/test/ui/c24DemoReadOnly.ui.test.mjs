@@ -93,16 +93,16 @@ test('demo session: the favorite star is refused with the demo message and store
   } finally { await ui.close(); }
 });
 
-// REQ-560 (27 Nov): the demo opens the Generate docs wizard so a visitor sees how documents are made; Save stays refused by the read-only demo server
+// REQ-560 (27 Nov): the demo opens the Strategy Docs wizard so a visitor sees how documents are made; Save stays refused by the read-only demo server
 // (showcase.js refuses every write), so no file is stored. The wizard opening replaces the older "refused with the demo message, no dialog" rule.
-test('demo session: Generate docs opens the wizard (REQ-560) and the page sends no document save on opening', async () => {
+test('demo session: Strategy Docs opens the wizard (REQ-560) and the page sends no document save on opening', async () => {
   const { ui } = await open('&showcase=acme');
   const { page } = ui;
   const saves = [];
   page.on('request', (r) => { if (r.method() !== 'GET' && /\/docs\/save/.test(r.url())) saves.push(r.url()); });
   try {
-    await cardOf(page, 'N01-U02').getByRole('button', { name: /generate docs/i }).click();
-    await page.getByRole('dialog', { name: /Generate documents/ }).waitFor();
+    await cardOf(page, 'N01-U02').getByRole('button', { name: /strategy docs/i }).click();
+    await page.getByRole('dialog', { name: /Strategy Docs/ }).waitFor();
     assert.deepEqual(saves, [], 'nothing is saved by opening the wizard');
   } finally { await ui.close(); }
 });
@@ -155,15 +155,15 @@ test('demo session: Archive in the open reader shows the read-only message on to
   } finally { await ui.close(); }
 });
 
-// The Generate docs wizard opens in the demo (REQ-560), but its final Generate button is refused with the demo wording and starts no save.
+// The Strategy Docs wizard opens in the demo (REQ-560), but its final Generate button is refused with the demo wording and starts no save.
 test('demo session: the wizard Generate button shows the read-only message and sends no docs save (RC9-A-03)', async () => {
   const { ui } = await open('&showcase=acme');
   const { page } = ui;
   const saves = [];
   page.on('request', (r) => { if (r.method() !== 'GET' && /\/docs\/save/.test(r.url())) saves.push(r.url()); });
   try {
-    await cardOf(page, 'N01-U02').getByRole('button', { name: /generate docs/i }).click();
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await cardOf(page, 'N01-U02').getByRole('button', { name: /strategy docs/i }).click();
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor();
     for (let i = 0; i < 9 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
     await dialog.getByRole('button', { name: /^✦?\s*Generate \d+ files?$/ }).click();

@@ -1,3 +1,4 @@
+const { SCOPE_REFUSED } = require('./apiRefusal');
 const { holdsManage, implementOwners } = require('./inspireImplement');
 const { permissionRequired } = require('./permissions');
 const { splitInspireDatabase } = require('./sqlInputs');
@@ -26,7 +27,7 @@ function aclReadOutcome(acl) {
   if (acl && acl.ok) return { readable: true };
   const d = (acl && acl.data) || {};
   const said = oneLine(d.message || d.error || `HTTP ${acl ? acl.status : 0}`);
-  if (/required scopes/i.test(said)) return { readable: false, unreadable: NO_APPS_SCOPE };
+  if (SCOPE_REFUSED.test(said)) return { readable: false, unreadable: NO_APPS_SCOPE };
   if (acl && acl.status === 403 && (d.error_code === 'PERMISSION_DENIED' || /apps\.ruleSets\/get/.test(said))) return { readable: false, notManager: true };
   return { readable: false, unreadable: said };
 }
@@ -172,6 +173,7 @@ const ROUTE_POLICY = {
   'POST /api/run': anyone('launch a run', 'launches the run as the App, which owns the job and its tracking tables'),
   // The App writes the output; this check also shares the person's own folder with the App, with the person's sign-in (OUTPUT_WRITE_SCOPES).
   'POST /api/output-folder/check': reads('check that the App can write to an output folder', { outputWrite: true, scopes: OUTPUT_WRITE_SCOPES }),
+  'GET /api/run/launch/:launchId': anyone('read a launch that is still starting', 'answers a launch this person started, held by the App in memory; it reads nothing from the workspace'),
   'GET /api/run/:runId': recorded('read a run', 'reads the state of a run the App launched and recorded in its own database'),
   'GET /api/run/:runId/output': recorded('read a run output', 'reads the output of a run the App launched and recorded in its own database'),
   'GET /api/run/:runId/cancel': anyone('read the cancel verdict', 'answers the cancel route verdict, changes nothing and reads nothing from the workspace'),
@@ -244,7 +246,7 @@ const ROUTE_POLICY = {
   'GET /api/inspire/feedback': tracked('read feedback'),
   'POST /api/inspire/ack': tracked('acknowledge a step'),
   'POST /api/inspire/feedback': tracked('send feedback'),
-  'POST /api/inspire/docs/save': owners("save a document the Generate docs wizard made into the run's Documents folder", { target: wholeRunTarget, runWide: true, launcherOwnsUnbuilt: true }),
+  'POST /api/inspire/docs/save': owners("save a document the Strategy Docs wizard made into the run's Documents folder", { target: wholeRunTarget, runWide: true, launcherOwnsUnbuilt: true }),
   'POST /api/inspire/docs/translate': tracked('translate the selected use case texts for a document language'),
   'POST /api/inspire/docs/infographic-pick': tracked('pick the infographic scenario and write its text for one use case'),
   'POST /api/inspire/sync-genie-flags': managers('change the Genie flags of use cases'),
@@ -252,6 +254,7 @@ const ROUTE_POLICY = {
   'POST /api/inspire/usecase-name': { rule: 'launcher', action: 'rename a use case', target: sessionTarget, identity: 'app', why: GATED },
   'DELETE /api/inspire/session': { rule: 'launcher', action: 'delete it', target: sessionTarget, identity: 'app', why: GATED },
   'GET /api/inspire/log': { rule: 'launcher', action: 'read its run log', target: sessionTarget, identity: 'app', why: GATED },
+  'GET /api/inspire/stage-durations': { rule: 'launcher', action: 'read its stage durations', target: sessionTarget, identity: 'app', why: GATED },
   'POST /api/inspire/generate-genie': owners('add a Databricks AI instruction', { target: genieTarget, launcherOwnsUnbuilt: true }),
   'POST /api/inspire/generate_genie': owners('add a Databricks AI instruction', { target: genieTarget, launcherOwnsUnbuilt: true }),
   'GET /api/inspire/implement/context': tracked('read the build context of a use case'),
@@ -431,10 +434,16 @@ function createRoutePolicy(deps) {
   }
 
   // A list that asks many run-wide verdicts for one person hands them one `managerMemo` Map, so the App's ACL is read once, not once per run.
+  // c128b1 (REQ-1389): a request that names no memo gets one of its own on the request, so the session check, the route rule, the table probe and the edit rights of ONE
+  // request read the App's ACL once (they read it 4 to 6 times). The memo lives and dies with the request: nothing is kept across requests or people.
   async function managerVerdict(req, person) {
-    if (!req.managerMemo) return readManagerVerdict(req, person);
-    if (!req.managerMemo.has(person)) req.managerMemo.set(person, readManagerVerdict(req, person));
-    return req.managerMemo.get(person);
+    const memo = req.managerMemo || (req.managerMemo = new Map());
+    if (!memo.has(person)) {
+      const read = readManagerVerdict(req, person);
+      memo.set(person, read);
+      read.catch(() => memo.delete(person)); // a failed read is asked again, never kept
+    }
+    return memo.get(person);
   }
 
   async function readManagerVerdict(req, person) {

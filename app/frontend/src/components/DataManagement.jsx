@@ -14,7 +14,7 @@ function MetricViewsLine({ names }) {
     <div data-metric-views-left-out role="status" className="text-warning-fg space-y-1">
       <p>
         {names.length} metric view{many ? 's are' : ' is'} left out of Data Management: {many ? 'they' : 'it'} cannot be filtered.{' '}
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="underline">Show {many ? 'them' : 'it'}</button>
+        <button data-variant="secondary" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="underline">Show {many ? 'them' : 'it'}</button>
       </p>
       {open && (
         <ul data-metric-views-names className="font-mono text-text-secondary ps-4 list-disc">
@@ -36,7 +36,8 @@ export default function DataManagement({ scope, scopes, relationships, onRelatio
   const listing = useDataTables({ scope, scopes, apiFetch, warehouseId });
   const [focus, setFocus] = useState({ text: '', status: 'idle', found: { filters: [], tables: [] } }); // Describe state, kept while the card is switched
   return (
-    <div data-data-management className="space-y-6 text-xs">
+    <div data-data-management role="region" aria-labelledby="data-management-title" className="space-y-6 text-xs">
+      <h2 id="data-management-title" className="text-sm font-bold text-text-primary">Data Management</h2>
       {listing.metricViews.length > 0 && <MetricViewsLine names={listing.metricViews} />}
       {!hideRelationships && <section aria-labelledby="data-management-relationships" data-section="relationships" className="space-y-2">
         <h3 id="data-management-relationships" className="text-sm font-bold text-text-primary">Relationships</h3>

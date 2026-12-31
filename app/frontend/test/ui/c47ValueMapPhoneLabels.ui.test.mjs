@@ -32,7 +32,7 @@ test('C47-B12: value map tick labels are at least 10px on screen at 390px, no ho
   const ui = await openUi('results', { ...REVIEW_STATE, results: SCORED }, '', { mount, init: (page) => page.setViewportSize({ width: 390, height: 844 }) });
   try {
     const { page } = ui;
-    await toView(page, 'Overview');
+    await toView(page, 'Value Map');
     const map = page.getByRole('region', { name: 'Value map' });
     await map.locator('[data-map-point]').first().waitFor({ timeout: 15000 });
     const m = await map.evaluate((el) => {

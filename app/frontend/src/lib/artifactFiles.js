@@ -161,7 +161,17 @@ export function artifactTreeFiles(rootFiles, tree) {
 
 // REQ-621 / RC11J-W3-02: the App saves a run's documents into `docs_<session id>` under the run folder (backend docs/save), so the folder of one
 // business can hold several runs' files. A file in another run's docs folder is not listed; every other file (the agent's outputs) stays.
+// REQ-1374: when the run's own folder refuses the App, docs/save writes them into the App's `mvp` folder (the one the installer grants), so the panel lists that one too.
+export const appDocsFolder = (notebookPath, sessionId) => (String(notebookPath || '').startsWith('/') && sessionId ? `${String(notebookPath).replace(/\/[^/]*$/, '').replace(/\/+$/, '')}/mvp/docs_${sessionId}` : '');
 export const sessionDocsFolder = (generationPath, sessionId) => `${String(generationPath || '').replace(/\/+$/, '')}/docs_${sessionId}`;
+// C70-DOCS-WSLIST-404: a run that made no documents has no docs_<id> folder, and listing it answers 404. The folder is asked for only when the
+// run folder's own listing shows it; the path returned is the listed one (the same spelling the server resolved).
+export const sessionDocsFolderListed = (rootFiles, sessionId) => {
+  const hit = (Array.isArray(rootFiles) ? rootFiles : []).find((f) => f && f.is_directory && String(f.name || String(f.path || '').split('/').pop()) === `docs_${sessionId}`);
+  return hit ? hit.path : '';
+};
+// The demo never asks the workspace: its bundle was recorded with the docs_<id> list, so the demo asks for that one path and the bundle answers it.
+export const docsFolderToList = ({ generationPath, rootFiles, sessionId, showcase }) => (showcase ? sessionDocsFolder(generationPath, sessionId) : sessionDocsFolderListed(rootFiles, sessionId));
 export const sessionOwnFiles = (files, sessionId) => (Array.isArray(files) ? files : []).filter((f) => {
   const m = /\/docs_(\d+)(?:\/[^/]+)?$/.exec(String(f?.path || ''));
   return !m || m[1] === String(sessionId);
@@ -219,19 +229,33 @@ export function textPreview(ext, raw) {
   return { type: ext === 'md' ? 'markdown' : 'json', text: cut ? text.slice(0, TEXT_PREVIEW_CHARS) : text, totalChars: text.length, cut };
 }
 
-// C28 (REQ-570): the overall documents of a run, by format. Excel, PDF and PowerPoint only: the infographic is a use case document, and so is a
-// deck or brief the wizard made for one use case (docgen names those `<business>_deck_<id>` / `<business>_brief_<id>`).
+// C28 (REQ-570): the overall documents of a run, by format. Excel, PDF and PowerPoint; a deck or brief the wizard made for one use case (docgen names
+// those `<business>_deck_<id>` / `<business>_brief_<id>`) is a use case document. D-G17-6 (4c): no overall Infographics row; a use case's infographic (`<id> <name>_infograph_en.pdf`) is listed under its use case (useCaseDocFiles).
 export const OVERALL_DOC_FORMATS = [
   { id: 'xlsx', label: 'Excel', extensions: ['xlsx', 'xls'] },
   { id: 'pdf', label: 'PDF', extensions: ['pdf'] },
   { id: 'pptx', label: 'PowerPoint', extensions: ['pptx'] },
 ];
+const ANY_INFOGRAPH = /infograph/i;
 const safeId = (id) => String(id ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+
+// C72-INFOGRAPHIC-NOT-IN-DOCLIST (REQ-574): the overall rows leave out a use case's own files (the infographic, deck, brief), so the use case's row of the
+// Documents panel lists them by name. A file is the use case's when its name starts with the id (docOptions: `<id> <name>_infograph_en.pdf`) or ends the
+// `_deck_<id>` / `_brief_<id>` stem; the id must end at a non-id character, so AI3-U7 never claims AI3-U70.
+export const useCaseDocFiles = (files, useCaseId) => {
+  const id = safeId(useCaseId);
+  if (!id) return [];
+  const edge = '(?![A-Za-z0-9-])';
+  const esc = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const mine = new RegExp(`^${esc}${edge}|_(?:deck|brief)_${esc}${edge}`);
+  return filesNewestFirst((Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && mine.test(String(f.name || ''))));
+};
 
 export function overallDocsByFormat(files, useCaseIds) {
   const ids = (Array.isArray(useCaseIds) ? useCaseIds : []).map(safeId).filter(Boolean);
-  const own = (name) => /infograph/i.test(name) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
-  const list = (Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && !own(String(f.name || '')));
+  const own = (name) => ANY_INFOGRAPH.test(name) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
+  const all = (Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && !own(String(f.name || '')));
+  const list = all;
   const known = OVERALL_DOC_FORMATS.flatMap((format) => format.extensions);
   const other = list.filter((f) => !known.includes(fileExtension(f)));
   // Files of an older run (Markdown, CSV, JSON, any other extension) stay reachable in one "Other files" row, shown only when there are some.

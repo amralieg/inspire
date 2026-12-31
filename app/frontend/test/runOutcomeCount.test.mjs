@@ -36,3 +36,31 @@ test('withoutStoredCount removes every wording of the count and leaves text with
   assert.equal(withoutStoredCount('2 tables have no rows yet'), '2 tables have no rows yet');
   assert.equal(withoutStoredCount(null), '');
 });
+
+// C71-MONITOR-NOUC: Monitor read the run figures once, while the run was live (0 so far), and kept that 0 after the job finished,
+// so a finished run with use cases showed "No use cases produced". Fail-pre: figuresKeyOf and liveCountsOf did not exist and the page read once.
+import { readFileSync } from 'node:fs';
+import { figuresKeyOf, liveCountsOf } from '../src/lib/runOutcome.js';
+
+test('the figures read is repeated when the session finishes, so a stale live 0 never decides the outcome', () => {
+  const live = { processing_status: 'running', completed_on: null, completed_percent: 40 };
+  const done = { processing_status: 'ready', completed_on: '2026-12-14T05:30:00Z', completed_percent: 100 };
+  assert.notEqual(figuresKeyOf(live), figuresKeyOf(done));
+  assert.equal(figuresKeyOf(null), '');
+  const stale = runOutcomeOf({ domains: [{ use_cases: [{}, {}] }] }, liveCountsOf({ total: 0, meets: 0 }));
+  assert.equal(stale.failed, true); // the stale read alone is what produced the wrong message
+  const fresh = runOutcomeOf({ domains: [{ use_cases: [{}, {}] }] }, liveCountsOf({ total: 14, meets: 14 }));
+  assert.equal(fresh.failed, false);
+  assert.equal(fresh.found, 14);
+});
+
+test('must-keep: a finished run that really produced none still shows the no-use-cases outcome', () => {
+  const none = runOutcomeOf({ domains: [], run_status: 'success' }, liveCountsOf({ total: 0, meets: 0 }));
+  assert.deepEqual([none.failed, none.failureKind, none.failureTitle], [true, 'no_use_cases', 'No use cases produced']);
+  assert.equal(liveCountsOf({ total: 'x', meets: 1 }), null);
+});
+
+test('MonitorPage keys the run-figures read on the session state', () => {
+  const page = readFileSync(new URL('../src/pages/MonitorPage.jsx', import.meta.url), 'utf8');
+  assert.match(page, /run-figures\?[^\n]*figuresKeyOf\(session\)\)/);
+});

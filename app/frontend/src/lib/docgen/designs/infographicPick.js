@@ -61,7 +61,7 @@ export async function pickInfographic(useCase, { post, vibe = '', scenario = '',
   const story = Object.fromEntries(STORY_FIELDS.filter((k) => useCase && typeof useCase[k] === 'string' && useCase[k]).map((k) => [k, useCase[k]]));
   try {
     const res = await post(ROUTE, { ...where, use_case: story, ...(vibe ? { vibe } : {}), ...(scenario ? { scenario } : {}), ...(orientation ? { orientation } : {}) });
-    const pick = validatePick(res && res.pick, scenario);
+    const pick = res && res.source === 'fallback' ? null : validatePick(res && res.pick, scenario);
     return pick ? { pick, source: 'ai' } : fallback();
   } catch (_) { return fallback(); }
 }

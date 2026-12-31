@@ -57,3 +57,20 @@ def test_a_schedule_the_user_turned_off_bakes_no_cron_so_no_later_run_can_re_ena
     _inst, _uc, nb = _notebook(agent_ns, "Classification", _implement_schedule=off)
     assert "'schedule_cron': ''" in _text(nb["cells"][-1])
     assert agent_ns["implement_schedule_cron"](off, QUARTERLY) == ""
+
+
+@pytest.mark.parametrize("schedule, zone", [
+    ({"enabled": True, "cron": DAILY}, "UTC"),
+    ({"enabled": True, "cron": DAILY, "timezone": ""}, "UTC"),
+    ({"enabled": True, "cron": DAILY, "timezone": "UTC"}, "UTC"),
+    ({"enabled": True, "cron": "0 0 9 ? * MON", "timezone": "Asia/Dubai"}, "Asia/Dubai"),
+])
+def test_INS_AMR_02_the_job_zone_is_the_wizard_zone_and_defaults_to_utc(agent_ns, schedule, zone):
+    assert agent_ns["implement_job_cadence"](schedule)["timezone"] == zone
+
+
+def test_INS_AMR_02_every_job_write_takes_its_zone_from_the_spec_not_the_host_zone(agent_ns):
+    src = agent_source()
+    assert 'timezone_id=spec["schedule"]["timezone"]' in src, "the Preview launch passes the spec zone to the job schedule"
+    assert 'timezone_id=cadence["timezone"]' in src, "a job update writes the cadence zone"
+    assert 'timezone_id=_time.tzname' not in src and 'timezone_id=str(time.tzname' not in src

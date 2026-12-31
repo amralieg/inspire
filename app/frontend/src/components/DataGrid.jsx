@@ -70,8 +70,8 @@ function FilterPanel({ column, kind, choices, picked, onChange, onClose, at }) {
         </div>
       )}
       <div className="flex items-center justify-between pt-1">
-        <button type="button" className={LINK} onClick={() => onChange(null)} disabled={!filterOn(picked)}>Clear</button>
-        <button type="button" className={LINK} onClick={() => onClose(true)}>Done</button>
+        <button data-variant="secondary" type="button" className={LINK} onClick={() => onChange(null)} disabled={!filterOn(picked)}>Clear</button>
+        <button data-variant="secondary" type="button" className={LINK} onClick={() => onClose(true)}>Done</button>
       </div>
     </div>
   );
@@ -94,7 +94,7 @@ function FilterButton({ column, kind, choices, picked, onChange }) {
   };
   return (
     <>
-      <button ref={button} type="button" data-grid-filter={column.key} aria-label={`Filter ${name}${on ? ', on' : ''}`} title={`Filter ${name}`}
+      <button data-variant="secondary" ref={button} type="button" data-grid-filter={column.key} aria-label={`Filter ${name}${on ? ', on' : ''}`} title={`Filter ${name}`}
         aria-haspopup="dialog" aria-expanded={Boolean(at)} onClick={toggle}
         className={`inline-flex shrink-0 items-center rounded p-0.5 hover:bg-bg-subtle ${on ? 'text-db-red-fg' : 'text-text-tertiary hover:text-text-primary'}`}>
         <Funnel size={14} aria-hidden fill={on ? 'currentColor' : 'none'} />
@@ -204,8 +204,8 @@ export default function DataGrid({
       {(on > 0 || moved) && (
         <div data-grid-tools="" className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-secondary">
           {on > 0 && <span data-grid-filters="">{on === 1 ? '1 column filter on' : `${on} column filters on`}: {texts.join('; ')}</span>}
-          {on > 0 && <button type="button" className={LINK} onClick={clearFilters}>Clear column filters</button>}
-          {moved && <button type="button" className={LINK} onClick={reset} data-grid-reset="">Reset column order</button>}
+          {on > 0 && <button data-variant="secondary" type="button" className={LINK} onClick={clearFilters}>Clear column filters</button>}
+          {moved && <button data-variant="secondary" type="button" className={LINK} onClick={reset} data-grid-reset="">Reset column order</button>}
         </div>
       )}
       <span className="sr-only" aria-live="polite" aria-atomic="true" data-grid-moved="">{said}</span>
@@ -223,14 +223,14 @@ export default function DataGrid({
                     className={`${c.headClassName ?? headClassName} ${over === c.key && drag !== c.key ? 'bg-db-red-50' : ''}`.trim()}>
                     <span className="inline-flex max-w-full flex-wrap items-center gap-0.5 align-middle">
                       {!c.fixed && (
-                        <button type="button" data-grid-move="" aria-label={`Move the ${name} column`} title="Drag to move this column, or use the left and right arrow keys"
+                        <button data-variant="secondary" type="button" data-grid-move="" aria-label={`Move the ${name} column`} title="Drag to move this column, or use the left and right arrow keys"
                           onKeyDown={pressed(c.key)} onClick={(e) => e.stopPropagation()} {...grab(c.key)}
                           className="inline-flex shrink-0 cursor-grab touch-none items-center rounded p-0.5 text-text-tertiary hover:bg-bg-subtle hover:text-text-primary active:cursor-grabbing">
                           <GripVertical size={14} aria-hidden />
                         </button>
                       )}
                       {sortable ? (
-                        <button type="button" data-grid-sort="" className="inline-flex items-center gap-0.5 text-start hover:text-text-primary"
+                        <button data-variant="secondary" type="button" data-grid-sort="" className="inline-flex min-h-6 items-center gap-0.5 text-start hover:text-text-primary"
                           onClick={() => { setSort((s) => nextSort(s, c.key, kinds[c.key])); setPage(0); }}>
                           {c.label}
                           {dir > 0 && <ArrowUp size={14} aria-hidden />}
@@ -267,14 +267,14 @@ export default function DataGrid({
       {!rows.length && empty && <p className="py-2 text-caption text-text-secondary">{empty}</p>}
       {rows.length > 0 && !kept.length && (
         <p data-grid-none="" className="py-2 text-caption text-text-secondary">
-          No row matches these column filters. <button type="button" className={LINK} onClick={clearFilters}>Clear column filters</button>
+          No row matches these column filters. <button data-variant="secondary" type="button" className={LINK} onClick={clearFilters}>Clear column filters</button>
         </p>
       )}
       {pageSize > 0 && sorted.length > pageSize && (
         <div data-grid-pager="" className="flex items-center justify-end gap-2 py-1.5 text-caption text-text-secondary">
           <span>Rows {(from + 1).toLocaleString('en-US')}-{Math.min(from + step, sorted.length).toLocaleString('en-US')} of {sorted.length.toLocaleString('en-US')}</span>
-          <button type="button" className={LINK} onClick={() => setPage(from / step - 1)} disabled={from === 0}>Previous</button>
-          <button type="button" className={LINK} onClick={() => setPage(from / step + 1)} disabled={from + step >= sorted.length}>Next</button>
+          <button data-variant="secondary" type="button" className={LINK} onClick={() => setPage(from / step - 1)} disabled={from === 0}>Previous</button>
+          <button data-variant="secondary" type="button" className={LINK} onClick={() => setPage(from / step + 1)} disabled={from + step >= sorted.length}>Next</button>
         </div>
       )}
     </div>

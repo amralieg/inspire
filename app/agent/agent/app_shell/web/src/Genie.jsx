@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GenieMark, Icon } from './icons.jsx';
 import { agentAsk, agentBriefing, agentFeedback, agentPrepare, agentStatus, agentTurn, askGenie, explainGenie, getFreshness, getPage, retryable, undoRecords, waitingOf, writeRecord } from './api.js';
-import { POLL_MS, latestRunText, runFlag, stepText } from './freshness.js';
-import { NOT_RECORDED } from './format.js';
+import { POLL_MS, buildLineOf } from './freshness.js';
 import GuidedAnswer from './GuidedAnswer.jsx';
 import { guideOf } from './guide.js';
 import WaitingForAccess from './WaitingForAccess.jsx';
@@ -28,8 +27,8 @@ const AGENT_GIVE_UP_MS = 300000;
 const HISTORY_SENT = 6;
 // REQ-044: the Genie-off sentence is plain words; a UUID, a file path or a traceback is dropped (the server log keeps it).
 export function plainOffNote(note) {
-  return String(note ?? '').split(/\n\s*Traceback[\s\S]*/)[0]
-    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|(?<![\w/])(?:\/[\w.-]+){2,}\/?|\b[A-Za-z]:\\\S+/gi, '').replace(/\s{2,}/g, ' ').trim();
+  return String(note ?? '').split(/\s*Traceback[\s\S]*/)[0]
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{32}\b|(?<![\w/])(?:\/[\w.-]+){2,}\/?|(?<![\w/])~(?:\/[\w.-]+)+|(?<![\w/])[\w.-]+(?:\/[\w.-]+){2,}\/?|\b[A-Za-z]:\\\S+/gi, '').replace(/\s{2,}/g, ' ').trim();
 }
 const ELEMENT_CHARS = 8000;
 
@@ -501,7 +500,7 @@ export default function GeniePanel({ app, genie, page, pages, onPick, onClose, t
     look();
     return () => { alive = false; clearTimeout(timer); };
   }, [key]);
-  const buildLine = build?.active ? stepText(build.active) : build?.last_run && runFlag(build.last_run.status).text !== NOT_RECORDED ? latestRunText(build.last_run) : '';
+  const buildLine = buildLineOf(build);
   const agent = mode?.mode === 'agent';
   const width = useGenieWidth(panel);
   const tick = useCallback((n, shown) => setThread((t) => t.map((m) => (m.n === n ? { ...m, shown } : m))), [setThread]);

@@ -177,7 +177,7 @@ async function labelScope({ catalogs, schemasOf, tablesOf, userNamed = {}, model
     for (const [fqn, v] of Object.entries(got)) rows.push({ level: 'table', object_fqn: fqn, env: v.env, label: v.label, confidence: null, source });
   }
   clearTimeout(timer);
-  return { rows, errors };
+  return { rows, errors, labelled, total: tables.length, partial: labelled < tables.length };
 }
 
 const DB_RE = /^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/;
@@ -204,7 +204,8 @@ function labelsTableStatements(inspireDb, sessionId, rows) {
 // The launch step. deps: { listScope() -> { catalogs, schemasOf, tablesOf, userNamed }, modelNames() -> [id], callModel, run(sql, parameters), log }.
 // Only for Let go/inspire decide (the old name reads the same). Never throws and never waits past budgetMs: every failure logs one line and the launch goes on.
 async function labelBeforeLaunch(params, deps, { budgetMs = 60000, onProgress } = {}) {
-  if (!String((params || {})['04_table_election'] || '').trim() || canonicalTableElection(params['04_table_election']) !== TABLE_ELECTION_DECIDE) return { skipped: 'election' };
+  // An absent election is "decide" (canonicalTableElection, and the notebook default): the wizard's find path sends none.
+  if (canonicalTableElection((params || {})['04_table_election']) !== TABLE_ELECTION_DECIDE) return { skipped: 'election' };
   const log = deps.log || (() => {});
   const startedAt = Date.now();
   let timer;
@@ -217,7 +218,8 @@ async function labelBeforeLaunch(params, deps, { budgetMs = 60000, onProgress } 
     out.errors.forEach((e) => log(`table labels: ${e}`));
     if (!out.rows.length) return { skipped: 'no rows', errors: out.errors };
     for (const s of labelsTableStatements(params['02_inspire_database'], params['14_session_id'], out.rows)) await deps.run(s.sql, s.parameters);
-    return { rows: out.rows.length, errors: out.errors };
+    if (out.partial) log(`table labels: partial, ${out.labelled} of ${out.total} tables labelled; the agent classifies the rest`);
+    return { rows: out.rows.length, errors: out.errors, partial: out.partial, labelled: out.labelled, total: out.total };
   })();
   const deadline = new Promise((resolve) => { timer = setTimeout(() => resolve({ skipped: 'deadline' }), budgetMs); });
   try {

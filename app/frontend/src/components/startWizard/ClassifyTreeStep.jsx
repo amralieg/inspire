@@ -37,6 +37,13 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   const [open, setOpen] = useState({});
   const asked = useRef({ key: '', promise: null });
   const fromDraft = useRef(Boolean(kept));
+  const overridesRef = useRef(overrides);
+  const put = (res, ov = overridesRef.current) => {
+    overridesRef.current = ov;
+    setAnswer(res);
+    setOverrides(ov);
+    if (res) setDraft({ tree: exportExclusions(res, ov), treeResult: res, treeOverrides: ov, treeScope });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +60,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     asked.current.promise
       .then(async (data) => {
         if (cancelled) return;
-        fromDraft.current = false; setAnswer(data); setOverrides({});
+        fromDraft.current = false; put(data, {});
         // A partial answer is finished by follow-up calls on the nodes it left (each call ends before the proxy limit, none is capped in number); a call that sorts nothing new ends the loop.
         let cur = data;
         stop.current = { stopped: false, cur };
@@ -74,9 +81,9 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
             setMinutes(perSecond > 0 ? Math.max(1, Math.ceil(left / perSecond / 60)) : null);
             cur = next;
             stop.current.cur = next;
-            if (!cancelled) setAnswer(next);
+            if (!cancelled) put(next);
             if (same && smallerBatch(batch)) { batch = smallerBatch(batch); continue; } // nothing finished inside the request: ask again with smaller calls
-            if (same) { setAnswer(stopPending(next, !!picks)); break; } // a call that sorted nothing: settle the rest, never a partial answer with no Stop
+            if (same) { put(stopPending(next, !!picks)); break; } // a call that sorted nothing: settle the rest, never a partial answer with no Stop
           }
         } catch (err) { /* the part already classified stays; the rest stays kept and labelled */ }
         if (!cancelled) setResting(0);
@@ -86,14 +93,9 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.token, settings?.databricksHost, warehouseId, scopeKey, attempt]);
 
-  const stopNow = () => { stop.current.stopped = true; setAnswer(stopPending(stop.current.cur, !!picks)); setResting(0); };
+  const stopNow = () => { stop.current.stopped = true; put(stopPending(stop.current.cur, !!picks)); setResting(0); };
   const evaluated = useMemo(() => (result ? evaluateTree(result, overrides) : null), [result, overrides]);
 
-  // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
-  useEffect(() => {
-    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: overrides, treeScope });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result]);
   useEffect(() => { onReady?.(Boolean(result) && !resting && classifyReady(evaluated.totals)); }, [onReady, result, resting, evaluated]);
 
   const [sel, setSel] = useState({});
@@ -114,6 +116,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     const chosen = picked(groups);
     const top = chosen.filter((f) => !chosen.some((o) => o !== f && below(o, f)));
     const next = top.reduce((acc, f) => setNode(result, acc, f, inn), overrides);
+    overridesRef.current = next;
     setOverrides(next);
     setSel({});
     setDraft({ tree: exportExclusions(result, next), treeOverrides: next });
@@ -123,7 +126,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   const row = (n, side) => (
     <li key={n.fqn} data-tree-item={n.fqn} data-level={n.level} className={`flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm ${INDENT[n.level] || ''}`}>
       {n.children.length > 0 && (side === 'out' || n.level === 'schema')
-        ? <button type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
+        ? <button data-variant="secondary" type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
           onClick={() => setOpen((prev) => ({ ...prev, [n.fqn]: !prev[n.fqn] }))}>{open[n.fqn] ? '▾' : '▸'}</button>
         : <span className="w-5" />}
       <input type="checkbox" aria-label={`Select ${n.fqn}`} checked={Boolean(sel[n.fqn])} onChange={(e) => mark([n.fqn], e.target.checked)} />
@@ -141,9 +144,9 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       <div data-tree-list={side} className="min-w-0 space-y-2">
         <h3 className="text-sm font-semibold text-text-primary">{side === 'in' ? 'Included' : 'Excluded'} ({plural(total)})</h3>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} onClick={() => mark(all, true)}>Select all</button>
-          <button type="button" className={btn} onClick={() => mark(all, false)}>Deselect all</button>
-          <button type="button" className={btn} disabled={!chosen.length} onClick={() => move(groups, side === 'out')}>{side === 'in' ? 'Exclude selected' : 'Include selected'}</button>
+          <button data-variant="secondary" type="button" className={btn} onClick={() => mark(all, true)}>Select all</button>
+          <button data-variant="secondary" type="button" className={btn} onClick={() => mark(all, false)}>Deselect all</button>
+          <button data-variant="secondary" type="button" className={btn} disabled={!chosen.length} onClick={() => move(groups, side === 'out')}>{side === 'in' ? 'Exclude selected' : 'Include selected'}</button>
         </div>
         {!groups.length && empty}
         {groups.map((g) => (
@@ -165,13 +168,13 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       {error && (
         <div role="alert" className="text-sm text-error-fg">
           <PlainMessage as="span" text={error} />{' '}
-          <button type="button" className="min-h-6 underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
+          <button data-variant="secondary" type="button" className="min-h-6 underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
         </div>
       )}
       {result && resting > 0 && (
         <p data-tree-resting role="status" className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
           <span>Sorting {resting} {resting === 1 ? 'item' : 'items'} left · {minutes ? `about ${minutesText(minutes)} at the current pace` : 'estimating…'}</span>
-          <button type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={stopNow}>Stop and let me choose</button>
+          <button data-variant="secondary" type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={stopNow}>Stop and let me choose</button>
         </p>
       )}
       {result && result.partial && !resting && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}

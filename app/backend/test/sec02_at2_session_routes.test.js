@@ -84,3 +84,135 @@ test('a first-run database with no use case table answers genie-progress as 0 of
   assert.equal(got.data.selected_total, 0);
   assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND|SELECT/);
 });
+
+// C75-VALUETOTALS-403: the scope read of the one session check failed (busy or refused read as the App) and was read as an empty scope, so a person
+// who can open the session got 403 "you did not launch it" with no table named on value/totals and every route that shares refuseHiddenSession.
+// The scope is read again as the person; a read that fails every time is an error, never the "you did not launch it" refusal.
+const scopeReadFailing = (failures, message = '[INSUFFICIENT_PERMISSIONS] scope read refused') => {
+  const base = global.fetch;
+  let left = failures;
+  global.fetch = async (url, opts = {}) => {
+    let statement = '';
+    try { statement = String(JSON.parse(opts.body).statement || ''); } catch { statement = ''; }
+    if (/^\s*SELECT session_id, catalogs, schemas_str, tables_str FROM/.test(statement) && /LIMIT 1/.test(statement) && left > 0) {
+      left -= 1;
+      return W.answer({ statement_id: 's1', status: { state: 'FAILED', error: { message } } });
+    }
+    return base(url, opts);
+  };
+  return () => { global.fetch = base; };
+};
+// Each scope read answers with the next message in turn (null: the real answer); reads after the list is used up are real.
+const scopeReadsAnswering = (messages) => {
+  const base = global.fetch;
+  const left = [...messages];
+  global.fetch = async (url, opts = {}) => {
+    let statement = '';
+    try { statement = String(JSON.parse(opts.body).statement || ''); } catch { statement = ''; }
+    if (/^\s*SELECT session_id, catalogs, schemas_str, tables_str FROM/.test(statement) && /LIMIT 1/.test(statement) && left.length) {
+      const message = left.shift();
+      if (message) return W.answer({ statement_id: 's1', status: { state: 'FAILED', error: { message } } });
+    }
+    return base(url, opts);
+  };
+  return () => { global.fetch = base; };
+};
+const SHARED_CHECK = ['/api/inspire/value', '/api/inspire/value/totals', '/api/inspire/value/estimates', '/api/inspire/run-figures'];
+for (const route of SHARED_CHECK) {
+  test(`C75-VALUETOTALS-403 ${route}: a colleague who can read the scope is not refused when the first scope read fails`, async () => {
+    await W.seed();
+    const restore = scopeReadFailing(1);
+    try {
+      const got = await S.request('GET', one(route), { person: W.COLLEAGUE });
+      assert.equal(got.status, 200, `${route}: ${got.text.slice(0, 240)}`);
+    } finally { restore(); }
+  });
+}
+test('C75-VALUETOTALS-403: a scope read that always fails is an error, not "you did not launch it"', async () => {
+  await W.seed();
+  const restore = scopeReadFailing(99);
+  try {
+    const got = await S.request('GET', one('/api/inspire/value/totals'), { person: W.COLLEAGUE });
+    assert.notEqual(got.data && got.data.request, 'person', `the refusal must not be the Request for Access: ${got.text.slice(0, 240)}`);
+    assert.match(got.text, /scope read refused/);
+  } finally { restore(); }
+});
+
+// REQ-1410: on a fresh install the first Discover launch is in the launch ledger before __inspire_session exists. The scope read of the one session
+// check then fails with TABLE_OR_VIEW_NOT_FOUND: that is "no scope yet" (the launcher still sees the run, the read answers empty), never a 500.
+// Any other failure of the same read stays an error.
+// Each case has its own session id: an allowed session is cached per person, so one id would hide the scope read from the later cases.
+let nextSid = 9100;
+for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+  test(`REQ-1410 ${route}: a missing __inspire_session table answers 200 empty for the launcher`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER } });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person: W.LAUNCHER }); } finally { restore(); }
+    assert.equal(got.status, 200, got.text.slice(0, 300));
+    assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND/);
+  });
+  test(`REQ-1410 ${route}: any other scope read error stays a 500`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER } });
+    const restore = scopeReadFailing(99, '[INTERNAL_ERROR] scope read exploded');
+    let got;
+    try { got = await S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person: W.LAUNCHER }); } finally { restore(); }
+    assert.equal(got.status, 500, got.text.slice(0, 300));
+  });
+}
+
+// REQ-1410 (fix1410b): the walk had no launch record either (a catalog that never ran Inspire), and the person is not a launcher: the empty scope
+// was refused as "could not check that you can read every table" (403). A missing __inspire_session with no launch record is no scope: 200.
+// Must keep: the same missing table with a launch record of someone else, and a real unreadable table, still answer 403.
+for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+  const call = (sid, person) => S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person });
+  test(`REQ-1410 ${route}: a missing __inspire_session table and no launch record answers 200 for a person who is not a launcher`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: {} });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await call(sid, W.READER); } finally { restore(); }
+    assert.equal(got.status, 200, got.text.slice(0, 300));
+    assert.doesNotMatch(got.text, /could not check that you can read every table/);
+  });
+  test(`REQ-1410 ${route}: a missing __inspire_session table with another person's launch record stays 403`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER } });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await call(sid, W.READER); } finally { restore(); }
+    assert.equal(got.status, 403, got.text.slice(0, 300));
+  });
+  test(`REQ-1410 ${route}: a session whose scope holds a table the person cannot read stays 403`, async () => {
+    await W.seed();
+    const got = await S.request('GET', one(route) + (route.endsWith('answers') ? UC : ''), { person: W.READER });
+    assert.equal(got.status, 403, got.text.slice(0, 300));
+    assert.equal(got.data && got.data.request, 'person');
+  });
+}
+
+// REQ-1410 fail closed (rev807): only the App's own read may say the table is missing. A 403 on the App read followed by a person's
+// "not found" (a person who cannot see the _inspire schema gets that for a table that exists) must NOT mean "no session": 403 stays.
+for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+  test(`REQ-1410 ${route}: an App read refused (403) and the person's read saying not found does not set no-session: stays 403`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: {} });
+    const restore = scopeReadsAnswering(['[INSUFFICIENT_PERMISSIONS] scope read refused', '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.']);
+    let got;
+    try { got = await S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person: W.READER }); } finally { restore(); }
+    assert.equal(got.status, 403, got.text.slice(0, 300));
+  });
+}
+
+for (const [label, path, field] of [['value answers', one('/api/inspire/value/answers') + UC, 'answers']]) {
+  test(`C89-MISSINGTABLE-500 ${label}: the launcher of a fresh session whose tables do not exist yet gets 200 with empty data`, async () => {
+    await W.seed();
+    W.world.missingTables = new Set(['__inspire_session', '__inspire_usecases', '__inspire_value_answers']);
+    const got = await S.request('GET', path, { person: W.LAUNCHER });
+    assert.equal(got.status, 200, `${label} answers ${got.status}: ${got.text.slice(0, 240)}`);
+    assert.ok(field in got.data, `${label} carries ${field}: ${got.text.slice(0, 240)}`);
+    assert.ok(Object.keys(got.data.answers).length === 0, `${label} is empty: ${got.text.slice(0, 240)}`);
+  });
+}

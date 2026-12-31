@@ -98,7 +98,7 @@ function UseCaseCardBody({
             onChange={(e) => selection.onChange(e.target.checked)}
           />
         )}
-        <button
+        <button data-variant="secondary"
           type="button"
           onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }}
           className={`ps-3 pe-1 py-4 shrink-0 transition-smooth ${isFavorite ? 'text-db-red-fg' : 'text-text-tertiary hover:text-db-red-fg'}`}
@@ -207,7 +207,7 @@ function UseCaseCardBody({
           </div>
         </div>
         {typeof onToggleArchive === 'function' && (
-          <button
+          <button data-variant="secondary"
             type="button"
             onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
             className="pe-3 ps-1 py-4 shrink-0 text-text-tertiary hover:text-text-primary transition-smooth"

@@ -40,7 +40,7 @@ function reset(overrides = {}) {
   if (started) require('../../server').forgetSessionChecks();
   Object.assign(state, {
     managers: [], managerGroups: [], personGroups: [], aclStatus: 200, personAppsScope: true, launchers: {}, sessionLaunchers: {}, history: [], calls: [],
-    launches: [], profiles: [], profileLinks: [], knownSessions: [], ledgerSessions: [], nextRunId: 501, holdFetch: null, createFailure: '', sessionRows: {}, groupParents: {}, indirectGroups: [], conflictOn: null, ucSchemas: null, ucTables: null, gatewayModelIds: null, gatewayChat: null,
+    launches: [], profiles: [], profileLinks: [], knownSessions: [], ledgerSessions: [], nextRunId: 501, holdFetch: null, jobCreateDelayMs: 0, createFailure: '', sessionRows: {}, groupParents: {}, indirectGroups: [], conflictOn: null, ucSchemas: null, ucTables: null, gatewayModelIds: null, gatewayChat: null,
     createdJob: null, runPlanRows: [], respond: null, sqlHook: null, modelReply: null, modelRateLimited: false, profileTablesMissing: false, presentPaths: [], notebookObjects: [], statusErrors: {}, catalogPaths: {}, catalogReasons: {}, catalogColumnMissing: false, catalogQueryError: '', runJobs: {}, jobsById: {}, runStates: null, runViewDenied: null, exportDenied: false, runOutputs: null, sessionList: [], usecases: [], usecaseColumns: null, tableColumns: {}, files: {}, sessionBusiness: {},
     ...folderModel({ folders: { '/Shared/demos': { id: 7, writers: '*' } } }),
   }, overrides);
@@ -56,7 +56,7 @@ function paramOf(body, name) {
 }
 
 const USECASE_RULE_COLUMNS = ['inspire_score', 'quality_score', 'priority_score', 'elite_status', 'business_domain'];
-const HISTORY_COLUMNS = ['session_id', 'use_case_id', 'spec_version', 'status', 'created_by', 'spec_json', 'built_framing'];
+const HISTORY_COLUMNS = ['session_id', 'use_case_id', 'spec_version', 'status', 'created_by', 'spec_json', 'built_framing', 'job_id', 'genie_widgets'];
 
 function answerSql(body) {
   const sql = String(body.statement || '');
@@ -203,7 +203,7 @@ function answerSql(body) {
     return sqlResult(['session_id'], asked.filter((sid) => state.knownSessions.includes(sid)).map((sid) => [sid]));
   }
   if (/^\s*SELECT\b/i.test(sql) && sql.includes('AS business_rank') && sql.includes('__inspire_session')) {
-    const columns = ['session_id', 'business_name', 'completed_percent', 'create_at', 'business_runs', 'business_rank'];
+    const columns = ['session_id', 'business_name', 'completed_percent', 'create_at', 'business_runs', 'business_rank', ...['catalogs', 'schemas_str', 'tables_str'].filter((c) => state.sessionList.some((s) => s[c] != null))];
     return sqlResult(columns, state.sessionList.map((s) => columns.map((c) => (s[c] == null ? null : String(s[c])))));
   }
   if (/^SELECT .+ FROM `[^`]+`\.`information_schema`\.`\w+`/.test(sql)) return sqlResult(['x'], []); // the snapshot reads (REQ-593a)
@@ -295,7 +295,7 @@ function categoryOf(method, path, body, token) {
 
 function json(data, status = 200) {
   return { ok: status >= 200 && status < 300, status, headers: new Map([['content-type', 'application/json']]),
-    json: async () => data, text: async () => JSON.stringify(data), arrayBuffer: async () => Buffer.from(JSON.stringify(data)) };
+    json: async () => data, text: async () => JSON.stringify(data), arrayBuffer: async () => Buffer.from(JSON.stringify(data)), clone: () => json(data, status) };
 }
 
 async function stubFetch(url, opts = {}) {
@@ -318,10 +318,11 @@ async function stubFetch(url, opts = {}) {
       if (opts.signal) opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })), { once: true });
     });
   }
+  if (state.delayFetch) { const ms = state.delayFetch(u, method); if (ms) await new Promise((resolve) => setTimeout(resolve, ms)); }
   if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: state.oidcExpiresIn || 3600 });
   // REQ-597: respond(url, method, token) => { status, data } answers one probe a test shapes; null falls through to the defaults.
   const shaped = state.respond && state.respond(u, method, token);
-  if (shaped) return json(shaped.data, shaped.status || 200);
+  if (shaped) return shaped.raw === undefined ? json(shaped.data, shaped.status || 200) : { ...json(null, shaped.status || 200), text: async () => shaped.raw };
   // REQ-420: the App's own listing of the catalogs it can read; state.spCatalogs overrides the default.
   if ((token === APP_TOKEN || token === PERSON_TOKEN) && u.pathname === '/api/2.1/unity-catalog/catalogs') {
     return json({ catalogs: (state.spCatalogs || ['main', 'samples', 'inspire_kinds_rc7']).map((name) => ({ name })) });
@@ -365,9 +366,10 @@ async function stubFetch(url, opts = {}) {
   // c33: modelReply(body, endpoint) gives the chat model's answer text for a test (null falls through to the plain 'OK').
   const modelText = state.modelReply && /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname) ? state.modelReply(body, u.pathname.split('/')[2]) : null;
   if (modelText != null) return json({ choices: [{ message: { content: modelText } }] });
+  if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) (state.modelProbeTokens ||= []).push(token); // REQ-405: which identity each model probe ran as
   if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) return state.modelDenied ? json({ error_code: 'PERMISSION_DENIED', message: 'the App cannot query this endpoint' }, 403) : json({ choices: [{ message: { content: 'OK' } }] });
   // REQ-593a: the launch's metadata snapshot (read as the person) is saved in the run folder; the stub reads nothing and takes the file.
-  if (u.pathname === '/api/2.0/workspace/import') return /\.inspire_snapshots\//.test(String(body && body.path)) ? json({}) : json({ message: 'stubbed import refused' }, 400);
+  if (u.pathname === '/api/2.0/workspace/import') return state.importOk || /\.inspire_snapshots\//.test(String(body && body.path)) ? json({}) : json({ message: 'stubbed import refused' }, 400);
   if (u.pathname === '/api/2.0/workspace/export' && state.exportDenied) return json({ error_code: 'PERMISSION_DENIED', message: 'raw workspace detail' }, 403);
   const file = u.pathname.startsWith('/api/2.0/fs/files/') ? decodeURIComponent(u.pathname.slice('/api/2.0/fs/files'.length)) : '';
   if (file && Object.hasOwn(state.files, file)) {
@@ -392,6 +394,7 @@ async function stubFetch(url, opts = {}) {
     return json({ error_code: 403, message: 'Provided OAuth token does not have required scopes: unity-catalog' }, 403);
   }
   if (u.pathname === '/api/2.1/jobs/create') {
+    if (state.jobCreateDelayMs) await new Promise((r) => setTimeout(r, state.jobCreateDelayMs)); // a slow workspace: the job create answers late
     state.createdJob = body;
     if (state.createFailure) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: state.createFailure }, 400);
     if (state.createdJobIdText) return { ...json({}), text: async () => `{"job_id": ${state.createdJobIdText}}` };
@@ -418,10 +421,13 @@ async function stubFetch(url, opts = {}) {
     const job = state.runJobs[id] || {};
     const run = typeof state.runStates[id] === 'object' ? state.runStates[id] : { life_cycle_state: state.runStates[id] };
     return json({ run_id: Number(id), state: { life_cycle_state: run.life_cycle_state, result_state: run.result_state }, execution_duration: run.execution_duration,
-      tasks: (run.tasks || job.tasks || []).map((t) => ({ task_key: t.task_key, cluster_instance: t.cluster_instance, notebook_task: t.notebook_task, run_id: t.run_id, state: t.state })) });
+      tasks: (run.tasks || job.tasks || []).map((t) => ({ task_key: t.task_key, cluster_instance: t.cluster_instance, notebook_task: t.notebook_task, resolved_values: t.resolved_values, run_id: t.run_id, state: t.state })) });
   }
   if (u.pathname === '/api/2.1/jobs/runs/get-output' && state.runOutputs) {
-    const out = state.runOutputs[u.searchParams.get('run_id')];
+    const rid = u.searchParams.get('run_id');
+    const parent = state.runStates && state.runStates[rid];
+    if (parent && typeof parent === 'object' && (parent.tasks || []).length > (state.parentRefusesSingle ? 0 : 1)) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: 'Retrieving the output of runs with multiple tasks is not supported. Please retrieve the output of each individual task run instead.' }, 400);
+    const out = state.runOutputs[rid];
     return out ? json(out) : json({ error_code: 'RESOURCE_DOES_NOT_EXIST', message: 'no output' }, 404);
   }
   return json({});

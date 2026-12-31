@@ -66,8 +66,10 @@ SHELL_ENTRY_POINTS = {
     ("_implement_take_out_app", "shell_core.page_problems_split"),
     # Served App read (REQ-214): the check reads the page filters and the first decision-list rows of the App it checks, through the same
     # Shell class the App runs, so each all-column and filter ask is judged against what the served App shows, not the spec alone.
-    ("_implement_app_check", "shell_core.Shell.filters"),
+    # D-C98-1 (REQ-E2E-01, 02540d99b): the served filters read moved into implement_served_pages (listed below); the App check no longer calls Shell.filters itself.
+    ("implement_served_pages", "shell_core.Shell.filters"),
     ("_implement_app_check", "shell_core.Shell.pages"),
+    ("implement_served_pages", "shell_core.Shell.pages"),
     ("_implement_app_check", "shell_core.served_filter_problem"),
     ("implement_served_rows", "shell_core.Shell.records"),
     ("_implement_app_check", "shell_core.HttpError"),
@@ -589,7 +591,7 @@ def test_an_error_the_shell_raises_after_reading_a_row_comes_back_without_the_ro
             return {"columns": [], "rows": [{"v": secret}]}
 
     core = types.SimpleNamespace(**{k: getattr(modules["shell_core"], k) for k in ("SETTINGS_FILE", "PAGES_DIR", "HttpError", "CHECK_FAILED", "CHECK_DESIGN",
-                                                                                         "CHECK_SLOW", "CHECK_NOTE")}, Shell=Shell)
+                                                                                         "CHECK_SLOW", "CHECK_NOTE", "served_filter_problem")}, Shell=Shell)
     inst = _with_workspace(_inspire(agent_ns, FakeSpark()))
     work = tmp_path / "work"
     work.mkdir()
@@ -662,7 +664,7 @@ def test_the_check_reads_lakebase_rows_through_the_same_watch(agent_ns, tmp_path
             return {"columns": [], "rows": [{"v": secret}, {"v": "n01_u01"}]}
 
     core = types.SimpleNamespace(**{k: getattr(modules["shell_core"], k) for k in ("SETTINGS_FILE", "PAGES_DIR", "HttpError", "CHECK_FAILED", "CHECK_DESIGN",
-                                                                                         "CHECK_SLOW", "CHECK_NOTE")}, Shell=Shell)
+                                                                                         "CHECK_SLOW", "CHECK_NOTE", "served_filter_problem")}, Shell=Shell)
     inst = _with_workspace(_inspire(agent_ns, FakeSpark()))
     work = tmp_path / "work"
     work.mkdir()

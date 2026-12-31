@@ -25,8 +25,8 @@ async function savedWith(style, theme) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
     for (const n of PICKED) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor();
     const at = () => dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page');
     for (let i = 0; i < 9 && (await at()) !== 'style'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
@@ -51,12 +51,13 @@ function fills(pdf) {
 }
 const rgb = (hex) => [1, 3, 5].map((i) => +(parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(2)).join(' ');
 
-test('the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint', async () => {
-  for (const [style, theme] of [['original', 'light'], ['editorial_ink', 'light'], ['bold', 'light'], ['consulting', 'light'], ['original', 'dark'], ['editorial_ink', 'dark']]) {
+// One test per design and theme: each makes its own wizard session and gets its own time limit.
+for (const [style, theme] of [['original', 'light'], ['editorial_ink', 'light'], ['bold', 'light'], ['consulting', 'light'], ['original', 'dark'], ['editorial_ink', 'dark']]) {
+  test(`the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint (${style}, ${theme})`, async () => {
     const saved = await savedWith(style, theme);
     const pdf = Object.keys(saved).find((n) => /_catalog_.*\.pdf$/.test(n) || (/\.pdf$/.test(n) && !/_strategy\.pdf$/.test(n)));
     assert.ok(pdf && Object.keys(saved).some((n) => n.endsWith('.pptx')), `a PDF and a deck were saved: ${Object.keys(saved)}`);
     const bg = resolveTheme(style, 'databricks', '', theme).bg;
     assert.ok(fills(saved[pdf]).has(rgb(bg)), `${pdf}: ${style}/${theme} paints its page colour ${bg}`);
-  }
-});
+  });
+}

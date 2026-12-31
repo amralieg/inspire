@@ -132,7 +132,8 @@ const UNRECORDED_CURRENCY_ACTION = '(no currency recorded on this run: run Disco
 
 // FX-34 (REQ-448, W16 D4): the stored Discover sentence reads clean: no nested brackets, one precision (three significant figures).
 export function cleanValueText(text) {
-  return String(text || '')
+  if (!text) return '';
+  return String(text)
     .replace(/\(reporting currency ([A-Z]{3}) \(default\)\)/g, '(currency $1, default)')
     .replace(/\(currency assumed: ([A-Z]{3}) \(reporting currency\)\)/g, '(currency assumed: $1, the reporting currency)')
     .replace(/\b[A-Za-z_][\w-]*\.[A-Za-z_][\w-]*\.([A-Za-z_][\w-]*)/g, '$1')
@@ -524,4 +525,13 @@ export function signalColumnGaps(results) {
   if (!gaps || typeof gaps !== 'object') return [];
   return Object.entries(gaps).map(([table, columns]) => ({ table, columns: (Array.isArray(columns) ? columns : []).map(String) }))
     .filter((gap) => gap.columns.length > 0);
+}
+
+export function tableCoverageUnused(results) {
+  const coverage = results?.table_coverage;
+  if (!coverage || typeof coverage !== 'object') return null;
+  const rows = (kind, reasons) => Object.entries(reasons && typeof reasons === 'object' ? reasons : {}).map(([table, reason]) => ({ table, kind, reason: String(reason) }));
+  const unused = [...rows('business', coverage.reasons), ...rows('reference', coverage.reference_reasons)];
+  if (!unused.length) return null;
+  return { business: finiteNumber(coverage.business) ?? 0, used: finiteNumber(coverage.used) ?? 0, unused };
 }

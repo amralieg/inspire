@@ -17,7 +17,7 @@ import { genieOn } from './genieAsk.js';
 import PageLink, { usePageAddress } from './PageLink.jsx';
 import { FreshDetail, runCounts, useFreshness, useRuns, useTrends } from './Freshness.jsx';
 import { backendText, bannerText, dataThroughText, lastRunText, latestRunText, stampText } from './freshness.js';
-import SettingsPanel, { SettingGroup, useSettings } from './Settings.jsx';
+import SettingsPanel, { MeasurementTargets, SettingGroup, useSettings } from './Settings.jsx';
 import { paletteItems } from './Palette.jsx';
 import { FoldScope, useMyView } from './MyView.jsx';
 import { isLaidOut, isQueue, pageSections } from './Layouts.jsx';
@@ -32,10 +32,10 @@ import Dashboard, { NO_SLOTS, Overview, TableCard, chartSlots, hubChartsOnTop } 
 import { RetryProvider, Skeleton } from './ui.jsx';
 import ModeView from './ModeView.jsx';
 import { pageMode, sectionTitle } from './modes.js';
-import { contractOf, styleOfPage } from './kinds.js';
+import { contractOf, headOfPage, styleOfPage } from './kinds.js';
 import { tourFacts } from './tourStart.js';
 import { FOCUS_MODE, modeOf, stepsOf } from './focus.js';
-import { KPI_TARGET, MEASURES, kpiGap, kpiGapText, promisedView, valueLine } from './impact.js';
+import { KPI_TARGET, moneyKindOf, MEASURES, kpiGap, kpiGapText, promisedView, valueLine } from './impact.js';
 
 const FeedbackSettings = lazy(() => import('./Feedback.jsx').then((m) => ({ default: m.FeedbackSettings })));
 const PromisedDelivered = lazy(() => import('./Performance.jsx').then((m) => ({ default: m.PromisedDelivered })));
@@ -45,7 +45,8 @@ const Records = lazy(() => import('./Records.jsx'));
 const Focus = lazy(() => import('./Focus.jsx'));
 const MoneyRule = lazy(() => import('./MoneyRule.jsx').then((m) => ({ default: m.MoneyRule })));
 const Runs = lazy(() => import('./Runs.jsx'));
-import { VALUE_DISCLAIMER, showsMoney } from './valueDisclaimer.js';
+import { showsMoney } from './valueDisclaimer.js';
+import { ValueFooterText } from './ValueInfo.jsx';
 const Alerts = lazy(() => import('./Alerts.jsx'));
 const TrendCards = lazy(() => import('./Trends.jsx'));
 const Waiting = ({ height = 180 }) => <section className="card" role="status" aria-label="Loading"><Skeleton height={height} /></section>;
@@ -163,7 +164,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
   const [queued, setQueued] = useState(null);
   const [place, setPlace] = useState(null);
   const [openRow, setOpenRow] = useState('');
-  useEffect(() => { if (focusSpec && !worked && queued != null) setWorked(modeOf(mine, queued)); }, [queued]);
+  useEffect(() => { if (focusSpec && queued != null) setWorked((w) => w || modeOf(mine, queued)); }, [queued]);
   const workMode = focusSpec ? worked || modeOf(mine, queued ?? 0) : 'all';
   const switchTo = (to, key = null) => { setWorked(to); setOpenRow(to === 'all' && key ? String(key) : ''); };
   useEffect(() => {
@@ -203,7 +204,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
   const freshness = useFreshness({ page, builtAt: app.built_at || '', showThrough: !!meta && !runDate?.high, onRefreshed: () => setNonce((n) => n + 1), onRun: () => setRunNonce((n) => n + 1),
     onSeeChanged: seeWhatChanged });
   const address = usePageAddress({ page, meta, state, onState, view: shown, onView: (to) => go(to), views });
-  const latestRun = counted.current.latest ? latestRunText(counted.current.latest) : freshness.fresh?.last_run ? `${lastRunText(freshness.fresh.last_run).text}.`
+  const latestRun = counted.current.latest ? latestRunText(counted.current.latest, undefined, moneyKindOf(page)) : freshness.fresh?.last_run ? `${lastRunText(freshness.fresh.last_run).text}.`
     : runs.busy ? 'Reading the latest run.' : latestRunText(null);
   const { errors } = failures;
   const alert = app.alerts?.[page.id] || app.alerts_home;
@@ -297,7 +298,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
     : fixCount != null ? { label: 'To fix', value: String(fixCount) } : null;
   const dotText = freshness.fresh ? bannerText(freshness.fresh, freshness.now, !!meta && !runDate?.high, app.built_at || '') : '';
   const head = (
-    <header className="ph" data-tour="decision">
+    <header className="ph" data-tour="decision" data-app-head={headOfPage(page) || undefined}>
       <div className={freshness.busy ? 'pg-h is-refreshing' : 'pg-h'}>
         <h1>{page.title}</h1>
         {freshness.fresh && (
@@ -405,12 +406,14 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
                 <Icon name={chrome.theme === 'dark' ? 'sun' : 'moon'} size={15} />Switch to {chrome.theme === 'dark' ? 'light' : 'dark'} theme
               </button>
             )}
+            <button type="button" className="btn" data-mvp-open onClick={chrome?.onMvp}>Read the MVP notice</button>
           </SettingGroup>
           <SettingGroup id="measurement" title="Measurement" why="How the value of this use case is measured, the target it should reach and how each number is worked out.">
             {kpiGapLine && <p data-kpi-gap>{kpiGapLine}.</p>}
             {promised?.estimate && <p data-measure-estimate>{promised.estimate}</p>}
             {promised?.value && <p>{promised.value}</p>}
             {promised?.benefits.length > 0 && <ul>{promised.benefits.map((b) => <li key={b}>{b}</li>)}</ul>}
+            <MeasurementTargets />
             <Suspense fallback={null}><MoneyRule pageId={page.id} /></Suspense>
             {app.screens?.impact !== false && <dl className="measure-formulas">{MEASURES.map((m) => <div key={m.label}><dt>{m.label}</dt><dd>{m.formula}</dd></div>)}</dl>}
           </SettingGroup>
@@ -433,7 +436,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
         </SettingsPanel>
       )}
     </div>
-    {showsMoney(page, data) && <p className="value-footer" data-value-footer="" role="note">{VALUE_DISCLAIMER}</p>}
+    {showsMoney(page, data) && <p className="value-footer" data-value-footer="" role="note"><ValueFooterText /></p>}
     </>
   );
   return <GenieScope.Provider value={scope}><RetryProvider value={retry}><SharedFailureScope value={shown === 'dashboard' ? failures.shared : ''}><FoldScope pageId={page.id}>{body}</FoldScope></SharedFailureScope></RetryProvider></GenieScope.Provider>;

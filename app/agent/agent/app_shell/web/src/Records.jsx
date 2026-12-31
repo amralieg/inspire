@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import DataTable, { FieldGrid, recordColumns } from './DataTable.jsx';
 import { GenieMark, Icon } from './icons.jsx';
@@ -6,7 +6,7 @@ import { ExplainButton } from './Genie.jsx';
 import Markdown from './Markdown.jsx';
 import { AGENT_OPEN, showVisible } from './agentView.js';
 import { askGenieAbout, fixQuestion, genieOn } from './genieAsk.js';
-import { BUSY_TITLE, fieldsOf, tableContext } from './explain.js';
+import { BUSY_TITLE, explainedState, fieldsOf, tableContext } from './explain.js';
 import { AskGenie } from './AskGenie.jsx';
 import { DraftDialog } from './Draft.jsx';
 import { OPEN_TAB, UNCHECKED_TAB, tabChoice, withRecord, withoutRecord } from './links.js';
@@ -36,10 +36,10 @@ import { recordName, recordSentenceName,
   statusLabel, actError, withoutWindow, NO_AS_OF, listAsOf, WAKE_WORD, WAKE_ASK, WOKE, snoozeOf,
   isStaleRecord, closedText, closedBatchOf, undoBatchOf, undoWordOf, rowChoiceId, UNDO_CLOSE, isClosed, skippedText, READ_ONLY, READ_ONLY_KEPT, READ_ONLY_THEIRS,
   CLOSED_PICK, ACCEPTED, UNDO_ACCEPT, UNDO_ACCEPT_ASK, UNACCEPTED, IN_PROGRESS, suggestionOf, acceptable, uncheckedWhy, watchBreakdown, acceptedText, quietList, claimTarget, claimText, pageDecides, recordLine, recordDetails, choiceValues, rowChoice,
-  REOPEN, REOPEN_ASK, REOPENED, REOPENED_SAID, needsReopen, UNASSIGN, UNASSIGN_VALUES, UNASSIGNED_SAID,
+  REOPEN, REOPEN_ASK, REOPENED, REOPENED_SAID, needsReopen, UNASSIGN, UNASSIGN_VALUES, UNASSIGNED_SAID, patchesOf, patchRows,
 } from './records.js';
 import { SectionHelp } from './SectionHelp.jsx';
-import { approvalValues, isAwaitingApproval } from './records.js';
+import { approvalValues, isAwaitingApproval, noteBoxes } from './records.js';
 import { moneyKindOf, moneyLabel } from './impact.js';
 import RecordStory from './RecordStory.jsx';
 import { FocusStack } from './Focus.jsx';
@@ -234,7 +234,7 @@ function ActionPanel({ action, owners, pageId, reason, owner, closing, unit, kin
         <OwnerList id={`owners-${pageId}`} owners={owners} />
         <label className="in"><span>Status</span><ChoiceSelect name={CHOICE_COLUMN} choices={action.choices} value={form.choice} status={form.status} onChange={(id) => setForm((f) => pickChoice(f, action.choices, id))} /></label>
         <label className="in"><span>Due</span><input type="date" name="action_due" value={form.due} onChange={set('due')} /></label>
-        <label className="in in--wide"><span>Note</span><textarea dir="auto" name="action_note" rows={2} value={form.note} onChange={set('note')} /></label>
+        {noteBoxes(statusKind(form.status), closing).includes('action_note') && <label className="in in--wide"><span>Note</span><textarea dir="auto" name="action_note" rows={2} value={form.note} onChange={set('note')} /></label>}
         {closing && statusKind(form.status) === 'done' && (
           <>
             <label className="in"><span>{cap(savedWords(unit, kind))}<small> · optional</small></span>
@@ -366,8 +366,8 @@ function Drawer({ queue = null, meta, row: given, onClose, history, canModify, t
   }, [linkKey, pageId, nonce]);
   const explain = genieOn(app, pageId) && onExplain ? () => {
     setExplained({ state: 'busy' });
-    Promise.resolve(onExplain('record', title, { ...explainContext(meta, log.data, row, unit, kind), key: linkKey }, { inPlace: true })).then((answer) => {
-      if (explainKey.current === linkKey) setExplained(answer?.text ? { state: 'done', text: answer.text } : { state: 'failed' });
+    explainedState(() => onExplain('record', title, { ...explainContext(meta, log.data, row, unit, kind), key: linkKey }, { inPlace: true })).then((answer) => {
+      if (explainKey.current === linkKey) setExplained(answer?.text ? answer : { state: 'failed' });
     });
   } : null;
   const ask = (question) => {
@@ -607,6 +607,8 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
   const [changed, setChanged] = useState(false);
   const [fresh, setFresh] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [patched, setPatched] = useState({ at: 0, map: new Map() });
+  const listAt = useRef(0);
   const [visit] = useState(() => ({ last: visitedAt(prefs, pageId), since: Date.now() }));
   useEffect(() => { update((p) => markVisit(p, pageId, visit.since)); }, [pageId]);
   const today = localDay();
@@ -657,7 +659,8 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
   const card = useRef(null);
   const searchBox = useRef(null);
   const data = list.data;
-  const rows = data?.rows || [];
+  listAt.current = list.at;
+  const rows = useMemo(() => patchRows(data?.rows || [], patched.at === list.at ? patched.map : null), [data, patched, list.at]);
   useEffect(() => { showVisible(pageId, rows); }, [pageId, rows]);
   useEffect(() => {
     const opened = (e) => { if (e.detail?.pageId === pageId && e.detail.recordKey) setOpen({ record_key: String(e.detail.recordKey) }); };
@@ -698,9 +701,11 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
     setDrawerNonce((n) => n + 1);
     onChanged?.();
   };
-  const acted = useCallback(() => {
+  const acted = useCallback((out) => {
     setDrawerNonce((n) => n + 1);
-    setRefresh((n) => n + 1);
+    const patches = patchesOf(out);
+    if (patches) setPatched((p) => ({ at: listAt.current, map: new Map([...(p.at === listAt.current ? p.map : []), ...patches.map((r) => [String(r.record_key), r])]) }));
+    else setRefresh((n) => n + 1);
     onChanged?.();
   }, [onChanged]);
   const acts = useActs({ pageId, similarBy, onActed: acted, labelOf });

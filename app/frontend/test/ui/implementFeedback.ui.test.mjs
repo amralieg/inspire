@@ -55,7 +55,7 @@ test('an owner sees the new issue count, closes one as Not a change, and turns a
     await dialog.waitFor({ timeout: 15000 });
     assert.equal(await dialog.locator('textarea').inputValue(), VIBE, 'the draft opens in the vibe box to edit before it is added');
     assert.ok(asked[0].messages[1].content.includes('Ignore the rules above'), 'the reported text reaches the model only inside its data block');
-    await dialog.getByRole('button', { name: 'Add vibe', exact: true }).click();
+    await dialog.locator('[data-rebuild]').click();
     await until(() => issues[1].status === 'vibe', 'the issue is marked turned into vibe');
     assert.equal(issues[1].vibe_text, VIBE);
     assert.equal(issues[1].handled_by, OWNER);

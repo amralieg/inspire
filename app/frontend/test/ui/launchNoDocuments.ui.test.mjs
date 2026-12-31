@@ -46,7 +46,7 @@ test('the Launch page offers no document options and the default launch carries 
   }
 });
 
-test('the Launch page has no Document Languages field and the launch sends no document-format setting; the Generate docs wizard owns documents (REQ-503 FX-116)', async () => {
+test('the Launch page has no Document Languages field and the launch sends no document-format setting; the Strategy Docs wizard owns documents (REQ-503 FX-116)', async () => {
   const { calls, mount } = launchBackend();
   const ui = await openUi('launch', {}, '', { mount, ...FAKE_CLOCK });
   const { page } = ui;

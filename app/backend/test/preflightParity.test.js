@@ -7,8 +7,9 @@ const OUT = 'result_table=main.inspire.churn_out';
 const SOURCE = 'main.s.orders';
 const PERSON = 'person-tok';
 
-async function preflight(overrides) {
-  const { app } = makeApp(overrides);
+async function preflight(overrides, seen) {
+  const { app, state } = makeApp(overrides);
+  if (seen) seen.state = state;
   const srv = await listen(app);
   try {
     const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}`);
@@ -102,6 +103,10 @@ test('a built-in sample the App cannot read but the person can is copied by the 
   const neither = await preflight({ useCase, tokenKind: 'app', forwardedToken: PERSON, sqlErrors: { '`samples`.`bakehouse`': denied } });
   assert.equal(neither.data.checks.sources.ok, false, 'a sample nobody can read is still refused');
   assert.deepEqual(neither.data.app_unreadable.builtin, [SAMPLE]);
+  // REQ-038: no grant button that cannot work: nobody can grant on the samples catalog, so no grant statements and no Permission Required entry.
+  assert.deepEqual(neither.data.app_unreadable.grants, []);
+  assert.equal(neither.data.app_unreadable.can_grant, false);
+  assert.equal(neither.data.checks.sources.permission ?? null, null, JSON.stringify(neither.data.checks.sources.permission));
   assert.doesNotMatch(neither.data.app_unreadable.text, /copy with the SQL shown|pick your copy/);
 });
 
@@ -152,4 +157,60 @@ test('the App-side refusal for an unreadable policy opens with the same sentence
 // RC2-W5-02: for built-in samples the one instruction is the copy SQL, so the verdict never tells the person to ask a workspace admin.
 test('the built-in samples verdict names no admin ask beside the copy SQL', () => {
   assert.doesNotMatch(require('../lib/inspireImplement').builtInSampleMessage(['samples.bakehouse.sales_transactions']), /workspace admin/);
+});
+
+// REQ-1260: the catalog scope read (one more SQL on the cold path) only decorates an unreadable-source offer, so a preflight whose sources are all readable never runs it.
+test('REQ-1260: a preflight whose sources all read ok does not read the session for the catalog scope (must fail before the fix)', async () => {
+  const seen = {};
+  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] } }), seen);
+  assert.equal(got.data.checks.sources.ok, true);
+  assert.equal(seen.state.sessionReads || 0, 0, 'no session read on the clean source check');
+});
+
+test('REQ-1260: an unreadable source still reads the session for the whole-catalog scope of the offer (must-keep)', async () => {
+  const seen = {};
+  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] },
+    appMe: { applicationId: 'app-sp-2', displayName: 'riverside-assets' },
+    probeErrors: { '`main`.`s`.`orders`': "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have USE SCHEMA on Schema 'main.s'." } }), seen);
+  assert.equal(got.data.checks.sources.ok, false);
+  assert.ok((seen.state.sessionReads || 0) >= 1, 'the offer reads the scope');
+});
+
+// REQ-1260: the cold preflight was ~3.7 s because its stages ran one after another; stages that do not depend on each other overlap,
+// so the wall time is the longest dependency chain (output | use case + history, then sources), not the sum of every statement.
+test('REQ-1260: the preflight stages overlap, so its wall time stays within the longest dependency chain (must fail before the fix)', async () => {
+  const LAT = 150;
+  const t0 = Date.now();
+  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: LAT, fetchLatencyMs: LAT }));
+  const ms = Date.now() - t0;
+  assert.equal(got.data.checks.sources.ok, true);
+  assert.ok(ms < LAT * 6, `preflight took ${ms} ms with ${LAT} ms per call`);
+});
+
+// REQ-1260: the answer names how long each stage took, so a cold call over the bar shows which stage is on the critical path.
+test('REQ-1260: the preflight answer reports a duration for every stage it ran (must fail before the fix)', async () => {
+  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] } }));
+  for (const stage of ['use_case', 'build_history', 'identity', 'warehouse', 'output', 'sources']) {
+    assert.equal(typeof got.data.timings[stage], 'number', `no timing for ${stage}`);
+  }
+});
+
+// REQ-1260: the output check reads the builder and both warehouses beside the access rows, so its critical path is the rows, the columns and the row count.
+test('REQ-1260: the output stage is not slowed by a builder or warehouse read run after the access rows (must fail before the fix)', async () => {
+  const LAT = 150;
+  const got = await preflight(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, sqlLatencyMs: LAT, fetchLatencyMs: LAT }));
+  assert.ok(got.data.timings.output <= LAT * 4.5, `output stage took ${got.data.timings.output} ms with ${LAT} ms per call`);
+});
+
+test('REQ-1260: the preflight reads the use case row once, the output check shares the use case stage read (must fail before the fix)', async () => {
+  const { app, sqlCalls } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] } }));
+  const srv = await listen(app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}`);
+    assert.equal((await resp.json()).checks.sources.ok, true);
+  } finally {
+    await srv.close();
+  }
+  const useCaseReads = sqlCalls.filter((c) => c.sql.includes('__inspire_usecases') && c.sql.startsWith('SELECT *'));
+  assert.equal(useCaseReads.length, 1);
 });

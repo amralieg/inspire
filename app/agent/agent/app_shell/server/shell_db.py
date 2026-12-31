@@ -3,8 +3,11 @@ import datetime
 import json
 import random
 import re
+import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 
 from shell_redact import inspire_parse_time, inspire_redact_text
 from shell_sql import error_text, plain_error
@@ -160,6 +163,23 @@ def app_query_tags(app_name) -> list:
 QUERY_USE_CASE = contextvars.ContextVar("inspire_query_use_case", default="")
 QUERY_USE_CASE_NAME = contextvars.ContextVar("inspire_query_use_case_name", default="")
 QUERY_USE_CASE_NAME_TAG = "dbx_inspire_ai_usecase_name"
+NO_PERSON_GRANTS_HEADER = "x-inspire-no-person-grants"
+NO_PERSON_GRANTS = contextvars.ContextVar("inspire_no_person_grants", default=False)
+JOB_LAUNCH = re.compile(r"/jobs/(?:run-now|create|reset|update|runs/submit|runs/repair)/?$")
+GRANT_PATH = re.compile(r"/(?:permissions|access-control|rule-sets)/|/scim/v2/", re.I)
+GRANT_SQL = re.compile(r"\b(?:GRANT|REVOKE|DENY)\b|\bOWNER\s+TO\b|\bSET\s+OWNER\b|\bEXECUTE\s+IMMEDIATE\b", re.I)
+SQL_TEXT_OR_COMMENT = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|`[^`]*`|--[^\n]*|/\*[\s\S]*?\*/")
+
+
+def grant_not_run(method: str, path: str, body) -> str:
+    if not NO_PERSON_GRANTS.get() or method.upper() in ("GET", "HEAD"):
+        return ""
+    path = str(path or "").split("?")[0]
+    statement = str(body.get("statement") or "") if isinstance(body, dict) else ""
+    sql = SQL_TEXT_OR_COMMENT.sub(" ", statement)
+    changes = (f"{method} {path}" if GRANT_PATH.search(path) else f"{method} {path} (a job whose code may grant)" if JOB_LAUNCH.search(path) else " ".join(re.sub(r"--[^\n]*|/\*[\s\S]*?\*/", " ", statement).split())[:200] if re.search(r"/sql/statements/?$", path) and GRANT_SQL.search(sql)
+               else f"{method} {path} (owner)" if "/unity-catalog/" in path and isinstance(body, dict) and "owner" in body else "")
+    return f"not run: {changes} (this request asked go/inspire to change no grants)" if changes else ""
 
 
 def use_case_query_tags(use_case_id, use_case_name_tag="") -> list:
@@ -174,6 +194,55 @@ def submit_in_request(pool, fn, *args):
     return pool.submit(contextvars.copy_context().run, fn, *args)
 
 
+class Reply:
+    """What Workspace.call reads from an answer: status_code, headers, content, text and json()."""
+
+    def __init__(self, status_code: int, headers, content: bytes):
+        self.status_code, self.headers, self.content = status_code, dict(headers or {}), content
+        self.text = content.decode("utf-8", "replace")
+
+    def json(self):
+        return json.loads(self.text)
+
+
+class UrlSession:
+    """The one HTTP client of the App, on the standard library: the Apps runtime installs only what requirements.txt names, so the
+    shell never imports requests or the Databricks SDK (C66-C47004-CHIP: every /api route answered 500 on ModuleNotFoundError)."""
+
+    def __init__(self, opener):
+        self.opener = opener
+
+    def request(self, method, url, headers=None, params=None, data=None, timeout=60):
+        if params:
+            url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params, doseq=True)
+        body = data.encode("utf-8") if isinstance(data, str) else data
+        call = urllib.request.Request(url, data=body, headers=dict(headers or {}), method=method)
+        try:
+            with self.opener.open(call, timeout=timeout) as answer:
+                return Reply(answer.status, answer.headers, answer.read())
+        except urllib.error.HTTPError as error:
+            return Reply(error.code, error.headers, error.read())
+
+
+def service_principal_headers(env, session=None, clock=time.time):
+    """The App's own OAuth client-credentials token (DATABRICKS_CLIENT_ID / DATABRICKS_CLIENT_SECRET, set by the Apps platform), refreshed a minute before it ends."""
+    session, lock, cached = session or Workspace(env.get('DATABRICKS_HOST', ''), None).session, threading.Lock(), {"token": "", "until": 0.0}
+
+    def headers() -> dict:
+        with lock:
+            if clock() >= cached["until"]:
+                answer = session.request("POST", f"{normalize_host(env.get('DATABRICKS_HOST', ''))}/oidc/v1/token", headers={
+                    "Content-Type": "application/x-www-form-urlencoded"}, data=urllib.parse.urlencode({
+                        "grant_type": "client_credentials", "scope": "all-apis", "client_id": env.get("DATABRICKS_CLIENT_ID", ""),
+                        "client_secret": env.get("DATABRICKS_CLIENT_SECRET", "")}), timeout=30)
+                if answer.status_code >= 400:
+                    raise QueryError(f"the App's service principal could not sign in (HTTP {answer.status_code})")
+                body = answer.json()
+                cached["token"], cached["until"] = body["access_token"], clock() + max(int(body.get("expires_in") or 3600) - 60, 0)
+            return {"Authorization": f"Bearer {cached['token']}"}
+    return headers
+
+
 class Workspace:
     def __init__(self, host: str, auth_headers, session=None, sleep=time.sleep, clock=time.time, query_tags=None):
         self.host = normalize_host(host)
@@ -182,12 +251,12 @@ class Workspace:
         self.sleep, self.clock = sleep, clock
         self.blocked = ()
         self.query_tags = list(query_tags or [])
-        if session is None:
-            import requests
-            session = requests.Session()
-        self.session = session
+        self.session = session or UrlSession(urllib.request.build_opener())  # the one network site of the shell: the workspace host
 
     def call(self, method: str, path: str, body=None, params=None, timeout: int = 60) -> dict:
+        refused = grant_not_run(method, path, body)
+        if refused:
+            raise HttpError(403, refused, code="PERMISSION_DENIED")
         for attempt in range(1, BUSY_ATTEMPTS + 1):
             headers = dict(self.auth_headers())
             headers["Content-Type"] = "application/json"
@@ -305,7 +374,8 @@ class Workspace:
                 sql, description = query["query"], query.get("description") or ""
                 attachment = item.get("attachment_id") or item.get("id") or ""
         out = {"state": "done", "text": "\n\n".join(texts) or description, "sql": sql, "description": description,
-               "columns": [], "rows": [], "truncated": False}
+               "columns": [], "rows": [], "truncated": False,
+               "question": str(message.get("content") or "")}
         if sql and attachment:
             try:
                 result = self.call("GET", f"{base}/attachments/{attachment}/query-result")

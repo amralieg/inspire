@@ -36,9 +36,10 @@ async function inBuild(page, locator) {
   return locator;
 }
 
-async function openMoney(state) {
-  const ui = await openUi('implement', { history: [BUILT], ...state });
+async function openMoney(state, init) {
+  const ui = await openUi('implement', { history: [BUILT], ...state }, '', init ? { init } : undefined);
   try {
+    if (init) { const d = ui.page.locator('[data-permission-dialog=""]'); await d.waitFor({ timeout: 15000 }); ui.dialogText = await d.innerHTML(); await d.getByRole('button', { name: 'Close' }).first().click(); }
     await ui.page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await ui.page.locator('[data-asset-tile="notebook"] [data-tile-versions]').waitFor({ timeout: 15000 });
     await expandBuild(ui.page);
@@ -227,5 +228,20 @@ test('a run over the team capacity says how many more records would qualify and 
     assert.equal(await within.card.locator('[data-capacity]').count(), 0, 'a run within its capacity holds nothing back, so says nothing');
   } finally {
     await within.close();
+  }
+});
+
+test('REQ-1232: a result table the App cannot read raises the Permission Required dialog naming the grant, with no raw refusal under the value card', async () => {
+  const grant = 'GRANT SELECT ON TABLE `main`.`inspire`.`out_summary` TO `app-sp`';
+  const refuse = async (page) => {
+    await page.route('**/api/inspire/implement/money*', (route) => route.fulfill({ status: 403, contentType: 'application/json',
+      body: JSON.stringify({ error: "[INSUFFICIENT_PERMISSIONS] User does not have SELECT on Table 'main.inspire.out_summary'.", permissions: [{ statements: [grant], instructions: [], steps: [], principal: 'app-sp', why: 'go/inspire reads this with your own access.' }] }) }));
+  };
+  const ui = await openMoney({}, refuse);
+  try {
+    assert.ok(ui.dialogText.includes('out_summary'), 'the dialog names the table grant');
+    assert.doesNotMatch(await ui.card.innerText(), /INSUFFICIENT_PERMISSIONS|could not read the .* of the last run/, 'no raw refusal under the value card');
+  } finally {
+    await ui.close();
   }
 });

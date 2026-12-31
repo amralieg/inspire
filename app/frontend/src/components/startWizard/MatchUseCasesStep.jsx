@@ -7,6 +7,7 @@ import { numberUseCases, parseUseCaseText, useCaseLines, useCasesOfFile } from '
 import { notUsedPhrases } from '../../lib/matchPhrases';
 import { formatWhen } from '../../lib/formatWhen';
 import BusyNote from '../BusyNote';
+import { readSessionsShortThenFull } from '../../lib/sessionsRead';
 import { PlainMessage } from '../TechnicalDetails';
 
 const field = 'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary';
@@ -22,6 +23,9 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const [runsError, setRunsError] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  const reading = useRef(null);
+  const runsAbort = useRef(new AbortController());
+  useEffect(() => { runsAbort.current = new AbortController(); return () => runsAbort.current.abort(); }, []);
   const live = useRef({});
   live.current = { setDraft, onReady, draft };
 
@@ -29,11 +33,13 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const ready = useCases.length > 0;
   const notUsed = notUsedPhrases(text);
 
-  useEffect(() => { live.current.setDraft({ useCases, useCaseSource: source }); }, [items, source]); // eslint-disable-line react-hooks/exhaustive-deps
+  const write = (list, from) => setDraft({ useCases: numberUseCases(list).useCases, useCaseSource: from });
+  useEffect(() => { write(items, source); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { live.current.onReady?.(ready); }, [ready]);
+  useEffect(() => () => reading.current?.abort(), []);
 
-  const take = (list, from, fill = true) => { setItems(list); setSource(from); if (fill) setText(useCaseLines(list)); };
-  const edit = (value) => { setText(value); setItems(parseUseCaseText(value)); setSource('paste'); setProblem(''); };
+  const take = (list, from, fill = true) => { setItems(list); setSource(from); write(list, from); if (fill) setText(useCaseLines(list)); };
+  const edit = (value) => { const list = parseUseCaseText(value); setText(value); setItems(list); setSource('paste'); write(list, 'paste'); setProblem(''); };
 
   const upload = async (event) => {
     const file = event.target.files && event.target.files[0];
@@ -55,10 +61,20 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
     if (!next || runs) return;
     setRunsError('');
     try {
-      const q = new URLSearchParams({ inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId });
-      const got = await apiFetch(`/api/inspire/sessions?${q}`);
-      setRuns(got.sessions || []);
+      const scope = { inspire_database: settings.inspireDatabase, warehouse_id: settings.warehouseId };
+      reading.current = new AbortController();
+      const signal = AbortSignal.any([runsAbort.current.signal, reading.current.signal]);
+      const apiRead = async (url, all, readSignal) => {
+        try {
+          const got = await apiFetch(url, { signal: readSignal });
+          if (!all || Array.isArray(got.sessions)) setRuns(got.sessions || []);
+        } catch (err) {
+          if (!all) throw err;
+        }
+      };
+      await readSessionsShortThenFull(apiRead, scope, { signal });
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       setRuns([]);
       setRunsError(err && err.message ? err.message : 'go/inspire could not read your runs.');
     }
@@ -97,13 +113,13 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
       {notUsed.map((phrase) => (
         <div key={phrase} data-not-used="" className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
           <span className="text-text-primary">Not used yet: {phrase}</span>
-          <button type="button" className={button} onClick={() => edit(`${text.replace(/\s+$/, '')}\n${phrase}`)}>Add as use case</button>
+          <button data-variant="secondary" type="button" className={button} onClick={() => edit(`${text.replace(/\s+$/, '')}\n${phrase}`)}>Add as use case</button>
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={button} onClick={() => fileRef.current && fileRef.current.click()}>Upload a file</button>
+        <button data-variant="secondary" type="button" className={button} onClick={() => fileRef.current && fileRef.current.click()}>Upload a file</button>
         <input ref={fileRef} type="file" accept=".csv,.xlsx,.txt" hidden aria-label="Upload use cases (CSV, XLSX or TXT)" onChange={upload} />
-        <button type="button" className={button} aria-expanded={runsOpen} onClick={openRuns}>From a previous run</button>
+        <button data-variant="secondary" type="button" className={button} aria-expanded={runsOpen} onClick={openRuns}>From a previous run</button>
         <span className="text-xs text-text-secondary">CSV, XLSX or TXT: a name column, then a description column.</span>
       </div>
       {runsOpen && (
@@ -112,7 +128,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
           {runsError && <PlainMessage text={runsError} className="text-sm text-db-red-fg" />}
           {runs && !runs.length && !runsError && <p className="text-sm text-text-secondary">No runs yet.</p>}
           {(runs || []).map((run) => (
-            <button key={run.session_id} type="button" disabled={busy} onClick={() => pickRun(run)}
+            <button data-variant="secondary" key={run.session_id} type="button" disabled={busy} onClick={() => pickRun(run)}
               className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-start text-sm hover:bg-surface">
               <span className="text-text-primary">{run.business_name || `Run ${run.session_id}`}</span>
               <span className="text-xs text-text-secondary">{formatWhen(run.create_at)}</span>

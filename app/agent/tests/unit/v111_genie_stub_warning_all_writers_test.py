@@ -5,6 +5,7 @@ stripped Databricks-internal jargon (``consumption dashboard``, ``billing attrib
 them. v1.3.0 reduces the Genie notebook to a title cell and the instruction (guarded in the v1.1.0 test file), so the
 how-to block now lives only in the skeleton writer, and the batch fallback writes the two-cell Genie notebook.
 """
+import tempfile
 import os
 import sys
 from unittest.mock import MagicMock
@@ -133,7 +134,7 @@ def test_E_batch_fallback_writer_produces_customer_appropriate_cell_zero(ns):
     Klass = ns["DatabricksInspire"]
     inst = Klass.__new__(Klass)
     inst.logger = MagicMock()
-    inst.notebook_output_dir = "/tmp/inspire_test_out"
+    inst.notebook_output_dir = tempfile.mkdtemp(prefix="inspire_test_")
     inst.business_name = "test-biz"
     inst.max_retry_attempts = 0
     inst.max_parallelism = 2
@@ -181,7 +182,7 @@ def test_F_skeleton_writer_produces_customer_appropriate_cell_zero(ns):
     Klass = ns["DatabricksInspire"]
     inst = Klass.__new__(Klass)
     inst.logger = MagicMock()
-    inst.notebook_output_dir = "/tmp/inspire_test_out"
+    inst.notebook_output_dir = tempfile.mkdtemp(prefix="inspire_test_")
     inst.max_retry_attempts = 0
     inst.w_client = MagicMock()
     inst._sanitize_name = lambda s: (s or "unknown").replace(" ", "_").replace("/", "_")

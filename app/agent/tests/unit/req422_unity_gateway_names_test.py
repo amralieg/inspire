@@ -181,3 +181,27 @@ def test_the_calibrated_elite_judge_pin_still_matches_the_resolved_system_ai_nam
     assert agent_ns["_model_names_match"]("databricks-claude-opus-4-8", "system.ai.claude-opus-4-8")
     assert not agent_ns["_model_names_match"]("databricks-claude-opus-4-8", "system.ai.claude-sonnet-4-6")
     assert not agent_ns["_model_names_match"]("databricks-claude-opus-4-8", "databricks-claude-opus-4-7")
+
+
+DEPLOY_FAILURE = ('App environment setup failed: command "{name}" not found. Check the command in app.yaml and the app\'s dependencies.')
+
+
+def test_the_redactor_keeps_the_command_or_file_name_of_an_apps_deploy_error(agent_ns):
+    """C67-MVP-BUILD-FAIL, fail-pre: the MVP App deploy error read 'command "a data value" not found', so the person could not tell
+    which command the App lacked. A command or file name of a platform deploy error is schema of the App, not a data value."""
+    for name in ("uvicorn", "app.py", "bin/start-app.sh"):
+        for quote in ('"', "'"):
+            text = agent_ns["redact_error"](RuntimeError(DEPLOY_FAILURE.format(name=name).replace('"', quote)))
+            assert f"{quote}{name}{quote}" in text and "a data value" not in text, text
+    text = agent_ns["inspire_redact_text"]('file "requirements.txt" not found in the source folder', set(), "")
+    assert '"requirements.txt"' in text, text
+
+
+def test_the_redactor_still_hides_a_data_value_that_is_not_found_and_a_command_that_is_not_a_name(agent_ns):
+    """Must-keep: only a name-shaped command or file of a not-found message stays; a data value and free text stay hidden."""
+    for raw, secret in (('the value "Acme Holdings Ltd" not found in the lookup', "Acme Holdings Ltd"),
+                        ('the customer "acme_holdings" not found in the lookup', "acme_holdings"),
+                        ('command "Acme Holdings Ltd" not found', "Acme Holdings Ltd"),
+                        ('file "Q3 revenue plan.csv" is not found', "Q3 revenue plan.csv")):
+        text = agent_ns["inspire_redact_text"](raw, set(), "")
+        assert secret not in text, text

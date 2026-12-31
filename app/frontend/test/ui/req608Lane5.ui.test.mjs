@@ -1,4 +1,4 @@
-// REQ-608 lane 5: Build page header, Generate docs pages, Start review step, measure settings, App sample. One assertion per finding id (the TO state).
+// REQ-608 lane 5: Build page header, Strategy Docs pages, Start review step, measure settings, App sample. One assertion per finding id (the TO state).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

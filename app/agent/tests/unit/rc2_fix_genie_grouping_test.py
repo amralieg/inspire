@@ -91,3 +91,12 @@ def test_a_long_reason_without_a_table_is_cut_at_the_cap_on_a_word_and_ends_with
     cap = agent_ns["IMPLEMENT_SHORT_REASON_CHARS"]
     short = agent_ns["implement_short_reason"]("the build could not finish because " + "a very slow step kept waiting " * 20)
     assert short.endswith(" ...") and len(short) <= cap + 4 and not short[:-4].endswith(" ")
+
+
+def test_a_no_page_left_reason_keeps_the_page_problem_that_set_every_page_aside(agent_ns):
+    # REQ-1408 (REQ-1394): the cut at "; " dropped the page problem, so the status said only "no page is left to show"
+    problem = "page n01_u05: kpi cards reads a table that is not there"
+    reason = f"the App files do not hold together: no page is left to show; {problem}"
+    short = agent_ns["implement_short_reason"](reason)
+    assert short == reason, short
+    assert agent_ns["implement_short_reason"]("it stopped; then it ended. later") == "it stopped"

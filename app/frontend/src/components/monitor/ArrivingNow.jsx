@@ -54,7 +54,7 @@ export default function ArrivingNow({ useCases, live, empty, candidates = [], af
       {domains.length > 0 && (
         <div role="group" aria-label="Filter by domain" className="mb-3 flex flex-wrap gap-1.5">
           {domains.map(([name, n]) => (
-            <button key={name} type="button" data-domain-chip="" aria-pressed={active === name} onClick={() => setDomain(active === name ? '' : name)}
+            <button data-variant="secondary" key={name} type="button" data-domain-chip="" aria-pressed={active === name} onClick={() => setDomain(active === name ? '' : name)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-smooth ${
                 active === name ? 'border-text-primary bg-text-primary text-surface' : 'border-border text-text-secondary hover:bg-bg-subtle'}`}>
               {name}<span className="tabular-nums font-normal">{n}</span>

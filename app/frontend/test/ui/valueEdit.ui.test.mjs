@@ -43,6 +43,7 @@ test('B6: History lists the versions and Undo restores the earlier one on the ca
     const dialog = await openDialog(page);
     await goTo(dialog, 'terms');
     await calcNowFrom(dialog); // T-VAL-04: Accept and save closes the dialog, so the Save page (with History) is reached by Calculate now
+    await dialog.getByText('History and notes', { exact: true }).click();
     const rows = dialog.locator('[data-history-row]');
     await rows.first().waitFor({ timeout: 15000 });
     assert.equal(await rows.count(), 2);
@@ -95,4 +96,20 @@ test('B9: the box fits a 1280x800 window with no sideways scroll, and no new com
     const text = readFileSync(new URL(`../../src/components/${file}`, import.meta.url), 'utf8');
     for (const m of text.matchAll(/(?:w|min-w)-\[(\d+)px\]/g)) assert.ok(Number(m[1]) <= 1200, `${file} has ${m[0]}`);
   }
+});
+
+// REQ-770 / T-651-01 (D-C100-3): the value box Edit and the use case name Edit share one face: pencil plus the visible word Edit, same size and colour. Must fail on origin/dev: there the sizes and colours differ.
+test('REQ-770: the value Edit and the name Edit have the same face (size, colour, icon, the word Edit) and the value Edit still opens the value box', async () => {
+  const { ui, card, page } = await openCard(mountWith());
+  try {
+    const row = page.locator('[data-use-case-row]').filter({ hasText: 'Predict churn' });
+    const face = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { w: Math.round(r.width), h: Math.round(r.height), color: s.color, bg: s.backgroundColor, font: s.fontSize + s.fontWeight, text: el.innerText.trim(), icon: el.querySelectorAll('svg').length }; });
+    const value = await face(row.locator('[data-value-edit]'));
+    const name = await face(row.getByRole('button', { name: /^Rename / }));
+    assert.deepEqual(value, name, 'value Edit equals name Edit');
+    assert.equal(value.text, 'Edit', 'both show the word Edit');
+    assert.equal(value.icon, 1);
+    await card.getByRole('button', { name: 'Edit value' }).click(); // must-keep: still named and working
+    await page.getByRole('button', { name: 'Recalculate' }).waitFor();
+  } finally { await ui.close(); }
 });

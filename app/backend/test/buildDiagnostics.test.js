@@ -275,3 +275,13 @@ test('Report issue in a session of 600 use cases reads only this use case build 
     for (const source of ['- Job: ', '- Genie: ', '- App: ']) assert.ok(text.includes(source), `${source} in:\n${text.slice(0, 1500)}`);
   });
 });
+
+test('Report issue keeps a body-only or title-only issue and escapes it in the GitHub link (REQ-595d)', () => {
+  const bodyOnly = new URL(newIssueUrl({ body: 'a&b=c\nline 2' }));
+  assert.equal(bodyOnly.searchParams.get('title'), '', 'REQ-595d: a missing title stays empty');
+  assert.equal(bodyOnly.searchParams.get('body'), 'a&b=c\nline 2', 'REQ-595d: the body survives & = and newlines');
+  const titleOnly = new URL(newIssueUrl({ title: 'Build failed' }));
+  assert.equal(titleOnly.searchParams.get('title'), 'Build failed');
+  assert.equal(titleOnly.searchParams.get('body'), '');
+  assert.equal(newIssueUrl({}), 'https://github.com/amralieg/inspire/issues/new', 'an empty issue opens the blank form');
+});

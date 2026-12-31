@@ -1,0 +1,9 @@
+# c131 w7 features (REQ-143, 208, 299, 304, 305, 362). Every row was already on dev; no product code changed. Local runs green; serverless/GitHub CI proof and live walks still owed.
+REQ-143 ALREADY-ON-DEV app/frontend/test/ui/buildPolish.ui.test.mjs::"REQ-143 / RC7-C-05 the Build progress drawer floats over the page" (pass locally) | walk spec app/scripts/live_walk/walk143.mjs (not submitted)
+REQ-208 ALREADY-ON-DEV app/agent/tests/unit/rc2_p55_rename_proof_test.py::test_money_at_stake_is_gone_from_every_person_facing_source (+ v162_stake_words_test.py), 25 pass locally; text-scan row, no UI walk spec
+REQ-299 ALREADY-ON-DEV app/agent/tests/unit/req299_strategy_names_test.py::test_a_customer_goal_renames_an_aligned_use_case_to_the_customers_words (21 pass locally with rc2_p55)
+REQ-304 ALREADY-ON-DEV app/frontend/test/ui/start.ui.test.mjs::"REQ-304 the demo is the first row of Previous runs" (pass locally; REQ-577 later made the demo the first row of Previous runs, which still satisfies "not beside No data / Generated data") | walk spec app/scripts/live_walk/walk304.mjs (not submitted)
+REQ-305 ALREADY-ON-DEV app/frontend/test/ui/launchTableScope.ui.test.mjs::"REQ-305 a table picked under its schema..." plus schema-whole and catalog-whole cases (3 pass locally) | walk spec app/scripts/live_walk/walk305.mjs (not submitted)
+REQ-362 ALREADY-ON-DEV app/backend/test/relationships.test.js (25 pass) + app/frontend/test/ui/relationshipsSection.ui.test.mjs (8 pass) | walk spec app/scripts/live_walk/walk362.mjs (not submitted)
+NOTE test file names: only req299_strategy_names_test.py has the REQ id in its file name; the others carry the id in the test title or docstring (existing files, not renamed to avoid a duplicate implementation).
+NOTE walk specs are syntax-checked only (node --check), never run against an installed App.

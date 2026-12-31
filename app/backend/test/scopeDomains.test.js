@@ -74,3 +74,13 @@ test('BUG-C52-PROPOSE-502: domains/propose still fails cleanly after the one ret
   await assert.rejects(refused.run(), (err) => err.status === 502 && err.message === 'The model did not answer. Try again.');
   assert.equal(refused.calls(), 1);
 });
+
+test('BUG-C91-PROPOSE-502: a reply that corrects itself (several JSON objects with prose between) answers with the last object, not a 502', async () => {
+  const obj = (name, tables) => JSON.stringify({ domains: [{ name, closest: 'Customer', subdomains: [{ name: 'Order Flow', tables }] }] });
+  const content = `${obj('Sales', [1])}\n\nWait, a { brace in prose } and an empty list is not allowed; corrected:\n\n${obj('Sales', [1])}\n\nFinal answer:\n${JSON.stringify({ domains: [{ name: 'Sales', subdomains: [{ name: 'Order Flow', tables: [1] }, { name: 'Billing Run', tables: [2] }] }] })}`;
+  const t = { calls: 0 };
+  const { domains } = await propose({ chatModel: async () => { t.calls += 1; return { endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content } }] } } }; } },
+    { body: { business_name: 'Example Co', tables: [{ name: 'main.s.orders' }, { name: 'main.s.bills' }] } });
+  assert.equal(t.calls, 1, 'no retry needed');
+  assert.deepEqual(domains[0].subdomains.map((s) => s.name), ['Order Flow', 'Billing Run'], 'the last object wins');
+});

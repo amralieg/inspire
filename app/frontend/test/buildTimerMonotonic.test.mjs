@@ -54,3 +54,12 @@ test('the carried click start survives a reload of the tab, so the timer never r
     delete globalThis.sessionStorage;
   }
 });
+
+test('the click start holds when the server row moves on to running, and a server start before the click is left alone (REQ-395)', async () => {
+  const id = 'uc-timer-d';
+  await trackBuildSubmit({ use_case_id: id, use_case_name: 'Running' }, async () => ({ use_case_id: id, spec_version: 3 }), null, T0);
+  const running = { use_case_id: id, spec_version: 3, status: 'running', created_at: at(9) };
+  assert.equal(carriedStart(running, id).created_at, at(0), 'a running row of the same version still counts from the click');
+  const early = { use_case_id: id, spec_version: 3, status: 'queued', created_at: at(-5) };
+  assert.equal(carriedStart(early, id), early, 'a start earlier than the click is not moved forward');
+});

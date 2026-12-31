@@ -53,5 +53,5 @@ export function useCountUp(target, run, ms = 900) {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [target, run, ms]);
-  return run ? shown : target;
+  return run && Number.isFinite(target) ? shown : target;
 }

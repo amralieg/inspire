@@ -58,14 +58,11 @@ test('(g1) every use case has exactly one page and its kicker starts with its UC
   }
 });
 
-test('(g3) a valued use case page has the 3-year projection with Year 1..3 and low, likely, high; an unvalued one has none', () => {
+test('(g3) C178 (Amr, 28 Dec 2026: "only keep inspire score, feasibility and $value"): no use case page has the 3-year projection, valued or not', () => {
   const pages = ucPages(VARGS);
   for (const r of ROWS) {
     const p = pageOf(pages, String(r.No))[0].svg;
-    if (!values[r.No]) { assert.ok(!/class="pcard"/.test(p), `${r.No} is unvalued and has no projection`); continue; }
-    assert.ok(/class="pcard"/.test(p), `${r.No} has the projection card`);
-    const t = flat(p);
-    for (const w of ['Year 1', 'Year 2', 'Year 3', 'Low', 'Likely', 'High']) assert.ok(t.includes(w), `${r.No} projection shows ${w}`);
+    assert.ok(!/class="pcard"/.test(p) && !/class="proj"/.test(p), `${r.No} has no projection`);
   }
 });
 
@@ -74,7 +71,7 @@ test('(g4) no use case has a separate story page any more', () => {
   assert.ok(!agentPdfPages(VARGS).some((p) => /data-story=/.test(p.svg)));
 });
 
-test('(g2) a use case page holds the scores, the charts, Problem/Opportunity, Solution, Benefits, the facts box and the value box, all inside the page', { timeout: 300000 }, async () => {
+test('(g2) a use case page holds the scores (no chart, C178), Problem/Opportunity, Solution, Benefits, the facts box and the value box, all inside the page', { timeout: 300000 }, async () => {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true });
   try {
@@ -89,8 +86,8 @@ test('(g2) a use case page holds the scores, the charts, Problem/Opportunity, So
         for (const e of document.querySelectorAll('.content *:not(svg *):not(svg)')) { const b = e.getBoundingClientRect(); if (b.width && (b.right > 795 || b.bottom > 1124 || b.left < -1 || b.top < -1)) out += 1; }
         return { scores: q('table.chipsrow td'), charts: q('.ucharts svg'), proj: q('.pcard'), facts: q('table.kv'), stake: q('.stake'), labels, out, id: document.querySelector('.uc .kick')?.textContent.trim() };
       });
-      assert.ok(r.scores >= 4, `${r.id}: scores row`);
-      assert.ok(r.charts >= 1 && (r.charts >= 2 || r.proj === 1), `${r.id}: both charts or the projection`);
+      assert.ok(r.scores >= 2 && r.scores <= 3, `${r.id}: scores row holds only go/inspire Score, Feasibility (when known) and Value a year (C178): ${r.scores}`);
+      assert.ok(r.charts === 0 && r.proj === 0, `${r.id}: no chart and no projection (C178: only the three numbers)`);
       assert.ok(r.facts === 1 && r.stake === 1, `${r.id}: facts box and value box`);
       for (const l of ['problem/opportunity', 'solution', 'benefits']) assert.ok(r.labels.includes(l), `${r.id}: ${l}`);
       assert.equal(r.out, 0, `${r.id}: ${r.out} elements outside the page`);
@@ -123,7 +120,7 @@ test('(g5) the top of every use case page is tidy: score boxes equal and small, 
         };
       });
       const id = /data-uc="([^"]+)"/.exec(p.svg)?.[1];
-      assert.ok(r.n >= 4, `${id}: score boxes`);
+      assert.ok(r.n >= 2 && r.n <= 3, `${id}: score boxes (C178: go/inspire Score, Feasibility when known, Value a year): ${r.n}`);
       assert.equal(r.tops, 1, `${id}: same top`); assert.equal(r.heights, 1, `${id}: same height`);
       assert.deepEqual(r.wrap, [], `${id}: labels on one line`);
       assert.ok(r.rowH <= 56, `${id}: scores row ${r.rowH}px is no taller than 56px`);
@@ -165,4 +162,28 @@ test('RC2-W4-10: the At a glance Value box reads "N of M use cases", not a bare 
   assert.ok(box, 'an "N of M use cases" text on the At a glance page');
   const [, n, tot] = /(\d+) of (\d+)/.exec(box[0]);
   assert.ok(!flat(ig.svg).includes(`${n} / ${tot}`), `no bare "${n} / ${tot}" text`);
+});
+
+// REQ-593g-2 (Amr 30 Nov: "add projection to the same page too"): a crowded use case page keeps its projection and still fits the page (a live walk found it dropped). Fails before the fix.
+test('(g7) a crowded use case page has no 3-year projection (C178) and nothing runs off the page', { timeout: 300000 }, async () => {
+  const L = (n) => 'Customers who signed up in earlier cohorts may have become inactive and the business cannot tell. '.repeat(n);
+  const r0 = { ...ROWS[0], Statement: L(4), Solution: L(4), 'Business Value': L(4), 'Measures of Success': [L(4), L(3)], 'Financial Benefits': [L(3), L(3)], 'Non-Financial Benefits': [L(3), L(3)],
+    'Expected Key Results': [{ statement: 'Decrease the dormant customer count within two quarters.' }], KPIs: [{ name: 'Dormant Cohort Customer Count', direction: 'down', unit: 'count' }] };
+  const pages = agentPdfPages({ ...ARGS, useCases: [r0], values: { [r0.No]: values[ROWS[0].No] } }).filter((p) => p.kind === 'cards');
+  assert.equal(pages.length, 1, 'one page for the use case');
+  const t = flat(pages[0].svg);
+  assert.ok(!/class="pcard"/.test(pages[0].svg) && !/class="proj"/.test(pages[0].svg) && t.length > 0, 'no projection card on the page');
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    await page.setContent(`<html><body style="margin:0">${pages[0].svg}</body></html>`);
+    await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+    const out = await page.evaluate(() => {
+      let n = 0; const ct = document.querySelector('.content'); if (ct.scrollHeight > ct.clientHeight + 2) n += 1;
+      for (const e of document.querySelectorAll('.content *:not(svg *):not(svg)')) { const b = e.getBoundingClientRect(); if (b.width && (b.right > 795 || b.bottom > 1124 || b.left < -1 || b.top < -1)) n += 1; }
+      return n;
+    });
+    assert.equal(out, 0, `${out} elements outside the page`);
+  } finally { await browser.close(); }
 });

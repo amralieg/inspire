@@ -27,14 +27,14 @@ export default function RunDownloadMenu({ sessionId, session, settings, label })
   };
   return (
     <div data-run-download="" className="relative z-10 inline-block" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}>
-      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}
+      <button data-variant="secondary" type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}
         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-bg-subtle">
         <Download size={14} aria-hidden /> Download <ChevronDown size={14} aria-hidden />
       </button>
       {open && (
         <div ref={panelRef} role="menu" aria-label="Download this run" className="absolute end-0 top-full z-drawer mt-1 min-w-[14rem] rounded-md border border-border bg-surface py-1 shadow-lg">
           {RUN_DOWNLOADS.map(({ kind, label: text }) => (
-            <button key={kind} type="button" role="menuitem" data-run-download-kind={kind} aria-disabled={busy ? 'true' : undefined} onClick={() => pick(kind)}
+            <button data-variant="secondary" key={kind} type="button" role="menuitem" data-run-download-kind={kind} aria-disabled={busy ? 'true' : undefined} onClick={() => pick(kind)}
               className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-start text-sm text-text-primary hover:bg-bg-subtle focus:bg-bg-subtle focus:outline-none">
               {text}{busy === kind && <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" />}
             </button>

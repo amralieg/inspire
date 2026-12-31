@@ -149,6 +149,19 @@ test('a Discover run on 9 core tables and a big MVP build launch with parameters
   }
 });
 
+test('a demo launch with a description too long for the 10,000-character parameter limit is refused before any job exists, in plain words (REQ-617)', async () => {
+  const calls = [];
+  const fetcher = async (host, token, url) => { calls.push(url); return { ok: true, status: 200, json: async () => ({}), text: async () => '{}' }; };
+  const launch = (description) => triggerDemoDataPipeline(fetcher, () => 'https://h/run', 'https://h', 't', {
+    description, businessName: 'Acme Retail', inspireDatabase: 'main._inspire', sessionId: '42',
+    cluster_id: '', resolveWorkspaceNotebookObjectPath: async (host, token, p) => p,
+  });
+  await assert.rejects(() => launch('x'.repeat(12000)), (e) => e.statusCode === 400 && /description/i.test(e.message) && /characters/.test(e.message) && !/10000 characters/.test(e.message));
+  assert.deepEqual(calls, [], 'nothing is created for a refused launch');
+  await launch('A retailer with stores and an online shop'); // must keep: a normal description still launches
+  assert.ok(calls.length > 0);
+});
+
 test('a run whose parameters fit sends them as they are, with no reference and no row', async () => {
   const run = await launchRun();
   const sent = run.created[0].body.tasks[0].notebook_task.base_parameters;

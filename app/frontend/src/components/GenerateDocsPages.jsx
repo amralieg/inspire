@@ -6,6 +6,7 @@ import { INFOGRAPHIC_STYLES } from '../lib/docgen/infographicApi.js';
 import { DOC_PALETTES, DOC_STYLES, DOC_THEMES, resolveTheme } from '../lib/docgen/docStyles.js';
 import { DOCUMENT_LANGUAGE_CHOICES } from '../constants/documentLanguages.js';
 import { plural } from '../lib/plural.js';
+import { stepClass } from './WizardStepper';
 
 // REQ-503: the wizard's pages. Each is one short screen; the dialog shows one at a time.
 const KIND_INFO = {
@@ -38,11 +39,11 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
         <Sparkles size={14} className="shrink-0 text-db-red-fg" aria-hidden />
         <span className="min-w-0 truncate" title={names.join(', ')}>{shownNames.join(', ')}{names.length > shownNames.length ? ` and ${names.length - shownNames.length} more` : ''}</span>
       </p>
-      <ol className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto" aria-label="Steps" tabIndex={0}>
+      <ol className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto text-xs" aria-label="Steps" tabIndex={0} data-wizard-stepper="" data-wizard-stepper-layout="horizontal">
         {pages.map((p, i) => (
           <li key={p} data-docs-step={p} aria-current={p === pageId ? 'step' : undefined}
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${p === pageId ? 'bg-primary-solid text-white' : i < at || made ? 'bg-db-red-100 text-db-red-fg' : 'bg-bg-subtle text-text-secondary'}`}>
-            {(i < at || made) ? <Check size={14} aria-hidden /> : <span aria-hidden>{i + 1}</span>}{TITLES[p]}
+            className={`shrink-0 whitespace-nowrap rounded-full ${stepClass(i, made ? pages.length : at)}`}>
+            <span className="inline-flex items-center gap-1 px-1 py-1">{(i < at || made) ? <Check size={14} aria-hidden /> : <span aria-hidden>{i + 1}</span>}{TITLES[p]}</span>
           </li>
         ))}
       </ol>
@@ -52,15 +53,16 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
 
 export function DocumentsPage({ options, set, single = false }) {
   const each = options.layout === 'each';
-  const offered = kindsForLayout(options.layout);
+  const offered = kindsForLayout(options.layout); // the three overall cards stay Excel, PDF and PowerPoint (decided docs#7); the selection infographic is the checkbox below
   // C28 (REQ-570): overall documents are Excel, PDF and PowerPoint; one document per use case also offers the infographic and Word.
-  const pickScope = (layout) => set({ layout, kinds: kindsOnLayout(options.kinds, layout) });
+  const pickScope = (layout) => set({ layout, kinds: kindsOnLayout(options.kinds, layout), selectionInfographic: false });
+  const pickSelectionInfographic = () => { const on = !options.selectionInfographic; set({ selectionInfographic: on, kinds: on ? [...options.kinds.filter((k) => k !== 'infographic'), 'infographic'] : options.kinds.filter((k) => k !== 'infographic') }); }; // REQ-620
   return (
     <div className="space-y-3">
       {!single && <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Documents for">
         <span className="text-sm font-semibold text-text-primary" aria-hidden>Documents for</span>
         {[['one', 'Overall', 'All selected use cases together', Layers], ['each', 'Each use case', 'One document per use case, with the infographic', LayoutGrid]].map(([v, label, hint, Icon]) => (
-          <button key={v} type="button" role="radio" aria-checked={options.layout === v} data-doc-scope={v} title={hint} onClick={() => pickScope(v)}
+          <button data-variant="secondary" key={v} type="button" role="radio" aria-checked={options.layout === v} data-doc-scope={v} title={hint} onClick={() => pickScope(v)}
             className={`${card(options.layout === v)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{label}</button>
         ))}
       </div>}
@@ -70,7 +72,7 @@ export function DocumentsPage({ options, set, single = false }) {
           const { label, hint, Icon } = info;
           const on = options.kinds.includes(id);
           return (
-            <button key={id} type="button" role="checkbox" aria-checked={on} data-doc-kind={id} onClick={() => set({ kinds: toggle(options.kinds, id) })} className={`${card(on)} flex items-start gap-3`}>
+            <button data-variant="secondary" key={id} type="button" role="checkbox" aria-checked={on} data-doc-kind={id} onClick={() => set({ kinds: toggle(options.kinds, id) })} className={`${card(on)} flex items-start gap-3`}>
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-primary-solid text-white' : 'bg-bg-subtle text-text-secondary'}`}><Icon size={20} aria-hidden /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-text-primary">{label}</span>
@@ -80,6 +82,7 @@ export function DocumentsPage({ options, set, single = false }) {
           );
         })}
       </div>
+      {!each && <label className="flex cursor-pointer items-center gap-2 text-sm text-text-primary"><input type="checkbox" data-selection-infographic checked={options.selectionInfographic === true} onChange={pickSelectionInfographic} />Also make one picture per selected use case</label>}
     </div>
   );
 }
@@ -94,7 +97,7 @@ export function LayoutPage({ options, set, eachApplies, count, single = false })
         <legend className="text-sm font-bold text-text-primary">How many files</legend>
         {[['one', 'One file for all selected', `All ${plural(count, 'use case')} together`, Files], ['each', 'One file for each use case', `${plural(count, 'file')} for each document type`, File]].map(([v, label, hint, Icon]) => (
           <label key={v} className={`${card(options.layout === v)} flex cursor-pointer items-start gap-3`}>
-            <input type="radio" name="docs-layout" value={v} checked={options.layout === v} onChange={() => set({ layout: v, kinds: kindsOnLayout(options.kinds, v) })} className="mt-1" />
+            <input type="radio" name="docs-layout" value={v} checked={options.layout === v} onChange={() => set({ layout: v, kinds: kindsOnLayout(options.kinds, v), selectionInfographic: false })} className="mt-1" />
             {chip(options.layout === v, Icon)}
             <span><span className="block text-sm font-bold text-text-primary">{label}</span><span className="block text-xs text-text-secondary">{hint}</span></span>
           </label>
@@ -110,12 +113,12 @@ export function LayoutPage({ options, set, eachApplies, count, single = false })
               {DOCUMENT_LANGUAGE_CHOICES.filter((c) => c === l || !languages.includes(c)).map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
             {languages.length > 1 && (
-              <button type="button" aria-label={`Remove ${l}`} onClick={() => set({ languages: languages.filter((_, j) => j !== i) })} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={14} aria-hidden /></button>
+              <button data-variant="secondary" type="button" aria-label={`Remove ${l}`} onClick={() => set({ languages: languages.filter((_, j) => j !== i) })} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={14} aria-hidden /></button>
             )}
           </div>
         ))}
         {free && (
-          <button type="button" onClick={() => set({ languages: [...languages, free] })} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle">
+          <button data-variant="secondary" type="button" onClick={() => set({ languages: [...languages, free] })} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle">
             <Plus size={14} aria-hidden /> Add a language
           </button>
         )}
@@ -132,7 +135,7 @@ export function IncludePage({ options, set }) {
         const on = options.blocks.includes(b.id);
         const Icon = BLOCK_ICONS[b.id] || Lightbulb;
         return (
-          <button key={b.id} type="button" role="checkbox" aria-checked={on} data-doc-block={b.id} onClick={() => set({ blocks: toggle(options.blocks, b.id) })} className={`${card(on)} flex items-start gap-2 py-2`}>
+          <button data-variant="secondary" key={b.id} type="button" role="checkbox" aria-checked={on} data-doc-block={b.id} onClick={() => set({ blocks: toggle(options.blocks, b.id) })} className={`${card(on)} flex items-start gap-2 py-2`}>
             {chip(on, Icon)}
             <span className="min-w-0"><span className="block text-sm font-semibold text-text-primary">{b.label}</span><span className="block text-xs text-text-secondary">{b.hint}</span></span>
           </button>
@@ -153,12 +156,12 @@ export function InfographicPicker({ options, set, recommendAi = false }) {
             <span className="text-sm font-semibold text-text-primary" aria-hidden>Infographic</span>
             {ORIENTATIONS.map((o) => {
               const Icon = ORIENTATION_ICONS[o.id];
-              return <button key={o.id} type="button" role="radio" aria-checked={(options.orientation || 'landscape') === o.id} data-doc-orientation={o.id} onClick={() => set({ orientation: o.id })} className={`${card((options.orientation || 'landscape') === o.id)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{o.label}</button>;
+              return <button data-variant="secondary" key={o.id} type="button" role="radio" aria-checked={(options.orientation || 'landscape') === o.id} data-doc-orientation={o.id} onClick={() => set({ orientation: o.id })} className={`${card((options.orientation || 'landscape') === o.id)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{o.label}</button>;
             })}
           </div>
           {/* C29 (REQ-571): "Let the AI choose" (the default) picks the concept per use case; choosing one of the 12 forces it. Thumbnails are drawn by the library for the chosen orientation. */}
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Infographic style">
-            <button type="button" role="radio" aria-checked={!options.infographicStyle} data-doc-infographic-style="" onClick={() => set({ infographicStyle: '' })} className={`${card(!options.infographicStyle)} py-2`}>
+            <button data-variant="secondary" type="button" role="radio" aria-checked={!options.infographicStyle} data-doc-infographic-style="" onClick={() => set({ infographicStyle: '' })} className={`${card(!options.infographicStyle)} py-2`}>
               <span className="flex items-center gap-1.5 text-xs font-bold text-text-primary"><Sparkles size={14} aria-hidden />Let the AI choose</span>
               <span className="block text-xs text-text-secondary">The best concept for each use case</span>
               {recommendAi && <Recommended best={{ id: 'ai' }} id="ai" why={false} />}
@@ -167,7 +170,7 @@ export function InfographicPicker({ options, set, recommendAi = false }) {
               const on = options.infographicStyle === s.id;
               const pic = (s.thumbnails && s.thumbnails[options.orientation || 'landscape']) || s.thumbnail || '';
               return (
-                <button key={s.id} type="button" role="radio" aria-checked={on} data-doc-infographic-style={s.id} onClick={() => set({ infographicStyle: s.id })} className={`${card(on)} py-2`} title={s.description}>
+                <button data-variant="secondary" key={s.id} type="button" role="radio" aria-checked={on} data-doc-infographic-style={s.id} onClick={() => set({ infographicStyle: s.id })} className={`${card(on)} py-2`} title={s.description}>
                   {pic && <img data-doc-infographic-thumb="" src={pic.startsWith('data:') ? pic : thumbOf(pic)} alt="" className="mb-1 max-h-44 w-auto rounded border border-border" />}
                   <span className="block text-xs font-bold text-text-primary">{s.name}</span>
                 </button>
@@ -189,7 +192,7 @@ export function LayoutStepPage({ kind, options, set }) {
           {LAYOUT_CHOICES.map((c) => {
             const Icon = c.id === 'infographic' ? ImageIcon : LayoutTemplate;
             return (
-              <button key={c.id} type="button" role="radio" aria-checked={mine === c.id} data-doc-layout={c.id} onClick={() => set({ layouts: { ...options.layouts, [kind]: c.id } })} className={`${card(mine === c.id)} flex items-start gap-3`}>
+              <button data-variant="secondary" key={c.id} type="button" role="radio" aria-checked={mine === c.id} data-doc-layout={c.id} onClick={() => set({ layouts: { ...options.layouts, [kind]: c.id } })} className={`${card(mine === c.id)} flex items-start gap-3`}>
                 {chip(mine === c.id, Icon)}
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold text-text-primary">{c.label}</span>
@@ -224,7 +227,7 @@ export function StylePage({ options, set, svg, thumbs = {} }) {
             {DOC_THEMES.map((t) => {
               const Icon = THEME_ICONS[t.id] || Sun;
               return (
-                <button key={t.id} type="button" role="radio" aria-checked={(options.theme || 'light') === t.id} data-doc-theme={t.id} onClick={() => set({ theme: t.id })} className={`${card((options.theme || 'light') === t.id)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{t.label}</button>
+                <button data-variant="secondary" key={t.id} type="button" role="radio" aria-checked={(options.theme || 'light') === t.id} data-doc-theme={t.id} onClick={() => set({ theme: t.id })} className={`${card((options.theme || 'light') === t.id)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{t.label}</button>
               );
             })}
           </div>
@@ -232,7 +235,7 @@ export function StylePage({ options, set, svg, thumbs = {} }) {
         </div>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Style">
           {DOC_STYLES.map((s) => (
-            <button key={s.id} type="button" role="radio" aria-checked={options.style === s.id} data-doc-style={s.id} onClick={() => set({ style: s.id })} className={`${card(options.style === s.id)} py-2`}>
+            <button data-variant="secondary" key={s.id} type="button" role="radio" aria-checked={options.style === s.id} data-doc-style={s.id} onClick={() => set({ style: s.id })} className={`${card(options.style === s.id)} py-2`}>
               {thumbs[s.id] && <img data-doc-style-thumb="" src={thumbOf(thumbs[s.id])} alt="" className="mb-1 aspect-[4/3] w-full rounded border bg-white border-border" />}
               <span className="flex gap-1" aria-hidden>{s.accents.map((c, i) => <span key={i} className="h-2.5 w-5 rounded-full" style={{ background: c }} />)}</span>
               <span className="mt-1 block text-xs font-bold text-text-primary">{s.label}</span>
@@ -241,7 +244,7 @@ export function StylePage({ options, set, svg, thumbs = {} }) {
         </div>
         <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Color palette">
           {DOC_PALETTES.map((p) => (
-            <button key={p.id} type="button" role="radio" aria-checked={options.palette === p.id} data-doc-palette={p.id} onClick={() => set({ palette: p.id })} className={`${card(options.palette === p.id)} flex items-center gap-2 px-2 py-1.5`}>
+            <button data-variant="secondary" key={p.id} type="button" role="radio" aria-checked={options.palette === p.id} data-doc-palette={p.id} onClick={() => set({ palette: p.id })} className={`${card(options.palette === p.id)} flex items-center gap-2 px-2 py-1.5`}>
               <span className="flex" aria-hidden>{p.colors.map((c, i) => <span key={i} className="-me-1 h-4 w-4 rounded-full border border-surface" style={{ background: c }} />)}</span>
               <span className="text-xs font-semibold text-text-primary">{p.label}</span>
             </button>
@@ -282,7 +285,7 @@ export function VibePage({ options, set }) {
         <p className="text-xs text-text-secondary">Optional. Your words guide the wording of the documents. Click an example to use it.</p>
         <div className="flex flex-wrap gap-2">
           {VIBE_EXAMPLES.map((ex, i) => (
-            <button key={i} type="button" data-docs-vibe-example={i} onClick={() => set({ vibe: ex })} className="rounded-full border border-border px-3 py-1 text-start text-xs text-text-secondary hover:bg-bg-subtle">{ex}</button>
+            <button data-variant="secondary" key={i} type="button" data-docs-vibe-example={i} onClick={() => set({ vibe: ex })} className="rounded-full border border-border px-3 py-1 text-start text-xs text-text-secondary hover:bg-bg-subtle">{ex}</button>
           ))}
         </div>
       </div>
@@ -297,7 +300,7 @@ export function VibePage({ options, set }) {
             <>
               <img data-docs-logo-preview="" src={logo.dataUrl} alt={`Logo ${logo.name}`} className="h-12 min-h-8 min-w-8 max-w-32 rounded border border-border bg-surface object-contain p-1" />
               <span className="text-xs text-text-secondary">{logo.name}</span>
-              <button type="button" onClick={() => set({ logo: null })} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle" aria-label="Remove logo"><X size={14} aria-hidden /></button>
+              <button data-variant="secondary" type="button" onClick={() => set({ logo: null })} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle" aria-label="Remove logo"><X size={14} aria-hidden /></button>
             </>
           )}
         </div>
@@ -320,7 +323,7 @@ export function ColumnsPage({ options, set }) {
         const rest = options.columns.filter((id) => !g.columns.includes(id));
         return (
           <div key={g.id} data-doc-group-box={g.id} className="space-y-1.5">
-            <button type="button" role="checkbox" aria-checked={state} data-doc-group={g.id} onClick={() => pick(state === 'true' ? rest : [...rest, ...g.columns])} className="flex items-center gap-2 text-start">
+            <button data-variant="secondary" type="button" role="checkbox" aria-checked={state} data-doc-group={g.id} onClick={() => pick(state === 'true' ? rest : [...rest, ...g.columns])} className="flex items-center gap-2 text-start">
               <span className={tick(state !== 'false')} aria-hidden>{state === 'mixed' && <span className="block h-0.5 w-2.5 translate-y-[6px] bg-white mx-auto" />}</span>
               <span className="text-sm font-bold text-text-primary">{g.label}</span>
               <span className="text-xs text-text-secondary">{n} of {g.columns.length}</span>
@@ -329,7 +332,7 @@ export function ColumnsPage({ options, set }) {
               {g.columns.map((id) => {
                 const on = options.columns.includes(id);
                 return (
-                  <button key={id} type="button" role="checkbox" aria-checked={on} data-doc-column={id} onClick={() => pick(toggle(options.columns, id))} className={`${card(on)} flex items-center gap-2 py-2`}>
+                  <button data-variant="secondary" key={id} type="button" role="checkbox" aria-checked={on} data-doc-column={id} onClick={() => pick(toggle(options.columns, id))} className={`${card(on)} flex items-center gap-2 py-2`}>
                     <span className={tick(on)} aria-hidden /><span className="text-sm font-semibold text-text-primary">{label[id]}</span>
                   </button>
                 );

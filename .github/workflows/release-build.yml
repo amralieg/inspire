@@ -49,9 +49,12 @@ jobs:
           cd app/agent && python3 release/build_assets.py --out "$RUNNER_TEMP/assets" --probe "$RUNNER_TEMP/probe.json" --cache "$RUNNER_TEMP/cache"
           mkdir -p "$RUNNER_TEMP/assets_dir" && tar -xf "$RUNNER_TEMP/assets/inspire-assets.tar" -C "$RUNNER_TEMP/assets_dir"
       - name: Build the release files
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
+          [ -n "$TAG" ] || { echo "release-build: no release tag; refusing to build"; exit 1; }
           mkdir -p "$RUNNER_TEMP/src" && git archive "${{ github.sha }}" | tar -x -C "$RUNNER_TEMP/src"
-          cd "$RUNNER_TEMP/src/app" && python3 installer/release.py build --assets "$RUNNER_TEMP/assets_dir" --out "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/src/app" && python3 installer/release.py build --assets "$RUNNER_TEMP/assets_dir" --out "$RUNNER_TEMP/release" --tag "$TAG"
           ls -l "$RUNNER_TEMP/release"
       - name: The tag names the version the release carries
         env:

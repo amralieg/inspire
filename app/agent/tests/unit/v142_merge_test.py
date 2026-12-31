@@ -189,8 +189,8 @@ def test_a_merged_app_adds_this_page_keeps_the_other_pages_and_the_hosts_access_
     ours = json.loads(files["pages/n01_u01_s5150.json"])
     assert ours["use_case_id"] == "N01-U01" and ours["title"] == "Predict churn", "REQ-063: the page title is the use case name"
     assert seen["checked"] == [(_without_requirements(files), "wh1")], "one App check runs over every page before the deploy"
-    assert files["requirements.txt"] == ""
-    assert {"main.inspire.sales_out", "main.s.stores", "main.inspire.churn_out", "main.s.orders"} <= set(reads)
+    assert files["requirements.txt"] == "fastapi\nuvicorn\n"
+    assert {"main.inspire.sales_out", "main.s.stores", "main.inspire.churn_out"} <= set(reads) and "main.s.orders" not in set(reads)
     assert space_id == "gA"
     note = "App: this page uses the style, layout, palette and mode of the App sales-desk"
     assert fields["_notes"] == [note] and fields["_asset"] == {"merged_into": "sales-desk", "page": "n01_u01_s5150"}
@@ -532,6 +532,22 @@ def test_a_merged_app_deploys_into_the_hosts_folder_without_retagging_it_and_gra
     assert inst.genie_grants == [("genie", "gA", [{"type": "service_principal", "name": "sp-7"}], "CAN_RUN")]
 
 
+def test_a_merged_app_grants_its_service_principal_can_run_on_every_pages_genie_space_REQ_1469(agent_ns, sdk_stub):
+    # Walk 360008879991461: a page of another use case names its own Genie space; only the redeployed use case's space got the grant, so
+    # readiness, preview and validation failed with 'Unable to get space [...]: App SP ... has no read permission'.
+    answers = [dict(HOST_APP), {"deployment_id": "dep1", "status": {"state": "SUCCEEDED"}}, {"url": "https://sales-desk.example/"}]
+    inst, context, calls, imported = _deploy_inspire(agent_ns, answers)
+    context["app_host"] = dict(agent_ns["implement_app_host"]("sales-desk"), merged=True, source=SOURCE)
+    files = {"inspire_app.json": json.dumps({"genie": {"space_id": "gHost"}}),
+             "pages/n01_u01_s5150.json": json.dumps({"genie": {"space_id": "gA"}}),
+             "pages/n02_u02_s5151.json": json.dumps({"genie": {"space_id": "gOther"}}),
+             "pages/n03_u03_s5152.json": json.dumps({"genie": None}), "pages/n04.json": "not json"}
+    inst._implement_deploy_app(context, "sales-desk", files, ["main.inspire.churn_out"], "gA", poll_s=0)
+    sp = [{"type": "service_principal", "name": "sp-7"}]
+    assert inst.genie_grants == [("genie", g, sp, "CAN_RUN") for g in ("gA", "gHost", "gOther")]
+    assert agent_ns["implement_app_space_ids"]({"inspire_app.json": json.dumps({"genie": {"space_id": "pending"}})}) == []
+
+
 @pytest.mark.parametrize("answer,needle", [
     (RuntimeError("RESOURCE_DOES_NOT_EXIST: app sales-desk"), "the App sales-desk this use case is added to was deleted while go/inspire "
                                                               "built its page"),
@@ -595,7 +611,7 @@ def test_a_look_only_edit_rewrites_the_app_settings_and_redeploys_without_genie(
     assert json.loads(deployed["pages/n01_u01.json"]) == dict(own_page, title="Predict churn"), (
         "the App's own page carries the use case name, as implement_app_renamed sets it (names lane, rc7_app_rename_test)")
     assert json.loads(deployed["pages/n01_u02.json"]) == merged_page
-    assert inst.checked == [_without_requirements(deployed)] and deployed["requirements.txt"] == ""
+    assert inst.checked == [_without_requirements(deployed)] and deployed["requirements.txt"] == "fastapi\nuvicorn\n"
     assert {"main.inspire.sales_out", "main.s.stores", "main.inspire.churn_out"} <= set(reads)
     messages = [e.get("message") for e in inst.emitted]
     assert ("only the look, data backend or SQL warehouse changed: go/inspire rewrites the App settings and redeploys it, without Genie"
@@ -1008,3 +1024,17 @@ def test_a_use_case_whose_pages_live_in_another_app_adds_its_people_to_it_and_re
                                          {"group_name": "users", "permission_level": "CAN_USE"}]}], \
         "only this use case's people are added; the App's other users are never part of the change"
     assert not any(method in ("PUT", "DELETE") and "permissions" in path for method, path, _b in calls)
+
+
+def test_req1421_a_build_into_an_app_whose_page_table_another_principal_owns_is_refused_naming_the_table(agent_ns, tmp_path, monkeypatch):
+    page = dict(_host_page(agent_ns), result_table="main.inspire.sales_out")
+    files = _host_files(agent_ns, tmp_path, pages=[page])
+    inst, context, seen, _calls = _merge_flow(agent_ns, tmp_path, monkeypatch, files=files)
+    inst._implement_principal = lambda: "build-principal"
+    inst._implement_table_owner = lambda table: "another-principal"
+    with pytest.raises(_blocked(agent_ns), match="the App sales-desk holds pages whose tables another principal owns \\(main.inspire.sales_out is owned by another-principal\\)"):
+        inst._implement_app(context, None)
+    assert seen["deployed"] == [], "nothing is deployed to an App whose tables this build cannot grant"
+    inst._implement_table_owner = lambda table: "build-principal"
+    inst._implement_app(context, None)
+    assert seen["deployed"], "the same App with the build's own tables is built"

@@ -165,6 +165,8 @@ test('the Monitor shows an amber Completed with a warning when no use case meets
     assert.equal(await card.getAttribute('data-status'), 'warning');
     assert.match(await card.getAttribute('class'), /bg-warning-bg/);
     assert.doesNotMatch(await card.getAttribute('class'), /bg-success-bg/);
+    // the count line reads "Counting use cases..." until the figures arrive: wait for them, then assert the same text
+    await page.waitForFunction((w) => document.querySelector('[data-testid="monitor-bar-counts"]')?.textContent.trim() === w, '0 of 6 use cases meet your High bar', { timeout: 10000 }).catch(() => {});
     assert.equal(await card.locator('[data-testid="monitor-bar-counts"]').innerText(), '0 of 6 use cases meet your High bar');
     assert.equal((await card.innerText()).split('0 of 6 use cases meet your High bar').length - 1, 1, 'the count appears once on the card (REQ-165)');
     assert.match(await card.locator('[data-testid="monitor-empty-tables"]').innerText(),
@@ -172,6 +174,17 @@ test('the Monitor shows an amber Completed with a warning when no use case meets
     assert.equal(await card.getByText('go/inspire finished this run.', { exact: true }).count(), 0);
     assert.equal(await page.getByText('Run completed', { exact: true }).count(), 0);
     assert.doesNotMatch(await page.locator('body').innerText(), /\[object Object\]/);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-1223: the Monitor Add-sample-rows link is a target at least 24 px tall', async () => {
+  const ui = await openUi('monitor', { results: NONE_MEET, useCases: [] }, '&run=none', { mount: monitorBackend(NONE_MEET) });
+  try {
+    const link = ui.page.locator('[data-testid="monitor-empty-tables"]').getByRole('button', { name: 'Add sample rows on the Generate data page' });
+    await link.waitFor({ timeout: 10000 });
+    assert.ok((await link.boundingBox()).height >= 24);
   } finally {
     await ui.close();
   }
@@ -199,6 +212,8 @@ test('the Monitor stays green when the bar is met, and still shows how many were
     const card = page.locator('[data-testid="monitor-status"]');
     await card.getByText('Completed', { exact: true }).waitFor({ timeout: 10000 });
     assert.equal(await card.getAttribute('data-status'), 'success');
+    // the count line reads "Counting use cases..." until the figures arrive: wait for them, then assert the same text
+    await page.waitForFunction((w) => document.querySelector('[data-testid="monitor-bar-counts"]')?.textContent.trim() === w, '3 of 6 use cases meet your High bar', { timeout: 10000 }).catch(() => {});
     assert.equal(await card.locator('[data-testid="monitor-bar-counts"]').innerText(), '3 of 6 use cases meet your High bar');
     assert.equal(await card.locator('[data-testid="monitor-empty-tables"]').count(), 0);
   } finally {

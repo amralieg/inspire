@@ -464,3 +464,13 @@ def test_the_build_names_each_unfixed_defect_once_with_who_could_not_fix_it(agen
     message = inst.updates[-1]["status_message"]
     assert f"AI reasoning: Genie could not fix this in 3 build rounds: {summary}" in message
     assert f"Notebook: Genie could not fix this in 3 build rounds: {gate}" in message
+
+
+def test_a_notebook_export_with_a_non_object_cell_is_read_without_an_attribute_error(agent_ns):
+    """REQ-213: cells that are not objects are skipped by every reader instead of raising 'str' has no attribute 'get'."""
+    exported = json.dumps({"cells": ["stray text", {"cell_type": "code", "source": ["x = 1\n"]}]})
+    assert agent_ns["implement_retable_cells"](exported, {}, set()) is not None
+    inst = _flow_inspire(agent_ns, [])
+    inst._implement_export_text = lambda path: exported
+    assert inst._implement_genie_cells("/W/nb", "to test") is not None
+    assert inst._implement_cell_texts(exported) is not None

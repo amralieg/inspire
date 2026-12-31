@@ -167,3 +167,33 @@ def test_AT1_C39_a_source_whose_scope_view_name_the_build_shortened_is_still_gat
     assert f"FROM {source} LIMIT 0" in probed, f"SEC-01: the viewer must be probed on the source: {viewer.sql[:3]}"
     other = "main._inspire." + "__".join(["main_pricing_loss_desk"] + [f"uc{n:02d}_s1796195023323623626__implement_scope" for n in range(1, 5)])
     assert not s.app_uses(other), "SEC-01: a different long source must not match another source's shortened view"
+
+
+def test_AT1_C82_403_an_mvp_app_that_lists_its_source_and_whose_page_reads_only_the_result_table_is_gated_on_the_source_not_refused(tmp_path):
+    # C82-MVPAPP-403 (REQ-1229): the Build MVP lists the table it read as the App's `sources`, but its page reads the result table, so no page
+    # names the source and the list filtered to empty: every route answered "does not list the tables it reads". The gate probes the listed source.
+    source = "main.s.customers"
+    page = copy.deepcopy(PAGE)
+    page["datasets"] = [dict(d, sql=f"SELECT * FROM {OPEN}") for d in page["datasets"]]
+    page["result_table"] = OPEN
+    s, _sp, viewer = inside_shell(tmp_path, reads=True, sources=(source,), host=None)
+    s.pages = [page]
+    assert not s.app_uses(source)
+    status, out = call(s, "GET", "app", None, HEADERS, None)
+    assert status == 200, f"C82-MVPAPP-403: the gate refused an MVP App whose listed source no page names: {str(out)[:300]}"
+    assert f"FROM {source} LIMIT 0" in " ".join(sql for sql, _p, _l in viewer.sql).replace("`", ""), viewer.sql[:3]
+    # must still fail closed: nothing listed, or no page reads anything at all
+    s.settings["sources"] = []
+    assert call(s, "GET", "app", None, HEADERS, None)[0] == 403
+    s.settings["sources"] = [source]
+    s.pages = [dict(page, datasets=[], result_table=OPEN)]
+    assert call(s, "GET", "app", None, HEADERS, None)[0] == 403
+
+
+def test_AT1_C82_403_an_unreadable_listed_source_of_an_mvp_app_is_still_refused_to_the_viewer(tmp_path):
+    page = copy.deepcopy(PAGE)
+    page["datasets"] = [dict(d, sql=f"SELECT * FROM {OPEN}") for d in page["datasets"]]
+    s, _sp, _viewer = inside_shell(tmp_path, reads=False, sources=(LOCKED,), host=None)
+    s.pages = [page]
+    status, out = call(s, "GET", "app", None, HEADERS, None)
+    assert status == 403 and out.get("tables") == [LOCKED], str(out)[:300]

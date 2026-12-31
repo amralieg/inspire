@@ -141,7 +141,7 @@ test('(d) one value slide: the total, the value per domain and the top use cases
   assert.ok(s.text.includes('Cover a quiet domain') && s.text.includes('Value not calculated yet'), 'a use case with no value says so');
 });
 
-test('(e) right-to-left languages build, and Generate docs (the pptx kind) uses the agent deck', async () => {
+test('(e) right-to-left languages build, and Strategy Docs (the pptx kind) uses the agent deck', async () => {
   const ar = await slidesOf(await buildAgentPptx({ ...ARGS, language: 'Arabic', translated: { 'story|purpose|0': 'هذا الكتالوج يعرض حالات الاستخدام.' } })); // REQ-667: the purpose slide is built in another language only when its translation came back
   assert.equal(ar.length, slides.length);
   assert.equal(typeof globalThis.document, 'undefined');
@@ -275,5 +275,13 @@ test('(C47-CUJ-B-BUG-05, REQ-503, REQ-570) a non-design style (Midnight, Violet,
     const b = await buildAgentPptx({ ...ARGS, theme, vibe: 'plain and short' });
     assert.ok(b.length > 1000, `${style} deck is built`);
     assert.match(await slideXml(b, 'cover'), new RegExp(`typeface="${theme.font.split(',')[0]}"`));
+  }
+});
+
+test('REQ-593g: each use case slide has the use case ID in its title', () => {
+  const outline = agentPptxSlides(ARGS);
+  for (const uc of UCS) {
+    const slide = outline.find((s) => s.key === displayId(uc.No));
+    assert.ok(slide.title.includes(displayId(uc.No)), `${uc.No} slide title "${slide.title}" carries its ID`);
   }
 });

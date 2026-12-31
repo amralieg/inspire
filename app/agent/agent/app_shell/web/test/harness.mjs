@@ -12,6 +12,7 @@ const INBOX_ROWS = 50;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(HERE, '..', 'dist');
+export { GENIE_OFF } from './genieWalk.mjs';
 export const SRC = join(HERE, '..', 'src');
 export const APP_JS = join(HERE, '..', 'dist', 'assets', 'app.js');
 export const fileNames = (dir) => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
@@ -82,7 +83,7 @@ export function appInfo(overrides = {}, pages = 1, pageChanges = {}, example = '
   };
   const out = execFileSync('python3', ['-c', APP_INFO, join(REPO, 'agent', 'app_shell', 'server'), join(REPO, 'agent', 'app_shell', example),
     JSON.stringify(settings), String(pages), JSON.stringify(pageChanges)], { encoding: 'utf8' });
-  return JSON.parse(out);
+  return { ...JSON.parse(out), mvp_acknowledged: true };
 }
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2025, 10 + i, 1)).toISOString().slice(0, 10));

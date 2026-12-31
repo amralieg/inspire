@@ -10,9 +10,12 @@
 // A run is launched through deps.launchRun (the launch form's own checks and job). The job gets 14_session_id and one "- RUN PLAN: <plan_id>" line
 // in 08_generation_instructions; the plan itself stays in the store and is never sent inline. At most MAX_RUNNING runs run per session.
 const schema = require('../../shared/run_plan.schema.json');
-const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('./inspireJobParams');
+const { isMissingTableError } = require('./inspireFeedback');
+const LB = require('./launchBoard');
+const { INSPIRE_NOTEBOOK_WIDGET_KEYS, narrowTableScopeToPicks } = require('./inspireJobParams');
 const { isMissingColumnError } = require('./inspireImplement');
 const { parseExactJson } = require('./exactJson');
+const { grantsAreHeld, runHeld } = require('./requestPerson');
 const { plural } = require('./plural');
 const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
@@ -21,6 +24,7 @@ const TABLE = '__inspire_run_plans';
 const STEP_TABLE = '__inspire_step';
 const LEDGER = '__inspire_step_ledger';
 const LINE = '- RUN PLAN: ';
+const planIdOf = (params) => { const hit = String((params && params['08_generation_instructions']) || '').split('\n').find((l) => l.startsWith(LINE)); return hit ? hit.slice(LINE.length).trim() : ''; };
 const IMPLEMENT_TABLE = '__inspire_implement';
 const FINISHED = ['done', 'failed', 'cancelled'];
 const LABELS = { running: 'Running', queued: 'Enqueued', done: 'Completed', archived: 'Archived', failed: 'Failed', cancelled: 'Cancelled', deferred: 'Deferred', planned: 'Planned' };
@@ -31,7 +35,7 @@ const RUN_COST_BASELINE = { hours_per_table: 2, hourly_rate: 100 };
 const LLM_USD_PER_MTOK = [['claude-opus', { input: 5, output: 25 }], ['claude-sonnet', { input: 3, output: 15 }], ['claude-haiku', { input: 1, output: 5 }]];
 const CACHE_READ_X = 0.1;
 const CACHE_WRITE_X = 1.25;
-// Serverless Jobs compute list price per DBU (https://www.databricks.com/product/pricing/jobs) and an ASSUMED consumption per hour of run time: the Jobs API does not report DBUs,
+// Serverless Jobs compute list price per DBU and an ASSUMED consumption per hour of run time: the Jobs API does not report DBUs,
 // so this is an estimate (the App does not read the billing tables). Another compute type (a classic cluster bills by node type and count) is not priced.
 const DBU_RATES = { serverless: { usd_per_dbu: 0.35, dbu_per_hour: 4 } };
 const ENDED_STATE = { SUCCESS: 'done', CANCELED: 'cancelled', CANCELLED: 'cancelled' };
@@ -92,7 +96,7 @@ function tableOf(inspireDatabase, table = TABLE) {
   if (parts.length !== 2 || parts.some((p) => !p || /[`\u0000-\u001f\u007f]/.test(p))) throw fail(400, 'inspire_database must be catalog.schema.');
   return `\`${parts[0]}\`.\`${parts[1]}\`.\`${table}\``;
 }
-const isMissingTable = (err) => /TABLE_OR_VIEW_NOT_FOUND|does not exist|cannot be found/i.test(String((err && err.message) || ''));
+const isMissingTable = isMissingTableError;
 const str = (name, value) => ({ name, value: value == null ? null : String(value), type: 'STRING' });
 const UNKNOWN_CACHE = { hit_pct: null, saved_usd: null };
 const finite = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -169,14 +173,29 @@ function createRunPlans(deps) {
     params['08_generation_instructions'] = `${own ? `${own}\n` : ''}${LINE}${row.plan_id}`;
     const tables = [...(plan.core_tables || []), ...(plan.context_tables || [])];
     if (tables.length) params['01_uc_metadata'] = tables.join(',');
+    if (params['17_table_scope']) narrowTableScopeToPicks(params); // REQ-171: this run's tables only
     if (plan.domain && !text(params['00_business_name'])) params['00_business_name'] = plan.domain;
     return { params, notebook_path: saved.notebook_path, cluster_id: saved.cluster_id, profile_id: saved.profile_id };
   }
 
+  // REQ-578: every App of a workspace reads the one plan table and launches its queued rows, so reading 'queued' and launching was not atomic: two Apps (or an App and a
+  // page poll on another instance) made two job runs of one plan. The claim is one conditional write (queued -> running, no job run id yet); only the App whose write
+  // changed the row launches. A claimed row that never gets a job run id fails after START_WINDOW_MS (advance), so a crash after the claim does not strand it.
+  async function claim(ctx, row) {
+    const got = await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = 'running', updated_at = current_timestamp() WHERE plan_id = :plan_id AND session_id = :session_id AND status = 'queued'`,
+      [str('plan_id', row.plan_id), str('session_id', row.session_id)]);
+    const changed = deps.sqlResultToObjects(got)[0];
+    const count = changed && finite(changed.num_affected_rows);
+    if (count === 0) { row.status = 'running'; return false; }
+    return true;
+  }
+
   async function launchOne(ctx, row) {
+    if (!(await claim(ctx, row))) return 'taken';
     let got;
     try {
-      got = await deps.launchRun(ctx.reqFor(lower(row.owner) || null), bodyOf(row));
+      const run = () => deps.launchRun(ctx.reqFor(lower(row.owner) || null), bodyOf(row));
+      got = await (savedOf(row).no_person_grants ? runHeld(run) : run());
     } catch (err) {
       got = { status: err.statusCode || 503, body: { error: err.message } };
     }
@@ -184,6 +203,7 @@ function createRunPlans(deps) {
     const why = text(got && got.body && got.body.error).slice(0, 4000) || `HTTP ${got && got.status}`;
     if (got && TRANSIENT_LAUNCH.has(got.status)) {
       console.warn(`run plan ${row.plan_id}: the launch is busy (${why}), it stays queued`);
+      await setStatus(ctx, row, 'queued').catch(() => {});
       return 'busy';
     }
     console.warn(`run plan ${row.plan_id}: the launch failed (${why})`);
@@ -321,6 +341,7 @@ function createRunPlans(deps) {
   // own state row and use-case rows and nothing else: the Apps, dashboards and Genie spaces it built stay. Same owner rule as cancel.
   const archive = (ctx) => serial(async () => {
     const row = await mine(ctx, ctx.planId, ctx.owner);
+    if (row.status === 'archived') throw fail(409, 'This run is already archived.');
     if (!FINISHED.includes(row.status)) throw fail(409, 'Only a finished run can be archived. Cancel it first.');
     await setStatus(ctx, row, 'archived', null, null, { archived_from: row.status });
     return { ok: true, status: 'archived' };
@@ -399,15 +420,17 @@ function createRunPlans(deps) {
     if (new Set(runs.map((r) => r.plan.session_id)).size !== 1) throw fail(400, 'All runs of one launch belong to one session.');
     const table = await ensure(ctx);
     // A planned Match run keeps its typed use cases in the plan; the Monitor boxes read them from __inspire_match_input, so they are written there too.
-    const typed = runs.flatMap((r) => (r.plan.run_type === 'Match' ? r.plan.user_use_cases || [] : [])).filter((u) => Number.isInteger(Number(u.ref)) && text(u.text));
+    const typed = runs.flatMap((r) => (r.plan.run_type === 'Match' ? r.plan.user_use_cases || [] : [])).filter((u) => text(u.text));
+    const refNos = typed.map((u) => Number(u.ref));
+    const inputNos = refNos.every(Number.isInteger) && new Set(refNos).size === refNos.length ? refNos : typed.map((_, i) => i + 1);
     if (typed.length) {
       const input = tableOf(ctx.inspireDatabase, '__inspire_match_input');
       await sql(ctx, null, `CREATE TABLE IF NOT EXISTS ${input} (session_id BIGINT, input_no INT, name STRING, description STRING, event_at TIMESTAMP)`);
-      await sql(ctx, null, `INSERT INTO ${input} (session_id, input_no, name, description, event_at) VALUES ${typed.map((_, i) => `(CAST(:session_id AS BIGINT), ${Number(typed[i].ref)}, :n${i}, :d${i}, current_timestamp())`).join(', ')}`,
+      await sql(ctx, null, `INSERT INTO ${input} (session_id, input_no, name, description, event_at) VALUES ${typed.map((_, i) => `(CAST(:session_id AS BIGINT), ${inputNos[i]}, :n${i}, :d${i}, current_timestamp())`).join(', ')}`,
         [str('session_id', runs[0].plan.session_id), ...typed.flatMap((u, i) => [str(`n${i}`, text(u.text).slice(0, 300)), str(`d${i}`, text(u.text).slice(0, 2000))])]);
     }
     remember(ctx);
-    const saved = JSON.stringify({ params: ctx.params || {}, notebook_path: ctx.notebookPath, cluster_id: ctx.clusterId, profile_id: ctx.profileId });
+    const saved = JSON.stringify({ params: ctx.params || {}, notebook_path: ctx.notebookPath, cluster_id: ctx.clusterId, profile_id: ctx.profileId, ...(grantsAreHeld() ? { no_person_grants: true } : {}) });
     // One statement for every run: a plan row per statement made a 17-run launch wait minutes before any job started.
     await sql(ctx, null, `INSERT INTO ${table} (plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json) VALUES ${runs.map((_, i) => `(:plan_id${i}, :session_id${i}, :plan_json${i}, :status${i}, CAST(NULL AS BIGINT), current_timestamp(), :owner${i}, :launch_json${i})`).join(', ')}`,
       runs.flatMap((run, i) => [str(`plan_id${i}`, run.plan.plan_id), str(`session_id${i}`, run.plan.session_id), str(`plan_json${i}`, JSON.stringify(run.plan)),
@@ -536,12 +559,12 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   };
   // advance=1 (the pages' own poll) ticks as the person first: a run the timer could not launch (it has no sign-in to check reads with) starts here.
   app.get('/api/inspire/runplans', requireToken, handle(async (req) => { const ctx = await ctxOf(req, { sessionId: text(req.query && req.query.session_id), includeArchived: text(req.query && req.query.include) === 'archived' }); if (req.query && req.query.advance === '1') await plans.tick(ctx); return plans.listAll(ctx); }));
-  app.post('/api/inspire/runplans/launch', requireToken, handle(async (req) => {
+  app.post('/api/inspire/runplans/launch', requireToken, LB.answered('runplans-launch', handle(async (req) => {
     const b = req.body || {};
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },
       notebookPath: text(b.notebook_path), clusterId: text(b.cluster_id), profileId: text(b.profile_id) }));
-  }));
-  app.post('/api/inspire/runplans/start', requireToken, handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
+  })));
+  app.post('/api/inspire/runplans/start', requireToken, LB.answered('runplans-start', handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) })))));
   app.post('/api/inspire/runplans/defer', requireToken, handle(async (req) => plans.defer(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
   app.post('/api/inspire/runplans/move', requireToken, handle(async (req) => plans.move(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id), direction: text((req.body || {}).direction) }))));
   app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
@@ -564,4 +587,4 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   return { plans, startTimer, ctxOf };
 }
 
-module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };
+module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, planIdOf, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };

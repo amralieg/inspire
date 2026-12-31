@@ -1,6 +1,6 @@
 // REQ-574 / REQ-571: the frame and the recurring parts every infographic concept uses (title, hero number, who uses it).
 import { P, grad, shadow, pill, f1 } from './shapes.js';
-import { textBlock, label, esc, FONT, measure, slot } from './text.js';
+import { textBlock, label, esc, FONT, measure, slot, wrap, MIN_PX } from './text.js';
 import { icon } from './icons.js';
 import { team } from './scenes.js';
 import { BRAND_NAME } from '../../../brand.js';
@@ -26,7 +26,7 @@ export function hero(x, y, text, size, paint = 'url(#gHot)', anchor = 'start') {
 }
 // REQ-631: a hero that is the value amount wears value red; any other number keeps the gradient.
 export const heroPaint = (h) => (h && h.metric ? METRIC_HEX[h.metric] : 'url(#gHot)');
-export const heroWidth = (text, size) => (measure(text, size, 800) - String(text).length * 2) * 0.88;
+export const heroWidth = (text, size) => measure(text, size, 800) - String(text).length * 2;
 
 // Split a stake like "$2.4M a year" into the number and the rest.
 export function splitStake(stake) { const m = /^(.*?)(\$?\d[\d,.]*\s?[MKB]?|\d[\d,.]*)(.*)$/.exec(stake || ''); return m ? { lead: m[1].trim(), num: m[2].trim(), rest: m[3].trim() } : { lead: '', num: stake || '', rest: '' }; }
@@ -37,7 +37,9 @@ export function whoBlock(x, y, s, colors = [P.blue, P.lava, P.green], o = {}) {
   const ph = o.ph || 110; const mark = team(x + ph * 0.45, y + ph, ph, colors, 3);
   const tx = x + ph * 1.1 + 18; const tw = o.w || 300;
   const head = icon('users', tx, y + 3, 24, o.accent || P.lava, 2) + label(tx + 32, y + 24, 'WHO USES IT', { size: 20, weight: 700, color: P.grey, spacing: 1.5 });
-  const t = textBlock(tx, y + 36, tw, s.who, { size: o.size || 26, weight: 800, color: o.ink || P.ink, maxLines: 2 });
+  const whoAt = (size) => textBlock(tx, y + 36, tw, s.who, { size, weight: 800, color: o.ink || P.ink, maxLines: 2 });
+  let t = whoAt(o.size || 26);
+  if (o.maxH && t.lines.length > 1 && (s.cadence || s.sponsor)) { for (let z = (o.size || 26) - 2; z >= MIN_PX; z -= 2) if (wrap(s.who, tw, z, 800).length === 1) { t = whoAt(z); break; } }
   // The second line is the cadence with a calendar; a use case that states no cadence (or one that does not fit the line) names its sponsor
   // there instead. An icon goes only with a text that shows: with neither the line is left out, icon and all. A "Label: value" line shows
   // whole or not at all (a cut leaves the bare label, or a label over half a name): it takes a second line when the block has the height

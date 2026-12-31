@@ -106,3 +106,20 @@ test('T-595-01: the list opens on value a year, highest first, and the header sa
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('REQ-610 D: a Domain header beside Use case is a sort button that orders the rows by domain both ways', async () => {
+  const { ui, list } = await openReview();
+  try {
+    assert.equal(await control(list, 'domain').count(), 1, 'the Domain header is on the page');
+    const domains = () => list.locator('[data-use-case-row]').evaluateAll((rows) => rows.map((r) => (r.querySelector('[data-row-domain] > span')?.textContent || '').trim()));
+    await clickHead(list, 'domain');
+    await list.page().waitForFunction(() => document.querySelector('[data-sort-head="domain"]')?.closest('[aria-sort]')?.getAttribute('aria-sort') === 'ascending', null, { timeout: 5000 });
+    const asc = (await domains()).filter(Boolean);
+    assert.ok(asc.length >= 2, 'the fixture rows carry a domain');
+    assert.deepEqual(asc, [...asc].sort((a, b) => a.localeCompare(b)), 'first click orders the rows by domain, A to Z');
+    await clickHead(list, 'domain');
+    await list.page().waitForTimeout(200);
+    const desc = (await domains()).filter(Boolean);
+    assert.deepEqual(desc, [...desc].sort((a, b) => b.localeCompare(a)), 'second click reverses it');
+  } finally { await ui.close(); }
+});

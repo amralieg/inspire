@@ -18,7 +18,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
     try {
       await cards(page).first().waitFor();
       assert.equal(await tablist(page).count(), 1, 'one tablist');
-      assert.deepEqual((await tablist(page).getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim().replace(/ \d+$/, '')), ['Use cases', 'Overview']);
+      assert.deepEqual((await tablist(page).getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim().replace(/ \d+$/, '')), ['Use cases', 'Overview', 'Value Map']);
       assert.equal(await tab(page, 'Use cases').getAttribute('aria-selected'), 'true');
       assert.equal(await tab(page, 'Overview').getAttribute('aria-selected'), 'false');
       const boxes = await Promise.all(['Use cases', 'Overview'].map((n) => tab(page, n).boundingBox()));
@@ -46,3 +46,19 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
     }
   });
 }
+
+test('REQ-490: the Review tabs are inside the page content, not in a side panel, and sit left of nothing', async () => {
+  const ui = await openUi('results', STATE, '', { init: (page) => page.setViewportSize({ width: 1280, height: 800 }) });
+  const { page } = ui;
+  try {
+    await cards(page).first().waitFor();
+    const inSide = await tablist(page).evaluate((el) => !!el.closest('aside, [role="complementary"], [data-results-nav-body]'));
+    assert.equal(inSide, false, 'tablist is not inside a side panel');
+    const tabBox = await tablist(page).boundingBox();
+    const railBox = await page.getByRole('button', { name: /^Domains\b/ }).boundingBox();
+    assert.ok(tabBox.y + tabBox.height <= railBox.y, 'tabs are above the Domains rail, not beside it');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});

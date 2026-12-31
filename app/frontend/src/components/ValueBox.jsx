@@ -4,7 +4,7 @@ import { EDIT_BTN } from './UseCaseNameEditor';
 import ValueEditPanel from './ValueEditPanel';
 import { valueChips } from '../lib/valueLedger';
 import { wholeText } from '../lib/targetKpi';
-import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
+import { VALUE_DISCLAIMER, reviewedOf, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
 import { metricStyle } from '../lib/metricStyle';
 import { shownCheck } from '../lib/valueBulk.js';
@@ -35,9 +35,9 @@ export function boxModel({ yearly = null, summary = null, status = '' } = {}) {
   if (st === 'not_estimated' && !yearly?.calculated) return { state: 'not_estimated', reason: summary?.reason || '' };
   const pick = (verb, unit, amount, calculated, stale = false) => ({ state: stale ? 'stale' : calculated ? 'calculated' : 'estimated', verb, unit, amount: Number(amount), calculated, stale });
   // REQ-440: the MVP's measured money wins over a saved or estimated value.
-  if (st === 'measured' && summary && Number.isFinite(Number(summary.amount))) return { state: 'measured', verb: summary.verb, unit: summary.currency, amount: Number(summary.amount), calculated: false, stale: false };
+  if (st === 'measured' && summary && summary.amount != null && summary.amount !== '' && Number.isFinite(Number(summary.amount))) return { state: 'measured', verb: summary.verb, unit: summary.currency, amount: Number(summary.amount), calculated: false, stale: false };
   if (yearly?.total && Number.isFinite(Number(yearly.total.amount))) {
-    return pick(yearly.verb, yearly.total.unit, yearly.total.amount, Boolean(yearly.calculated), Boolean(yearly.stale));
+    return pick(yearly.verb, yearly.total.unit, yearly.total.amount, reviewedOf(yearly, summary), Boolean(yearly.stale));
   }
   const first = Array.isArray(yearly?.entries) ? valueChips(yearly.entries, 1).shown[0] : null;
   if (first) return pick(yearly.verb, first.unit, first.amount, false);
@@ -103,7 +103,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       return <div data-value-box="" data-value-box-state="not_estimated" title={why} className={`${SZ} border-border bg-bg-subtle text-text-secondary`}><span className="px-2 text-caption">Not estimated</span></div>;
     }
     return (
-      <button type="button" data-value-box="" data-value-box-state="not_estimated" data-value-calculate="" {...glow} title={why} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
+      <button data-variant="secondary" type="button" data-value-box="" data-value-box-state="not_estimated" data-value-calculate="" {...glow} title={why} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${SZ} ${OUTLINE}`}>
         <span className="text-caption font-semibold">Not estimated</span>
         <span className="text-caption font-semibold">Calculate again</span>
@@ -113,7 +113,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   if (m.state === 'none') {
     if (!canCalculate || readOnly) return null;
     const button = (
-      <button type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
+      <button data-variant="secondary" type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${SZ} ${OUTLINE}`}>
         <span className="text-[22px] leading-none">+</span>
         <span className="text-caption font-semibold">Calculate value</span>
@@ -121,7 +121,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       </button>
     );
     // RC5-VAL-01: a row whose value was not measured says why, in the words the run recorded for it. The wrapper is always there so the button is not remounted when the reason arrives.
-    return <div className="flex flex-col items-center gap-1">{button}{reason && <p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p>}{reason && onRetry && <button type="button" data-value-retry="" onClick={(e) => { e.stopPropagation(); onRetry(); }} onKeyDown={stop} className="inline-flex min-h-6 min-w-6 items-center justify-center text-caption font-semibold text-db-red-fg underline">Retry</button>}</div>;
+    return <div className="flex flex-col items-center gap-1">{button}{reason && <p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p>}{reason && onRetry && <button data-variant="secondary" type="button" data-value-retry="" onClick={(e) => { e.stopPropagation(); onRetry(); }} onKeyDown={stop} className="inline-flex min-h-6 min-w-6 items-center justify-center text-caption font-semibold text-db-red-fg underline">Retry</button>}</div>;
   }
   // REQ-631: the value box is red like the Runs page (metricStyle value); the status pill keeps its own light fill.
   const fill = metricStyle('value').box;
@@ -142,7 +142,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       <span data-value-period="" className={`text-caption ${sub}`}>Per year</span>
       {editable && (
         <span className="absolute end-0.5 top-0.5">
-          <button type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); setPanel(true); }} className={`ms-1 ${EDIT_BTN}`} style={{ color: 'var(--t-text-primary)', fontSize: 12, fontWeight: 600, lineHeight: '14px' }}>
+          <button data-variant="secondary" type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); setPanel(true); }} className={`ms-1 ${EDIT_BTN}`}>
             <Pencil size={14} aria-hidden className="me-1 bg-surface !text-text-primary" />Edit
           </button>
         </span>
@@ -167,9 +167,10 @@ export function DeepValue({ deep, canCalculate = false, onCalculate }) {
     <div data-deep-value="" className="mt-2 rounded-xl border border-border bg-bg-subtle p-3 text-caption text-text-secondary">
       <p className="font-semibold text-text-primary">{deep.formula}</p>
       <ul className="mt-1">{(deep.inputs || []).map((i) => <li key={i.name}>{i.name}: {money(i.value)} ({i.source === 'data' ? 'from the data' : 'assumption'}{i.basis ? `, ${i.basis}` : ''})</li>)}</ul>
-      <p>Ramp: {(deep.ramp || []).map((r) => `${Math.round(r * 100)}%`).join(' / ')}. Cost per year: {money(deep.cost)}.</p>
-      <p>Low {money(deep.low)} / expected {money(deep.expected)} / high {money(deep.high)} per year.</p>
-      {canCalculate && onCalculate && <button type="button" data-value-calculate-again="" onClick={(e) => { e.stopPropagation(); onCalculate(); }} className="mt-1 font-semibold underline">Calculate again</button>}
+      <p>Share of the value you earn in years 1, 2 and 3: {(deep.ramp || []).map((r) => `${Math.round(r * 100)}%`).join(' / ')}.</p>
+      <p>It costs {money(deep.cost)} a year to run.</p>
+      <p>Each year, most likely {money(deep.expected)}, between {money(deep.low)} and {money(deep.high)}.</p>
+      {canCalculate && onCalculate && <button data-variant="secondary" type="button" data-value-calculate-again="" onClick={(e) => { e.stopPropagation(); onCalculate(); }} className="mt-1 font-semibold underline">Calculate again</button>}
     </div>
   );
 }

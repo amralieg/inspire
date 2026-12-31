@@ -24,7 +24,7 @@ export function CopyButton({ text }) {
   };
 
   return (
-    <button
+    <button data-variant="secondary"
       type="button"
       onClick={handleCopy}
       className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-caption font-medium transition-smooth border ${

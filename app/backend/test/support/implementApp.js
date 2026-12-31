@@ -18,7 +18,8 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
   const catalog = ((/FROM `([^`]+)`\.information_schema\.columns/.exec(sql) || [])[1] || '').toLowerCase();
   const named = (re) => parameters.filter((p) => re.test(p.name));
   const whole = sql.includes('(TRUE)');
-  const searching = sql.includes('ILIKE :q');
+  const search = sql.includes('COUNT(*) OVER () AS total');
+  const searching = search && sql.includes('ILIKE :q');
   // The pattern decides the match as ILIKE does: a leading % is ends-with, a trailing % is starts-with, both is contains (REQ-379).
   const raw = searching ? String(named(/^q$/)[0].value) : '';
   const leading = raw.startsWith('%');
@@ -29,12 +30,12 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
     if (trailing && !leading) return name.startsWith(text);
     return name.includes(text);
   };
-  const schemas = searching ? named(/^s\d+$/).map((p) => p.value) : [];
-  const pairs = searching
+  const schemas = search ? named(/^s\d+$/).map((p) => p.value) : [];
+  const pairs = search
     ? named(/^ts\d+$/).map((p, i) => [p.value, (named(/^tt\d+$/).find((x) => x.name === `tt${i}`) || {}).value])
     : named(/^s\d+$/).map((p, i) => [p.value, (named(/^t\d+$/).find((x) => x.name === `t${i}`) || {}).value]);
   // The scope statements bind one s<i> per distinct schema (no t<i>): every table of that schema is in scope; the route keeps the picked ones.
-  const bySchema = !searching && !named(/^t\d+$/).length ? named(/^s\d+$/).map((p) => p.value) : [];
+  const bySchema = !search && !named(/^t\d+$/).length ? named(/^s\d+$/).map((p) => p.value) : [];
   const inScope = (schema, table) => whole || schemas.includes(schema) || bySchema.includes(schema) || pairs.some(([s, t]) => s === schema && t === table);
   const rows = [];
   for (const [name, cols] of Object.entries(columnsByTable)) {
@@ -45,7 +46,7 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
       rows.push({ table_schema: schema, table_name: table, column_name: col.column_name, data_type: col.data_type });
     }
   }
-  if (!searching) return rows;
+  if (!search) return rows;
   return rows.slice(0, 300).map((r) => ({ ...r, total: rows.length }));
 }
 
@@ -55,6 +56,8 @@ function withWire(state, deps) {
 }
 
 function makeApp(overrides = {}, { mount } = {}) {
+  // c128b1: overrides.trace (support/depthTrace.js) counts the calls of a route and the rounds they wait in.
+  const traced = (fn, kind, labelAt) => (overrides.trace ? overrides.trace.wrap((...a) => fn(...a), kind, labelAt) : fn);
   const sqlCalls = [];
   const fetches = [];
   const jobs = [];
@@ -135,6 +138,7 @@ function makeApp(overrides = {}, { mount } = {}) {
           const name = decodeURIComponent(ucTable[1]).toLowerCase();
           const readable = !state.readableTables || (state.readableTables[token] || []).some((t) => t.toLowerCase() === name);
           const rowFilter = (state.rowFilters || {})[name];
+          if (state.tableScopeRefused) return json({ error_code: 'PERMISSION_DENIED', message: 'Provided OAuth token does not have required scopes: catalog.tables:read' }, 403);
           return readable ? json(rowFilter ? { full_name: name, row_filter: rowFilter } : { full_name: name }) : json({ error_code: 'PERMISSION_DENIED', message: `User does not have SELECT on Table '${name}'.` }, 403);
         }
         if (state.fetchThrows && Object.prototype.hasOwnProperty.call(state.fetchThrows, routed)) throw new Error(state.fetchThrows[routed]);
@@ -195,10 +199,13 @@ function makeApp(overrides = {}, { mount } = {}) {
           const [data, status = 200] = gateway.answer(path, JSON.parse(opts.body || '{}').model);
           return json(data, status);
         }
+        if (path.startsWith('/api/2.0/workspace/mkdirs')) return json({}); // REQ-620: docs/save now checks the folder create; a folder create succeeds unless a test says otherwise
         return json({ message: 'not mocked ' + path }, 500);
       }
 
   registerImplementRoutes(app, withWire(state, {
+    ...(state.contextFeaturesBudgetMs ? { contextFeaturesBudgetMs: state.contextFeaturesBudgetMs } : {}),
+    ...(state.preflightBudgetMs ? { preflightBudgetMs: state.preflightBudgetMs } : {}),
     ...(state.buildStamp ? { buildStamp: () => state.buildStamp } : {}),
     ...(state.onValueSaved ? { onValueSaved: state.onValueSaved } : {}),
     requireToken: (req, _res, next) => {
@@ -208,9 +215,10 @@ function makeApp(overrides = {}, { mount } = {}) {
       if (state.tokenKind) req.dbTokenKind = state.tokenKind;
       next();
     },
-    executeSql: async (_h, token, warehouse, sql, parameters, options) => {
+    executeSql: traced(async (_h, token, warehouse, sql, parameters, options) => {
       if (options && options.signal && options.signal.aborted) throw sqlCancelledError(null);
-      if (state.sqlLatencyMs) await new Promise((done) => setTimeout(done, state.sqlLatencyMs));
+      const waitMs = state.sqlLatencyFor ? state.sqlLatencyFor(sql) : state.sqlLatencyMs;
+      if (waitMs) await new Promise((done) => setTimeout(done, waitMs));
       sqlCalls.push({ sql, parameters, token, warehouse, options });
       // A denial needle matches the statement text and its bound parameters (a picked table is often bound, not written, into the SQL).
       const denialText = `${sql} ${JSON.stringify(parameters || [])}`;
@@ -254,8 +262,8 @@ function makeApp(overrides = {}, { mount } = {}) {
         if (unknown) throw new Error(`[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name \`${unknown}\` cannot be resolved.`);
         if (sql.includes('GROUP BY ROLLUP')) return { rows: state.portfolioMvps || [] };
         // The real query filters by use case (use_case_id = :uc); the fixture history is for the whole session.
-        const askedHistory = ((parameters || []).find((p) => p.name === 'uc') || {}).value;
-        return { rows: (state.history || []).filter((row) => askedHistory === undefined || String(row.use_case_id) === String(askedHistory)) };
+        const askedHistory = (parameters || []).filter((p) => /^uc\d*$/.test(p.name)).map((p) => String(p.value));
+        return { rows: (state.history || []).filter((row) => !askedHistory.length || askedHistory.includes(String(row.use_case_id))) };
       }
       if (sql.includes('u.business_domain AS domain')) return { rows: state.useCaseScope || [] };
       if (sql.includes('__inspire_usecases')) {
@@ -271,10 +279,13 @@ function makeApp(overrides = {}, { mount } = {}) {
       }
       if (sql.includes('_summary` WHERE use_case_id = :uc')) return { rows: state.moneySummary || [] };
       if (sql.includes('_assumptions` WHERE use_case_id = :uc')) return { rows: state.moneyEdits || [] };
-      if (sql.includes('system.information_schema.catalogs') && !sql.includes('WITH o AS')) {
+      if ((sql.includes('system.information_schema.catalogs') || sql.includes('system.information_schema.table_privileges')) && !sql.includes('WITH o AS')) {
         if (state.accessError) throw new Error(state.accessError);
         const asked = ((parameters || []).find((p) => p.name === 's') || {}).value;
-        return { rows: (state.accessBySchema || {})[asked] || state.access };
+        const rows = (state.accessBySchema || {})[asked] || state.access;
+        const grant = (r) => r.level === 'table' && r.privilege !== 'OWNER';
+        if (!sql.includes('table_privileges')) return { rows: rows.filter((r) => !grant(r)) };
+        return { rows: sql.includes('information_schema.catalogs') ? rows : rows.filter(grant) };
       }
       if (sql.includes('COUNT_IF(use_case_id')) return { rows: [{ others: String(state.others) }] };
       if (sql.includes('information_schema.column_tags')) {
@@ -300,7 +311,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       if (sql.includes('information_schema.columns') && sql.includes('WITH o AS')) {
         return { rows: state.swapRowsByToken ? state.swapRowsByToken[token] || [] : state.swapRows || [] };
       }
-      if (sql.includes('information_schema.columns') && state.columnsByTable && (sql.includes('ILIKE :q') || sql.includes('table_schema = lower(:s0)'))) {
+      if (sql.includes('information_schema.columns') && state.columnsByTable && (sql.includes('COUNT(*) OVER () AS total') || sql.includes('table_schema = lower(:s0)'))) {
         return { rows: scopeRowsOf(state.columnsByTable, sql, parameters || []) };
       }
       if (sql.includes('information_schema.columns') && state.columnsByTable) {
@@ -337,10 +348,10 @@ function makeApp(overrides = {}, { mount } = {}) {
         if (sql === `SELECT * FROM ${table} LIMIT 0`) throw new Error(message);
       }
       return { rows: [] };
-    },
+    }, 'sql', 3),
     sqlResultToObjects,
-    dbFetch: dbFetchImpl,
-    fetchInspireSessionWidgetRow: async () => { state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
+    dbFetch: traced(dbFetchImpl, 'fetch', 2),
+    fetchInspireSessionWidgetRow: async () => { if (state.sessionLatencyMs) await new Promise((done) => setTimeout(done, state.sessionLatencyMs)); state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
     notebookParamsFromSessionForGenerateRun: (session, sid) => ({
       '15_operation': 'Implement Use Cases',
       '00_business_name': session.business_name,
@@ -351,6 +362,7 @@ function makeApp(overrides = {}, { mount } = {}) {
     }),
     triggerInspireNotebookJob: async (_h, _t, args) => {
       jobs.push(args);
+      if (state.triggerDelayMs) await new Promise((r) => setTimeout(r, state.triggerDelayMs)); // a slow workspace: the job start answers late
       if (state.triggerError) throw new Error(state.triggerError);
       if (state.afterTrigger) state.afterTrigger(args);
       return { run_id: 99, job_id: 7, notebook_path: '/Shared/nb', job_run_url: 'https://example/#job/7/run/99' };
@@ -530,4 +542,4 @@ async function listen(app) {
   };
 }
 
-module.exports = { makeApp, json, listen, sqlResultToObjects, ORG_ID };
+module.exports = { makeApp, json, listen, sqlResultToObjects, scopeRowsOf, ORG_ID };

@@ -13,7 +13,7 @@ const Q = 'inspire_database=main.inspire&warehouse_id=wh1&session_id=42&use_case
 const OUT = 'result_table=main.inspire.churn_out';
 const DB = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' };
 const USE_CASE = { id: 'N01-U01', use_case: 'Predict churn', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', genie_instruction: '' };
-const SPEC = { use_case_id: 'N01-U01', use_case_name: 'Predict churn', config: { warehouse_id: 'wh1', result_table: 'main.inspire.churn_out' }, outputs: { dashboard: true } };
+const SPEC = { use_case_id: 'N01-U01', use_case_name: 'Predict churn', config: { warehouse_id: 'wh1', result_table: 'main.inspire.churn_out' }, outputs: { dashboard: true, app: false } };
 const NOT_MINE_SCHEMA = [
   { level: 'catalog', privilege: 'OWNER', principal: 'admins', mine: 'false', me: 'amr@x' },
   { level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' },
@@ -117,6 +117,45 @@ test('a share the person cannot make never blocks the build: the version builds 
   });
 });
 
+// REQ-1015: an App installed after the result table was made holds no write on it (the table belongs to an earlier App's principal). The submit used to
+// refuse with a 403 inside the launch, so no version row and no run came of it; now the person's own sign-in grants the App the write once and the build starts.
+const OTHERS_TABLE = [
+  { level: 'catalog', privilege: 'OWNER', principal: 'admins', mine: 'false', me: 'app-sp' },
+  { level: 'catalog', privilege: 'USE_CATALOG', principal: 'app-sp', mine: 'true', me: 'app-sp' },
+  { level: 'schema', privilege: 'OWNER', principal: 'data-eng', mine: 'false', me: 'app-sp' },
+  { level: 'schema', privilege: 'USE_SCHEMA', principal: 'app-sp', mine: 'true', me: 'app-sp' },
+  { level: 'table', privilege: 'OWNER', principal: 'earlier-app-sp', mine: 'false', me: 'app-sp' },
+  { level: 'table', privilege: 'SELECT', principal: 'app-sp', mine: 'true', me: 'app-sp' }];
+const WRITE_ROWS = [...OTHERS_TABLE,
+  { level: 'schema', privilege: 'MODIFY', principal: 'app-sp', mine: 'true', me: 'app-sp' },
+  { level: 'schema', privilege: 'CREATE_TABLE', principal: 'app-sp', mine: 'true', me: 'app-sp' }];
+
+test('a submit whose result table the App cannot write is granted by the person once and builds; a refused grant is the refusal, word for word (must-fail before)', async () => {
+  let granted = false;
+  const grants = [];
+  const statements = {
+    'GRANT ': (sql) => { grants.push(sql); granted = true; return { rows: [] }; },
+    '.catalogs': () => ({ rows: granted ? WRITE_ROWS : OTHERS_TABLE }),
+  };
+  await withApp({ statements, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 1, 'the run starts');
+    assert.ok(made.sqlCalls.some((c) => /^INSERT/.test(String(c.sql)) && String(c.sql).includes('__inspire_implement')), 'the version row is queued');
+    assert.equal(grants.length, 1);
+    assert.match(grants[0], /^GRANT USE SCHEMA, CREATE TABLE, CREATE MODEL, SELECT, MODIFY ON SCHEMA `main`\.`inspire` TO `/);
+    const grantCall = made.sqlCalls.find((c) => /^GRANT /.test(String(c.sql)));
+    assert.equal(grantCall.token, PERSON_TOKEN, 'the grant is the person\u2019s own, never the App\u2019s');
+  });
+  // must-fail: a grant the person's sign-in is refused is said as it was, and nothing is queued
+  await withApp({ statements: { 'GRANT ': () => { throw new Error('PERMISSION_DENIED: user cannot grant'); }, '.catalogs': () => ({ rows: OTHERS_TABLE }) }, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url);
+    assert.equal(got.status, 403, JSON.stringify(got.data));
+    assert.match(got.data.error, /Your sign-in could not grant it: GRANT .*PERMISSION_DENIED: user cannot grant/);
+    assert.equal(made.jobs.length, 0);
+  });
+});
+
 test('the server counts the rows before a plan or a build, warns when there are none or it could not count, and never blocks on it', async () => {
   const scope = readinessScope({ ...SPEC, data: {} }, USE_CASE);
   assert.equal(scope.table, 'main.s.orders');
@@ -183,5 +222,59 @@ test('the server builds without an ask go/inspire does not build, names it, and 
     const got = await submit(url, { ...SPEC, vibes: 'Add a region filter', based_on_version: 1 });
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(insertedSpec(made).vibe_previous, 'keep');
+  });
+});
+
+// REQ-1233: a page added to an App another go/inspire principal built deploys only with CAN_MANAGE on that App. The person's sign-in gives the
+// App's own principal CAN_MANAGE once at submit, before the version row is queued; a refused grant is the refusal, word for word, and no run starts.
+test('a submit that adds its page to another go/inspire App gives the App principal CAN_MANAGE on it with the person\'s sign-in; a refused grant is the refusal (must-fail before)', async () => {
+  const HUB = 'sales-hub';
+  const HUB_APP = { name: HUB, description: 'go/inspire use case N01-U02 (session 42): Forecast demand', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } };
+  const holder = { session_id: '42', use_case_id: 'N01-U02', spec_version: 1, status: 'ready', updated_at: '2026-10-26T00:00:00Z', asset_status: null,
+    spec_json: JSON.stringify({ use_case_id: 'N01-U02', use_case_name: 'Forecast demand', outputs: { app: true, app_access: 'sp' } }), dashboard_id: null, genie_space_id: null, app_name: HUB };
+  const joined = { ...SPEC, outputs: { dashboard: true, app: true, app_name: HUB, app_access: 'sp', merge: { app: HUB, dashboard: '', genie_space: '' } } };
+  const patched = [];
+  const responses = (status, data = {}) => ({
+    [`GET /api/2.0/apps/${HUB}`]: [HUB_APP],
+    [`PATCH /api/2.0/permissions/apps/${HUB}`]: (token) => { patched.push(token); return [data, status]; },
+  });
+  await withApp({ registry: [holder], responses: responses(200), statements: { '.catalogs': () => ({ rows: WRITE_ROWS }) }, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url, joined);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.deepEqual(patched, [PERSON_TOKEN], 'the person’s own sign-in grants it, once');
+    const body = JSON.parse(made.fetches.find((f) => f.path === `/api/2.0/permissions/apps/${HUB}`).opts.body);
+    assert.deepEqual(body, { access_control_list: [{ service_principal_name: 'app-sp-id', permission_level: 'CAN_MANAGE' }] });
+    assert.equal(made.jobs.length, 1, 'the run starts');
+  });
+  patched.length = 0;
+  await withApp({ registry: [holder], responses: responses(403, { error_code: 'PERMISSION_DENIED', message: 'user cannot manage app' }), statements: { '.catalogs': () => ({ rows: WRITE_ROWS }) }, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url, joined);
+    assert.equal(got.status, 403, JSON.stringify(got.data));
+    assert.match(got.data.error, /CAN_MANAGE on the App sales-hub.*user cannot manage app/);
+    assert.equal(made.jobs.length, 0, 'no run starts');
+    assert.ok(!made.sqlCalls.some((c) => /^INSERT/.test(String(c.sql)) && String(c.sql).includes('__inspire_implement')), 'no version row is queued');
+  });
+});
+
+test('REQ-1330 (relay of REQ-1015): a result table in another schema than the hub is granted on both schemas by the person, then built; without the grant there is no run', async () => {
+  let granted = false;
+  const grants = [];
+  const statements = {
+    'GRANT ': (sql) => { grants.push(sql); granted = true; return { rows: [] }; },
+    '.catalogs': () => ({ rows: granted ? WRITE_ROWS : OTHERS_TABLE }),
+  };
+  const other = { ...SPEC, config: { ...SPEC.config, result_table: 'main.other.churn_out' } };
+  await withApp({ statements, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url, other);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 1, 'the run starts');
+    assert.ok(grants.some((g) => /ON SCHEMA `main`\.`inspire` TO/.test(g)), grants.join(' | '));
+    assert.ok(grants.some((g) => /ON SCHEMA `main`\.`other` TO/.test(g)), grants.join(' | '));
+    assert.ok(made.sqlCalls.filter((c) => /^GRANT /.test(String(c.sql))).every((c) => c.token === PERSON_TOKEN), 'every grant is the person\u2019s own');
+  });
+  await withApp({ statements: { '.catalogs': () => ({ rows: OTHERS_TABLE }) }, columns: KEY_COLUMNS }, async (url, made) => {
+    const got = await submit(url, other);
+    assert.equal(got.status, 403, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 0);
   });
 });

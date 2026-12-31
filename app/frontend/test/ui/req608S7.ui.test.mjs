@@ -34,7 +34,8 @@ test('runs#12 B5 D3: a running run shows an outlined destructive "Stop this run"
     const stop = hero(ui.page).getByRole('button', { name: 'Stop this run' });
     await stop.waitFor({ timeout: 15000 });
     assert.equal(await stop.getAttribute('data-variant'), 'danger');
-    await ui.page.getByRole('button', { name: /^More$/ }).click();
+    const more = ui.page.getByRole('button', { name: /^More$/ });
+    if (await more.count()) await more.first().click();
     assert.equal(await ui.page.getByRole('menuitem', { name: 'Stop this run' }).count(), 0, 'not duplicated in More');
   } finally { await ui.close(); }
 });
@@ -114,6 +115,19 @@ test('value#14: while the live status is not read yet, the tiles say how many ar
   } finally { await ui.close(); }
 });
 
+test('REQ-482: every tile that is still checking its live status shows a spinner, not static text', async () => {
+  const mount = (app) => app.get('/api/inspire/implement/live', () => {});
+  const ui = await openUi('implement', STUDIO_STATE, '', { mount });
+  try {
+    const tiles = ui.page.locator('[data-asset-tiles]');
+    await tiles.waitFor({ timeout: 15000 });
+    await ui.page.waitForFunction(() => /^Checking/.test(document.querySelector('[data-asset-tiles] [data-tile-state]')?.textContent || ''), null, { timeout: 15000 });
+    const rows = await tiles.locator('[data-tile-state]').evaluateAll((els) => els.filter((e) => e.textContent.startsWith('Checking')).map((e) => !!e.querySelector('[data-tile-spinner]')));
+    assert.ok(rows.length > 0, 'at least one tile is checking');
+    assert.ok(rows.every(Boolean), JSON.stringify(rows));
+  } finally { await ui.close(); }
+});
+
 test('docs#6: the first step heading is the question alone, and the question is not repeated under it', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: (app) => {
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
@@ -124,8 +138,8 @@ test('docs#6: the first step heading is the question alone, and the question is 
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor({ timeout: 15000 });
     await page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).check();
     await page.getByRole('checkbox', { name: 'Select Score upsell', exact: true }).check();
-    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor();
     const section = dialog.locator('[data-docs-page="documents"]');
     assert.equal((await section.locator('h3').innerText()).trim(), 'Which documents do you want?');

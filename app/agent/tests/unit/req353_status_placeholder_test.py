@@ -44,3 +44,10 @@ def test_a_column_name_inside_a_column_call_is_shown_as_written(agent_ns, code):
 def test_a_quoted_data_value_is_still_hidden(agent_ns, text, secret):
     shown = agent_ns["inspire_redact_text"](text, set(), "")
     assert secret not in shown and PLACEHOLDER in shown, shown
+
+
+@pytest.mark.parametrize("code", ['df.groupby("paymentMethod")', "df.groupby('paymentMethod').agg('sum')", 'Window.partitionBy("paymentMethod", "region")'])
+def test_a_pandas_groupby_and_a_multi_column_window_keep_their_column_names_unt51(agent_ns, code):
+    """REQ-353 (unt51): the pandas spelling and a two-column window are schema too."""
+    shown = agent_ns["inspire_redact_text"](f"Genie wrote {code} and it failed", set(), "")
+    assert PLACEHOLDER not in shown and code in shown, shown

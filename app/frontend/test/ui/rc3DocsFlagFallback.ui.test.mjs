@@ -31,7 +31,7 @@ test('must-fail: the flag is carried even when the run JSON row already has its 
 });
 
 test('must-fail: the matched row takes the table id even when the run JSON row has its scores, so docs/save marks the right row', () => {
-  // The Generate docs wizard sends trackingIdOf(uc) as use_case_ids; with the JSON id the UPDATE on __inspire_usecases matches no row.
+  // The Strategy Docs wizard sends trackingIdOf(uc) as use_case_ids; with the JSON id the UPDATE on __inspire_usecases matches no row.
   const [uc] = buildUseCaseList(results({ No: 'U-7', priority_score: 4 }), [tableRow()]);
   assert.equal(trackingIdOf(uc), 'N01-U01', 'the hasScore early continue skips applyInspireTrackingId');
 });

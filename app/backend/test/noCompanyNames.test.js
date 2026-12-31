@@ -129,8 +129,8 @@ function isoName(code) {
   }
 }
 
-// The jsPDF library inside the dist pdfDoc bundle ships its language table ("ar-QA": "Arabic (<country>)"); a country there is the ISO region name, never a company.
-const LOCALE_LIST = /^app\/frontend\/dist\/assets\/pdfDoc-[\w-]+\.js$/;
+// The jsPDF library inside the dist pdfDoc bundle and its PDF Worker chunk ships its language table ("ar-QA": "Arabic (<country>)"); a country there is the ISO region name, never a company.
+const LOCALE_LIST = /^app\/frontend\/dist\/assets\/(?:pdfDoc|pdfWorker)-[\w-]+\.js$/;
 const LOCALE_ENTRY = /"[a-z]{2,3}-([A-Z]{2})":"([^"(]*) \(([^)"]*)\)"/g;
 
 function withoutCountryNames(label, text) {
@@ -291,6 +291,21 @@ test('the scan lists only real files: an untracked symlinked node_modules folder
   }
 });
 
+test('REQ-1126: a name planted in a file under reports/ is found by the whole-repo scan', () => {
+  const os = require('node:os');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-names-reports-'));
+  try {
+    assert.equal(spawnSync('git', ['init', '-q'], { cwd: repo }).status, 0);
+    fs.mkdirSync(path.join(repo, 'reports'), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'reports', 'walk.md'), `a run for ${PLANTED}\n`);
+    const files = trackedFiles(repo);
+    assert.deepEqual(files, ['reports/walk.md']);
+    assert.ok(denylistHits(fs.readFileSync(path.join(repo, files[0]), 'utf8'), PLANTED_NAMES).length > 0);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test('the scan covers every tracked file, demo fixtures and tests included, and names no company in any of them', () => {
   const files = trackedFiles();
   assert.ok(files.includes('app/frontend/src/pages/GenerateDataPage.jsx') && files.includes('app/dbx_generate_demo_data.py')
@@ -298,4 +313,75 @@ test('the scan covers every tracked file, demo fixtures and tests included, and 
   assert.ok(files.some((rel) => rel.startsWith('app/agent/demos/')) && files.includes('app/backend/test/noCompanyNames.test.js') === false,
     'the scan must read the demo fixtures, and must leave out this file');
   assert.deepEqual(offenders(files), []);
+});
+
+// REQ-1007: a REQ-616 walk script reads catalog, schema and workspace values from arguments or env, never from a literal.
+const WALK_DIR = 'app/scripts/live_walk';
+const CATALOG_LITERALS = [
+  /['"`][a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*['"`]/,
+  /name:\s*['"][a-z][a-z0-9_]*['"]\s*,\s*exact/,
+  /\b(?:\w+_cat|samples|hive_metastore|adb-\d+)\b/i,
+];
+function walkCatalogLiterals(text) {
+  return text.split('\n').map((line, i) => ({ line: i + 1, text: line }))
+    .filter(({ text: t }) => !/^\s*\/\//.test(t) && CATALOG_LITERALS.some((re) => re.test(t))).map(({ line }) => line);
+}
+function walkOffenders(repo = REPO) {
+  const dir = path.join(repo, WALK_DIR);
+  return fs.readdirSync(dir).filter((f) => /^walk616.*\.mjs$/.test(f))
+    .flatMap((f) => walkCatalogLiterals(fs.readFileSync(path.join(dir, f), 'utf8')).map((line) => `${WALK_DIR}/${f}:${line}`));
+}
+
+test('a catalog literal planted in a walk script is found, and a value read from args is not', () => {
+  assert.deepEqual(walkCatalogLiterals("const c = a.catalog;\nawait page.getByRole('checkbox', { name: c, exact: true });\n"), []);
+  assert.deepEqual(walkCatalogLiterals("x\nawait page.getByRole('checkbox', { name: 'samples', exact: true });\n"), [2]);
+  assert.deepEqual(walkCatalogLiterals("const t = 'main.default.orders';\n"), [1]);
+  assert.deepEqual(walkCatalogLiterals("const ws = 'adb-1234';\n"), [1]);
+});
+
+test('no REQ-616 walk script hard-codes a catalog, schema or workspace name', () => {
+  assert.deepEqual(walkOffenders(), []);
+});
+
+test('REQ-1126: a report file under reports/ at the root or inside app is listed by the scan and a planted name in it is found', () => {
+  const os = require('node:os');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-names-reports-'));
+  try {
+    assert.equal(spawnSync('git', ['init', '-q'], { cwd: repo }).status, 0);
+    for (const dir of ['reports', path.join('app', 'reports')]) {
+      fs.mkdirSync(path.join(repo, dir), { recursive: true });
+      fs.writeFileSync(path.join(repo, dir, 'walk.md'), `result for ${PLANTED}\n`);
+    }
+    fs.writeFileSync(path.join(repo, 'reports', 'clean.md'), 'a neutral result\n');
+    const files = trackedFiles(repo);
+    assert.deepEqual(files.sort(), ['app/reports/walk.md', 'reports/clean.md', 'reports/walk.md']);
+    const hit = files.filter((rel) => denylistHits(fs.readFileSync(path.join(repo, rel), 'utf8'), PLANTED_NAMES).length > 0);
+    assert.deepEqual(hit, ['app/reports/walk.md', 'reports/walk.md']);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+const GOVERNANCE_DOCS = ['CLAUDE.md', 'app/docs/requirements/ledger.md'];
+function governanceHits(repo, names = NAME_DIGESTS) {
+  return GOVERNANCE_DOCS.flatMap((rel) => {
+    const text = fs.readFileSync(path.join(repo, rel), 'utf8');
+    return denylistHits(withoutCountryNames(rel, text), names).map((index) => `${rel}:${lineOf(text, index)}`);
+  });
+}
+
+test('REQ-701: CLAUDE.md and the requirements ledger name no customer or company, and a name planted in either is caught', () => {
+  assert.deepEqual(governanceHits(REPO), []);
+  const os = require('node:os');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-names-701-'));
+  try {
+    for (const rel of GOVERNANCE_DOCS) {
+      fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
+      fs.writeFileSync(path.join(repo, rel), `rule text\nworked with ${PLANTED} last week\n`);
+    }
+    assert.deepEqual(governanceHits(repo, PLANTED_NAMES), GOVERNANCE_DOCS.map((rel) => `${rel}:2`));
+    assert.deepEqual(governanceHits(repo), []);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
 });

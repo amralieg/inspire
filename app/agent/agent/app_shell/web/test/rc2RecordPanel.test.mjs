@@ -20,6 +20,9 @@ test('the drawer title is the use case action in the singular, then "for", then 
   assert.equal(actionPhrase('Stock Status'), 'Stock status', 'a word ending in us is not a plural');
   assert.equal(actionPhrase('Review Business Analytics'), 'Review business analytics', 'analytics stays whole');
   assert.equal(recordHeading('', 'card 71b5bbb38b'), 'card 71b5bbb38b', 'no use case name keeps the record name');
+  assert.equal(actionPhrase('Detect Fraud Across Branches'), 'Detect fraud across branches', 'a word after across stays as written');
+  assert.equal(actionPhrase('Review Tax Boxes'), 'Review tax box');
+  assert.equal(recordHeading('Review risky card payment', ''), 'Review risky card payment', 'no record identifier leaves no dangling for');
 });
 
 // REQ-302: the goal line states the use case goal in plain words.

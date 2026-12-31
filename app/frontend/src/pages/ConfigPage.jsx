@@ -202,7 +202,7 @@ export default function ConfigPage({ settings, update, onConfigured }) {
                   className="w-full ps-9 pe-3 py-2 text-sm border border-border rounded-md bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth"
                 />
         </div>
-          <button
+          <button data-variant="secondary"
                 onClick={testConnection}
                 disabled={!token || !databricksHost || tokenStatus === 'loading'}
                 className="px-4 py-2 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-subtle disabled:opacity-50 disabled:cursor-not-allowed transition-smooth flex items-center gap-2"
@@ -255,7 +255,7 @@ export default function ConfigPage({ settings, update, onConfigured }) {
                   const selected = warehouseId === w.id;
                   const running = w.state === 'RUNNING';
                   return (
-        <button
+        <button data-variant="secondary"
                       key={w.id}
                       onClick={() => update('warehouseId', w.id)}
                       className={`

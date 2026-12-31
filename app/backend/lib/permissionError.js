@@ -1,7 +1,7 @@
 const { readStatements, readStatementsFor, permissionRequired } = require('./permissions');
 const RP = require('./routePolicy');
 
-const DENIED = /\bPERMISSION_DENIED\b|\bINSUFFICIENT_PERMISSIONS\b|\bUser does not have\b|\bInsufficient privileges\b|\bCAN[ _]USE\b[^.\n]{0,60}\bwarehouse\b/i;
+const DENIED = /\bPERMISSION_DENIED\b|\bINSUFFICIENT_PERMISSIONS\b|\bUser does not have\b|\bInsufficient privileges\b|\bUNAUTHORIZED_ACCESS\b|\bpermission denied\b[^\n]{0,80}\b(?:catalog|schema|table)\b|\bCAN[ _]USE\b[^.\n]{0,60}\bwarehouse\b/i;
 const OBJECT_ON = /\bon\s+(catalog|schema|table|volume)\s+[`'"]?([A-Za-z0-9_.\-`]+)[`'"]?/i;
 // The privilege the warehouse named before "on <object>" (User does not have CREATE SCHEMA on Catalog main). Only the write privileges that
 // need their own GRANT are named here; a read privilege keeps the read set (USE CATALOG, USE SCHEMA, SELECT).
@@ -74,12 +74,6 @@ function errorPermission(req, message) {
   return permissionFor(message, principal);
 }
 
-// Body for a failed response. Carries structured grants only when the message is a permission refusal.
-function failureBody(res, message) {
-  const permission = errorPermission((res && res.req) || {}, message);
-  return { error: message, ...(permission ? { permissions: [permission] } : {}) };
-}
-
 // One rule for every route that reads data: a warehouse or Unity Catalog refusal is HTTP 403 with the Permission Required payload,
 // whatever status the route would have given a failure. A route never answers a denial with a 500 (REQ-314).
 const CODED_DENIAL = new Set(['PERMISSION_DENIED', 'INSUFFICIENT_PERMISSIONS']);
@@ -100,14 +94,33 @@ function failureStatus(err, fallback = 500) {
 
 // Body for a failed response. Carries structured grants only when the message (or the warehouse's own refusal text, when a route words
 // its refusal in plain text) is a permission refusal.
+const INTERNAL_TABLE = /(?:`[^`]+`\.){0,2}`?__inspire_[a-z_]+`?/g;
+const plainTables = (message) => (typeof message === 'string' ? message.replace(INTERNAL_TABLE, 'the go/inspire run history') : message);
+
+const plainErrors = (req, res, next) => {
+  const json = res.json.bind(res);
+  res.json = (body) => json(body && typeof body === 'object' && typeof body.error === 'string' && !body.named_securable ? { ...body, error: plainTables(body.error) } : body);
+  next();
+};
+
 function failureBody(res, message, denial) {
   const permission = errorPermission((res && res.req) || {}, denial || message);
-  return { error: message, ...(permission ? { permissions: [permission] } : {}) };
+  return { error: plainTables(message), ...(permission ? { permissions: [permission] } : {}) };
 }
 
 function sendFailure(res, code, message, extra, denial) {
   const status = accessDenied(denial || message) ? 403 : code;
-  return res.status(status).json({ ...(extra || {}), ...failureBody(res, message, denial) });
+  return res.status(status).json({ ...(extra || {}), ...failureBody(res, message, denial), ...(extra && extra.named_securable ? { error: message } : {}) });
 }
 
-module.exports = { deniedObjectOf, permissionFor, errorPermission, failureBody, sendFailure, accessDenied, failureStatus };
+// C74-VALUE-ANSWERS-403: the one line a hidden session is refused with. "You cannot read every table it covers" is true only when a table was found
+// unreadable (or a grant is asked for); a refusal from a check that could not run (no sign-in token, an unreadable or empty scope) says its own reason.
+const SESSION_REFUSAL = 'You cannot open this session: you did not launch it and you cannot read every table it covers. Ask for access to the tables below.';
+const SESSION_UNCHECKED = 'You cannot open this session: you did not launch it, and go/inspire could not check what you can read because your sign-in did not reach it. Sign in to the workspace and open go/inspire through its Apps URL.';
+function sessionRefusalText(hidden) {
+  const h = hidden || {};
+  if ((h.unreadable || []).length || (h.permissions || []).length) return SESSION_REFUSAL;
+  return h.message || SESSION_UNCHECKED;
+}
+
+module.exports = { SESSION_REFUSAL, sessionRefusalText, deniedObjectOf, permissionFor, errorPermission, failureBody, plainTables, plainErrors, sendFailure, accessDenied, failureStatus };

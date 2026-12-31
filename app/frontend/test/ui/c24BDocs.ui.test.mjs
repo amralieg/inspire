@@ -1,4 +1,4 @@
-// C24 (RC7-B-11, RC7-B-12): the Generate docs wizard offers Word (a .docx brief with the PDF brief's content), and brief text reads as plain
+// C24 (RC7-B-11, RC7-B-12): the Strategy Docs wizard offers Word (a .docx brief with the PDF brief's content), and brief text reads as plain
 // business text: bracket markers like [ESTIMATE: depends on `col`] become words, backticks go, and a bare foundation code (F1) becomes its name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -85,8 +85,8 @@ test('B-11 the wizard offers Word and saves a real .docx into the Assets folder'
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
     for (const n of PICKED) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Generate docs/ }).click();
-    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /Strategy Docs/ }).click();
+    const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
     await dialog.waitFor();
     assert.equal(await dialog.locator('[data-doc-kind="docx"]').count(), 0, 'C28: Word is a per use case document, not an overall one');
     await dialog.locator('[data-doc-scope="each"]').click();

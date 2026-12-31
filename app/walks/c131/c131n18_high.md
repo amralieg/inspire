@@ -1,0 +1,3 @@
+REQ-1052 ALREADY-ON-DEV app/agent/tests/test_req1052_unreadable_assets_env.py::test_asset_error_not_nameerror_even_when_the_assets_folder_exists 41710138180484 (my-aws, TERMINATED SUCCESS, 1 passed; fix 5605a4c305 on dev)
+REQ-109 ALREADY-ON-DEV app/frontend/test/ui/req109SamplesDirect.ui.test.mjs (samples run directly and measure value per REQ-547, no copy step) no py file, so no serverless run; local frontend run not finished at commit time, result unverified
+REQ-205 ALREADY-ON-DEV app/frontend/test/ui/req205DemoReplays.ui.test.mjs (shell fonts/freshDist/bootGuard 14/14 pass locally; replay suite local run not finished at commit time, result unverified) no py file, so no serverless run

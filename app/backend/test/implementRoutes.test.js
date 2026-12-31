@@ -3,7 +3,8 @@ const { joinSentences } = require('../lib/sentences');
 const assert = require('node:assert/strict');
 const { makeApp, json, listen } = require('./support/implementApp');
 const I = require('../lib/inspireImplement');
-const { readDeadline, ACCESS_CHECK_DEADLINE_MS } = require('../lib/sqlStatements');
+const { readDeadline } = require('../lib/sqlStatements');
+const { PREFLIGHT_BUDGET_MS } = require('../lib/preflightProbe');
 const { INSPIRE_ENVIRONMENT_VERSION } = require('../lib/inspireJobParams');
 
 async function call(base, path, opts = {}) {
@@ -301,6 +302,10 @@ test('a version whose run ended while it was still active is written failed once
     assert.deepEqual(made.fetches.filter((f) => f.path.startsWith('/api/2.1/jobs/runs/get')).map((f) => f.path),
       ['/api/2.1/jobs/runs/get?run_id=5555555555555555'], 'its one run lookup finds the link to the run for the failed panel');
     assert.ok('build_run_url' in got.data);
+  });
+  await withApp({ history: [{ ...fresh()[0], status: 'built', job_id: '777' }] }, async (url) => {
+    const got = await call(url, `/api/inspire/implement/status?${Q}`);
+    assert.match(String(got.data.build_run_url), /#job\/777\/run\/5555555555555555$/, 'REQ-607: a finished build links its run from the stored run id when the run lookup gives nothing');
   });
   await withApp({ history, implementRun: { run_id: 5555555555555555, state: { life_cycle_state: 'RUNNING' } } }, async (url) => {
     const status = await call(url, `/api/inspire/implement/status?${Q}`);
@@ -1293,6 +1298,19 @@ test('an Implement page re-run runs without a dropped secondary table and refuse
   });
 });
 
+test('REQ-445 R02: Uninstall all is never refused for a source table the person or the App cannot read, and it writes its version', async () => {
+  const denied = "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table 'main.s.orders'.";
+  const built = { ...SPEC, outputs: { dashboard: true, genie_space: true, app: true, app_name: 'churn-desk' } };
+  await withApp({ history: [BUILT({ spec_json: JSON.stringify(built) })], useCase: TWO_TABLES, probeErrors: { '`main`.`s`.`orders`': denied } }, async (url, made) => {
+    const rebuild = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...SUBMIT, spec: { ...built, based_on_version: 2 } } });
+    assert.equal(rebuild.status, 409, JSON.stringify(rebuild.data));
+    const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...SUBMIT, spec: { ...built, based_on_version: 2, uninstall: true } } });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.ok(made.sqlCalls.some((c) => /INSERT INTO/.test(String(c.sql))), 'the uninstall version row is written');
+    assert.equal(made.jobs.length, 1, 'and its run starts');
+  });
+});
+
 test('an Implement page re-run checks the swapped table, skips removed ones, and is not blocked by an unrelated probe error', async () => {
   const swapped = { ...SPEC, data: { tables: { 'main.s.orders': 'main.s.orders_v2' }, removed_tables: ['main.s.returns'] } };
   const timeout = 'Statement timed out after 50 seconds on warehouse wh1';
@@ -1803,6 +1821,18 @@ test('a job create refused with 403 names the App identity and the grant to add'
   assert.ok(text.includes(capabilityText(jobCreateWho('inspire-app'))), 'one shared sentence');
 });
 
+test('a job create go/inspire did not send under the no-grants ask names no missing App permission', () => {
+  const { apiRefusalText } = require('../lib/apiRefusal');
+  const { jobCreateWho } = require('../lib/capabilityCheck');
+  const { grantNotRun, withoutGrantsWhenAsked } = require('../lib/requestPerson');
+  const asked = { headers: { 'x-inspire-no-person-grants': '1' } };
+  const reason = withoutGrantsWhenAsked(asked, {}, () => grantNotRun('/api/2.1/jobs/create', { method: 'POST', body: '{"tasks":[{"notebook_task":{"base_parameters":{"dbx_inspire_ai_type":"implement"}}}]}' }));
+  assert.match(reason, /^not run: /);
+  const text = apiRefusalText('create the job for this run', 403, JSON.stringify({ error_code: 'PERMISSION_DENIED', message: reason }), jobCreateWho('inspire-app'));
+  assert.match(text, /change no grants/);
+  assert.doesNotMatch(text, /lacks permission to create jobs|an App manager can grant it/);
+});
+
 // RC11D-D-02 (c23_timeouts): the first open of the Review check runs on a cold warehouse; its reads stop at the access check deadline (under the
 // 60 s the person waits), and the check answers with the warning instead of waiting for the Apps proxy to cut it.
 test('preflight reads run under the access check deadline', async () => {
@@ -1813,7 +1843,56 @@ test('preflight reads run under the access check deadline', async () => {
     const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
     assert.equal(got.status, 200);
     assert.ok(left.length > 0, 'the access reads ran');
-    assert.ok(left.every((ms) => ms <= ACCESS_CHECK_DEADLINE_MS), `deadline left ${Math.max(...left)} ms`);
+    assert.ok(left.every((ms) => ms <= PREFLIGHT_BUDGET_MS), `deadline left ${Math.max(...left)} ms`);
+  } finally {
+    await srv.close();
+  }
+});
+
+// REQ-800 (c68 mvpwalk5 G21): one probe that never answers must not hold the whole route; it is named unknown and the rest still answer.
+const NEVER = new Promise(() => {});
+test('preflight answers within its budget when one REST probe never resolves, naming it unknown', async () => {
+  const { app } = makeApp({ preflightBudgetMs: 400, workspace: ({ path }) => (path.startsWith('/api/2.0/sql/warehouses/') ? NEVER : undefined) });
+  const srv = await listen(app);
+  try {
+    const started = Date.now();
+    const got = await Promise.race([
+      call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`),
+      new Promise((_, no) => setTimeout(() => no(new Error('preflight hung')), 5000)),
+    ]);
+    assert.ok(Date.now() - started < 3000, `answered in ${Date.now() - started} ms`);
+    assert.equal(got.status, 200);
+    assert.ok(got.data.unknown.some((u) => u.probe === 'warehouse' && /did not answer/.test(u.why)), JSON.stringify(got.data.unknown));
+    assert.ok(got.data.checks && got.data.features, 'the other checks still answer');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('preflight answers within its budget when the access reads never resolve, naming them unknown', async () => {
+  const { app } = makeApp({ preflightBudgetMs: 400, statements: { 'system.information_schema': () => NEVER, __inspire: () => NEVER } });
+  const srv = await listen(app);
+  try {
+    const got = await Promise.race([
+      call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`),
+      new Promise((_, no) => setTimeout(() => no(new Error('preflight hung')), 5000)),
+    ]);
+    assert.equal(got.status, 200);
+    assert.ok(Array.isArray(got.data.unknown) && got.data.unknown.length > 0, 'a read that never answered is named');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('preflight with every probe healthy keeps today\'s OK shape and names nothing unknown', async () => {
+  const { app } = makeApp({ preflightBudgetMs: 400 });
+  const srv = await listen(app);
+  try {
+    const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
+    assert.equal(got.status, 200);
+    assert.equal(got.data.unknown, undefined);
+    assert.ok(got.data.checks.warehouse.ok && got.data.checks.sources.ok);
+    assert.deepEqual(Object.keys(got.data).filter((k) => !['unknown'].includes(k)).includes('features'), true);
   } finally {
     await srv.close();
   }
@@ -1832,6 +1911,29 @@ test('plan during a running build answers the running status, not 409 (REQ-C47-C
     assert.equal(jobs.length, 0);
     const again = await call(srv.url, '/api/inspire/implement/submit', { method: 'POST', body: SUBMIT });
     assert.equal(again.status, 409, 'submit still refuses while the run is active');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('context answers in the time of its longest chain, not the sum of its rounds', async () => {
+  const { app, state } = makeApp({ contextFeaturesBudgetMs: 250 });
+  state.sessionLatencyMs = 100;
+  state.sqlLatencyMs = 100;
+  state.workspace = async ({ path }) => {
+    if (/page_size=1|gateway|responses|models/.test(path)) await new Promise((done) => setTimeout(done, 400));
+    return undefined;
+  };
+  const srv = await listen(app);
+  try {
+    const t0 = Date.now();
+    const got = await call(srv.url, `/api/inspire/implement/context?${Q}`, { headers: { 'x-forwarded-email': 'amr@x' } });
+    const took = Date.now() - t0;
+    assert.equal(got.status, 200);
+    assert.equal(state.sessionReads, 1, 'the session is read once and shared');
+    assert.equal(got.data.features.genie_code.available, null, 'a probe past the context budget is unchecked, the preflight asks again');
+    console.log(`context took ${took} ms`);
+    assert.ok(took < 550, `the context took ${took} ms: the 400 ms feature probes must overlap the 100 ms reads, not come before them`);
   } finally {
     await srv.close();
   }

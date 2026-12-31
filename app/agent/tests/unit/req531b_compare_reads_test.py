@@ -156,3 +156,69 @@ def test_population_mode_matches_records_population_for_the_same_record():
     assert out["band"] == pop["band"] and out["this"]["x"] == pop["x"]
     assert [p["x"] for p in out["points"]] == [p["x"] for p in pop["points"]]
     assert out["points"][1]["x"] == pop["mean"] and out["measure"] == "rank"
+
+
+# REQ-288: on an entity-matching list the compare step measures a column the records dataset joins in (network centrality, its
+# connected group), not one stored on the result table. Opening a record sent a 400 for it on every open; it reads the list's rows.
+LISTED_M, LISTED_C = "centrality", "community"
+PAGE_L = copy.deepcopy(PAGE_C)
+PAGE_L["records"] = dict(PAGE_L["records"], column_filters=[{"column": LISTED_C}, {"column": LISTED_M}])
+PAGE_L["datasets"] = [d for d in PAGE_L.get("datasets") or [] if d.get("name") != shell_sql.RECORDS_DATASET] + [
+    {"name": shell_sql.RECORDS_DATASET, "sql": "SELECT r.record_key, r.rank, n.centrality, n.community FROM cat.sch.tbl r JOIN cat.sch.net n"}]
+LISTED = {"R1": {"record_key": "R1", "_inspire_ck": "R1", LISTED_M: 5.0, LISTED_C: "c1"},
+          "R2": {"record_key": "R2", "_inspire_ck": "R2", LISTED_M: 3.0, LISTED_C: "c1"},
+          "R3": {"record_key": "R3", "_inspire_ck": "R3", LISTED_M: 1.0, LISTED_C: "c1"}}
+
+
+class ListedRows(Rows):
+    def __call__(self, ws, sql, params, limit, delta=False, **_):
+        self.calls.append((sql, params))
+        assert "cat.sch.net" in sql, f"a list-only column is read from the records dataset, not the result table: {sql}"
+        if "AS `_inspire_cohort_n`" in sql:
+            xs = [r[LISTED_M] for r in LISTED.values()]
+            return {"rows": [{"n": 3, "mean": statistics.mean(xs), "sd": statistics.stdev(xs)}]}
+        if "AS `x`" in sql:
+            return {"rows": sorted(({"record_key": k, "x": r[LISTED_M]} for k, r in LISTED.items()), key=lambda r: -r["x"])}
+        if "`_inspire_ck` IN" in sql:
+            import json
+            keys = json.loads([p["value"] for p in params if p["type"] == "STRING"][0])
+            return {"rows": [LISTED[k] for k in keys if k in LISTED]}
+        raise AssertionError(f"unexpected SQL: {sql}")
+
+
+def make_listed():
+    s, _ = make()
+    fake = ListedRows()
+    s.execute, s.page = fake, (lambda ident: PAGE_L)
+    return s, fake
+
+
+def test_req288_a_cohort_on_columns_only_the_list_carries_reads_the_list_rows_not_a_400():
+    s, fake = make_listed()
+    out = compare(s, mode="cohort", measure=LISTED_M, cohort_column=LISTED_C)
+    xs = [5.0, 3.0, 1.0]
+    mean, sd, band = hand(xs)
+    assert set(out) == SHAPE and out["n"] == 3 and out["band"] == pytest.approx(band) and out["this"] == {"key": "R1", "x": 5.0}
+    assert [p["x"] for p in out["points"]] == xs and any(p["value"] == "c1" for _, ps in fake.calls for p in ps)
+
+
+def test_req288_picked_and_history_on_a_list_only_measure_answer_without_a_400():
+    s, _ = make_listed()
+    out = compare(s, mode="picked", measure=LISTED_M, keys="R3,R2")
+    assert [p["key"] for p in out["points"]] == ["R1", "R3", "R2"] and [p["x"] for p in out["points"]] == [5.0, 1.0, 3.0]
+    s, fake = make_listed()
+    out = compare(s, mode="history", measure=LISTED_M)
+    assert set(out) == SHAPE and out["points"] == [] and LISTED_M in out["note"] and not fake.calls
+
+
+def test_req288_a_column_neither_the_table_nor_the_list_names_is_still_a_400_and_no_sql_runs():
+    s, fake = make_listed()
+    with pytest.raises(shell_core.HttpError) as e:
+        compare(s, mode="cohort", measure="nope_col", cohort_column=LISTED_C)
+    assert e.value.status == 400 and not fake.calls
+
+
+def test_req288_population_on_a_step_measuring_another_column_answers_by_the_ranking_column_not_a_400():
+    s, _ = make()
+    out = compare(s, mode="population", measure=MEASURE)
+    assert set(out) == SHAPE and out["measure"] == "rank" and out["n"] == 4

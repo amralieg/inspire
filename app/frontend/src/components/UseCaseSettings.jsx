@@ -118,7 +118,7 @@ export default function UseCaseSettings({ view, error = '', readOnly = false, im
             <div className="flex flex-wrap items-center gap-2">
               <input dir="auto" aria-label="Note for the change" placeholder="Why, for the history (optional)" maxLength={300} className={`${INPUT} w-64`} value={note}
                 onChange={(e) => setNote(e.target.value)} />
-              <SaveButton busy={busy === 'save'} disabled={busy !== ''} onClick={save} className={`${BUTTON} text-white bg-primary-solid`}>
+              <SaveButton busy={busy === 'save'} disabled={busy !== ''} why="Wait for the current step to finish." onClick={save} className={`${BUTTON} text-white bg-primary-solid`}>
                 Save {draft.label}
               </SaveButton>
             </div>
@@ -127,12 +127,12 @@ export default function UseCaseSettings({ view, error = '', readOnly = false, im
         {settings.length > 0 && <p className="text-text-secondary">{SETTINGS_NEXT_RUN}</p>}
         {message && <p role="status" className="text-text-primary">{message}</p>}
         {!readOnly && view.can_run && (
-          <button type="button" disabled={busy !== ''} onClick={run} className={`${BUTTON} border border-border bg-surface text-text-primary`}>
+          <button data-variant="secondary" type="button" disabled={busy !== ''} onClick={run} className={`${BUTTON} border border-border bg-surface text-text-primary`}>
             {busy === 'run' ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Run now
           </button>
         )}
         {!readOnly && view.source === 'recorded' && !view.app && onEdit && settings.length > 0 && (
-          <button type="button" onClick={onEdit} className={`${BUTTON} border border-border bg-surface text-text-primary`}>
+          <button data-variant="secondary" type="button" onClick={onEdit} className={`${BUTTON} border border-border bg-surface text-text-primary`}>
             <Pencil size={14} /> Change them in all settings
           </button>
         )}

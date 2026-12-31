@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
-import { METRIC_VIEW_REFUSAL } from '../lib/pickProblem';
+import { METRIC_VIEW_REFUSAL, permanentPickProblem } from '../lib/pickProblem';
 import { leftOutLine } from '../lib/tableUsability';
 import {
-  SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf,
+  SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf, mergeScopeUpdates, readUpdateIn, searchScopeOf,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
+import { termOf, hitRowsOf, groupRows, dottedName, nameParts, prefixOf, filtersInUse, capTables, SEARCH_TABLE_LIMIT } from '../lib/columnHits';
+import { tableTree } from '../lib/tableTree';
 
 const VALUE_CHIPS = 40;
 const COUNT_DEBOUNCE_MS = 350;
@@ -34,8 +36,6 @@ function filterIsComplete(f) {
 }
 
 const shortName = (table) => table.split('.').pop();
-// The catalog and schema of a table: the part a row collapses to <..> (REQ-385).
-const prefixOf = (table) => table.split('.').slice(0, -1).join('.');
 const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error('go/inspire did not get an answer in time.')), ms);
   promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
@@ -54,27 +54,6 @@ function conditionText(f) {
 
 // One row of a table's filter: a condition on a column, or a row group (the values the person picked for a column).
 const rowText = (f) => (isGroupRow(f) ? `groups: ${f.values.join(', ')}` : conditionText(f));
-
-// The search hits (one row per table and column, from the column search route) as one flat list of matching columns (REQ-384).
-// Exact names come first, then names that start with the text, then names that contain it; then by column name, then by table.
-// `first` marks the first row of a column name, and `sameTables` lists every table that has that name (for Apply to all).
-const termOf = (q) => q.replace(/\*/g, '').trim().toLowerCase();
-
-function hitRowsOf(rows, q) {
-  const term = termOf(q);
-  const tablesOf = new Map();
-  for (const row of rows) {
-    const key = row.column.toLowerCase();
-    if (!tablesOf.has(key)) tablesOf.set(key, []);
-    tablesOf.get(key).push(row.table);
-  }
-  const rankOf = (key) => (key === term ? 0 : key.startsWith(term) ? 1 : 2);
-  const hits = rows.map((row) => {
-    const key = row.column.toLowerCase();
-    return { column: row.column, table: row.table, type: row.data_type || '', key, rank: rankOf(key), sameTables: tablesOf.get(key) };
-  }).sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (a.table < b.table ? -1 : a.table > b.table ? 1 : 0));
-  return hits.map((hit, i) => ({ ...hit, first: i === 0 || hits[i - 1].key !== hit.key }));
-}
 
 // The matched text of a column name in bold, so the person sees why the row matched (REQ-384).
 function ColumnName({ name, term }) {
@@ -104,7 +83,7 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
     setDraft(max === 1 ? [text] : [...draft, text].slice(0, max));
   };
   if (!open) {
-    return <button type="button" aria-label={`${openLabel} on ${who || column}`} className={`${BUTTON} whitespace-nowrap`} onClick={() => setOpen(true)}>{openLabel}</button>;
+    return <button data-variant="secondary" type="button" aria-label={`${openLabel} on ${who || column}`} className={`${BUTTON} whitespace-nowrap`} onClick={() => setOpen(true)}>{openLabel}</button>;
   }
   return (
     <fieldset aria-label={`New row filter on ${who || column}`} className="w-full rounded-lg border border-border bg-surface p-2 space-y-2">
@@ -115,7 +94,7 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
         {needsValues && draft.length < max && (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addValue(typed); setTyped(''); }}>
             <input dir="auto" aria-label={`Value for ${who || column}`} className={FIELD} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type a value" />
-            <button type="submit" className={BUTTON} disabled={!typed.trim()}>Add value</button>
+            <button data-variant="secondary" type="submit" className={BUTTON} disabled={!typed.trim()}>Add value</button>
           </form>
         )}
       </div>
@@ -132,7 +111,7 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
       {needsValues && suggestions.length > 0 && (
         <div className="flex flex-wrap gap-1" aria-label={`Values in ${who || column}`}>
           {suggestions.map((v, i) => (
-            <button key={`${i}-${v}`} type="button" data-scope-value={v} onClick={() => addValue(v)}
+            <button data-variant="secondary" key={`${i}-${v}`} type="button" data-scope-value={v} onClick={() => addValue(v)}
               className="rounded-md border border-border bg-bg-subtle px-2 py-0.5 text-text-secondary hover:text-text-primary">
               {v}
             </button>
@@ -140,9 +119,9 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
         </div>
       )}
       <div className="flex gap-2">
-        <button type="button" className={BUTTON} disabled={!complete}
+        <button data-variant="secondary" type="button" className={BUTTON} disabled={!complete}
           onClick={() => { onCommit({ column, op, values: draft }); reset(); }}>{commitLabel}</button>
-        <button type="button" className={BUTTON} onClick={reset}>Cancel</button>
+        <button data-variant="secondary" type="button" className={BUTTON} onClick={reset}>Cancel</button>
       </div>
     </fieldset>
   );
@@ -152,7 +131,7 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
 function RowGroups({ column, picked, loaded, onLoad, onPick }) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(true);
-  const values = loaded?.status === 'done' ? loaded.values : [];
+  const values = loaded?.status === 'done' ? groupRows(loaded.values) : [];
   const shown = values.filter((g) => !search || g.value.toLowerCase().includes(search.trim().toLowerCase()));
   const chosen = new Set(picked);
   const listing = loaded?.status === 'done' && values.length > 0 && (editing || picked.length === 0);
@@ -160,7 +139,7 @@ function RowGroups({ column, picked, loaded, onLoad, onPick }) {
     <div className="space-y-2" data-row-groups={column}>
       <div className="flex flex-wrap items-center gap-2">
         {loaded && (
-          <button type="button" className={BUTTON} aria-label={`Reload groups for ${column}`} disabled={loaded.status === 'loading'}
+          <button data-variant="secondary" type="button" className={BUTTON} aria-label={`Reload groups for ${column}`} disabled={loaded.status === 'loading'}
             onClick={() => { setEditing(true); onLoad(); }}>
             Reload groups
           </button>
@@ -172,10 +151,10 @@ function RowGroups({ column, picked, loaded, onLoad, onPick }) {
           </span>
         )}
         {loaded?.status === 'done' && values.length > 0 && picked.length > 0 && (
-          <button type="button" className={BUTTON} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Change groups'}</button>
+          <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Change groups'}</button>
         )}
       </div>
-      {loaded?.status === 'error' && <PlainMessage role="alert" className="text-error-fg" text={loaded.error} />}
+      {loaded?.status === 'error' && loaded.error && <PlainMessage role="alert" className="text-error-fg" text={loaded.error} />}
       {listing && (
         <>
           {values.length > 20 && (
@@ -183,8 +162,8 @@ function RowGroups({ column, picked, loaded, onLoad, onPick }) {
               onChange={(e) => setSearch(e.target.value)} className={`${FIELD} w-full`} />
           )}
           <div className="flex gap-2">
-            <button type="button" className={BUTTON} onClick={() => onPick(values.map((g) => g.value))}>Select all</button>
-            <button type="button" className={BUTTON} onClick={() => onPick([])}>Clear</button>
+            <button data-variant="secondary" type="button" className={BUTTON} onClick={() => onPick(values.map((g) => g.value))}>Select all</button>
+            <button data-variant="secondary" type="button" className={BUTTON} onClick={() => onPick([])}>Clear</button>
           </div>
           <ul aria-label={`Groups of ${column}`} className="grid gap-1 max-h-56 overflow-y-auto">
             {shown.map((g) => (
@@ -225,16 +204,16 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
   const [groupsOpen, setGroupsOpen] = useState(false);
   const name = hit.column;
   const conditions = rows.map((f, index) => ({ f, index })).filter(({ f }) => f.column === name);
-  const categorical = columnKindOf(hit.type) === 'categorical';
+  const categorical = hit.actions.includes('Load groups');
   const groupsMissing = categorical && groupsOpen && !groupState(hit.table, name);
   useEffect(() => { if (groupsMissing) onLoadGroups(hit.table, name); }, [groupsMissing]);
   return (
     <li data-column-hit={name} data-scope-row={hit.table} className="flex flex-wrap items-start gap-2 border-t border-border pt-2">
       <div className="flex flex-wrap items-baseline gap-x-2 min-w-0">
-        <span data-dotted-name className="font-mono break-all" title={hit.table}>
-          <button type="button" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Show' : 'Hide'} the catalog and schema of ${name} in ${shortName(hit.table)}`}
-            onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{collapsed ? '<..>' : prefixOf(hit.table)}</button>
-          <span className="text-text-tertiary">.{shortName(hit.table)}.</span>
+        <span data-dotted-name className="font-mono break-all" title={dottedName(hit.table, name, false)}>
+          {prefixOf(hit.table) && <button data-variant="secondary" type="button" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Show' : 'Hide'} the catalog and schema of ${name} in ${shortName(hit.table)}`}
+            onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{nameParts(hit.table, name, collapsed).head}</button>}
+          <span className="text-text-tertiary">{prefixOf(hit.table) ? '.' : ''}{shortName(hit.table)}.</span>
           <ColumnName name={name} term={term} />
         </span>
         <span className="text-text-tertiary">{hit.type}</span>
@@ -251,7 +230,7 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
         <AddRowFilter table={hit.table} column={name} who={`${name} in ${shortName(hit.table)}`} suggestions={valuesOf(hit.table, name)}
           loadValues={loadValues} onCommit={(condition) => onAdd(hit.table, condition)} />
         {categorical && (
-          <button type="button" className={BUTTON} aria-expanded={groupsOpen} aria-label={`Load groups on ${name} in ${shortName(hit.table)}`}
+          <button data-variant="secondary" type="button" className={BUTTON} aria-expanded={groupsOpen} aria-label={`Load groups on ${name} in ${shortName(hit.table)}`}
             onClick={() => setGroupsOpen(!groupsOpen)}>Load groups</button>
         )}
       </div>
@@ -293,16 +272,17 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   // The columns of a table are read one table at a time, only for a table with a saved filter or when the person reads a column of it
   // (REQ-370): a whole-catalog pick is not read table by table. The effects below read the current lists through refs.
   const columnsRef = useRef(columnsOf);
-  const scopeNow = useRef(scope);
+  const searchScope = searchScopeOf(scope, tables);
+  const scopeNow = useRef(searchScope);
   const savedTables = tables.filter((t) => tableScopeOf(scopes, t));
   const savedJson = JSON.stringify(savedTables);
   const savedNow = useRef(savedTables);
   useEffect(() => {
     columnsRef.current = columnsOf;
     savedNow.current = savedTables;
-    scopeNow.current = scope;
+    scopeNow.current = searchScope;
   });
-  const scopeJson = JSON.stringify(scope || {});
+  const scopeJson = JSON.stringify(searchScope);
   const namesOf = (table) => (columnsOf[table]?.columns || []).map((c) => c.column_name);
   const rowsOf = (table) => normalizeTableScope(tableScopeOf(scopes, table)).rows;
   const jobs = tables
@@ -356,11 +336,11 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
         method: 'POST',
         body: JSON.stringify({ scope: scopeNow.current || {}, q: searchText }),
       }), ANSWER_MS)
-        .then((d) => { if (!cancelled) setSearch({ status: 'done', q: searchText, rows: d.hits || [], total: Number(d.total) || 0 }); })
+        .then((d) => { if (!cancelled) setSearch({ status: 'done', q: searchText, rows: d.hits || [], total: Number(d.total) || 0, missing: Array.isArray(d.missing) ? d.missing : [] }); })
         .catch((e) => {
           if (cancelled) return;
           const permissions = Array.isArray(e.body?.permissions) ? e.body.permissions : [];
-          setSearch({ status: 'error', rows: [], total: 0, error: e.message || 'The columns could not be searched. Try again.' });
+          setSearch({ status: 'error', rows: [], total: 0, error: e.dialog ? '' : e.message || 'The columns could not be searched. Try again.' });
           raisePermissions(permissions, { retry: () => setAttempt((n) => n + 1) });
         });
     }, SEARCH_DEBOUNCE_MS);
@@ -417,7 +397,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
       })))
       .catch((e) => {
         const permissions = Array.isArray(e.body?.permissions) ? e.body.permissions : [];
-        setGroupsOf((prev) => ({ ...prev, [key]: { status: 'error', error: e.message || `The groups of ${name} could not be listed.`, permissions } }));
+        setGroupsOf((prev) => ({ ...prev, [key]: { status: 'error', error: e.dialog ? '' : e.message || `The groups of ${name} could not be listed.`, permissions } }));
         raisePermissions(permissions, { retry: () => loadGroups(table, name) });
       });
   };
@@ -437,7 +417,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   };
   const problems = tables.map(problemsOf).flat();
   const allKey = problems.join('\n');
-  useEffect(() => { if (onProblems) onProblems(problems); }, [allKey, onProblems]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (onProblems) onProblems(problems); }, [allKey, onProblems]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every change to one or more tables' filters is one write. The write is a functional update: it is applied to the scopes as they are
   // when it lands, so a change made while a column read was in flight is kept (REQ-370).
@@ -449,33 +429,10 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
     return undefined;
   };
   // The scopes after one write: the tables in updates replaced, the others kept as they are in `current`.
-  const mergeScopes = (current, updates, namesFor) => {
-    const changed = (name) => updates.some((u) => scopeKeyOf(u.table) === scopeKeyOf(name));
-    const next = Object.fromEntries(Object.entries(current).filter(([name]) => !changed(name)));
-    for (const { table, rows, columns: wanted } of updates) {
-      const entry = tableScopeOf(current, table);
-      const names = namesFor[table] || (columnsRef.current[table]?.columns || []).map((c) => c.column_name);
-      const columns = wanted || (entry ? normalizeTableScope(entry).columns : names);
-      // With no rows left and every column read, the table goes back to a plain read.
-      const whole = names.length ? names.every((n) => columns.includes(n)) : !entry;
-      if (!rows.length && whole) continue;
-      next[table] = { columns: names.length ? names.filter((n) => columns.includes(n)) : columns, rows };
-    }
-    return next;
-  };
+  const mergeScopes = (current, updates, namesFor) => mergeScopeUpdates(current, updates, namesFor, (table) => (columnsRef.current[table]?.columns || []).map((c) => c.column_name));
   const writeRows = (updates, namesFor) => onScopes((prev) => mergeScopes(prev || {}, updates, namesFor));
   // Read for one column of one table, against the scopes given: the table's columns with the column added or left out, and the row
   // filters on a column that is no longer read are dropped (a column Inspire does not read cannot be filtered).
-  const rowsIn = (current, table) => normalizeTableScope(tableScopeOf(current, table)).rows;
-  const readUpdateIn = (current, table, name, read, names) => {
-    const entry = tableScopeOf(current, table);
-    const known = entry ? normalizeTableScope(entry).columns : names;
-    const columns = read ? [...new Set([...known, name])] : known.filter((c) => c !== name);
-    const rows = rowsIn(current, table);
-    const kept = rows.filter((f) => columns.includes(f.column));
-    const dropped = rows.filter((f) => !columns.includes(f.column)).map((f) => f.column);
-    return { table, columns, rows: kept, dropped };
-  };
   const droppedNote = (updates) => {
     const dropped = updates.filter((u) => u.dropped.length);
     return dropped.map((u) => `Removed ${u.dropped.length} row filter${u.dropped.length === 1 ? '' : 's'} on ${[...new Set(u.dropped)].join(', ')} in ${shortName(u.table)}: a column go/inspire does not read cannot be filtered.`).join(' ');
@@ -535,7 +492,8 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
     setNote(`Removed the saved filters on ${saved.map(shortName).join(', ')}: a metric view cannot be filtered.`);
   }, [columnsOf, scopes, onScopes, onMetricViews]);
 
-  const hits = hitRowsOf(answer.rows, answer.q || '');
+  const tableCap = capTables(answer.rows);
+  const hits = hitRowsOf(tableCap.rows, answer.q || '');
   const term = termOf(answer.q || '');
   // Every picked table that has a saved scope is listed, so a problem with it is shown where the person can fix it.
   const withFilters = tables.filter((t) => tableScopeOf(scopes, t));
@@ -552,18 +510,35 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   };
   const nothingPicked = !scope.entries.length;
   // Filters in use lists the row filters and row groups saved on the tables (REQ-377): the block exists only once one exists.
-  const filterCount = withFilters.reduce((n, table) => n + rowsOf(table).length, 0);
+  const inUse = filtersInUse(withFilters, rowsOf);
+  const filterCount = inUse.length;
 
   return (
     <div data-data-filters className="space-y-4 text-xs">
       {nothingPicked && <p data-data-filters-empty className="text-text-tertiary">Pick tables above to filter their columns.</p>}
       {!nothingPicked && (
         <>
+          <div data-table-tree role="group" aria-label="Tables you picked" className="rounded-lg border border-border p-3 space-y-1">
+            <p className="font-semibold text-text-primary">Tables ({tables.length.toLocaleString()})</p>
+            {tableTree(tables).map((c) => (
+              <details key={c.catalog} open data-tree-level="catalog" data-tree-name={c.catalog}>
+                <summary className="cursor-pointer text-text-primary">{c.catalog} ({c.count.toLocaleString()})</summary>
+                {c.schemas.map((s) => (
+                  <details key={s.schema} open data-tree-level="schema" data-tree-name={s.schema} className="ms-4">
+                    <summary className="cursor-pointer text-text-primary">{s.schema} ({s.tables.length.toLocaleString()})</summary>
+                    <ul className="ms-4">
+                      {s.tables.map((t) => <li key={t.full} data-tree-level="table" data-tree-table={t.full} className="text-text-secondary">{t.table}</li>)}
+                    </ul>
+                  </details>
+                ))}
+              </details>
+            ))}
+          </div>
           {filterCount > 0 && (
             <div data-filters-in-use className="rounded-lg border border-border p-3 space-y-2">
               <p className="font-semibold text-text-primary">Your filters ({filterCount})</p>
               <ul className="flex flex-wrap gap-1.5">
-                {withFilters.flatMap((table) => rowsOf(table).map((f, index) => (
+                {inUse.map(({ table, f, index }) => (
                   <li key={`${table}\u0000${index}`} data-filter-table={table} data-scope-condition={f.column} className={`${CHIP} max-w-full`}>
                     <span className="min-w-0 [overflow-wrap:anywhere]">{f.column}: {rowText(f)}</span>
                     <span className="min-w-0 text-text-tertiary [overflow-wrap:anywhere]">{shortName(table)}{countLine(table) && ` · ${countLine(table)}`}</span>
@@ -572,7 +547,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
                       <X size={14} />
                     </button>
                   </li>
-                )))}
+                ))}
               </ul>
               {problems.length > 0 && (
                 <ul role="alert" className="list-disc ps-4 text-error-fg">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -601,10 +576,15 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
             {answer.status === 'loading' && <BusyNote data-search-loading="" className="text-text-tertiary" text="Searching the columns you picked" />}
             {answer.status === 'error' && (
               <div className="flex flex-wrap items-center gap-2">
-                <PlainMessage role="alert" className="text-error-fg" text={answer.error} />
-                <button type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+                {answer.error && (permanentPickProblem(answer.error)
+                  ? <PlainMessage role="status" data-search-permanent="" className="text-text-secondary" text={answer.error} />
+                  : <PlainMessage role="alert" className="text-error-fg" text={answer.error} />)}
+                {!permanentPickProblem(answer.error) && <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>}
               </div>
             )}
+            {answer.status === 'done' && (answer.missing || []).map((line) => (
+              <div key={line} data-search-missing=""><PlainMessage role="status" className="text-text-secondary" text={line} /></div>
+            ))}
             {tables.length === 0 && (
               <p data-search-empty className="text-text-secondary">
                 The tables you picked cannot be searched yet. Pick tables above to search their columns.
@@ -619,6 +599,11 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
             {hits.length > 0 && (
               <p className="text-text-secondary">{plural(hits.length, 'column')} in {plural(new Set(hits.map((hit) => hit.table)).size, 'table')} match.</p>
             )}
+            {tableCap.capped && (
+              <p data-tables-capped className="text-text-secondary">
+                Showing columns from {SEARCH_TABLE_LIMIT} of {tableCap.tablesTotal.toLocaleString()} tables. Type more letters to narrow it down.
+              </p>
+            )}
             {answer.total > answer.rows.length && (
               <p data-hits-capped className="text-text-secondary">
                 Showing {answer.rows.length.toLocaleString()} of {answer.total.toLocaleString()} matches. Type more letters to narrow it down.
@@ -628,7 +613,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
               <div className="flex flex-wrap items-center gap-2" data-list-errors>
                 <PlainMessage role="alert" className="text-error-fg" text={listing.listErrors[0]} />
                 {listing.listErrors.length > 1 && <span className="text-text-secondary">and {listing.listErrors.length - 1} more</span>}
-                <button type="button" className={BUTTON} onClick={listing.retry}>Try again</button>
+                <button data-variant="secondary" type="button" className={BUTTON} onClick={listing.retry}>Try again</button>
               </div>
             )}
             {listing.leftOut.map((l) => <p key={`${l.schema}-${l.count}`} data-left-out="" className="text-text-secondary">{leftOutLine(l)}</p>)}

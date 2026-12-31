@@ -346,7 +346,8 @@ test('each asset drawer holds only its own card, the asks each part was built wi
     assert.equal(await features(page).getAttribute('data-collected'), '0', 'opening the box collects nothing');
     await featuresText(page).fill('  Add a map by region  ');
     assert.equal(await features(page).getAttribute('data-collected'), '0', 'typing alone collects nothing');
-    await featuresBox(page).getByRole('button', { name: 'Add vibe', exact: true }).click();
+    await closeAsset(page);
+    await openFeatures(page);
     assert.equal(await featuresText(page).inputValue(), '', 'the box empties once the ask is kept');
     await page.locator('[data-vibe-features-dialog] [data-waiting="ask"]').getByText('\u201cAdd a map by region\u201d', { exact: true }).waitFor();
     assert.equal(await features(page).getAttribute('data-collected'), '1');
@@ -582,3 +583,53 @@ test('an ask the agent sent to another part than the one it names says on that p
   }
 });
 
+
+// REQ-375 (C65 hi2): a build started from Add or change features closes it, so the docked Build progress panel that opens is on top and in view.
+test('Rebuild from Add or change features closes the box and leaves the Build progress panel in view with no drawer over it (REQ-375)', async () => {
+  const ui = await openVibes();
+  const { page, made } = ui;
+  try {
+    await openFeatures(page);
+    await featuresText(page).fill('Add a map by region');
+    await page.locator('[data-vibe-features-dialog] [data-rebuild]').click();
+    await until(() => made.jobs.length === 1, 'the rebuild run');
+    await until(async () => (await page.locator('[data-vibe-features-dialog], [data-mvp-panel]').count()) === 0, 'no box or drawer stays over the Build progress panel');
+    const progress = page.locator('[data-mvp-progress]');
+    await progress.waitFor({ timeout: 15000 });
+    assert.equal(await progress.isVisible(), true, 'the Build progress panel is visible');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('the Add or change features box has no Add vibe button (REQ-VIBE-NOADD)', async () => {
+  const ui = await openVibes();
+  const { page } = ui;
+  try {
+    await openFeatures(page);
+    await featuresText(page).fill('Add a map by region');
+    assert.equal(await page.locator('[data-vibe-features-dialog]').getByRole('button', { name: /^Add vibes?$/ }).count(), 0, 'no Add vibe button');
+    assert.equal(await page.locator('[data-vibe-features-dialog] [data-rebuild]').isEnabled(), true, 'Rebuild is enabled by the typed words alone');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('typing the vibe and pressing Rebuild once sends the typed words as the vibes (REQ-VIBE-NOADD)', async () => {
+  const ui = await openVibes();
+  const { page, made } = ui;
+  try {
+    await openFeatures(page);
+    await featuresText(page).fill('  Add a map by region  ');
+    await page.locator('[data-vibe-features-dialog] [data-rebuild]').click();
+    await until(() => made.jobs.length === 1, 'the rebuild run');
+    const sent = insertsOf(made).map((row) => row.spec.vibes);
+    assert.equal(sent.length, 1, 'one rebuild was written');
+    assert.match(sent[0], /^Add a map by region$/m, 'the typed words are the vibes');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});

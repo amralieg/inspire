@@ -17,12 +17,12 @@ function reply(status, body) {
 }
 
 // A workspace where only the App's service principal can read the table; the person gets 403 on every read.
-function workspace({ policy = {} } = {}) {
+function workspace({ policy = {}, info = { full_name: TABLE } } = {}) {
   const calls = [];
   const dbFetch = async (host, token, path) => {
     calls.push({ token, path });
     if (path.includes('/policies/table/')) return token === SP ? reply(200, policy) : reply(403, { error_code: 'PERMISSION_DENIED', message: "User does not have READ METADATA on Table 'main.sales.orders'." });
-    if (path.includes('/unity-catalog/tables/')) return token === SP ? reply(200, { full_name: TABLE }) : reply(403, { error_code: 'PERMISSION_DENIED', message: "User does not have SELECT on Table 'main.sales.orders'." });
+    if (path.includes('/unity-catalog/tables/')) return token === SP ? reply(200, info) : reply(403, { error_code: 'PERMISSION_DENIED', message: "User does not have SELECT on Table 'main.sales.orders'." });
     if (path.endsWith('/Me')) return reply(200, { userName: 'builder@example.com', displayName: 'Builder' });
     return reply(404, {});
   };
@@ -62,6 +62,18 @@ test('a source with a row filter is reported as policied, and one without is not
   assert.equal(unfiltered.app_unreadable, null);
 });
 
+test('a source with a native row filter or column mask (no ABAC policy) is reported as policied (fail before: only ABAC policies were read)', async () => {
+  const policiedBy = async (info) => {
+    const { dbFetch } = workspace({ policy: {}, info });
+    const SA = createSourceAccess({ executeSql: async () => [], sqlResultToObjects: (rows) => rows, dbFetch, appToken: async () => SP, logger: { warn: () => {} } });
+    const req = { dbHost: 'https://ws.example', dbToken: SP, dbTokenKind: 'app', headers: {} };
+    return (await SA.sourceAccess(req, 'wh1', [TABLE])).policied;
+  };
+  assert.deepEqual(await policiedBy({ full_name: TABLE, row_filter: { function_name: 'main.sales.region_rf', input_column_names: ['region'] } }), [TABLE]);
+  assert.deepEqual(await policiedBy({ full_name: TABLE, columns: [{ name: 'a' }, { name: 'b', mask: { function_name: 'main.sales.mask_fn' } }] }), [TABLE]);
+  assert.deepEqual(await policiedBy({ full_name: TABLE, columns: [{ name: 'a' }] }), []);
+});
+
 test('the policy read of a source runs with the App token, never the person token (one detector: the same read REQ-417 uses)', async () => {
   const { dbFetch, calls } = workspace({ policy: { policies: [{ policy_type: 'POLICY_TYPE_COLUMN_MASK', column_mask: { function_name: 'main.sales.mask_fn' } }] } });
   const SA = createSourceAccess({ executeSql: async () => [], sqlResultToObjects: (rows) => rows, dbFetch, appToken: async () => SP,
@@ -93,4 +105,24 @@ test('a build job is created and started with the App token: no run-as flag, no 
   const params = I.implementJobParams({ '00_business_name': 'x' }, 'N01-U01', 3, 'client-1');
   assert.equal(Object.prototype.hasOwnProperty.call(params, 'inspire_run_as_person'), false);
   assert.equal(params.inspire_app_client_id, 'client-1');
+});
+
+test('D-SL-10B: the row filter and mask check lists the schema with the App token, never the signed-in person token', async () => {
+  const calls = [];
+  const dbFetch = async (host, token, path) => {
+    calls.push({ token, path });
+    if (path.includes('/policies/table/')) return reply(200, {});
+    if (path.includes('/unity-catalog/tables?')) {
+      const row_filter = token === SP ? { function_name: 'main.sales.rf' } : undefined;
+      return reply(200, { tables: [{ name: 'orders', full_name: TABLE, row_filter }] });
+    }
+    return reply(404, {});
+  };
+  const SA = createSourceAccess({ executeSql: async () => [], sqlResultToObjects: (rows) => rows, dbFetch, appToken: async () => SP, logger: { warn: () => {} } });
+  const req = { dbHost: 'https://ws.example', dbToken: SP, dbTokenKind: 'app', headers: { 'x-forwarded-access-token': PERSON } };
+  const got = await SA.sourceAccess(req, 'wh1', [TABLE]);
+  const listings = calls.filter((c) => c.path.includes('/unity-catalog/tables?'));
+  assert.ok(listings.length > 0);
+  assert.deepEqual([...new Set(listings.map((c) => c.token))], [SP]);
+  assert.deepEqual(got.policied, [TABLE]);
 });

@@ -33,7 +33,7 @@ export default function LanguageBrowser({ selected = 'en', onSelect }) {
         {LANGUAGES.map((lang) => {
           const active = selected === lang.code;
           return (
-            <button
+            <button data-variant="secondary"
               key={lang.code}
               onClick={() => onSelect?.(lang.code)}
               className={`

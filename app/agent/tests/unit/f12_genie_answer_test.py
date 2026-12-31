@@ -1,6 +1,9 @@
 """REQ-330 / REQ-269: the Ask answer. The table is the Genie columns and rows (one table, headers over their values), the steps
 never open the answer text, and a whole-table count is never labelled sample-based."""
 import os
+import re
+
+import pytest
 import sys
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
@@ -12,6 +15,9 @@ if TESTS not in sys.path:
 
 import shell_agent  # noqa: E402
 import shell_sql  # noqa: E402
+import shell_db  # noqa: E402
+from v141_app_shell_test import call  # noqa: E402
+from v144_app_data_test import DECIDE, EDITOR  # noqa: E402
 from v211_genie_agent_test import AgentWorkspace, FakeLLM, agent_shell, ask, said, tool_call, topic_of  # noqa: E402
 
 # A four-column Genie answer, with fake names and values.
@@ -118,3 +124,87 @@ def test_a_split_must_name_a_filter_the_question_names():
     assert shell_agent.named_in_question(franchise, "Which payment method has the most flagged records?") is False, "never split by franchise when the question asks by payment method"
     assert shell_agent.named_in_question(franchise, "Split the flagged records by franchise") is True
     assert shell_agent.named_in_question({"id": "payment_method", "label": "Payment method"}, "Which payment method has the most?") is True
+
+
+RAW_DENIAL = "Permission to use the space's delegated credentials was denied"
+
+
+def denied_workspace(mode):
+    """The real Workspace, whose HTTP layer refuses Genie: at the ask (HTTP 403), at the poll (HTTP 403), or as a FAILED message."""
+    ws = shell_db.Workspace.__new__(shell_db.Workspace)
+    ws.secrets = ()
+
+    def call(method, path, body=None, params=None, timeout=60):
+        if method == "GET" and "/messages/" in path:
+            if mode == "poll":
+                raise shell_db.QueryError(f"GET {path} answered HTTP 403: {RAW_DENIAL}")
+            return {"status": "FAILED", "error": {"error": RAW_DENIAL}}
+        raise shell_db.QueryError(f"{method} {path} answered HTTP 403: {RAW_DENIAL}") if mode == "ask" else AssertionError(path)
+
+    ws.call = call
+    return ws
+
+
+def _waiting_after_a_genie_denial(tmp_path, mode, auth, route, capsys):
+    ws = denied_workspace(mode)
+    home = tmp_path / f"{auth}_{mode}"
+    home.mkdir()
+    s, _ws, _made = agent_shell(home, settings=dict(DECIDE, auth=auth), ws=ws)
+    headers = dict(EDITOR, **{"x-forwarded-access-token": "t"}) if auth == "user" else EDITOR
+    if route == "ask":
+        status, body = call(s, "POST", "genie/ask", headers=headers, body={"question": "How many?", "page": "n01_u05"})
+    else:
+        status, body = call(s, "GET", "genie/message", headers=headers, query={"page": "n01_u05", "conversation_id": "c1", "message_id": "m1"})
+    return status, body, capsys.readouterr().err
+
+
+def test_a_genie_credentials_denial_reaches_the_waiting_for_access_state_with_its_raw_cause_logged(tmp_path, capsys):
+    """C93-CHIP-GENIE403 / REQ-313 / REQ-314: a Genie 403 at the ask, at the poll or as a FAILED message is the waiting state (200), not a 502;
+    the copy names the App, never 'you' (auth sp or user); the raw cause goes to the server log."""
+    for auth in ("sp", "user"):
+        for mode, route in (("ask", "ask"), ("poll", "message"), ("failed", "message")):
+            status, body, log = _waiting_after_a_genie_denial(tmp_path, mode, auth, route, capsys)
+            where = f"{auth}/{mode}"
+            assert status == 200 and body["state"] == "waiting_for_access", (where, status, body)
+            assert "This App" in body["message"] and not re.search(r"\byou\b", body["message"], re.I), where
+            assert "[APP-GENIE-ACCESS FIRED]" in log and "delegated credentials" in log, where
+
+
+def test_a_genie_refusal_is_raised_without_chaining_the_error_to_itself(tmp_path):
+    """C94-GENIE-TABLELIST-GATE (review of C93-CHIP-GENIE403): `raise genie_refusal(error) from error` set the error's cause to itself."""
+    s, _ws, _made = agent_shell(tmp_path, ws=denied_workspace("ask"))
+    s.genie_space = lambda page: "01f0aa11bb22cc33"
+    with pytest.raises(shell_db.QueryError) as caught:
+        s.genie_send(EDITOR, s.page("n01_u05"), "How many?", None)
+    assert caught.value.__cause__ is None
+
+
+TAB_DUMP = "Product\tFranchise\tPeer median\tGap\nProduct A\t3.00\t18.38\t-15.38\nProduct B\t12.43\t17.45\t-5.03"
+
+
+def test_a_raw_tab_separated_dump_of_the_genie_rows_is_never_shown_after_the_table():
+    """REQ-330 (2): the Genie rows are already the one table, so a tab-separated copy of them in the text is dropped."""
+    genie = [{"sql": "SELECT 1", "rows": GENIE_ROWS_2, "columns": GENIE_COLUMNS}]
+    out = shell_agent.finish_text(f"Gaps by product.\n\n{TAB_DUMP}\n\nProduct A is furthest below.", "Gap?", genie=genie)
+    assert "\t" not in out, out
+    assert "Gaps by product." in out
+
+
+def test_a_tab_separated_block_stays_when_there_are_no_genie_rows_to_show():
+    text = f"Copy this.\n\n{TAB_DUMP}"
+    assert shell_agent.drop_tables(text, []) == text and shell_agent.drop_tables(text) == text
+
+
+def test_a_model_reply_that_echoes_the_relay_wording_never_opens_the_answer(tmp_path):
+    asked = "For franchises in the east, what is the gap to the peer median?"
+    echo = f"Asked Genie: {asked}\n\nEast lost the most."
+    llm = FakeLLM([tool_call("ask_genie", {"question": asked}), said(echo)], related=topic_of)
+    s, _ws, _made = agent_shell(tmp_path, ws=AgentWorkspace(llm=llm))
+    turn = ask(s, asked)
+    assert "Asked Genie" not in turn["answer"] and turn["answer"].startswith("East lost the most."), turn["answer"]
+    assert shell_agent.finish_text("**Asked Genie:** which region?\nLooked at 5 records of 12\nEast lost the most.") == "East lost the most."
+
+
+def test_prose_that_names_genie_mid_sentence_stays():
+    text = "East lost the most, as Genie asked of the whole table."
+    assert shell_agent.finish_text(text) == text

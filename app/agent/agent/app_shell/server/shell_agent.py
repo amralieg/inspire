@@ -662,21 +662,26 @@ def number_scopes(answer: str, question: str, key_numbers: list, genie: list) ->
     return [], notes + ([counted] if counted else [])
 
 
+def scope_clause(scope: str) -> str:
+    return scope if scope.startswith("from ") else f"for {scope}"
+
+
 def counted_text(item: dict, value: float, sql) -> str:
     scope = sql_scope(sql)
-    return f"{kpi_shown(item, value)} across all rows" if scope == ALL_ROWS else f"{kpi_shown(item, value)} for {scope}"
+    return f"{kpi_shown(item, value)} across all rows" if scope == ALL_ROWS else f"{kpi_shown(item, value)} {scope_clause(scope)}"
 
 
 def genie_note(answer: str, result: dict) -> str:
     value = genie_value(result)
     if value is None or not states(answer, value, "") or sql_scope(result.get("sql")) == ALL_ROWS:
         return ""
-    return f"Genie counted {kpi_shown({}, value)} for {sql_scope(result.get('sql'))}."
+    return f"Genie counted {kpi_shown({}, value)} {scope_clause(sql_scope(result.get('sql')))}."
 
 
-WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|thirty|sixty|ninety"
+WINDOW_NUMBER = r"\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|forty|sixty|ninety"
 RELATIVE_WINDOW = re.compile(rf"\b(?:last|past|previous|prior)\s+(?:{WINDOW_NUMBER})\s+(?:days?|weeks?|months?|quarters?|years?)\b"
-                             r"|\b(?:this|last|previous)\s+(?:week|month|quarter|year)\b|\b(?:today|yesterday)\b", re.I)
+                             r"|\b(?:this|last|previous|past|this past)\s+(?:week|month|quarter|year)\b|\b(?:today|yesterday)\b"
+                             r"|\b(?:year|month|quarter)[- ]to[- ]date\b|\b(?:ytd|mtd|qtd)\b", re.I)
 
 
 def window_phrase(question) -> str:
@@ -685,12 +690,18 @@ def window_phrase(question) -> str:
 
 
 WINDOW_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-                "twelve": 12, "thirty": 30, "sixty": 60, "ninety": 90}
+                "eleven": 11, "twelve": 12, "fourteen": 14, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "sixty": 60, "ninety": 90}
+# REQ-215: "so far" windows count from the start of the period to the as-of date, the same as "this month" and "this year".
+TO_DATE_WINDOWS = {"year to date": "this year", "ytd": "this year", "month to date": "this month", "mtd": "this month",
+                   "quarter to date": "this quarter", "qtd": "this quarter"}
 
 
 def window_span(phrase: str, as_of: datetime.date):
     """The inclusive (first, last) days of a relative window counted back from the as-of date. Months and quarters use the page's own
     preset rule (shell_sql.preset_start), so a Genie question and a page preset agree on every boundary."""
+    phrase = TO_DATE_WINDOWS.get(phrase.replace("-", " "), phrase)
+    # "past week" and "this past month" are the rolling window of one unit, like "last 1 week"; "last week" stays the calendar week before.
+    phrase = re.sub(r"^(?:this )?past (week|month|quarter|year)$", r"past 1 \1", phrase)
     if phrase in ("today", "yesterday"):
         day = as_of - datetime.timedelta(days=0 if phrase == "today" else 1)
         return day, day
@@ -728,15 +739,18 @@ def window_span(phrase: str, as_of: datetime.date):
 
 
 def explicit_question(question: str, as_of: datetime.date) -> str:
-    """The question with its first relative window rewritten into the explicit dates it covers."""
-    found = RELATIVE_WINDOW.search(question)
-    span = window_span(" ".join(found.group(0).lower().split()), as_of) if found else None
-    if span is None:
-        return question
-    first, last = span
-    text = f"on {last.isoformat()}" if first == last else f"between {first.isoformat()} and {last.isoformat()}"
-    lead = re.sub(r"\b(?:in|over|for|during|within|since)\s+(?:the\s+)?$", "", question[:found.start()], flags=re.I)
-    return lead + text + question[found.end():]
+    """The question with every relative window rewritten into the explicit dates it covers (REQ-215: a second window, as in this month
+    against last month, must not be left for Genie's own clock)."""
+    out, at = "", 0
+    for found in RELATIVE_WINDOW.finditer(question):
+        span = window_span(" ".join(found.group(0).lower().split()), as_of)
+        if span is None or found.start() < at:
+            continue
+        first, last = span
+        text = f"on {last.isoformat()}" if first == last else f"between {first.isoformat()} and {last.isoformat()}"
+        out += re.sub(r"\b(?:in|over|for|during|within|since)\s+(?:the\s+)?$", "", question[at:found.start()], flags=re.I) + text
+        at = found.end()
+    return out + question[at:] if at else question
 
 
 def genie_question(question, as_of, today) -> str:
@@ -842,6 +856,11 @@ def norm_cell(value) -> str:
     return re.sub(r"[^a-z0-9.]+", "", str(value or "").lower().replace("_", ""))
 
 
+def names_word_of(cell, names) -> bool:
+    words = set(re.findall(r"[a-z0-9]+", str(cell or "").lower()))
+    return bool(words) and any(words <= set(re.findall(r"[a-z0-9]+", str(n).lower())) for n in names)
+
+
 def duplicates_rows(head: str, body: list, genie: list) -> bool:
     """A model table that shows the Genie answer again. It duplicates when its header names the Genie columns, or when it has as many
     columns as the Genie answer and the same first-column keys (a value misaligned under the wrong header). A pivot has other columns
@@ -855,15 +874,96 @@ def duplicates_rows(head: str, body: list, genie: list) -> bool:
             continue
         if head_cells and set(head_cells) <= {norm_cell(n) for n in names}:
             return True
+        if len(head_cells) < len(names) and body_keys == {norm_cell(r.get(names[0])) for r in rows} and all(
+                names_word_of(c, names) for c in table_cells(head)[1:]):
+            return True
         if len(head_cells) == len(names) and body_keys and body_keys == {norm_cell(r.get(names[0])) for r in rows}:
             return True
     return False
 
 
+def tab_blocks(text: str, keep) -> str:
+    lines, out, at = str(text or "").replace("\r\n", "\n").split("\n"), [], 0
+    while at < len(lines):
+        end = at + 1
+        while "\t" in lines[at] and end < len(lines) and lines[end].count("\t") == lines[at].count("\t"):
+            end += 1
+        if end - at < 2 or "\t" not in lines[at]:
+            end = at + 1
+            out.append(lines[at])
+        else:
+            out += keep(lines[at:end])
+        at = end
+    return "\n".join(out)
+
+
+def tab_rows_table(block: list) -> list:
+    cells = [[c.strip() for c in line.split("\t")] for line in block]
+    return ["| " + " | ".join(cells[0]) + " |", "|" + "---|" * len(cells[0])] + ["| " + " | ".join(row) + " |" for row in cells[1:]]
+
+
+def drop_tab_blocks(text: str, genie=None) -> str:
+    """A raw tab-separated dump (two or more lines with the same number of tabs) after the Genie table repeats its rows unformatted (REQ-330),
+    so it is dropped when the App shows Genie rows; with no Genie rows there is no table to repeat and the text is kept."""
+    if not any(isinstance(g, dict) and g.get("rows") for g in genie or []):
+        return text
+    return tab_blocks(text, lambda block: [])
+
+
+JSON_START = re.compile(r"(?:```[A-Za-z]*[ \t]*\n[ \t]*|(?<![^\s:(]))[\[{]")
+JSON_FENCE_END = re.compile(r"[ \t]*\n?[ \t]*```[ \t]*(?=\n|$)")
+
+
+def json_table(value) -> list:
+    if isinstance(value, dict):
+        done = value.get("statement_response") if isinstance(value.get("statement_response"), dict) else value
+        schema = ((done.get("manifest") or {}).get("schema") or {}) if isinstance(done.get("manifest"), dict) else {}
+        names = [str(c.get("name")) for c in schema.get("columns") or [] if isinstance(c, dict)]
+        data = (done.get("result") or {}).get("data_array") if isinstance(done.get("result"), dict) else None
+        rows = [list(r) for r in data or [] if isinstance(r, list)]
+    elif isinstance(value, list) and value and all(isinstance(r, dict) for r in value):
+        names = [str(k) for k in value[0]]
+        rows = [[r.get(k) for k in value[0]] for r in value]
+    elif isinstance(value, list) and value and all(isinstance(r, list) for r in value):
+        names, rows = [], [list(r) for r in value]
+    else:
+        return []
+    if not rows or not all(isinstance(c, (str, int, float, bool, type(None))) for r in rows for c in r):
+        return []
+    names = names if len(names) == len(rows[0]) else [f"Column {n + 1}" for n in range(len(rows[0]))]
+    cell = lambda v: "" if v is None else str(v).replace("|", "/")
+    return ["| " + " | ".join(names) + " |", "|" + "---|" * len(names)] + ["| " + " | ".join(cell(c) for c in r) + " |" for r in rows]
+
+
+def json_blocks(text: str, shown: bool) -> str:
+    out, at, text = [], 0, str(text or "")
+    while True:
+        found = JSON_START.search(text, at)
+        if not found:
+            break
+        start = found.end() - 1
+        try:
+            value, end = json.JSONDecoder().raw_decode(text, start)
+        except ValueError:
+            out.append(text[at:found.end()])
+            at = found.end()
+            continue
+        table = json_table(value)
+        if not table and not (isinstance(value, dict) and ("statement_response" in value or "manifest" in value)):
+            out.append(text[at:found.end()])
+            at = found.end()
+            continue
+        tail = JSON_FENCE_END.match(text, end) if found.group(0).startswith("```") else None
+        out.append(text[at:found.start()] + ("" if shown else "\n\n" + "\n".join(table) + "\n\n"))
+        at = tail.end() if tail else end
+    return "".join(out) + text[at:]
+
+
 def drop_tables(text: str, genie=None) -> str:
     """The answer's tables that the App would show twice or misaligned. A table whose body rows do not have as many cells as its header is
     never shown. A table that repeats the Genie rows (duplicates_rows) is dropped, because the Genie rows are already its one table. Any
-    other consistent table, such as a pivot the model built from the rows, is kept."""
+    other consistent table, such as a pivot the model built from the rows, is kept. A raw tab-separated dump of the rows is dropped too."""
+    text = drop_tab_blocks(text, genie)
     lines, found = markdown_tables(text)
     out, at = [], 0
     for start, end, head, body in found:
@@ -906,23 +1006,63 @@ def read_sample(genie=None) -> bool:
     return any(reads_sample(g) for g in genie or [])
 
 
-def counted_line(genie: list) -> str:
-    """One trailing line saying what the latest Genie count covered: the first-run sample it really read (its record count), or the whole table."""
-    if not genie:
+COUNT_ASK = re.compile(r"\b(?:how\s+many|how\s+much|count|total|number\s+of)\b", re.I)
+
+
+def sample_line(scope) -> str:
+    scope = scope or {}
+    if scope.get("scope") in (None, "", "all"):
         return ""
+    records = scope.get("records")
+    return (f"Counted over the first-run sample of {shell_sql.shown_number(int(records))} records."
+            if isinstance(records, int) and records > 0 else "Counted over the first-run sample.")
+
+
+def counted_line(genie: list, question: str = "", scope=None) -> str:
+    """One trailing line saying what the latest Genie count covered: the first-run sample it really read (its record count), or the whole table.
+    A count answered from the page context (no Genie call) reads the page's result tables, so it covers the first-run sample too (REQ-269)."""
+    if not genie:
+        return sample_line(scope) if COUNT_ASK.search(str(question or "")) else ""
     last = genie[-1] or {}
     scope = last.get("scope") or {}
     if read_sample([last]) and scope.get("scope") not in (None, "", "all"):
-        records = scope.get("records")
-        return (f"Counted over the first-run sample of {shell_sql.shown_number(int(records))} records."
-                if isinstance(records, int) and records > 0 else "Counted over the first-run sample.")
+        return sample_line(scope)
     named = FROM_TABLE.search(str(last.get("sql") or ""))
     label = plain_name(named.group(1).replace("`", "")) if named else ""
     return f"Counted over the whole {label} table." if label else "Counted over the whole table."
 
 
-def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None) -> str:
-    text = drop_tables(text, genie)
+ONE_ASK = re.compile(r"\b(?:which|what|who)\b[^?.]{0,40}\b(?:is|was|are)\b[^?.]{0,15}\b(?:first|top|best|worst|highest|lowest|biggest|largest|next|most)\b|"
+                     r"\b(?:which|what|who|whom|whose|should|shall|can|could|do|does|would|will)\b[^?.]{0,60}?\b(?:first|best|worst|next)\b", re.I)
+WH_WORD = re.compile(r"\b(?:which|what|who|whom|whose)\b", re.I)
+LIST_ASK = re.compile(r"\b(?:list|table|tables|rank(?:s|ed|ing)?|compare|comparison|versus|vs|breakdown|each|every|all|top\s*\d+|\d+|two|three|four|five|six|ten)\b", re.I)
+
+
+def asks_one(question) -> bool:
+    """REQ-1233 REQ-028: a question for the one first, best or top record (which is first) is answered in a line, never with a table of rows."""
+    q = str(question or "")
+    return bool(ONE_ASK.search(q)) and len(WH_WORD.findall(q)) == 1 and not LIST_ASK.search(ONE_ASK.sub(" ", q))
+
+
+SQL_FENCE = re.compile(r"```[^`]*```")
+SQL_PREDICATE = re.compile(r"(?:\s*,)?(?:\s+(?:where|when|and|with|if))?\s+\b[a-z_][a-z0-9_]*\s*(?:<>|!=|>=|<=|=)\s*(?:'[^']*'|\"[^\"]*\"|-?\d[\d.,]*|[A-Za-z_]\w*)(?=\s*[.,;:!?)]|\s|$)", re.I)
+SQL_TICKS = re.compile(r"`[^`\n]*(?:=|\bSELECT\b|\bFROM\b|\bGROUP BY\b)[^`\n]*`", re.I)
+
+
+def plain_words(text) -> str:
+    text = SQL_TICKS.sub("", SQL_FENCE.sub("", str(text or "")))
+    return re.sub(r"[ \t]{2,}", " ", re.sub(r"\s+([.,;:!?])", r"\1", SQL_PREDICATE.sub("", text))).strip()
+
+
+STEP_RELAY = re.compile(r"^[ \t>*_]*(?:Asked Genie\b[*_]*\s*:|Looked at \S+ records? of \S+)[^\n]*(?:\n|$)", re.I | re.M)
+
+
+def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
+    text = plain_words(json_blocks(STEP_RELAY.sub("", str(text or "")).strip(), any(isinstance(g, dict) and g.get("rows") for g in genie or [])).strip())
+    text = drop_tables(text if any(isinstance(g, dict) and g.get("rows") for g in genie or []) else tab_blocks(text, tab_rows_table), genie)
+    if asks_one(question):
+        lines, found = markdown_tables(text)
+        text = "\n".join(line for n, line in enumerate(lines) if not any(a <= n < b for a, b, _, _ in found)) or text
     if not read_sample(genie):
         text = SAMPLE_LABEL.sub("", text)
     shown = any(len((g or {}).get("rows") or []) for g in genie or [])
@@ -932,7 +1072,7 @@ def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: in
     if not clashes and not notes and listed is not None:
         notes = [n for n in [listing_note(shaped, listed, key_numbers, nouns or DEFAULT_NOUNS)] if n]
     answer = with_scopes(shaped, clashes, notes) if shaped else shaped
-    line = counted_line(genie or []) if answer else ""
+    line = counted_line(genie or [], question, scope) if answer else ""
     return f"{answer}\n\n{line}" if line else answer
 
 
@@ -1000,6 +1140,15 @@ def source_scope(sources) -> tuple:
     return frozenset(tables), frozenset(identifier_words(names))
 
 
+def page_scope_words(page: dict) -> frozenset:
+    """The words of the page's own list and table: their titles and column names. A question that names them is about this page (C94-GENIE-RELATED-LLMCALLS)."""
+    records, names = page.get("records") or {}, []
+    names += [records.get("title"), *shell_sql.list_columns(page)] if records else []
+    for table in page.get("tables") or []:
+        names += [table.get("title"), *[c.get("column") for c in table.get("columns") or [] if isinstance(c, dict)]]
+    return frozenset(identifier_words(names))
+
+
 def plain_question(text) -> str:
     folded = unicodedata.normalize("NFKC", str(text or "")).translate(APOSTROPHES)
     return " ".join("".join(c for c in folded if unicodedata.category(c) != "Cf").split())
@@ -1020,6 +1169,12 @@ def topic_by_rule(question: str, known: set, anchored: bool, scoped=frozenset(),
     if not other and (named or anchored or acting or follow_up):
         return "RELATED"
     return ""
+
+
+def suggested_question(page: dict, question) -> bool:
+    """True when the question is, word for word, one the App offers as a suggestion chip: the page's own questions, its kind question or a fixed agent chip."""
+    offered = [page.get("kind_question"), *AGENT_CHIPS, *(page.get("questions") or [])]
+    return plain_question(question).lower() in {plain_question(q).lower() for q in offered if isinstance(q, str) and q.strip()}
 
 
 def clean_question(raw) -> str:
@@ -1805,6 +1960,9 @@ class Agent:
 
     def on_topic(self, ws, who: str, turn: Turn, job: dict) -> bool:
         page = job["page"]
+        if suggested_question(page, job["question"]):   # REQ-C47-004: a question the App itself offers as a chip is never refused
+            print(f"[AGENT-TOPIC FIRED] page={page.get('id')} verdict=RELATED by=chip anchored=False", flush=True)
+            return True
         element = job["view"].get("element") if isinstance(job["view"].get("element"), dict) else {}
         context = element.get("context")
         shown = cut(json.dumps(context, ensure_ascii=False, default=str), TOPIC_CHARS) if context not in (None, "", {}, []) else ""
@@ -1818,6 +1976,7 @@ class Agent:
                  "person_asks": job["question"]}
         self.source_columns(ws, who, page, about["source_data"])
         tables, scoped = source_scope(about["source_data"])
+        scoped = scoped | page_scope_words(page)
         known = topic_words(json.dumps({k: v for k, v in about.items() if k not in ("person_asks", "earlier_turns")}, ensure_ascii=False,
                                        default=str)) | scoped
         verdict, by = topic_by_rule(job["question"], known, bool(on_screen), scoped, tables), "rule"
@@ -2017,8 +2176,10 @@ class Agent:
         if rows_as_bullets(content, answer_rows(turn)):
             content = bullets_to_table(content)
         turn.spoken = content
-        final = finish_text(content, job.get("question") or "", job.get("key_numbers"), job.get("genie") or [],
-                            listed=job.get("listed_total"), nouns=unit_nouns(job["page"]))
+        question = job.get("question") or ""
+        scope = self.shell.genie_scope(ws, who, job["page"]) if not job.get("genie") and COUNT_ASK.search(question) else None
+        final = finish_text(content, question, job.get("key_numbers"), job.get("genie") or [],
+                            listed=job.get("listed_total"), nouns=unit_nouns(job["page"]), scope=scope)
         print(f"[AGENT-ANSWER-SHAPE FIRED] page={turn.page_id} problems={len(problems)} rewritten={rewritten} "
               f"words={words_of(content)}->{words_of(final)}", flush=True)
         return final

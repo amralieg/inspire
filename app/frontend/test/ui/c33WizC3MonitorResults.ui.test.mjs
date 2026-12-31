@@ -26,6 +26,9 @@ test('REQ-579: the Monitor of a Match run shows every input use case in a box wi
     const boxes = page.locator('[data-match-box]');
     await boxes.first().waitFor({ timeout: 20000 });
     await until(async () => (await boxes.count()) === 5, 'one box per input use case');
+    // The boxes draw as soon as the match result is read; the Monitor's step rows arrive after, and only then do the boxes re-sort by status.
+    const orderOf = () => boxes.evaluateAll((els) => els.map((el) => el.getAttribute('data-match-box')).join(','));
+    await until(async () => (await orderOf()) === '1,2,4,5,3', 'the boxes re-sorted by status once the step rows arrived', 15000);
     assert.deepEqual(await boxes.evaluateAll((els) => els.map((el) => el.getAttribute('data-match-box'))), ['1', '2', '4', '5', '3'], 'boxes ordered matched, partly matched, matching/waiting, not matched (REQ-764; D-AMR-02: was input order 1..5)');
     for (let i = 0; i < 5; i += 1) {
       const box = boxes.nth(i);

@@ -135,3 +135,76 @@ def test_a_built_page_spec_carries_its_kind_id_and_the_answer_reads_one_pair_and
     answer = shell_agent.finish_text("There is 1 duplicate pair to act on.", key_numbers=PROFILE_KPI, listed=1,
                                      nouns=shell_agent.unit_nouns(page))
     assert answer.endswith("1 pair listed here; the page KPI Duplicate active passenger profiles counts 2 profiles.")
+
+
+FIRST_TABLE = ("None of the 267 customers needs action, so the first in line is Jimmy Cross.\n\n"
+               "| Rank | Customer | Match score | Status |\n|---|---|--:|---|\n| 1 | Jimmy Cross | 9.4% | Monitor |\n| 2 | Ann Lee | 9.1% | Monitor |\n"
+               "| 3 | Bo Ray | 8.7% | Monitor |\n| 4 | Cy Fox | 8.2% | Monitor |\n| 5 | Di Poe | 7.9% | Monitor |\n\n- All five are in the Monitor tier.")
+
+
+def test_req1233_a_which_is_first_question_gets_a_line_not_a_table_of_five_rows():
+    q1 = "How many records need attention, and which is first?"
+    answer = shell_agent.finish_text(FIRST_TABLE, q1)
+    assert "|" not in answer and "Jimmy Cross" in answer and len(answer) < 300, answer
+
+
+def test_req1233_a_list_question_still_gets_its_table():
+    for q in ["Show a table of 5 customer records with their name, match score and status.", "List the top 5 records, which is first?", "Ranked?"]:
+        assert "| Rank |" in shell_agent.finish_text(FIRST_TABLE, q), q
+
+
+LONG_FIRST = ("None of the 267 customers needs action right now, and the first in line is Jimmy Cross with a 9.4% match score.\n\n"
+              "| Rank | Customer | Match score | Status |\n|---|---|--:|---|\n| 1 | Jimmy Cross | 9.4% | Monitor |\n| 2 | Ann Lee | 9.1% | Monitor |\n"
+              "| 3 | Bo Ray | 8.7% | Monitor |\n\n- All three are in the Monitor tier.\n- The page lists 267 customers in total.\n"
+              "- Scores come from the latest scoring run and are refreshed on every load of the page.\n"
+              "- Open the customer to see the evidence behind the score and the suggested next step.")
+
+
+def test_req1233_the_first_answer_to_a_count_and_first_question_stays_very_short_with_bullets_and_a_table_beside_it():
+    answer = shell_agent.finish_text(LONG_FIRST, "How many records need attention, and which is first?")
+    assert "|" not in answer and "Jimmy Cross" in answer and len(answer) < 300, (len(answer), answer)
+
+
+def test_req1233_the_genie_panel_first_answer_is_a_line_when_the_question_asks_for_the_first_one(tmp_path):
+    from v223_genie_number_scope_test import GenieCounts
+
+    class FirstTable(GenieCounts):
+        def genie_message(self, space, conversation, message, row_limit=50):
+            return {"state": "done", "text": FIRST_TABLE, "sql": "", "question": "Which customer is first?",
+                    "columns": [], "rows": [], "truncated": False}
+
+    s, _ws, _made = agent_shell(tmp_path, ws=FirstTable(95))
+    status, msg = call(s, "GET", "genie/message", query={"page": "n01_u05", "conversation_id": "c1", "message_id": "m1"})
+    assert status == 200 and "|" not in msg["text"] and "Jimmy Cross" in msg["text"] and len(msg["text"]) < 300, msg["text"]
+
+
+def test_req1233_any_plain_one_question_prompt_counts_as_one_ask_and_two_questions_stay_two():
+    for q in ["which use case should I start with first?", "What should I do first?", "Who do I call first?",
+              "Which customer is the best fit?", "Can you tell me which record to fix first?"]:
+        assert shell_agent.asks_one(q), q
+        answer = shell_agent.finish_text(FIRST_TABLE, q)
+        assert "|" not in answer and "Jimmy Cross" in answer, q
+    for q in ["Which is first and which is the best?", "What are the top 5 customers?", "List every record I should fix first?"]:
+        assert not shell_agent.asks_one(q), q
+        assert "| Rank |" in shell_agent.finish_text(FIRST_TABLE, q), q
+
+
+LONG_ANSWER = (
+    "Based on the data, the duplicate profile count is two across the current rows of the picked runs, and both of them sit in the East region today. "
+    "It is worth noting that the pair was matched by a very similar name and address, which the matching rules treat as a strong signal. "
+    "Hopefully this helps, and let me know if you would like anything else.\n\n"
+    "- Staffing fell there during the last quarter because several long standing team members moved to other regions and were not replaced.\n"
+    "- Stock is oldest there, with many items sitting unsold on shelves for several months beyond the normal turnover window.\n"
+    "- The pair has a consent conflict, so one of the two records should be reviewed by a person before any merge is applied.\n"
+    "- A fourth point that adds nothing new to the answer but makes it longer than it needs to be for a first reply.\n"
+    "- A fifth point of the same kind."
+)
+
+
+def test_the_first_genie_agent_answer_is_very_short_even_when_the_model_writes_a_long_one_REQ_1233(tmp_path):
+    assert len(LONG_ANSWER) > 700
+    s, _ws, _made = agent_shell(tmp_path, ws=ThreeRows(text=LONG_ANSWER))
+    status, msg = call(s, "GET", "genie/message", query={"page": "n01_u05", "conversation_id": "c1", "message_id": "m1"})
+    assert status == 200
+    assert len(msg["text"]) <= 400, (len(msg["text"]), msg["text"])
+    assert "Hopefully" not in msg["text"] and "A fifth point" not in msg["text"]

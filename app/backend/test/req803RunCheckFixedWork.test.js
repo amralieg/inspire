@@ -22,3 +22,11 @@ test('REQ-803 R3: POST /api/run/check of one schema probes as the App once, read
   const first = Math.min(...during.filter((c) => path(c) === '/api/2.0/sql/statements').map((c) => c.at)) - during[0].at;
   assert.ok(first < 500, `the first SQL statement started ${first} ms into the check`);
 });
+
+// REQ-C47-WALK-B4: a capability probe the workspace answers slowly must not hold the run check open; the check answers 200 with no capability results (pending) after its own 5 s bound, never a 504.
+test('REQ-C47-WALK-B4: POST /api/run/check with a capability probe that takes 7 s answers 200 inside 6.5 s with no capabilities, not a 504', async () => {
+  const got = await launch({ route: '/api/run/check', jobsListMs: 7000 });
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(got.data.capabilities, []);
+  assert.ok(got.ended - got.sent < 6500, `the check took ${got.ended - got.sent} ms`);
+});

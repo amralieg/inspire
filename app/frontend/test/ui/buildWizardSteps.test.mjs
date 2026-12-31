@@ -1,7 +1,7 @@
 // REQ-457 REQ-457a: the first step chooses Standard or Advanced; Standard is What, Look, Build; Measure is no longer a wizard step.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILD_ADVANCED, BUILD_STANDARD, NO_SCOPE_STEPS, defaultSpecFromUseCase, initialStepId, stepErrors, wizardSteps } from '../../src/lib/implementWizard.js';
+import { BUILD_ADVANCED, BUILD_STANDARD, NO_SCOPE_STEPS, defaultSpecFromUseCase, initialStepId, specFromLatest, withBlanksFilled, stepErrors, wizardSteps } from '../../src/lib/implementWizard.js';
 
 const base = defaultSpecFromUseCase({}, { warehouseId: 'wh', inspireDatabase: 'cat.sch', sessionId: 1 });
 const withApp = { ...base, outputs: { ...base.outputs, app: true, app_placement: 'domain', merge: {} } };
@@ -74,4 +74,28 @@ test('11: REQ-478 the Build step never prints the raw app identity (app-xxxx nam
   const src = readFileSync(new URL('../../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /run live as \$\{preflight\.identity\}/, 'the permission checks header names no raw identity');
   assert.doesNotMatch(src, /Checked live as \{outputCheck\.identity\}/, 'the result table check names no raw identity');
+});
+
+test('12: REQ-457a the short What, Look, Build labels belong to Standard only; Advanced keeps its long labels and never lists Measure', () => {
+  const adv = labels(withApp, { ...FULL, build: BUILD_ADVANCED });
+  assert.ok(!adv.includes('Measure'), adv.join());
+  for (const short of ['What', 'Look', 'Build']) assert.ok(!adv.includes(short), `${short} is a Standard label: ${adv.join()}`);
+  const std = labels(withApp, { ...FULL, build: BUILD_STANDARD });
+  assert.equal(new Set(std).size, std.length, 'no repeated label');
+  assert.equal(std[0], 'How to build', 'the first step is the question, in both modes');
+  assert.equal(adv[0], 'How to build');
+});
+
+test('REQ-1640: the goal and decision owner come from what the use case knows, and a saved blank never wipes them', () => {
+  const uc = { statement: '', 'Business Value': 'Fewer late payments', beneficiary: 'Credit lead', sponsor: 'Finance head' };
+  const fallback = defaultSpecFromUseCase(uc, { warehouseId: 'wh', inspireDatabase: 'cat.sch', sessionId: 1 });
+  assert.equal(fallback.use_case.goal, 'Fewer late payments', 'the goal is drafted from the business value when there is no statement');
+  assert.equal(fallback.use_case.decision_owner, 'Credit lead', 'the decision owner is who the use case helps');
+  const blank = { ...fallback, use_case: { goal: ' ', decision_owner: '', success_measures: [''] }, config: { ...fallback.config, result_table: '' } };
+  const loaded = specFromLatest({ spec_json: blank }, fallback);
+  assert.equal(loaded.use_case.goal, 'Fewer late payments');
+  assert.equal(loaded.use_case.decision_owner, 'Credit lead');
+  assert.equal(loaded.config.result_table, fallback.config.result_table);
+  const kept = withBlanksFilled({ ...fallback, use_case: { ...fallback.use_case, goal: 'Typed goal', decision_owner: 'Typed owner' } }, fallback);
+  assert.deepEqual([kept.use_case.goal, kept.use_case.decision_owner], ['Typed goal', 'Typed owner'], 'what the person typed is kept');
 });

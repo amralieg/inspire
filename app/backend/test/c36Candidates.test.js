@@ -98,3 +98,13 @@ test('REQ-581 U3: the candidates route has a read entry in the route policy like
   assert.deepEqual({ rule: entry.rule, identity: entry.identity }, { rule: P.ROUTE_POLICY['GET /api/inspire/match/result'].rule, identity: P.ROUTE_POLICY['GET /api/inspire/match/result'].identity },
     'the same read rule as match/result');
 });
+
+
+test('C94-REVIEW-CONSOLE-ERRS: a DELTA_TABLE_NOT_FOUND candidate read answers an empty list, not a 500 (must-fail on faef82ba2)', async () => {
+  S.reset();
+  S.state.sqlHook = (sql) => (/__inspire_candidates/.test(sql)
+    ? { statement_id: 's1', status: { state: 'FAILED', error: { message: '[DELTA_TABLE_NOT_FOUND] Delta table `main`.`inspire`.`t` doesn\'t exist.' } } } : null);
+  const missing = await S.request('GET', query(), { person: PERSON });
+  assert.equal(missing.status, 200, missing.text);
+  assert.deepEqual(missing.data.candidates, []);
+});

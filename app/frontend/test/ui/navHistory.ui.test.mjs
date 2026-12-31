@@ -92,8 +92,9 @@ test('every page change adds one history entry, Back and Forward walk them in or
   }
 });
 
-test('a reload, or a deep link opened in a new tab, shows the page the address names', async () => {
-  for (const want of ['#/start', '#/review/42', '#/build/42', '#/home']) {
+// One test per address (each has its own timeout): the five page loads in one test summed past the 120 s bar of a busy runner.
+for (const want of ['#/start', '#/review/42', '#/build/42', '#/home']) {
+  test(`a reload, or a deep link opened in a new tab, shows the page the address names (${want})`, async () => {
     const ui = await openUi('app', KNOWN, '', { mount: mounted(DEFAULTS) });
     const { page, origin } = ui;
     try {
@@ -108,7 +109,10 @@ test('a reload, or a deep link opened in a new tab, shows the page the address n
     } finally {
       await ui.close();
     }
-  }
+  });
+}
+
+test('a reload, or a deep link opened in a new tab, shows the page the address names (a Build link and an address that names no page)', async () => {
   const ui = await openUi('app', KNOWN, '', { mount: mounted(DEFAULTS) });
   const { page, origin } = ui;
   try {

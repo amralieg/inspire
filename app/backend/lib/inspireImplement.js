@@ -2,6 +2,7 @@ const { storedForms, sameUseCaseId } = require('../../shared/useCaseId.mjs');
 const { joinSentences } = require('./sentences');
 const { inspireJobName } = require('./jobNames');
 const { appShellCatalog } = require('./appShell');
+const { isMissingObjectError } = require('./inspireFeedback');
 const { IMPLEMENT_RUN_ID_PARAM, parseMaybeJson, resourceTagKey, useCaseNameTag, resourceTagValue, withInspireInstallParams } = require('./inspireJobParams');
 const { parseExactJson } = require('./exactJson');
 const { permissionRequired } = require('./permissions');
@@ -161,6 +162,11 @@ const IMPLEMENT_UNREAD_COLUMNS = ['asset_snapshots'];
 const IMPLEMENT_VARIANT_COLUMNS = IMPLEMENT_COLUMNS.filter(([, t]) => t === 'VARIANT').map(([n]) => n);
 const IMPLEMENT_NOT_AVAILABLE =
   'Start Use Case MVP with Genie needs the go/inspire Database: set it in Settings, then try again.';
+
+// REQ-1457: the one sentence for an alert recipient who is not a workspace user; the agent refuses with the same words.
+function alertRecipientsRefusal(emails) {
+  return `${emails.join(', ')} ${emails.length === 1 ? 'is not a user' : 'are not users'} of this workspace, and an alert emails only workspace users; change the alert recipients`;
+}
 
 function badRequest(message, statusCode = 400) {
   const err = new Error(message);
@@ -685,6 +691,7 @@ function validateImplementSpec(input, { shell = null, legacyAccess = '', impact 
     }
   }
   out.sharing = { principals };
+  if (flagField(spec.test_fault, 'test_fault', errors)) out.test_fault = true;
   return { spec: out, errors };
 }
 
@@ -1146,6 +1153,29 @@ function withInspireUrl(raw, base) {
   return { ...raw, outputs: linked && base ? { ...outputs, inspire_url: base } : outputs };
 }
 
+function withMvpApp(raw) {
+  if (!isPlainObject(raw) || !isPlainObject(raw.outputs) || raw.outputs[IMPLEMENT_NOTEBOOK]) return raw;
+  const has = (k) => Object.prototype.hasOwnProperty.call(raw.outputs, k);
+  if (has('app') || has('genie_space')) return raw;
+  const named = has('app_name') ? {} : { app_name: mvpAppName(raw.use_case_name, raw.use_case_id) };
+  const access = has('app_access') ? {} : { app_access: 'sp' };
+  return { ...raw, outputs: { ...raw.outputs, ...named, ...access, app: true, genie_space: true } };
+}
+
+function mvpAppName(...sources) {
+  for (const source of sources) {
+    let text = String(source || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (text && !/^[a-z]/.test(text)) text = `uc-${text}`;
+    if (text.length > 30) {
+      const boundary = text.slice(0, 31).lastIndexOf('-');
+      text = boundary >= 3 ? text.slice(0, boundary) : text.slice(0, 30);
+    }
+    text = text.replace(/-+$/, '');
+    if (IMPLEMENT_APP_NAME_RE.test(text)) return text;
+  }
+  return '';
+}
+
 function inspireUrlOf(outputs, needed, errors) {
   if (!needed) return '';
   const text = (textValue(outputs.inspire_url) || '').toLowerCase();
@@ -1397,7 +1427,7 @@ function implementChangeSummary(previous, current, assets = {}, built = null, ha
     keep_unmanaged: deselected.filter((n) => removed[n] !== 'delete' && assets[n]),
     undecided,
     schedule: classes.includes('initial') || classes.includes('schedule') || refill,
-    nothing_to_do: previous != null && classes.length === 0,
+    nothing_to_do: previous != null && classes.length === 0 && !(build.includes('app') && Object.keys(assets).length),
   };
 }
 
@@ -1527,6 +1557,22 @@ function mergeTargetPath(name, id) {
   return { app: `/api/2.0/apps/${enc}`, dashboard: `/api/2.0/lakeview/dashboards/${enc}`, genie_space: `/api/2.0/genie/spaces/${enc}` }[name];
 }
 
+// REQ-1233: the build adds its page to an asset another go/inspire principal made, which it changes only with CAN_MANAGE on it.
+function mergeManagePath(name, id) {
+  const enc = encodeURIComponent(id);
+  return { app: `/api/2.0/permissions/apps/${enc}`, dashboard: `/api/2.0/permissions/dashboards/${enc}`, genie_space: `/api/2.0/permissions/genie/${enc}` }[name];
+}
+
+function mergeManageGrants(spec, builder) {
+  const merge = (spec && spec.outputs && isPlainObject(spec.outputs.merge)) ? spec.outputs.merge : {};
+  const who = builder && builder.applicationId ? { service_principal_name: builder.applicationId } : builder && builder.userName ? { user_name: builder.userName } : null;
+  if (!who) return [];
+  return IMPLEMENT_MERGE_OUTPUTS.filter((name) => spec.outputs[name] && str(merge[name])).map((name) => ({
+    name, id: str(merge[name]), path: mergeManagePath(name, str(merge[name])),
+    body: { access_control_list: [{ ...who, permission_level: 'CAN_MANAGE' }] },
+  }));
+}
+
 function appMergeBlock(target, access) {
   return access === 'user' && target && target.access === 'sp'
     ? `${target.name} shows everyone the same rows, so a per-user (sensitive) use case cannot join it: `
@@ -1545,9 +1591,20 @@ function heldAppLook(settings) {
   return Object.keys(look).length ? look : null;
 }
 
-function mergeTarget(name, entry, got, host = '', settings = null) {
+// D-C90-03: the registry is shared by every install in one go/inspire Database, so it lists Apps another install's principal created, which
+// this install's builds cannot manage. An App created by a different service principal (a UUID) than this install's is not a merge target.
+const IMPLEMENT_PRINCIPAL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function appOfOtherInstall(app, installId) {
+  const creator = str(app && app.creator).toLowerCase();
+  const mine = str(installId).toLowerCase();
+  // A creator the workspace reports as "unknown" is a deleted principal: another install's App whose source folder may be gone too.
+  return !!mine && (creator === 'unknown' || (IMPLEMENT_PRINCIPAL_ID_RE.test(creator) && creator !== mine));
+}
+
+function mergeTarget(name, entry, got, host = '', settings = null, installId = '') {
   if (!got || !got.ok) return null;
   const d = isPlainObject(got.data) ? got.data : {};
+  if (name === 'app' && appOfOtherInstall(d, installId)) return null;
   const useCases = entry.holders.map((h) => ({ session_id: h.session_id, use_case_id: h.use_case_id, name: h.use_case_name }));
   if (name === 'app') {
     const owner = entry.holders.find((h) => appOwnerTagged(d.description, h.use_case_id, h.session_id));
@@ -1635,9 +1692,11 @@ function mergeProblems(spec, targets, held = {}) {
 }
 
 function implementHistoryStatement(table, sessionId, useCaseId, existing = null, lean = false) {
-  const where = useCaseId ? 'session_id = :sid AND use_case_id = :uc' : 'session_id = :sid';
+  const forms = Array.isArray(useCaseId) ? useCaseId : null;
+  const where = forms ? `session_id = :sid AND use_case_id IN (${forms.map((_, i) => `:uc${i}`).join(', ')})` : useCaseId ? 'session_id = :sid AND use_case_id = :uc' : 'session_id = :sid';
   const parameters = [{ name: 'sid', value: String(sessionId), type: 'BIGINT' }];
-  if (useCaseId) parameters.push({ name: 'uc', value: String(useCaseId), type: 'STRING' });
+  if (forms) forms.forEach((value, i) => parameters.push({ name: `uc${i}`, value: String(value), type: 'STRING' }));
+  else if (useCaseId) parameters.push({ name: 'uc', value: String(useCaseId), type: 'STRING' });
   return {
     sql: `SELECT ${implementSelectColumns(existing, null, lean ? IMPLEMENT_LIST_SKIPPED : [])} FROM ${table} WHERE ${where} ORDER BY use_case_id, spec_version DESC LIMIT 2000`,
     parameters,
@@ -2362,10 +2421,9 @@ function tableParts(name) {
 // (information_schema.columns) instead of the table, so Try again cannot help. The error names the picked table instead;
 // any other error passes through as it is. system.information_schema is not the fix: for a missing catalog it returns no
 // rows and no error, so the picked table would read as having no columns.
-const MISSING_OBJECT_CODE = /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/;
 function pickedTableError(err, table) {
   const message = String((err && err.message) || err || '');
-  if (!MISSING_OBJECT_CODE.test(message) || !/information_schema/i.test(message)) return err;
+  if (!isMissingObjectError(message) || !/information_schema/i.test(message)) return err;
   const t = tableParts(table);
   return Object.assign(new Error(`[TABLE_OR_VIEW_NOT_FOUND] The table or view \`${t.catalog}\`.\`${t.schema}\`.\`${t.table}\` cannot be found.`),
     { statusCode: (err && err.statusCode) || 400 });
@@ -2900,14 +2958,13 @@ function tableProbeStatement(name) {
   return { sql: `SELECT * FROM ${quoteTable(name)} LIMIT 0`, parameters: null };
 }
 
-const IMPLEMENT_TABLE_GONE_RE = /\b(TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b|cannot be found|was not found/i;
 const IMPLEMENT_TABLE_DENIED_RE = /\b(INSUFFICIENT_PERMISSIONS|PERMISSION_DENIED)\b|does not have \w+( \w+)? (privilege )?on/i;
 
 function tableAccessReason(table, message) {
   const text = str(message);
   const catalog = plainTable(table).split('.')[0].toLowerCase();
   if (!catalog || !text.replace(/[`'"]/g, '').toLowerCase().includes(catalog)) return '';
-  if (IMPLEMENT_TABLE_GONE_RE.test(text)) return 'not found';
+  if (isMissingObjectError(text) || /was not found|not found|does not exist/i.test(text)) return 'not found';
   if (isReadDenied(text)) return 'no read access';
   return '';
 }
@@ -3181,29 +3238,41 @@ function groupWidgets(widgets) {
 
 const IMPLEMENT_RESULT_KEY_COLUMNS = ['use_case_id', 'run_id', 'as_of_date'];
 
-function outputAccessStatement(name) {
+function outputAccessStatement(name, part = 'all') {
   if (resultTableNameError(name)) throw badRequest(resultTableNameError(name));
   const t = tableParts(name);
   const c = 'catalog_name = lower(:c)';
   const s = 'schema_name = lower(:s)';
   const tbl = 'table_catalog = lower(:c) AND table_schema = lower(:s) AND table_name = lower(:t)';
   const isc = 'system.information_schema';
+  const head = [`SELECT 'catalog' AS level, 'OWNER' AS privilege, catalog_owner AS principal FROM ${isc}.catalogs WHERE ${c} `,
+    `SELECT 'schema', 'OWNER', schema_owner FROM ${isc}.schemata WHERE ${c} AND ${s} `,
+    `SELECT 'table', 'OWNER', table_owner FROM ${isc}.tables WHERE ${tbl} `,
+    `SELECT 'catalog', privilege_type, grantee FROM ${isc}.catalog_privileges WHERE ${c} `,
+    `SELECT 'schema', privilege_type, grantee FROM ${isc}.schema_privileges WHERE ${c} AND ${s} `];
+  const tablePrivileges = `SELECT 'table' AS level, privilege_type AS privilege, grantee AS principal FROM ${isc}.table_privileges WHERE ${tbl}`;
+  const parts = { all: [...head, tablePrivileges], head, table_privileges: [tablePrivileges] }[part];
+  const sql = 'SELECT level, privilege, principal, '
+    + '(lower(principal) = lower(current_user()) OR is_account_group_member(principal)) AS mine, current_user() AS me FROM ('
+    + parts.join('UNION ALL ').trimEnd()
+    + ') WHERE principal IS NOT NULL';
   return {
-    sql: 'SELECT level, privilege, principal, '
-      + '(lower(principal) = lower(current_user()) OR is_account_group_member(principal)) AS mine, current_user() AS me FROM ('
-      + `SELECT 'catalog' AS level, 'OWNER' AS privilege, catalog_owner AS principal FROM ${isc}.catalogs WHERE ${c} `
-      + `UNION ALL SELECT 'schema', 'OWNER', schema_owner FROM ${isc}.schemata WHERE ${c} AND ${s} `
-      + `UNION ALL SELECT 'table', 'OWNER', table_owner FROM ${isc}.tables WHERE ${tbl} `
-      + `UNION ALL SELECT 'catalog', privilege_type, grantee FROM ${isc}.catalog_privileges WHERE ${c} `
-      + `UNION ALL SELECT 'schema', privilege_type, grantee FROM ${isc}.schema_privileges WHERE ${c} AND ${s} `
-      + `UNION ALL SELECT 'table', privilege_type, grantee FROM ${isc}.table_privileges WHERE ${tbl}`
-      + ') WHERE principal IS NOT NULL',
+    sql,
     parameters: [
       { name: 'c', value: t.catalog, type: 'STRING' },
       { name: 's', value: t.schema, type: 'STRING' },
       { name: 't', value: t.table, type: 'STRING' },
-    ],
+    ].filter((p) => sql.includes(`:${p.name})`)),
   };
+}
+
+// REQ-1260: table_privileges costs seconds on a real warehouse even for a table that does not exist, and a table with no owner row has no grants,
+// so it runs beside the rest and is waited for only when the table exists.
+async function readOutputAccess(read, name) {
+  const late = Promise.resolve().then(() => read(outputAccessStatement(name, 'table_privileges')));
+  late.catch(() => {});
+  const rows = await read(outputAccessStatement(name, 'head'));
+  return rows.some((r) => r && r.level === 'table') ? [...rows, ...await late] : rows;
 }
 
 function privilegeOf(value) {
@@ -3465,7 +3534,20 @@ function builtInSampleTable(name) {
 function sampleCopyTarget(resultTable, sample) {
   const out = tableParts(resultTable);
   const from = tableParts(sample);
-  return `${out.catalog}.${out.schema}.${from.schema}_${from.table}`;
+  return `${out.catalog}.${out.schema}.${from.schema}__${from.table}`;
+}
+
+function sampleCopyCollision(resultTable, samples) {
+  const seen = new Map();
+  for (const sample of samples || []) {
+    const target = sampleCopyTarget(resultTable, sample);
+    const key = target.toLowerCase();
+    if (seen.has(key) && seen.get(key).toLowerCase() !== String(sample).toLowerCase()) {
+      return `${seen.get(key)} and ${sample} would both be copied to ${target}, so go/inspire cannot copy both. Pick only one of them, or pick another results location.`;
+    }
+    seen.set(key, sample);
+  }
+  return '';
 }
 
 function builtInSampleMessage(tables) {
@@ -3583,6 +3665,17 @@ function appReadsLeft(record, tables, plans, app) {
   }).filter((t) => t.grants.length);
 }
 
+// REQ-226: the Permission Required entry for the App's own reads. The grantee is the App's service principal (`appId`, read at run
+// time) and nothing else: a statement for a group or person is dropped, never shown. The copy names the App and who can run the grant.
+function appIdentityReadPermission(left, appId, appName, wholeCatalogs = []) {
+  const statements = [...new Set((left || []).flatMap((t) => t.grants || []))].filter((g) => appReadGrantFor(g, appId));
+  const name = str(appName).trim();
+  const tables = (left || []).filter((t) => (t.grants || []).some((g) => appReadGrantFor(g, appId))).map((t) => t.table);
+  return require('./permissions').permissionRequired({ statements, principal: name || str(appId), grantee: str(appId), name, wholeCatalogs,
+    why: `The App${name ? ` ${name}` : ''} (its own App identity, not a group) cannot read ${require('./permissions').tablesText(tables)}, so the build cannot show that data. `
+      + 'The data owner or a workspace admin runs the grant.' });
+}
+
 // Every statement the dialog shows, in order. The person runs them all; the workspace refuses the ones the person may not grant.
 function appReadsGrantable(left, app) {
   return [...new Set(left.flatMap((t) => t.grants))].filter((g) => appReadGrantFor(g, app));
@@ -3591,15 +3684,35 @@ function appReadsGrantable(left, app) {
 // Who may open an App: the users and groups the App is shared with at CAN_USE or higher. Its service principal is never one.
 const PERMISSION_RANK = ['CAN_VIEW', 'CAN_READ', 'CAN_USE', 'CAN_RUN', 'CAN_MONITOR', 'CAN_MANAGE_RUN', 'CAN_EDIT', 'CAN_MANAGE', 'IS_OWNER'];
 
-function appAudience(acl) {
+function aclLevels(acl) {
   const people = new Map();
   for (const entry of Array.isArray(acl && acl.access_control_list) ? acl.access_control_list : []) {
     const name = str(entry && (entry.user_name || entry.group_name)).trim();
     if (!name || (!entry.user_name && !entry.group_name)) continue;
-    const shared = (entry.all_permissions || []).some((p) => PERMISSION_RANK.indexOf(str(p && p.permission_level).toUpperCase()) >= PERMISSION_RANK.indexOf('CAN_USE'));
-    if (shared) people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name });
+    const levels = (entry.all_permissions || []).map((p) => [PERMISSION_RANK.indexOf(str(p && p.permission_level).toUpperCase()), Boolean(p && p.inherited)]);
+    const seen = people.get(name.toLowerCase()) || { rank: -1, direct: -1 };
+    people.set(name.toLowerCase(), { type: entry.user_name ? 'user' : 'group', name, rank: Math.max(seen.rank, ...levels.map(([r]) => r)),
+      direct: Math.max(seen.direct, ...levels.filter(([, inherited]) => !inherited).map(([r]) => r)) });
   }
   return [...people.values()];
+}
+
+function appAudience(acl) {
+  return aclLevels(acl).filter((p) => p.rank >= PERMISSION_RANK.indexOf('CAN_USE')).map(({ type, name }) => ({ type, name }));
+}
+
+function appOwnerGroups(acl) {
+  return aclLevels(acl).filter((p) => p.type === 'group' && p.rank >= 0 && p.direct < 0).map((p) => p.name);
+}
+
+// The grantees Unity Catalog knows among the people an App is shared with. users is every account user, and admins is a workspace group
+// no grant can name: a new App is always shared with it (CAN_MANAGE). A group that holds the App only through inheritance (appOwnerGroups)
+// was never shared on it and is no grantee either (REQ-226). The notebook reads the audience the same way (implement_app_audience).
+function appGrantees(audience, owners = []) {
+  const owner = new Set((owners || []).map((n) => str(n).trim().toLowerCase()));
+  const names = (audience || []).filter((p) => !(p.type === 'group' && (str(p.name).toLowerCase() === 'admins' || owner.has(str(p.name).trim().toLowerCase()))))
+    .map((p) => (p.type === 'group' && str(p.name).toLowerCase() === 'users' ? IMPLEMENT_ALL_USERS : p.name));
+  return [...new Set(names)];
 }
 
 // What each principal still needs on each App object, checked live. Service-principal and user-authorization Apps share this path.
@@ -4150,6 +4263,7 @@ function implementJobName(useCaseId, useCaseName, specVersion) {
 function opensAppSentence(principal, appName = '') {
   const p = str(principal).trim();
   const app = appName ? ` ${appName}` : '';
+  if (!p) return `People who open the App${app} read its data with their own access, so they need these grants.`;
   return /@/.test(p)
     ? `${p} opens the App${app} and reads its data with their own access, so they need these grants.`
     : `People in ${p} open the App${app} and read its data with their own access, so they need these grants.`;
@@ -4185,9 +4299,16 @@ async function settleUninstallRunJob({ row, run, remove, cache }) {
   return cache.get(jobId);
 }
 
+function builderLabel(me) {
+  const name = String((me && me.displayName) || '').replace(/^app-[a-z0-9]{4,}(?:\s+|$)/i, '').trim();
+  return name || (me && me.applicationId ? 'go/inspire' : '');
+}
+
 module.exports = {
+  builderLabel,
   IMPLEMENT_METADATA_ONLY_PRIVILEGES,
   opensAppSentence,
+  appIdentityReadPermission,
   uninstallRunId,
   settleUninstallRunJob,
   tableTypeStatement,
@@ -4249,6 +4370,7 @@ module.exports = {
   implementNotebookImpact,
   implementHasBuiltNotebook,
   IMPLEMENT_ALERT_TIER_SETS,
+  alertRecipientsRefusal,
   IMPLEMENT_ALERT_OPERATORS,
   IMPLEMENT_ALERT_THRESHOLD_BASES,
   IMPLEMENT_ALERT_BASELINE_DIRECTIONS,
@@ -4311,6 +4433,7 @@ module.exports = {
   IMPLEMENT_SOURCE_NEEDS,
   builtInSampleTable,
   builtInSampleMessage,
+  sampleCopyCollision,
   sampleCopyTarget,
   abacUnreadableSentence,
   ownerLabel,
@@ -4342,6 +4465,7 @@ module.exports = {
   runPagesServed,
   inspireBaseUrl,
   withInspireUrl,
+  withMvpApp,
   IMPLEMENT_SCOPE_SESSION_CAP,
   legacyAppAccess,
   implementRegistryStatement,
@@ -4355,8 +4479,11 @@ module.exports = {
   useCaseUserNamesStatement,
   withUseCaseScope,
   mergeTargetPath,
+  mergeManagePath,
+  mergeManageGrants,
   appSettingsPath,
   mergeTarget,
+  appOfOtherInstall,
   mergeProblems,
   appMergeBlock,
   IMPLEMENT_MERGE_ID_RE,
@@ -4461,6 +4588,7 @@ module.exports = {
   cronProblem,
   resultTableNameError,
   outputAccessStatement,
+  readOutputAccess,
   outputAccess,
   schemaNotCreated,
   modelAccess,
@@ -4519,6 +4647,8 @@ module.exports = {
   appReadsLeft,
   appReadsGrantable,
   appAudience,
+  appOwnerGroups,
+  appGrantees,
   appReadsLeftFor,
   appReadsGrantableFor,
   scopeGrantStatements,

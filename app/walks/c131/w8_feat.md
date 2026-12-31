@@ -1,0 +1,10 @@
+REQ-008 ALREADY-ON-DEV app/agent/agent/app_shell/web/test/c132_req008.test.mjs (imports bulkWindows.test.mjs: Clear my queue, Mark all as done, Undo, open records only) | walk spec app/scripts/live_walk/walkreq008.mjs (not submitted)
+REQ-030 ALREADY-ON-DEV app/agent/tests/unit/c47pin_req030_test.py (Genie changes the page by filters and sort, undoable; next-step chips each carry a page change)
+REQ-102 ALREADY-ON-DEV app/backend/test/c132_req102.test.js (requires c47I44Untested.test.js: fixed, column, equation, vibe sentence accepted, made-up method refused) | walk spec app/scripts/live_walk/walkreq102.mjs (not submitted; checks the dialog opens with a measure and no undefined/NaN, weaker than the row's six options)
+REQ-110 ALREADY-ON-DEV app/agent/agent/app_shell/web/test/c132_req110.test.mjs (imports groupingNav-ui.test.mjs: nav has no Feedback or Reported issues, Settings holds Report an issue and the list) | walk spec app/scripts/live_walk/walkreq110.mjs (not submitted)
+REQ-111 BLOCKED the row (use case title centred in the header) was replaced by REQ-506: headerTitle.test.mjs states there is no brand mark and no centred title now; owner must confirm the row is superseded (not changed here)
+REQ-137 ALREADY-ON-DEV app/frontend/test/ui/c132_req137.ui.test.mjs (imports dataFilterDialog.ui.test.mjs: refused Load groups opens Permission Required with the exact GRANT, Copy, Try again) | walk spec app/scripts/live_walk/walkreq137.mjs (not submitted)
+Local run: only the backend wrapper (1 pass); shell and frontend wrappers need npm ci, proof is the serverless run below.
+RESULT local d(3acf1eb3cd): c132_req008.test.mjs + c132_req110.test.mjs 11 pass 0 fail (shell web, node --test); c132_req137.ui.test.mjs 3 pass 0 fail (frontend); c132_req102.test.js 1 pass 0 fail (backend). GitHub CI of the commit is still the suite proof for these three suites (serverless refuses them).
+RUN py 965425945936261 (my-gcp): c47pin_req030_test.py, result below when it ends
+RESULT run 965425945936261 (my-gcp, 3acf1eb3cd): SUCCESS for app/agent/tests/unit/c47pin_req030_test.py (REQ-030)

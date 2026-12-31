@@ -1,5 +1,5 @@
 """REQ-077 (rc.7), rewritten for FX-116 (REQ-503): the run builds no PDF, PPTX or Excel whatever the person picked, and keeps its
-Markdown, CSV and JSON catalogs. Documents come from the App's Generate docs wizard."""
+Markdown, CSV and JSON catalogs. Documents come from the App's Strategy Docs wizard."""
 import types
 
 import pytest

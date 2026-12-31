@@ -1,0 +1,41 @@
+{
+ "opus": {
+  "finish_reason": "stop",
+  "content": [
+   {
+    "type": "reasoning",
+    "summary": [
+     {
+      "type": "summary_text",
+      "text": "",
+      "signature": "sig"
+     }
+    ]
+   },
+   {
+    "type": "text",
+    "text": "```json\n{\"scenario\":\"pictogram\",\"title\":\"Predict customer churn before it happens\",\"problem\":\"Customers leave without warning, costing 4% of yearly revenue.\",\"hero\":{\"value\":\"$2M\",\"label\":\"Saved every year\"},\"steps\":[\"Model scores every customer each week\",\"Top 5% flagged as most likely to leave\",\"Retention team calls each flagged customer\"],\"who\":\"Retention team\",\"cadence\":\"Weekly\",\"share\":{\"value\":\"5%\",\"label\":\"Customers flagged for a retention call\"}}\n```"
+   }
+  ]
+ },
+ "gpt": {
+  "finish_reason": "stop",
+  "content": "{\"scenario\":\"pictogram\",\"title\":\"Predict Customer Churn\",\"problem\":\"Customers leave without warning, costing 4% of yearly revenue.\",\"hero\":{\"value\":\"$2M\",\"label\":\"saved each year\"},\"steps\":[\"Score each customer weekly\",\"Flag the top 5%\",\"Call customers at risk\"],\"who\":\"Retention team\",\"cadence\":\"Weekly\",\"share\":{\"value\":\"5%\",\"label\":\"customers flagged for calls\"}}"
+ },
+ "glm": {
+  "finish_reason": "stop",
+  "content": "{\"scenario\": \"pictogram\", \"title\": \"Predict churn before customers walk away\", \"problem\": \"Customers leave without warning, costing 4% of yearly revenue.\", \"hero\": {\"value\": \"$2M\", \"label\": \"saved a year\"}, \"steps\": [\"Model scores every customer each week\", \"Top 5% churn risks get flagged\", \"Retention team calls flagged customers\"], \"who\": \"Retention team\", \"cadence\": \"Weekly\", \"share\": {\"value\": 5, \"label\": \"of customers flagged for retention calls\"}}"
+ },
+ "glm_cut": {
+  "finish_reason": "length",
+  "content": "{\"scenario\": \"isometric\", \"title\": \"Dynamic route re-pl"
+ },
+ "glm_empty": {
+  "finish_reason": "length",
+  "content": ""
+ },
+ "glm_full": {
+  "finish_reason": "stop",
+  "content": "{\"scenario\": \"isometric\", \"title\": \"Hourly route re-planning cuts late deliveries\", \"problem\": \"Late deliveries cost $1.2M-$1.8M a year while planners re-route by hand each morning.\", \"hero\": {\"value\": \"18-25%\", \"label\": \"fewer late deliveries across 14 depots\"}, \"steps\": [\"Live traffic and order data feed the model hourly\", \"Optimisation model re-plans every delivery route\", \"Depots ranked by lateness risk surface on screen\", \"Planners and depot managers deploy updated routes\"], \"who\": \"Regional logistics planners and depot managers\", \"cadence\": \"Hourly during delivery day\"}"
+ }
+}

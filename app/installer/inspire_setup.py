@@ -12,8 +12,8 @@ ASSETS_FORMAT = 1
 ASSETS_BUILD_ID_LEN = 12
 SCAN_SKIPPED = ("samples", "system", "__databricks_internal", "information_schema")
 # READ METADATA lets the App read a table's ABAC policies, row filters and column masks (its source check). A catalog grant covers its tables.
-SCAN_GRANTS = ("USE CATALOG", "USE SCHEMA", "SELECT", "BROWSE", "READ METADATA")
-CONSENT_PRIVILEGES = "USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA"
+SCAN_GRANTS = ("USE CATALOG", "USE SCHEMA", "SELECT", "BROWSE", "READ METADATA", "READ VOLUME")
+CONSENT_PRIVILEGES = "USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME"
 SCAN_GRANT_WORKERS = 8
 SCAN_PROGRESS_FROM = 50
 SCAN_PROGRESS_STEPS = 10
@@ -49,10 +49,11 @@ W_CAT_LABEL = "2) Unity Catalog for Inspire tracking tables (_inspire)"
 
 W_DATA = "99_advanced_data_catalogs_inspire_may_read"
 W_DATA_LEGACY = "02_data_catalogs_inspire_may_read"
-W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA)"
+W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME)"
 W_REVOKE = "98_advanced_revoke_dropped_catalogs"
 W_REVOKE_LABEL = "Advanced (optional): Revoke the read access this installer gave Inspire's App on catalogs you dropped from the list above"
-REVOKE_NO, REVOKE_YES = "No, keep their access (default)", "Yes, revoke it"
+REVOKE_NO = "No, keep their access (default)"
+REVOKE_YES = "Yes, revoke it"  # one name per assignment: the test loader resolves only single-name constants
 INSPIRE_CATALOG = "_inspire_ai"
 CREATE_CHOICE = f"Create new catalog {INSPIRE_CATALOG}"
 DATA_ALL = "All catalogs you can use (default)"
@@ -315,13 +316,14 @@ def installer_data_catalog_env(data_catalogs, all_picked=False):
 GRANTED_CATALOGS_ENV = "INSPIRE_GRANTED_CATALOGS"
 
 
-def granted_catalog_env(data_catalogs, inspire_catalog):
+def granted_catalog_env(data_catalogs, inspire_catalog, keep=()):
     """INSPIRE_GRANTED_CATALOGS (REQ-420): the catalogs this install gives the App read grants on, the installer's own record.
 
     A later run reads it from the deployed app.yaml, so it revokes only what an Inspire install granted on a catalog that is no longer picked.
-    Written for the All pick too, where INSPIRE_DATA_CATALOGS is left out.
+    Written for the All pick too, where INSPIRE_DATA_CATALOGS is left out. `keep` are earlier-recorded catalogs this run dropped but did not
+    revoke (the person has not confirmed): they stay in the record, so a later run that is confirmed can still revoke them.
     """
-    names = [str(n) for n in (data_catalogs or []) if str(n).strip() and n != inspire_catalog]
+    names = list(dict.fromkeys(str(n) for n in [*(data_catalogs or []), *keep] if str(n).strip() and n != inspire_catalog))
     return {GRANTED_CATALOGS_ENV: json.dumps(names)} if names else {}
 
 
@@ -341,6 +343,14 @@ def catalogs_recorded_in_app_yaml(text):
         if found is not None:
             return found
     return []
+
+
+def unrevoked_drops(previous, data_catalogs, inspire_catalog):
+    """REQ-420: earlier-recorded catalogs this run drops, which stay recorded until the person confirms the revoke (W_REVOKE)."""
+    if _get_widget_value(W_REVOKE) == REVOKE_YES:
+        return []
+    picked = {str(n) for n in data_catalogs or []}
+    return [c for c in previous or [] if c not in picked and c != inspire_catalog]
 
 
 def _previous_granted_catalogs(api, current):
@@ -560,7 +570,18 @@ def _normalize_bundle_root(extracted_dir):
     return extracted_dir
 
 
-def _unpack_bundle(source_zip, bundle_root, stage="/tmp/inspire_ws_zip_stage"):
+def _unpack_bundle(source_zip, bundle_root, stage=None):
+    # One private folder per call: a fixed /tmp path collides between concurrent runs and users.
+    own_stage = stage is None
+    stage = stage or tempfile.mkdtemp(prefix="inspire_ws_zip_")
+    try:
+        return _unpack_bundle_from(source_zip, bundle_root, stage)
+    finally:
+        if own_stage:
+            shutil.rmtree(stage, ignore_errors=True)
+
+
+def _unpack_bundle_from(source_zip, bundle_root, stage):
     if os.path.exists(stage):
         shutil.rmtree(stage)
     os.makedirs(stage, exist_ok=True)
@@ -853,9 +874,11 @@ def _grant_builder(ctx):
     if not sp:
         return
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
-    failed = [sql for sql in [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{sp}`"]
-              + [f"GRANT {p} ON SCHEMA `{catalog}`.`{schema}` TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT", "MANAGE")]
-              if _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql)]
+    grants = ([f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{sp}`"]
+              + [f"GRANT {p} ON SCHEMA `{catalog}`.`{schema}` TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT", "MANAGE")])
+    refusals = {sql: error for sql in grants if (error := _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql))}
+    # REQ-479: a refusal names the exact grant, why it was refused and who can run it, so nobody meets a permission failure later.
+    failed = [f"{sql} ({refusals[sql]}; ask the owner of `{catalog}` or a MANAGE holder to run it)" for sql in refusals]
     resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
                       {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]})
     ok, said = _shared_output_access(ctx["api"], ctx["NOTEBOOK_PATH"], sp)
@@ -870,6 +893,14 @@ def _create_app(api, app_name, description, scopes):
         note = USER_SCOPES_REFUSED.format(why=_api_message(resp), scopes=", ".join(scopes))
         return api("POST", "/api/2.0/apps", body), note
     return resp, ""
+
+
+def _app_exists(api_get, app_name):
+    """REQ-1419: a workspace at its App limit refuses the create with a limit error, not "already exists"; an App that reads back is updated in place."""
+    try:
+        return bool((api_get(f"/api/2.0/apps/{app_name}") or {}).get("name"))
+    except Exception:
+        return False
 
 
 def _update_app(api, api_get, app_name, fields, sleep=None, polls=24):
@@ -937,9 +968,16 @@ def _customer_catalog(ctx):
     return bool(ctx.get("SCHEMA_MODE")) or ctx.get("CATALOG") in (ctx.get("DATA_CATALOGS") or [])
 
 
+def _not_found(exc):
+    return type(exc).__name__ == "NotFound" or "NOT_FOUND" in str(exc) or "DOES_NOT_EXIST" in str(exc) or "does not exist" in str(exc)
+
+
 def _rights_unread(exc, ctx):
     """The ask is about Inspire's own catalog, so the target is bound to ctx["CATALOG"] and never a customer catalog."""
     name, person = ctx["CATALOG"], ctx["USER_EMAIL"]
+    if _not_found(exc):
+        return (f"catalog `{name}` does not exist, and you did not pick one that does. A metastore admin runs CREATE CATALOG `{name}`, or "
+                f"GRANT CREATE CATALOG ON METASTORE TO `{person}` so you can create it, then run this installer again. Or pick an existing catalog in {W_CAT}")
     if getattr(getattr(exc, "response", None), "status_code", None) == 403:
         if _customer_catalog(ctx):
             return (f"you cannot see who holds what on catalog `{name}` (HTTP 403). A catalog owner can run "
@@ -1181,6 +1219,46 @@ def step_cleanup(ctx):
     print("  Clean ✅")
 
 
+AGENT_SIDECAR_DIR = "agent_notebooks"
+
+
+def _write_agent_sidecars(source_folder, agent):
+    """The workspace turns the .ipynb files in the App's source folder into notebook objects, which the deployed App does not carry:
+    its auto-publish then failed with ENOENT. Write each notebook beside the App as a plain .json file (it stays a file); the App reads it from there."""
+    folder = os.path.join(source_folder, AGENT_SIDECAR_DIR)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        for name in AGENT_NOTEBOOKS:
+            dest = os.path.join(folder, f"{name}.json")
+            with open(dest, "wb") as handle:
+                handle.write(agent[name])
+            print(f"Agent notebook copy for the App: ✅ {dest}")
+    except OSError as exc:
+        print(f"  ⚠️ Could not write the agent notebook copies in {folder} ({_error_words(exc)}): Start may fail with ENOENT until the installer runs again")
+
+
+def _agent_fingerprint(agent):
+    """The App's agentFingerprint (backend/lib/agentPublish.js): sha256 over each agent file name and its bytes, in AGENT_FILES order."""
+    digest = hashlib.sha256()
+    for name in AGENT_FILES:
+        digest.update(name.encode("utf-8"))
+        digest.update(agent[name])
+    return digest.hexdigest()
+
+
+def _write_publish_signature(source_folder, agent):
+    """REQ-1396: the installer just published this build, so it signs it (backend/.notebook_publish_sig); the first launch after an App start
+    then finds the signature current and does not force a publish with the caller's token."""
+    folder = os.path.join(source_folder, "backend")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, ".notebook_publish_sig"), "w", encoding="utf-8") as handle:
+            handle.write(_agent_fingerprint(agent))
+        print("Publish signature for the App: ✅")
+    except OSError as exc:
+        print(f"  ⚠️ Could not write the publish signature in {folder} ({_error_words(exc)}): the first launch after a start may publish again")
+
+
 def step_schema_and_notebooks(ctx):
     w = ctx["w"]
     warehouse_id = ctx["WAREHOUSE_ID"]
@@ -1258,6 +1336,8 @@ def step_schema_and_notebooks(ctx):
         if resp.status_code not in (200, 201):
             raise RuntimeError(f"❌ Agent publish failed for {dest}: {resp.status_code} {_api_message(resp)}")
         print(f"Published to: ✅ {dest}")
+    _write_agent_sidecars(source_folder, agent)
+    _write_publish_signature(source_folder, agent)
     notebook_path = notebook_dest
 
     try:
@@ -1306,13 +1386,53 @@ def step_schema_and_notebooks(ctx):
     ctx["GENERATE_DEMO_DEST"] = generate_demo_dest
 
 
+DEPLOY_WAIT_MINUTES = 20
+COMPUTE_WAIT_MINUTES = 30
+
+
+def compute_active_now(get, app_name):
+    return get(f"/api/2.0/apps/{app_name}").get("compute_status", {}).get("state") == "ACTIVE"
+WAIT_POLL_SECONDS = 10
+WAIT_PROGRESS_SECONDS = 120
+
+
+def _wait_polls(minutes):
+    return minutes * 60 // WAIT_POLL_SECONDS
+
+
+def _wait_progress(what, poll, state):
+    """One line every 2 minutes while an install wait runs (poll is 0-based)."""
+    elapsed = (poll + 1) * WAIT_POLL_SECONDS
+    if elapsed % WAIT_PROGRESS_SECONDS == 0:
+        print(f"  Still waiting for {what} ({elapsed // 60} min, {state})")
+
+
+def _wait_app_running(api_get, app_name, data, app_url):
+    said = ""
+    for poll in range(_wait_polls(DEPLOY_WAIT_MINUTES)):
+        status = data.get("app_status") or {}
+        state = status.get("state") or "RUNNING"
+        app_url = _noted_app_url(app_url, data)
+        if state == "RUNNING":
+            return app_url
+        if state in ("CRASHED", "ERROR", "FAILED"):
+            raise RuntimeError(f"The App {app_name} is {state} after deploying: {status.get('message', '')}")
+        if state != said:
+            print(f"  App: {state}")
+            said = state
+        _wait_progress("the App to run", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
+        data = api_get(f"/api/2.0/apps/{app_name}")
+    raise RuntimeError(f"The App {app_name} was deployed but still not RUNNING after {DEPLOY_WAIT_MINUTES} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
+
+
 def _deploy_once(api, api_get, app_name, source_folder, app_url):
     resp = api("POST", f"/api/2.0/apps/{app_name}/deployments", {"source_code_path": source_folder})
     if resp.status_code not in (200, 201):
         raise RuntimeError(f"Deploy failed: {_api_message(resp)}")
     deploy_id = resp.json().get("deployment_id", "")
     said = ""
-    for _ in range(30):
+    for poll in range(_wait_polls(DEPLOY_WAIT_MINUTES)):
         data = api_get(f"/api/2.0/apps/{app_name}")
         pending, active = data.get("pending_deployment", {}), data.get("active_deployment", {})
         deployment = (
@@ -1326,11 +1446,12 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
             said = state
         app_url = _noted_app_url(app_url, data)
         if state == "SUCCEEDED":
-            return deploy_id, app_url
+            return deploy_id, _wait_app_running(api_get, app_name, data, app_url)
         if state in ("FAILED", "CANCELLED"):
             raise RuntimeError(f"Deploy {state}: {deployment.get('status', {}).get('message', '')}")
-        time.sleep(10)
-    raise RuntimeError(f"The App {app_name} was still deploying after 5 minutes. Check Compute → Apps → {app_name}, then run the installer again.")
+        _wait_progress("the deployment", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
+    raise RuntimeError(f"The App {app_name} was still deploying after {DEPLOY_WAIT_MINUTES} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
 
 
 def step_create_app_and_find_sp(ctx):
@@ -1365,7 +1486,7 @@ def step_create_app_and_find_sp(ctx):
         builder_id = ""
         print(f"  ⚠️ Could not create the {BUILDER_SP_NAME} service principal (an admin creates it): {_error_words(exc)}")
     data_env = {**installer_data_catalog_env(ctx.get("DATA_CATALOGS"), ctx.get("DATA_ALL_PICKED", False)),
-                **granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog)}
+                **granted_catalog_env(ctx.get("DATA_CATALOGS"), _app_owned_catalog(ctx))}
     def write_yaml(env):
         return write_app_yaml_deploy(app_yaml_path, inspire_db, warehouse_id, notebook_path, sp_name, ctx.get("ASSETS_PATH"),
                                      ctx.get("TEST_TAG"), {**env, **data_env} or None)
@@ -1379,10 +1500,14 @@ def step_create_app_and_find_sp(ctx):
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())
-    elif "already exists" in resp.text.lower():
+    elif "already exists" in resp.text.lower() or _app_exists(api_get, app_name):
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)
+        kept = unrevoked_drops(ctx["PREVIOUS_GRANTED_CATALOGS"], ctx.get("DATA_CATALOGS"), _app_owned_catalog(ctx))
+        if kept:  # a dropped catalog not yet revoked stays in the record, so the next confirmed run can revoke it
+            data_env.update(granted_catalog_env(ctx.get("DATA_CATALOGS"), _app_owned_catalog(ctx), kept))
+            wanted_yaml = write_yaml(release_env)
         app_url = _noted_app_url(app_url, current)
         described = _apply_description(api, api_get, app_name, description, current)
         print(f"  ⚠️ {described}" if described else f"App description: ✅ {description}")
@@ -1401,7 +1526,7 @@ def step_create_app_and_find_sp(ctx):
     compute_ready = False
     start_requested = False
     said = ""
-    for _ in range(30):
+    for poll in range(_wait_polls(COMPUTE_WAIT_MINUTES)):
         info = api_get(f"/api/2.0/apps/{app_name}")
         app_url = _noted_app_url(app_url, info)
         state = info.get("compute_status", {}).get("state", "?")
@@ -1417,11 +1542,13 @@ def step_create_app_and_find_sp(ctx):
         if state != said:
             print(f"  Compute: {state}")
             said = state
-        time.sleep(10)
+        _wait_progress("the App compute", poll, state)
+        time.sleep(WAIT_POLL_SECONDS)
 
+    compute_ready = compute_ready or compute_active_now(api_get, app_name)
     if not compute_ready:
         raise RuntimeError(
-            f"App compute did not reach ACTIVE after 5 minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
+            f"App compute did not reach ACTIVE after {COMPUTE_WAIT_MINUTES} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
             f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
         )
 
@@ -1500,6 +1627,8 @@ def step_deploy_source(ctx):
     app_yaml_path = ctx["APP_YAML_PATH"]
     wanted_yaml = ctx["WANTED_YAML"]
     app_url = ctx.get("app_url", "")
+    if ctx.get("SCHEMA_MODE") and ctx.get("NEW_SP_APP_ID"):
+        print(f"  {_mvp_folder_access(api, ctx['NOTEBOOK_PATH'], ctx['NEW_SP_APP_ID'])}")
 
     unread = unasked = None
     for attempt in range(1, APP_DEPLOY_TRIES + 1):
@@ -1690,13 +1819,23 @@ def _new_apps_access_check(ctx, sp):
                        "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                        "Then run this installer again.")
 
+def _app_owned_catalog(ctx):
+    return None if ctx.get("SCHEMA_MODE") else ctx["CATALOG"]
+
+
+def _read_catalogs(ctx):
+    """C69-INST-SCHEMA-SAMECAT: the picked data catalogs that get read grants. The install catalog is left out only when the App owns it (normal mode);
+    in schema mode the App holds rights only on its schema, so a source catalog equal to the install catalog still needs its read grants."""
+    return [cat for cat in ctx.get("DATA_CATALOGS") or [] if ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"]]
+
+
 def _grant_account_users(ctx):
     """REQ-456, REQ-458: new Apps hold only what account users hold, so account users get USE SCHEMA on the Inspire schema and USE CATALOG on
     every data catalog the person picked. Neither opens data by itself: the App's own schema and table grants stay per App. Returns the refusals."""
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
     grants = [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{NEW_APPS_ACCOUNT_USERS}`",
               f"GRANT USE SCHEMA ON SCHEMA `{catalog}`.`{schema}` TO `{NEW_APPS_ACCOUNT_USERS}`"]
-    others = [cat for cat in ctx.get("DATA_CATALOGS") or [] if cat != catalog]
+    others = _read_catalogs(ctx)
     # catalog-level USE SCHEMA inherits to every schema of the catalog and opens no data; SELECT is never granted to account users
     grants += [f"GRANT {p} ON CATALOG `{cat}` TO `{NEW_APPS_ACCOUNT_USERS}`" for cat in others for p in ("USE CATALOG", "USE SCHEMA")]
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], grants)
@@ -1835,7 +1974,7 @@ def _lakebase_project_access(api, sp, project):
     )
 
 
-def _app_folder_access(api, folder, sp):
+def _app_folder_access(api, folder, sp, level="CAN_MANAGE"):
     found = api("GET", f"/api/2.0/workspace/get-status?path={folder}")
     object_id = found.json().get("object_id") if found.status_code == 200 else None
     if not object_id:
@@ -1844,8 +1983,13 @@ def _app_folder_access(api, folder, sp):
     resp = api(
         "PATCH",
         f"/api/2.0/permissions/directories/{object_id}",
-        {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]},
+        {"access_control_list": [{"service_principal_name": sp, "permission_level": level}]},
     )
+    if level == "CAN_READ":
+        if resp.status_code == 200:
+            return f"CAN_READ on {folder}, so runs open the App's notebooks: ✅"
+        return (f"⚠️ {sp} cannot read the notebooks in {folder} yet ({_api_message(resp)}). "
+                f"A workspace admin can give {sp} Can Read on that folder")
     if resp.status_code == 200:
         return f"CAN_MANAGE on {folder}, so Implement can save every MVP there: ✅"
     return (f"⚠️ {sp} cannot save MVPs in {folder} yet ({_api_message(resp)}). "
@@ -1891,6 +2035,36 @@ def _shared_output_access(api, notebook_path, sp):
                    f"A workspace admin can give {sp} Can Manage on it")
 
 
+OWN_OUTPUT_FOLDER_NAME = "inspire_output"  # the backend's default output folder under a person's home (FALLBACK_FOLDER in ucReads.js)
+
+
+def _own_inspire_output_access(api, person, sp):
+    """REQ-1476: Strategy Docs saves with the App's own principal into the person's inspire_output, so a fresh install creates that folder
+    for the installing person and gives the principal CAN_MANAGE on it (the same grant helper as every other folder), instead of a 404 on save."""
+    if not person or "/" in person or person in (".", ".."):
+        return f"⚠️ No person to create {OWN_OUTPUT_FOLDER_NAME} for, so Strategy Docs may not save until {sp} has Can Manage on that folder"
+    folder = f"/Users/{person}/{OWN_OUTPUT_FOLDER_NAME}"
+    made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
+    if made.status_code != 200:
+        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Strategy Docs may not save there. "
+                f"A workspace admin can create it and give {sp} Can Manage on it")
+    return _app_folder_access(api, folder, sp)
+
+
+MVP_FOLDER_NAME = "mvp"  # the folder every Implement build writes to; the agent's IMPLEMENT_ROOT_DIR is the same name (C67-MVP-BUILD-FAIL)
+
+
+def _mvp_folder_access(api, notebook_path, sp):
+    """Schema mode: Implement creates nested folders for every MVP, which needs CAN_MANAGE on the folder it writes to. The notebook folder keeps its
+    read-only grant in schema mode (C66-INST-SCHEMA-NOREAD), so the App's principal gets CAN_MANAGE only on its own `mvp` folder under it."""
+    folder = posixpath.join(posixpath.dirname(notebook_path), MVP_FOLDER_NAME)
+    made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
+    if made.status_code != 200:
+        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Implement has no folder to build MVPs in. "
+                f"A workspace admin can create it and give {sp} Can Manage on it")
+    return _app_folder_access(api, folder, sp)
+
+
 def _shown(names, limit=SCAN_SHOWN):
     names = list(names)
     head = ", ".join(f"`{n}`" for n in names[:limit])
@@ -1900,13 +2074,27 @@ def _shown(names, limit=SCAN_SHOWN):
 GRANTS_FAILED = {}
 
 
+NOT_APPLICABLE = re.compile(r"Privilege ([A-Z_ ]+?) is not applicable to this entity")
+
+
 def _grant_error(w, warehouse_id, sql):
-    try:
-        _run_statement(w, warehouse_id, sql)
-        return ""
-    except Exception as exc:
-        GRANTS_FAILED[sql] = _error_words(exc, None)
-        return GRANTS_FAILED[sql]
+    """Runs one GRANT or REVOKE. A privilege the securable's type does not take (C65-INSTALL-GRANT: READ VOLUME on a catalog that holds no volumes)
+    is dropped from the statement and the rest is sent again, so only privileges that apply are sent."""
+    asked = sql
+    while True:
+        try:
+            _run_statement(w, warehouse_id, sql)
+            return ""
+        except Exception as exc:
+            words = _error_words(exc, None)
+            skipped = NOT_APPLICABLE.search(words)
+            head, sep, tail = sql.partition(" ON ")
+            names = [n.strip() for n in head.split(" ", 1)[1].split(",")]
+            if skipped and skipped.group(1) in names and len(names) > 1:
+                sql = head.split(" ", 1)[0] + " " + ", ".join(n for n in names if n != skipped.group(1)) + sep + tail
+                continue
+            GRANTS_FAILED[asked] = words
+            return words
 
 
 def _grants_failed_summary():
@@ -1926,8 +2114,22 @@ def _scan_grant(sp, cat):
     return f"GRANT {', '.join(SCAN_GRANTS)} ON CATALOG `{cat}` TO `{sp}`"
 
 
-def _scan_revoke(sp, cat):
-    return f"REVOKE {', '.join(SCAN_GRANTS)} ON CATALOG `{cat}` FROM `{sp}`"
+def _write_grant(sp, cat):
+    """C73-INSTALL-SPGRANT: the App creates its own result schemas in the install catalog, so where that catalog is also a data catalog
+    (schema mode) the read grant is followed by CREATE SCHEMA there. Read-only data catalogs never get it."""
+    return f"GRANT CREATE SCHEMA ON CATALOG `{cat}` TO `{sp}`"
+
+
+SCHEMA_MODE_KEPT_GRANTS = ("USE CATALOG", "USE SCHEMA", "BROWSE")
+
+
+def _scan_revoke(sp, cat, keep=()):
+    return f"REVOKE {', '.join(g for g in SCAN_GRANTS if g not in keep)} ON CATALOG `{cat}` FROM `{sp}`"
+
+
+def _revoke_sql(ctx, sp, cat):
+    """REQ-1563: the install catalog in schema mode is also where the App's own schema lives, so its read grant is revoked but USE CATALOG, USE SCHEMA and BROWSE stay."""
+    return _scan_revoke(sp, cat, SCHEMA_MODE_KEPT_GRANTS if ctx.get("SCHEMA_MODE") and cat == ctx["CATALOG"] else ())
 
 
 def _revoke_dropped_catalogs(ctx, sp, targets):
@@ -1936,7 +2138,7 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     The record is the earlier install's own list (INSPIRE_GRANTED_CATALOGS). The REVOKE names only SCAN_GRANTS for the App's
     principal, so any other grant on the catalog (another privilege, another principal) stays. It runs only after the person confirms in W_REVOKE. A refused revoke is printed, never fatal.
     """
-    dropped = [cat for cat in ctx.get("PREVIOUS_GRANTED_CATALOGS") or [] if cat not in targets and cat != ctx["CATALOG"]]
+    dropped = [cat for cat in ctx.get("PREVIOUS_GRANTED_CATALOGS") or [] if cat not in targets and (ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"])]
     if not dropped:
         return []
     if _get_widget_value(W_REVOKE) != REVOKE_YES:
@@ -1947,12 +2149,12 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
         print(f"Inspire's App keeps the read access this installer gave it on: {_plain_list(dropped)}. To revoke it, set {W_REVOKE} to "
               f"\"{REVOKE_YES}\" and run this installer again.")
         return []
-    revokes = [_scan_revoke(sp, cat) for cat in dropped]
+    revokes = [_revoke_sql(ctx, sp, cat) for cat in dropped]
     print(f"Inspire's App loses the read access this installer gave it on: {_plain_list(dropped)}")
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
-    ctx["READ_REVOKED"] = [cat for cat in dropped if _scan_revoke(sp, cat) not in failed]
+    ctx["READ_REVOKED"] = [cat for cat in dropped if _revoke_sql(ctx, sp, cat) not in failed]
     if failed:
-        refused = [cat for cat in dropped if _scan_revoke(sp, cat) in failed]
+        refused = [cat for cat in dropped if _revoke_sql(ctx, sp, cat) in failed]
         print(f"  ⚠️ Could not revoke on {len(refused)} catalogs ({_plain_list(refused)}): {next(iter(failed.values()))}")
         print("Permission Required: ask your admin to run these, so the App stops reading the catalogs you dropped:")
         for sql in list(failed)[:SCAN_SHOWN]:
@@ -1988,7 +2190,7 @@ def _leave_out_unmanaged_catalogs(ctx, sp):
         return []
     left = []
     for cat in ctx.get("DATA_CATALOGS") or []:
-        if cat == ctx["CATALOG"]:
+        if cat == ctx["CATALOG"] and not ctx.get("SCHEMA_MODE"):
             continue
         try:
             full, held = _catalog_privileges(ctx, cat)
@@ -2008,6 +2210,75 @@ def _leave_out_unmanaged_catalogs(ctx, sp):
     return left
 
 
+WRITE_PRIVILEGES = ("MODIFY", "MANAGE", "ALL PRIVILEGES")
+
+
+def _write_privilege_sql(catalog, sp):
+    """REQ-1468: every direct write privilege the App holds on one catalog, at catalog, schema and table level, as one read of its information_schema."""
+    who, names = str(sp).replace("'", "''"), ", ".join(f"'{p}'" for p in WRITE_PRIVILEGES)
+    base = f"`{catalog}`.information_schema"
+    return (f"SELECT 'CATALOG' AS kind, '' AS schema_name, '' AS table_name, privilege_type FROM {base}.catalog_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names}) "
+            f"UNION ALL SELECT 'SCHEMA', schema_name, '', privilege_type FROM {base}.schema_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names}) "
+            f"UNION ALL SELECT 'TABLE', table_schema, table_name, privilege_type FROM {base}.table_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names})")
+
+
+def _stale_write_revokes(ctx, sp, catalog):
+    """The REVOKE statements for the write privileges the App still holds on a source catalog. The install schema of the install catalog is the
+    App's own (schema mode) and is left alone."""
+    rows = _statement_rows(ctx["w"], ctx["WAREHOUSE_ID"], _write_privilege_sql(catalog, sp))
+    own = catalog == ctx["CATALOG"] and str(ctx.get("SCHEMA") or "").lower()
+    held = {}
+    for row in rows:
+        kind, schema, table = row["kind"], row.get("schema_name") or "", row.get("table_name") or ""
+        if own and kind != "CATALOG" and schema.lower() == own:
+            continue
+        name = ".".join(f"`{part}`" for part in (catalog, schema, table) if part)
+        held.setdefault((kind, name), []).append(str(row["privilege_type"]).replace("_", " "))
+    return [f"REVOKE {', '.join(sorted(set(privileges)))} ON {kind} {name} FROM `{sp}`" for (kind, name), privileges in held.items()]
+
+
+def _revoke_stale_writes(ctx, sp, targets):
+    """REQ-1468: the App only ever reads source data. An App an older build installed kept the MANAGE, MODIFY or ALL PRIVILEGES that build gave it on
+    the data catalogs (SEC-01 stopped granting them but never took them back), and /api/run/check refuses a run while any is held. Every install
+    revokes them on the picked catalogs; a refusal is printed for the catalog owner and never stops the install."""
+    revokes, unread = [], []
+
+    def check(catalog):
+        try:
+            return _stale_write_revokes(ctx, sp, catalog), None
+        except Exception as exc:
+            return [], (catalog, _error_words(exc, 120))
+
+    with ThreadPoolExecutor(max_workers=SCAN_GRANT_WORKERS) as pool:
+        for found, error in pool.map(check, list(targets)):
+            revokes += found
+            if error:
+                unread.append(error)
+    if unread:
+        print(f"  ⚠️ Could not check whether the App holds a write privilege on {_plural(len(unread), 'catalog', 'catalogs')} "
+              f"({_plain_list(c for c, _ in unread)}): {unread[0][1]}")
+    if not revokes:
+        return []
+    print(f"Inspire's App only reads your data, so the installer takes back the write privileges an earlier install gave it: {len(revokes):,} REVOKE")
+    failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
+    if failed:
+        print(f"  ⚠️ Could not revoke {len(failed):,} of {len(revokes):,}: {next(iter(failed.values()))}")
+        print("Permission Required: ask your admin to run these, so the App holds no write privilege on your data:")
+        for sql in list(failed)[:SCAN_SHOWN]:
+            print(sql)
+    ctx["WRITE_REVOKED"] = [sql for sql in revokes if sql not in failed]
+    ctx["WRITE_REVOKE_REFUSED"] = list(failed)
+    return list(failed)
+
+
+def _read_metadata_missing(w, sp, catalogs):
+    grants = [f"GRANT READ METADATA ON CATALOG `{cat}` TO `{sp}`" for cat in catalogs]
+    return [m for m in _missing_privileges(w, sp, grants) if "could not be read" not in m]
+
+
 def _grant_data_catalogs(ctx, sp):
     """The third setting (REQ-132): the consent line, one read GRANT per picked catalog, and a Permission Required block for refusals.
 
@@ -2015,19 +2286,23 @@ def _grant_data_catalogs(ctx, sp):
     without the read access the person asked for. Catalogs the person cannot grant on were already left out by the All pick.
     """
     w, warehouse_id, catalog = ctx["w"], ctx["WAREHOUSE_ID"], ctx["CATALOG"]
-    targets = [cat for cat in ctx.get("DATA_CATALOGS") or [] if cat != catalog]
+    targets = _read_catalogs(ctx)
     if targets:
         print(f"Inspire's App will get read access ({CONSENT_PRIVILEGES}) on: {_plain_list(targets)}")
     else:
         print(f"Inspire's App gets read access on no catalog besides `{catalog}`. To let it read your data, pick the catalogs in {W_DATA} "
               "and run this installer again.")
-    grants = [_scan_grant(sp, cat) for cat in targets]
+    grants = [_scan_grant(sp, cat) for cat in targets] + [_write_grant(sp, cat) for cat in targets if cat == catalog]
     failed = _run_scan_grants(w, warehouse_id, grants)
     if grants:
         print(f"  Catalog grants: {len(grants) - len(failed):,} of {len(grants):,} ran {'✅' if not failed else '⚠️'}")
-    ctx["READ_GRANTED"] = [cat for cat in targets if _scan_grant(sp, cat) not in failed]
+    ctx["READ_GRANTED"] = [cat for cat in targets if _scan_grant(sp, cat) not in failed]  # a refused CREATE SCHEMA stays in READ_REFUSED below
     ctx["READ_REFUSED"] = [sql for sql in grants if sql in failed]
+    ctx["READ_METADATA_MISSING"] = _read_metadata_missing(w, sp, ctx["READ_GRANTED"])
+    for missing in ctx["READ_METADATA_MISSING"]:
+        print(f"  Permission Required: the App does not hold {missing} yet; a catalog admin runs GRANT READ METADATA on it")
     _revoke_dropped_catalogs(ctx, sp, targets)
+    _revoke_stale_writes(ctx, sp, targets)
     if failed:
         print(f"  Refused on {_plural(len(failed), 'catalog', 'catalogs')}, first reason: {next(iter(failed.values()))}")
         print("Permission Required: ask your admin to grant this permission:")
@@ -2113,6 +2388,18 @@ def _blocking_read_grants(failed):
     return blocking
 
 
+def _own_folder_read_access(ctx, api, sp):
+    """Schema mode keeps every folder under the person's own home, never /Shared: the App's principal gets CAN_READ on the notebook folder
+    and on the assets folder, so a run opens its notebook and reads its assets (C66-INST-SCHEMA-NOREAD)."""
+    own = lambda folder: str(folder or "").startswith(("/Users/", "/Workspace/Users/"))
+    lines = []
+    if own(ctx.get("APP_FOLDER")):
+        lines.append(_app_folder_access(api, ctx["APP_FOLDER"], sp, "CAN_READ"))
+    if own(ctx.get("ASSETS_PARENT")):
+        lines.append(_assets_folder_access(api, ctx.get("ASSETS_PATH"), sp, ctx["ASSETS_PARENT"]))
+    return lines
+
+
 def _schema_mode_access(ctx):
     """Schema mode (REQ-113, REQ-418): the App's service principal reads and writes everything, for every person (D-SL-10B). The person owns
     the schema, so the schema-level grants run with their own sign-in. The catalog-level grants are the catalog owner's to give: they are asked
@@ -2122,7 +2409,7 @@ def _schema_mode_access(ctx):
     if warehouse_id:
         _ensure_value_ledger(w, warehouse_id, catalog, schema)
     schema_sql = [sql for sql in _grant_plan(sp, catalog, schema, set()) if " ON SCHEMA " in sql] if sp else []
-    catalog_sql = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in ("USE CATALOG", "BROWSE")] if sp else []
+    catalog_sql = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in ("USE CATALOG", "BROWSE", "CREATE SCHEMA")] if sp else []
     failed = {sql: error for sql in schema_sql + catalog_sql if (error := _grant_error(w, warehouse_id, sql))}
     print(f"  The App's service principal reads `{catalog}`.`{schema}` with its own access. "
           f"Grants: {len(schema_sql) + len(catalog_sql) - len(failed)} of {len(schema_sql) + len(catalog_sql)} ran {'✅' if not failed else '⚠️'}")
@@ -2132,7 +2419,12 @@ def _schema_mode_access(ctx):
     if sp:
         # REQ-456, REQ-458: the same new-App access as every install (overrides REQ-113's no-stop contract for these grants)
         print(f"  {_catalog_access_for_new_apps(ctx, sp)}")
+        _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
+        _grant_data_catalogs(ctx, sp)  # C69-INST-SCHEMA-SAMECAT: schema mode never gave the App read access on the picked data catalogs
+        # C66-INST-SCHEMA-NOREAD: this early return skipped the two folder grants, so a run could not open the notebook or the assets
+        for line in _own_folder_read_access(ctx, api, sp):
+            print(f"  {line}")
     ctx["LAKEBASE_NOTE"] = "an install into a chosen schema does not grant Lakebase to the App's principal, so Lakebase is not wired for Apps that Implement builds"
     ctx["LAKEBASE_SUMMARY"] = f"⚠️ {ctx['LAKEBASE_NOTE']}"
     shared_ok, shared_said = _own_output_access(api, ctx["NOTEBOOK_PATH"])
@@ -2294,6 +2586,18 @@ def _grant_system_model(api, sp, name, service=None):
             "so the App may be covered already.")
 
 
+def _grant_app_warehouse(ctx):
+    """C93-APPSP-WAREHOUSE: the App's own service principal holds CAN_MANAGE on the picked warehouse in every install mode, so Implement can
+    attach it to the Apps it creates and its access check passes. Schema mode used to return before this grant."""
+    sp, warehouse_id = ctx.get("NEW_SP_APP_ID"), ctx.get("WAREHOUSE_ID")
+    if not (sp and warehouse_id):
+        return
+    resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{warehouse_id}",
+                      {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]})
+    print("  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
+          f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}")
+
+
 def step_grant_permissions(ctx):
     users = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
                        {"access_control_list": [{"group_name": "users", "permission_level": "CAN_USE"}]})
@@ -2302,6 +2606,7 @@ def step_grant_permissions(ctx):
     if users.status_code != 200:
         GRANTS_FAILED["Compute → SQL Warehouses → Permissions: give the users group Can use"] = _api_message(users)
     _grant_builder(ctx)
+    _grant_app_warehouse(ctx)  # C93-APPSP-WAREHOUSE: every install mode, schema mode returns below
     if ctx.get("SCHEMA_MODE"):
         return _schema_mode_access(ctx)
     new_sp_app_id = ctx.get("NEW_SP_APP_ID")
@@ -2313,15 +2618,6 @@ def step_grant_permissions(ctx):
 
     if new_sp_app_id and warehouse_id:
         sp = new_sp_app_id
-        resp = api(
-            "PATCH",
-            f"/api/2.0/permissions/sql/warehouses/{warehouse_id}",
-            {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]},
-        )
-        print(
-            "  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
-            f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}"
-        )
         visible, owners = set(ctx["available_catalogs"]), {}
         try:
             for cat in w.catalogs.list():
@@ -2376,6 +2672,7 @@ def step_grant_permissions(ctx):
             print(line)
         shared_ok, shared_said = _shared_output_access(api, ctx["NOTEBOOK_PATH"], sp)
         print(f"  {'' if shared_ok else '⚠️ '}{shared_said}")
+        print(f"  {_own_inspire_output_access(api, ctx.get('USER_EMAIL'), sp)}")
         _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
         _grant_data_catalogs(ctx, sp)
@@ -2535,6 +2832,45 @@ def _assets_listing(tar, version):
     return manifest_member, data["files"]
 
 
+def _write_assets_manifest(root, manifest_bytes, files):
+    """D-50: installs of one build share root, so the manifest is the union of every install's entries, never one install's alone.
+
+    An entry already listed for a file this install does not carry (the other CPU's CLI) is kept when the file on disk still matches
+    its sha256 and size, dropped when the file is gone, and refused when the file on disk disagrees. The write goes to a temp file
+    and is renamed into place, so a reader never sees a half-written manifest.
+    """
+    path = f"{root}/{ASSETS_MANIFEST}"
+    merged = manifest_bytes
+    try:
+        with open(path, "rb") as handle:
+            existing = json.loads(handle.read().decode("utf-8"))
+    except (OSError, ValueError):
+        existing = None
+    if isinstance(existing, dict) and existing.get("format") == ASSETS_FORMAT and isinstance(existing.get("files"), list):
+        mine = {entry["file"] for entry in files}
+        kept = []
+        for entry in existing["files"]:
+            file = str(entry.get("file") or "") if isinstance(entry, dict) else ""
+            if not file or file in mine or not _safe_relative(file) or not os.path.isfile(f"{root}/{file}"):
+                continue
+            if _sha256_file(f"{root}/{file}") != (entry.get("sha256"), entry.get("size")):
+                raise RuntimeError(f"{root}/{file} on disk does not match its sha256 and size in the {ASSETS_MANIFEST} another install "
+                                   "wrote there, so the installer will not drop or replace that entry. Delete the file, then run this installer again.")
+            kept.append(entry)
+        if kept:
+            data = json.loads(manifest_bytes.decode("utf-8"))
+            data["files"] = sorted(data["files"] + kept, key=lambda entry: entry["file"])
+            merged = json.dumps(data, indent=2, sort_keys=True).encode("utf-8") + b"\n"
+    temp = f"{path}.{os.getpid()}.tmp"
+    try:
+        with open(temp, "wb") as handle:
+            handle.write(merged)
+        os.replace(temp, path)
+    finally:
+        if os.path.exists(temp):
+            os.remove(temp)
+
+
 def step_assets(ctx):
     """Install the build's files into its own folder: ASSETS_ROOT holds one folder per build, named by assets_build_id."""
     tar_path, version_root, version = ctx["ASSETS_TAR"], ctx["ASSETS_ROOT"], ctx["RELEASE_VERSION"]
@@ -2572,8 +2908,7 @@ def step_assets(ctx):
                 raise RuntimeError(f"{dest} does not read back with its sha256 after the copy. Run this installer again.")
             copied += 1
         os.makedirs(root, exist_ok=True)
-        with open(f"{root}/{ASSETS_MANIFEST}", "wb") as handle:
-            handle.write(manifest_bytes)
+        _write_assets_manifest(root, manifest_bytes, files)
         fonts = [entry["file"] for entry in files if entry["file"].startswith("fonts/") and entry["file"].endswith(".woff")]
         if fonts and ctx.get("SOURCE_FOLDER"):  # REQ-503 BUG-14b: the PDF fonts are not in the App zip (10 MB limit); the App serves them as static files
             os.makedirs(f"{ctx['SOURCE_FOLDER']}/frontend/dist/fonts", exist_ok=True)
@@ -2681,7 +3016,7 @@ def _create_catalog_problems(ctx):
         w.catalogs.get(INSPIRE_CATALOG)
         return [f"A catalog named `{INSPIRE_CATALOG}` already exists and you cannot use it. Ask its owner for USE CATALOG, or pick another catalog in {W_CAT}."]
     except Exception as exc:
-        if not (type(exc).__name__ == "NotFound" or "NOT_FOUND" in str(exc) or "does not exist" in str(exc)):
+        if not _not_found(exc):
             return [f"A catalog named `{INSPIRE_CATALOG}` already exists and you cannot use it. Ask its owner for USE CATALOG, or pick another catalog in {W_CAT}."]
     ask = (f"You cannot create catalog `{INSPIRE_CATALOG}`. A metastore admin runs: GRANT CREATE CATALOG ON METASTORE TO `{person}`; "
            f"or pick an existing catalog in {W_CAT}.")
@@ -2787,7 +3122,7 @@ def run(env):
     try:
         ctx = build_runtime_context(env)
         if not ctx.get("ready"):
-            return None
+            return None  # the banner already says which picker is empty; the entry point (inspire_installer.py) fails the job (C66-INST-NODEPLOY)
         for step in (step_preflight, step_bundle, step_assets, step_cleanup, step_schema_and_notebooks,
                      step_create_app_and_find_sp, step_grant_permissions, step_deploy_source, step_render_done):
             step(ctx)

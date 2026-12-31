@@ -104,3 +104,26 @@ def test_a_bare_internal_token_is_still_rewritten_to_plain_words(agent_ns):
     assert agent_ns["implement_plain_change_text"]("Skip __constraints") == "Skip constraints"
     assert agent_ns["implement_plain_change_text"]("read main.inspire.demand_out__series and __constraints") == (
         "read main.inspire.demand_out__series and constraints")
+
+
+@pytest.mark.parametrize("name", ["main.sales.orders__v6", "main.sales.orders__candidate__v12", "orders__v6"])
+def test_a_genie_change_line_shows_the_plain_table_name_without_a_version_suffix(agent_ns, name):
+    import re
+    change = {"method_was": f"Read {name}", "method_now": f"Read {name} and its history", "what": name, "cause": "other"}
+    texts = agent_ns["implement_genie_change_notes"](_fill(change)) + [agent_ns["implement_plain_change_text"](f"Read {name}")]
+    assert all(not re.search(r"__v\d+", text) for text in texts), texts
+    if name.startswith("main.sales."):
+        assert all("main.sales.orders" in text for text in texts), texts
+
+
+def test_the_genie_facing_companion_feedback_and_gate_verdict_keep_exact_names_and_wording(agent_ns):
+    from customer_jargon_test import _code_cells
+
+    found = "main.inspire.demand_out__series does not exist"
+    feedback = agent_ns["IMPLEMENT_COMPANION_REPAIR"].format(run_id="r-1", found=found, wanted="x")
+    assert found in feedback and "companion tables" in feedback
+    assert agent_ns["implement_plain_change_text"](found) == found
+    sources = "\n".join("".join(source) for source, _cell in _code_cells())
+    assert 'IMPLEMENT_COMPANION_REPAIR.format(run_id=run_id, found="; ".join(found), wanted=wanted)' in sources
+    assert 'did not write the companion tables its page draws: {\'; \'.join(found)}"]' in sources
+    assert "IMPLEMENT_COMPANION_REPAIR.format(run_id=run_id, found=shown" not in sources

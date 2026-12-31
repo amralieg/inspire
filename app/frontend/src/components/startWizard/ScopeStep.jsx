@@ -56,7 +56,7 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
         {error && (
           <div role="alert" className="text-sm text-error-fg">
             <PlainMessage as="span" text={error} />{' '}
-            <button type="button" className="underline" onClick={() => { setCatalogs(null); setError(''); setAttempt((n) => n + 1); }}>Try again</button>
+            <button data-variant="secondary" type="button" className="underline" onClick={() => { setCatalogs(null); setError(''); setAttempt((n) => n + 1); }}>Try again</button>
           </div>
         )}
         <p className="mt-1 text-xs text-text-secondary">{SCOPE_NOTE}</p>
@@ -65,8 +65,8 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
       {some && (
         <div data-wiz-scope-advanced="" className="rounded-lg border border-border px-4 py-3">
           <div className="mt-3 flex gap-3 text-sm">
-            <button type="button" className="inline-flex min-h-6 items-center underline" onClick={() => setDraft({ scopeCatalogs: [] })}>Clear all</button>
-            <button type="button" className="inline-flex min-h-6 items-center underline" onClick={() => setDraft({ scopeCatalogs: null })}>Select all</button>
+            <button data-variant="secondary" type="button" className="inline-flex min-h-6 items-center underline" onClick={() => setDraft({ scopeCatalogs: [] })}>Clear all</button>
+            <button data-variant="secondary" type="button" className="inline-flex min-h-6 items-center underline" onClick={() => setDraft({ scopeCatalogs: null })}>Select all</button>
           </div>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {(catalogs || []).map((c) => (

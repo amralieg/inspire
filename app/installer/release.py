@@ -58,6 +58,15 @@ def tag_version(tag):
     return re.sub(r"-rc\.[0-9]+$", "", tag)
 
 
+RELEASE_TAG = re.compile(r"v[0-9]\.[0-9]\.[0-9](-rc\.[1-9])?")
+
+
+def check_tag(tag):
+    if not RELEASE_TAG.fullmatch(tag):
+        raise ReleaseFailure(f"{tag} is not vN.N.N or vN.N.N-rc.N with single digits (rc.1 to rc.9)")
+    return tag
+
+
 def agent_member(archive, file):
     names = [name for name in archive.namelist() if name.rsplit("/", 1)[-1] == file]
     if len(names) != 1:
@@ -195,6 +204,7 @@ def four_files(manifest, starter):
 
 
 def stamp(starter_path, tag):
+    check_tag(tag)
     text = pathlib.Path(starter_path).read_text(encoding="utf-8")
     if text.count('RELEASE_TAG = ""') != 1:
         raise ReleaseFailure(f"{starter_path} must carry one unstamped RELEASE_TAG line")

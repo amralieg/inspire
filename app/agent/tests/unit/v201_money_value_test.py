@@ -475,3 +475,27 @@ def test_a_user_named_kpi_is_never_replaced_by_another_measured_money_kpi_of_the
     estimate = estimate_of(ns, uc, "Value the use cases on refund cost", "")
     assert estimate["status"] == "not measured yet" and "value_low" not in estimate
     assert "29,589" not in estimate["text"] and "Weekly revenue" not in estimate["text"], estimate["text"]
+
+
+def test_a_use_case_whose_value_has_no_yearly_change_is_not_measured_and_never_crashes_the_run(ns):
+    # C67-MONEY-NONE: a working-capital proposal prices a balance release, so scenarios[low|high]["change"] is None and the
+    # money formatters used to raise TypeError, killing the whole Discover run.
+    proposal = {"mechanism": "working_capital", "flow_or_stock": "stock", "unit": None, "assumptions": [],
+                "baseline_sql": "SELECT 1"}
+    uc = money_uc(ns, kpi(ns), **{"Value Proposal": proposal})
+    estimate = estimate_of(ns, uc, "", "predict")
+    assert estimate["status"] == ns["INSPIRE_VALUE_NOT_MEASURED"]
+    assert "None" not in estimate["text"] and "cannot be priced" in estimate["text"]
+
+
+def test_every_money_and_number_formatter_survives_none_and_nan_and_a_normal_range_is_unchanged(ns):
+    nan = float("nan")
+    for bad in (None, nan, float("inf"), "x"):
+        assert ns["inspire_money_short"](bad) == "unknown"
+        assert ns["inspire_number_text"](bad) == "unknown"
+        assert ns["_inspire_percent"](bad) == "unknown"
+    assert ns["inspire_money_range"](None, 5000) == "unknown" and ns["inspire_money_range"](2400, nan) == "unknown"
+    assert ns["inspire_money_range"](2400, 6000) == "2.4K-6K"
+    assert ns["inspire_money_range"](103000, 250000) == "103K-250K"
+    assert ns["inspire_money_short"](1234567) == "1.2M" and ns["inspire_money_short"](-950) == "-950"
+    assert ns["inspire_number_text"](1234.5, True) == "1,234.5" and ns["_inspire_percent"](0.05) == "5"

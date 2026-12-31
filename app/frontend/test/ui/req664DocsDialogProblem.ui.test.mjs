@@ -1,4 +1,4 @@
-// REQ-664: a problem raised when Generate is pressed shows inside the Generate documents dialog (which stays open), not in a banner behind it.
+// REQ-664: a problem raised when Generate is pressed shows inside the Strategy Docs dialog (which stays open), not in a banner behind it.
 // The dialog is mounted on its own with a raw folder that has an empty user segment (/Users//...): it is refused in the dialog with a plain message and no save call.
 // (Through ResultsPage the folder is normalised by workspaceLinks.normalizeDatabricksFsPath, so this guard is defence in depth for any caller passing a raw folder.)
 import test from 'node:test';
@@ -20,7 +20,7 @@ test('REQ-664: an empty user segment in the Documents folder is shown inside the
   await page.goto(`http://${TEST_HOST}:${server.config.server.port ?? server.httpServer.address().port}/test/ui/req664DocsDialogHarness.html`, { timeout: 180000 });
   await page.waitForFunction(() => typeof window.show === 'function');
   await page.evaluate(() => window.show('/Users//Inspire/docs'));
-  const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+  const dialog = page.getByRole('dialog', { name: /Strategy Docs/ });
   await dialog.waitFor();
   for (let i = 0; i < 9 && (await dialog.getByRole('button', { name: /^Next/ }).count()); i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
   await dialog.getByRole('button', { name: /Generate \d+ files?$/ }).click();

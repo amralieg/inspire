@@ -114,3 +114,20 @@ test('a slow boot that keeps finishing resources every 2 s is not reloaded (must
     await ui.close();
   }
 });
+
+// C65-WIZRESET (REQ-528): the Build wizard renders as a portal into <body>, so on a page that holds only the wizard the root has no child.
+// The guard must still count the page as mounted: a quiet spell (no resource finishing for 8 s) on a slow host once reloaded the page,
+// and the wizard came back on its first step. The fake clock jumps past the quiet window; a reload would drop the marker.
+test('a page that holds only the Build wizard is mounted: a quiet spell longer than the stall window never reloads it', async () => {
+  const ui = await openUi('wizard', {}, '', { init: (page) => page.clock.install() });
+  try {
+    const { page } = ui;
+    await page.locator('[data-wizard-header] [aria-current="step"]').waitFor({ timeout: 15000 });
+    await page.evaluate(() => { window.__sameDocument = true; });
+    await page.clock.runFor(12000);
+    await page.locator('[data-wizard-header] [aria-current="step"]').waitFor({ timeout: 15000 });
+    assert.equal(await page.evaluate(() => window.__sameDocument === true), true, 'the page was not reloaded');
+  } finally {
+    await ui.close();
+  }
+});

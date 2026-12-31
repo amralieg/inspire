@@ -147,3 +147,12 @@ test('REQ-577 7: plan/advance with no plan table answers started [] (a workspace
   assert.equal(got.status, 200, got.text);
   assert.deepEqual(got.data.started, []);
 });
+
+
+test('C94-REVIEW-CONSOLE-ERRS: plan/advance with a DELTA_TABLE_NOT_FOUND plan table answers started [] (must-fail on faef82ba2)', async () => {
+  S.reset({ notebookPresent: true });
+  S.state.sqlHook = (sql) => (/__inspire_plan/.test(sql) ? { statement_id: 's1', status: { state: 'FAILED', error: { message: '[DELTA_TABLE_NOT_FOUND] Delta table `main`.`inspire`.`t` doesn\'t exist.' } } } : null);
+  const got = await S.request('POST', '/api/inspire/plan/advance', { person: PERSON, body: { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE } });
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(got.data.started, []);
+});
