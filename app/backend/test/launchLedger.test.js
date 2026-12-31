@@ -389,3 +389,12 @@ for (const [name, route, body] of SPEC_ROUTES) {
     }
   });
 }
+
+test('REQ-0861: a launch answered at once carries the session id of the run it started, and the page follows that id', async () => {
+  S.reset({ notebookPresent: true });
+  const got = await S.request('POST', '/api/run', { person: 'fast@example.com', body: runParams('5301') });
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.session_id, '5301', 'the answer names the run\'s own session');
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/src/pages/LaunchPage.jsx'), 'utf8');
+  assert.match(page, /const runSession = data\.session_id \? String\(data\.session_id\) : finalParams\['14_session_id'\]/);
+});
