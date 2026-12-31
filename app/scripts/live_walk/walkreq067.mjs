@@ -5,9 +5,11 @@ import { compareMoney, kpiSpec, kpiFigure } from './moneyParity.mjs';
 import { args, launch, openContext, settle, ackMvpNotice, results, mark, since, APP } from './walklib.mjs';
 import { walkSqlExecutor } from './walkSql.mjs';
 import { kpiTiles, KPI_READY } from './kpiTiles.mjs';
+import { resolveFromApp } from './rowwalk.mjs';
 import { openScreen } from './openScreen.mjs';
 
 const a = args();
+await resolveFromApp(a, ['session', 'uc-id']);
 const res = results(a.out, { walk: 'req-067', session: a.session });
 const browser = await launch();
 for (const k of ['session', 'uc-id', 'warehouse']) if (!a[k]) throw new Error(`--${k} required`);

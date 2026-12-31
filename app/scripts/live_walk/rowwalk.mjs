@@ -2,6 +2,7 @@
 // expect() returns the list of failures: a missing expected element is a failure, so the row is FAIL (never a silent PASS). Pure of walklib so a node test can drive it on a fixture page.
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { currentToken } from './walkToken.mjs';
 
 export const SCREENS = ['desktop', 'laptop']; // 1440x900 and 1280x800
 
@@ -81,6 +82,39 @@ export async function waitDiscoverEnd({ runId, getState, sleep = (ms) => new Pro
   throw new Error(`Discover run ${runId} did not end within ${Math.round((timeoutMs + (decided ? extendMs : 0)) / 60000)} minutes; the wizard rows were not walked`);
 }
 
+const appGet = async (path) => {
+  const r = await fetch(`${String(process.env.WALK_APP || '').replace(/\/$/, '')}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` } }).catch(() => null);
+  return r && r.ok ? r.json().catch(() => ({})) : {};
+};
+export const pdfPathIn = (listing) => ((listing?.files || []).find((f) => !f.is_directory && /\.pdf$/i.test(f.name || f.path || '')) || {}).path || '';
+export async function findPdf(dir, list = (p) => appGet(`/api/workspace/list?path=${encodeURIComponent(p)}`), depth = 3) {
+  const listing = await list(dir);
+  const hit = pdfPathIn(listing);
+  if (hit || depth <= 0) return hit;
+  const dirs = (listing?.files || []).filter((f) => f.is_directory && f.path).sort((x, y) => (/\/docs$/.test(y.path) ? 1 : 0) - (/\/docs$/.test(x.path) ? 1 : 0));
+  for (const d of dirs) { const p = await findPdf(d.path, list, depth - 1); if (p) return p; }
+  return '';
+}
+export const liveAppUrlIn = (body, ucId = '') => {
+  const rows = (Array.isArray(body) ? body : body?.history || body?.usecases || []).filter((x) => x && x.live_app_url);
+  const own = ucId ? rows.filter((x) => String(x.use_case_id) === String(ucId)) : rows;
+  return own.reduce((best, x) => (!best || Number(x.spec_version) > Number(best.spec_version) ? x : best), null)?.live_app_url || '';
+};
+export async function resolveFromApp(a, needs) {
+  if (needs.some((k) => ['session', 'uc', 'uc-id'].includes(k) && !a[k])) {
+    const f = await (await import('./walk432.mjs')).findUseCase(a);
+    a.session ||= f.session; a.uc ||= f.title; a['uc-id'] ||= f.id;
+  }
+  if (needs.some((k) => ['pdf', 'mvp-url'].includes(k) && !a[k])) {
+    const d = await appGet('/api/defaults');
+    const sid = a.session || await (await import('./walk432.mjs')).findSession(a);
+    const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(sid)}`;
+    if (needs.includes('pdf') && !a.pdf) { const dir = (await appGet(`/api/inspire/results?${q}`)).generation_path; const p = dir ? await findPdf(dir) : ''; a.pdf = p && `/api/workspace/export?path=${encodeURIComponent(p)}`; }
+    if (needs.includes('mvp-url') && !a['mvp-url']) a['mvp-url'] = liveAppUrlIn(await appGet(`/api/inspire/implement/history?${q}`), a['uc-id']);
+  }
+  return a;
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const a = (await import('./walklib.mjs')).args(argv);
@@ -88,6 +122,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
   if (a.vp) a.viewport = a.vp;
   const lib = await import('./walklib.mjs');
   const out = a.out || process.env.WALK_OUT || '.';
+  await resolveFromApp(a, spec.needs || []);
   for (const k of spec.needs || []) if (!a[k]) throw new Error(`--${k} required`);
   if (a['wait-discover']) await waitDiscoverEnd({ runId: a['wait-discover'], getState: async (id) => { const r = await fetch(`${lib.APP}/api/run/${id}`, { headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}` } }); return r.ok ? r.json() : {}; } });
   const res = lib.results(out, { walk: spec.id, title: spec.title });

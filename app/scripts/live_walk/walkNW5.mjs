@@ -385,6 +385,7 @@ export async function runAll(argv = process.argv.slice(2)) {
   const out = a0.out || process.env.WALK_OUT || '.'; const res = lib.results(out, { walk: 'newwalk5' });
   const browser = await lib.launch(); let red = 0;
   for (const spec of SPECS.filter((s) => !want || want.has(s.id))) {
+    await (await import('./rowwalk.mjs')).resolveFromApp(a0, spec.needs);
     const missing = spec.needs.filter((k) => !a0[k]);
     if (missing.length) { console.log(`${spec.id} FAIL missing ${missing.map((k) => `--${k}`).join(' ')}`); red++; res.rows.push({ id: spec.id, rag: 'FAIL', failures: ['missing args'] }); continue; }
     const ev = []; let ok = true;
