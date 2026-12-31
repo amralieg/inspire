@@ -1,5 +1,5 @@
 // REQ-067: the money KPI on the built MVP App equals the same figure in SQL (closed periods only, rows with no date excluded, one total per currency), and currencies are never mixed.
-// Usage: walkreq067.mjs <name> -- --session <id> --uc-id AI010UC001 --table cat.schema.t --amount col --currency col --date col --warehouse <id> [--kpi <label regex>] [--months 12] [--vp desktop|laptop]
+// Usage: walkreq067.mjs <name> -- --session <id> --uc-id AI010UC001 --table cat.schema.t --amount col [--currency col] --date col --warehouse <id> [--kpi <label regex>] [--months 12] [--vp desktop|laptop]
 // Screenshots shots/REQ-067_<width>.png (1440 and 1280). The SQL runs through the SQL statements API with the walk token (WALK_HOST).
 import { compareMoney, moneySql } from './moneyParity.mjs';
 import { args, launch, openContext, settle, showScreen, results, mark, since, APP } from './walklib.mjs';
@@ -8,7 +8,7 @@ import { walkSqlExecutor } from './walkSql.mjs';
 const a = args();
 const res = results(a.out, { walk: 'req-067', session: a.session });
 const browser = await launch();
-for (const k of ['session', 'uc-id', 'table', 'amount', 'currency', 'date', 'warehouse']) if (!a[k]) throw new Error(`--${k} required`);
+for (const k of ['session', 'uc-id', 'table', 'amount', 'date', 'warehouse']) if (!a[k]) throw new Error(`--${k} required`);
 
 async function sqlRows() {
   const host = (process.env.WALK_HOST || '').replace(/\/$/, '');
