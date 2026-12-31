@@ -73,3 +73,18 @@ def test_must_fail_role_detection_broken_inside_the_real_gate_loses_the_flag_and
     obj, retried = _retried(agent_ns, monkeypatch, _ucs("Count each event_ts per site_label."), plant_fault=True)
     with pytest.raises(AssertionError):
         _assert_unread_role_columns_retried(obj, retried)
+
+
+def test_every_unread_role_column_money_cost_approved_coordinate_case_id_is_flagged_on_its_own_table(agent_ns, monkeypatch):
+    obj, retried = _retried(agent_ns, monkeypatch, _ucs("Count each event_ts per site_label."))
+    gaps = obj.signal_column_gaps
+    assert "total_amount" in gaps[FACT], gaps
+    assert {"unit_cost", "is_approved", "latitude", "longitude", "case_id"} <= set(gaps[DIM]), gaps
+    assert {FACT, DIM} <= retried
+
+
+def test_must_fail_each_role_column_named_alone_leaves_the_others_flagged(agent_ns, monkeypatch):
+    for named in ("unit_cost", "is_approved", "latitude", "longitude", "case_id"):
+        obj, _ = _retried(agent_ns, monkeypatch, _ucs(f"Count each event_ts per site_label with {named}."))
+        assert named not in obj.signal_column_gaps.get(DIM, []), (named, obj.signal_column_gaps)
+        assert set(obj.signal_column_gaps[DIM]) == {"unit_cost", "is_approved", "latitude", "longitude", "case_id"} - {named}, obj.signal_column_gaps
