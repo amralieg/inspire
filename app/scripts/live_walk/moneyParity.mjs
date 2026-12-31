@@ -33,7 +33,8 @@ export function compareMoney(shownText, sqlRows) {
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
-const FACTS = dirname(fileURLToPath(new URL('../../agent/agent/app_shell/server/shell_facts.py', import.meta.url)));
+const [FACTS] = [new URL('../../agent/agent/app_shell/server/shell_facts.py', import.meta.url), new URL('../../agent/agent/app_shell/server/shell_sql.py', import.meta.url),
+  new URL('../../agent/agent/app_shell/server/shell_redact.py', import.meta.url)].map((u) => dirname(fileURLToPath(u)));
 const RULE = `
 import json, sys
 sys.path.insert(0, sys.argv[1])
@@ -65,4 +66,41 @@ export const dataEndSql = (spec) => rule('anchor', spec);
 export async function moneyFigure(readRows, spec) {
   const anchor = ((await readRows(dataEndSql(spec)))[0] || [])[0] || undefined;
   return (await readRows(moneySql({ ...spec, anchor }))).map(([currency, value]) => ({ currency, value: Number(value) }));
+}
+const KPI = `
+import json, re, sys
+sys.path.insert(0, sys.argv[1])
+import shell_sql as s
+page = json.load(sys.stdin)
+bounds = {i: (r.get("low"), r.get("high")) for i, r in (page.get(s.shell_facts.DEFAULT_RANGE) or {}).items() if isinstance(r, dict)}
+sql, params = s.kpi_query(page, sys.argv[2], s.default_values(page, bounds))
+typed = {p["name"]: (p["type"] + " " if p["type"] != "STRING" else "") + s.sql_text(p["value"]) for p in params}
+print(re.sub(r":(p\\d+)\\b", lambda m: typed[m.group(1)], sql))
+`;
+// The KPI's own definition from the App's stored page: its dataset, expression and the page's default filters, read through the App's kpi_query.
+export function kpiSql(page, id) {
+  const r = spawnSync('python3', ['-I', '-c', KPI, FACTS, id], { input: JSON.stringify(page), encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`the App's KPI query failed: ${r.stderr.trim().split('\n').pop()}`);
+  return r.stdout.trim();
+}
+const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+// get(path) reads the workspace REST API. The App's pages are the files of the source its live deployment runs.
+export async function kpiSpec(get, appUrl, label) {
+  const origin = new URL(appUrl).origin; let app; let token = '';
+  do {
+    const j = await get(`/api/2.0/apps${token ? `?page_token=${encodeURIComponent(token)}` : ''}`);
+    app = (j.apps || []).find((x) => x.url && new URL(x.url).origin === origin); token = j.next_page_token || '';
+  } while (!app && token);
+  const src = app && (app.active_deployment?.source_code_path || app.default_source_code_path);
+  if (!src) throw new Error(`no source for the App at ${origin}`);
+  const files = (await get(`/api/2.0/workspace/list?path=${encodeURIComponent(`${src}/pages`)}`)).objects || [];
+  for (const f of files.filter((o) => o.path.endsWith('.json'))) {
+    const page = await get(`/api/2.0/workspace/export?direct_download=true&path=${encodeURIComponent(f.path)}`);
+    const kpi = (page.kpis || []).find((k) => norm(k.label) === norm(label));
+    if (kpi) return { page, kpi };
+  }
+  throw new Error(`no KPI labelled "${label}" in the App's pages under ${src}`);
+}
+export async function kpiFigure(readRows, page, kpi) {
+  return (await readRows(kpiSql(page, kpi.id))).filter((r) => r[0] === 'now').map((r) => ({ currency: r.length > 2 ? r[1] : '', value: Number(r[r.length - 1]) }));
 }
