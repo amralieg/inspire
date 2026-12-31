@@ -1,9 +1,10 @@
 import glob, http.client, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, unittest
 from collections import Counter
+from unittest import mock
 
 LIVE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "live_walk")
 sys.path.insert(0, LIVE)
-from walk_proxy import NO_PERSON_GRANTS, LoopbackServer, app_policy, child_env, quote_key, start_walk
+from walk_proxy import NO_PERSON_GRANTS, LoopbackServer, Upstream, app_policy, child_env, quote_key, start_walk
 
 REAL = "real-walk-token-0123456789"
 GRANT_BODY = json.dumps({"warehouse_id": "w", "statement": "GRANT ALL PRIVILEGES ON CATALOG c TO `u`"})
@@ -424,6 +425,37 @@ print(subprocess.run([sys.executable, "-c", child], capture_output=True, text=Tr
             hp.close()
             ap.close()
             app.shutdown()
+        self.assertEqual(seen, [(app_origin, app_origin + "/x")])
+
+    def test_origin_and_referer_to_a_sibling_upstream_stay_the_app_origin(self):
+        seen = []
+
+        class Sib(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                seen.append((self.headers.get("Origin"), self.headers.get("Referer")))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        sib = LoopbackServer(("::1", 0), Sib)
+        threading.Thread(target=sib.serve_forever, daemon=True).start()
+        port = sib.server_address[1]
+        app_origin = "https://inspire-x-7.aws.example.com"
+        _, hp, ap = start_walk(self.ws.origin, app_origin, lambda: REAL)
+        try:
+            with mock.patch.object(Upstream, "connect", lambda self: http.client.HTTPConnection("::1", port, timeout=10)):
+                c = http.client.HTTPConnection("::1", int(ap.origin.rsplit(":", 1)[1]), timeout=10)
+                c.request("POST", "/api/demo-data/start", b"{}", {"Content-Type": "application/json", "X-Walk-Upstream": "https://sib-7.aws.example.com", "Origin": ap.origin, "Referer": ap.origin + "/x"})
+                c.getresponse().read()
+                c.close()
+        finally:
+            hp.close()
+            ap.close()
+            sib.shutdown()
         self.assertEqual(seen, [(app_origin, app_origin + "/x")])
 
     def test_dir_acl_patch_only_on_a_folder_the_walk_made_and_only_can_manage(self):

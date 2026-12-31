@@ -58,6 +58,7 @@ test('REQ-329 REQ-1635 REQ-1589: every 4xx/5xx App response is kept in results.j
   assert.equal(e.status, 403);
   assert.equal(e.body.length, 300);
   assert.deepEqual(e.edge, { 'x-databricks-org-id': '1', server: 'envoy' });
+  assert.deepEqual(apiErrorEntry(401, 'GET', 'https://app.example/x', '', { 'x-forwarded-access-token': 't', 'x-forwarded-email': 'a@b', 'x-request-id': 'r' }).edge, { 'x-request-id': 'r' });
   const out = mkdtempSync(join(tmpdir(), 'wl-'));
   const r = results(out, {});
   r.save();

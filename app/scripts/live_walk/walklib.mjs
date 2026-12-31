@@ -110,7 +110,7 @@ export async function settle(page, ms = 1500) {
 }
 
 const API_ERRORS = [];
-const EDGE_HEADER = /^(x-databricks|x-request-id|x-forwarded|www-authenticate|server$|via$)/i;
+const EDGE_HEADER = /^(x-databricks-org-id|x-request-id|www-authenticate|server|via)$/i;
 export function apiErrorEntry(status, method, url, body, headers = {}) {
   const edge = Object.fromEntries(Object.entries(headers).filter(([k]) => EDGE_HEADER.test(k)));
   return { status, method, url: scrub(url), body: scrub(String(body || '')).replace(/\s+/g, ' ').slice(0, 300), edge };
