@@ -130,6 +130,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     }
   }
 
+  const warmListings = (req, tables) => Promise.all(tables.map((t) => listedInfo(req, t))).catch(() => []);
+
   async function nativePolicied(req, app, table) {
     try {
       const info = await listedInfo(req, table);
@@ -418,7 +420,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     return { left: ran.length ? await appReadsLeftOf(req, reader, warehouseId, record, principals, who) : before, ran, failed, principals, app: who };
   }
 
-  return { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, policiedOf, runPersonGrants, sourceAccess };
+  return { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, policiedOf, runPersonGrants, sourceAccess, warmListings };
 }
 
 module.exports = { createSourceAccess, provenReadable };

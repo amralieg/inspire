@@ -47,6 +47,7 @@ const {
 const { canonicalDiscoveryType } = require('../frontend/src/lib/discoveryType.js');
 const { runWithRequestDeadline } = require('./lib/sqlStatements');
 const { createPreflightProbes, PREFLIGHT_BUDGET_MS, CONTEXT_FEATURES_BUDGET_MS, UNKNOWN } = require('./lib/preflightProbe');
+const { createRequestReads } = require('./lib/requestReads');
 const { fsApiPath } = require('./lib/workspacePaths');
 const { int64Id, isInt64Id, requireInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { parseExactJson } = require('./lib/exactJson');
@@ -177,7 +178,7 @@ function registerImplementRoutes(app, deps) {
     requireToken: requireIdentity,
     executeSql,
     sqlResultToObjects,
-    dbFetch,
+    dbFetch: workspaceFetch,
     fetchInspireSessionWidgetRow,
     notebookParamsFromSessionForGenerateRun,
     triggerInspireNotebookJob,
@@ -196,6 +197,8 @@ function registerImplementRoutes(app, deps) {
     appBaseUrl = (req) => I.inspireBaseUrl(process.env.DATABRICKS_APP_URL)
       || I.inspireBaseUrl(String(req.headers['x-forwarded-host'] || '').split(',')[0]),
   } = deps;
+  const requestReads = createRequestReads(workspaceFetch);
+  const dbFetch = requestReads.fetch;
 
   const sqlRows = (host, token, warehouseId, statement) =>
     rowsOf(executeSql, sqlResultToObjects, host, token, warehouseId, statement);
@@ -268,7 +271,7 @@ function registerImplementRoutes(app, deps) {
   const fetchJsonFor = (req) => (path) => jsonOf(dbFetch, req.dbHost, req.dbToken, path);
 
   const readMeFor = (req) => (token) => jsonOf(dbFetch, req.dbHost, token, P.SCIM_ME_PATH);
-  const { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, runPersonGrants, sourceAccess } = SA.createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken });
+  const { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, runPersonGrants, sourceAccess, warmListings } = SA.createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken });
 
   async function loadTokenPrincipal(req) {
     const got = await readMeFor(req)(req.dbToken);
@@ -586,9 +589,10 @@ function registerImplementRoutes(app, deps) {
       elsewhere ? sqlRows(req.dbHost, req.dbToken, warehouseId, I.outputAccessStatement(modelName)) : null,
       loadResultTableHolder(req, warehouseId, catalog, schema, table),
       loadBuilderPrincipal(req),
-      appWarehouseCheck(req, warehouseId, options.warehouseName),
+      appWarehouseCheck(req, warehouseId, typeof options.warehouseName === 'string' ? options.warehouseName : ''),
       options.appWarehouse && options.appWarehouse !== warehouseId ? appWarehouseCheck(req, options.appWarehouse, '', true) : null,
     ]);
+    const warehouseName = await options.warehouseName;
     // REQ-418: whether the person can grant the App access is read with their own sign-in (the grant authority); the App reads the rest.
     // SEC-02 (AT5b, REQ-518): with no person sign-in nothing stands in for it, so no grant rows are read and the offer is copy-only (fail closed).
     const person = P.forwardedTokenOf(req);
@@ -602,7 +606,7 @@ function registerImplementRoutes(app, deps) {
     const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
     const appWarehouse = own ? ownRead : warehouse;
     const warnings = [...I.shareWarnings(table, rows, options.principals, { createsSchema }),
-      ...I.shareWarehouseWarnings(warehouse, options.principals, options.viewed, options.warehouseName)];
+      ...I.shareWarehouseWarnings(warehouse, options.principals, options.viewed, warehouseName)];
     if (warnings.length) access.grant = { ...access.grant, warn: joinSentences(...warnings) };
     access.app = I.appAccessCheck(access.app, own ? null : warehouse);
     const appGaps = I.accessPlan(table, rows, '', { createsSchema }).gaps;
@@ -1367,6 +1371,7 @@ function registerImplementRoutes(app, deps) {
     if (!sourcesReadBy(spec, history)) return { refusal: null, reads: NO_READS, app_unreadable: null };
     // REQ-324: the App's probes and the person's read plan are independent, so they run together.
     const tables = I.sourceTables(spec, I.useCaseTables(useCase));
+    warmListings(req, tables);
     const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', () => buildScopeOf(req, warehouseId), perTable), U.runReadPlan(dbFetch, req, { tables })]);
     const blocking = I.blockingMissingTables(sourced.missing, spec, useCase);
     const refusal = sourced.app_unreadable
@@ -1425,23 +1430,15 @@ function registerImplementRoutes(app, deps) {
         : null;
       // A stage that fails after the route already answered an error must not surface as an unhandled rejection.
       [useCaseStage, historyStage, builderStage, capabilitiesStage].forEach((stage) => stage && stage.catch(() => {}));
-      const [principalRead, features, warehousesRead, appRead] = await Promise.all([
-        probe('identity', () => loadTokenPrincipal(req)),
-        loadFeatures(req, probe),
-        probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`)),
-        appName ? probe('app', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`)) : null,
-      ]);
-      const principal = seen(principalRead, {});
-      const warehouses = seen(warehousesRead, { ok: false, status: 0, data: {} });
-      const existingApp = seen(appRead, null);
-      const warehouseName = warehouses.ok ? (warehouses.data.name || warehouseId) : warehouseId;
+      const warehouseStage = probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`));
+      const warehouseNameOf = (read) => { const got = seen(read, { ok: false, status: 0, data: {} }); return got.ok ? (got.data.name || warehouseId) : warehouseId; };
       // REQ-324: the output check and the use case and build record reads do not depend on each other, so they run together.
       const outputStage = probe('output', async () => {
         try {
           const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
           const held = await movedResultTable(req, warehouseId, useCaseId, resultTable, historyStage.then((done) => (done === UNKNOWN ? null : done)));
           const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
-            { principals, warehouseName, viewed, appWarehouse, useCase: useCaseRow }, resultTable);
+            { principals, warehouseName: warehouseStage.then(warehouseNameOf), viewed, appWarehouse, useCase: useCaseRow }, resultTable);
           return { output: checked.output, outputError: '', moved: checked.moved || held };
         } catch (err) {
           return { output: null, outputError: err.message || String(err), moved: null };
@@ -1456,6 +1453,15 @@ function registerImplementRoutes(app, deps) {
         return { checkSpec, sourcesRead: useCaseDone === UNKNOWN || useCaseDone === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseDone, checkSpec, history, false)) };
       });
       sourcesStage.catch(() => {});
+      const [principalRead, features, warehousesRead, appRead] = await Promise.all([
+        probe('identity', () => loadTokenPrincipal(req)),
+        loadFeatures(req, probe),
+        warehouseStage,
+        appName ? probe('app', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`)) : null,
+      ]);
+      const principal = seen(principalRead, {});
+      const existingApp = seen(appRead, null);
+      const warehouseName = warehouseNameOf(warehousesRead);
       const [outputRead, useCaseRead, historyRead] = await Promise.all([
         outputStage, useCaseStage, historyStage,
       ]);
@@ -1538,7 +1544,7 @@ function registerImplementRoutes(app, deps) {
       sendError(res, err);
     }
   }
-  const preflightWithin = (req, res) => runWithRequestDeadline(() => preflightOf(req, res), preflightBudgetMs);
+  const preflightWithin = (req, res) => requestReads.within(() => runWithRequestDeadline(() => preflightOf(req, res), preflightBudgetMs));
   app.get('/api/inspire/implement/preflight', requireToken, preflightWithin);
   app.post('/api/inspire/implement/preflight', requireToken, preflightWithin);
 
