@@ -32,6 +32,7 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
     await settle(page, 5000);
     const href = await page.locator('a:has-text("Open App")').first().getAttribute('href', { timeout: 30000 });
     await page.goto(href, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.locator('[data-mvp-notice]').first().waitFor({ timeout: 15000 }).catch(() => {});
     await ackMvpNotice(page);
     await openScreen(page);
     await page.locator(KPI_READY).first().waitFor({ timeout: 90000 });
