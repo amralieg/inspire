@@ -1,7 +1,7 @@
 // REQ-067: the money KPI on the built MVP App equals the same figure in SQL (closed periods only, rows with no date excluded, one total per currency), and currencies are never mixed.
 // Usage: walkreq067.mjs <name> -- --session <id> --uc-id AI010UC001 --table cat.schema.t --amount col [--currency col] --date col --warehouse <id> [--kpi <label regex>] [--months 12] [--vp desktop|laptop]
 // Screenshots shots/REQ-067_<width>.png (1440 and 1280). The SQL runs through the SQL statements API with the walk token (WALK_HOST).
-import { compareMoney, moneySql } from './moneyParity.mjs';
+import { compareMoney, moneyFigure } from './moneyParity.mjs';
 import { args, launch, openContext, settle, showScreen, results, mark, since, APP } from './walklib.mjs';
 import { walkSqlExecutor } from './walkSql.mjs';
 import { kpiTiles, KPI_READY } from './kpiTiles.mjs';
@@ -14,9 +14,12 @@ for (const k of ['session', 'uc-id', 'table', 'amount', 'date', 'warehouse']) if
 async function sqlRows() {
   const host = (process.env.WALK_HOST || '').replace(/\/$/, '');
   const token = process.env.WALK_TOKEN || (process.env.WALK_TOKEN_FILE ? (await import('node:fs')).readFileSync(process.env.WALK_TOKEN_FILE, 'utf8').trim() : '');
-  const r = await walkSqlExecutor({ warehouse: a.warehouse, host, token }).sql(moneySql({ table: a.table, amount: a.amount, currency: a.currency, date: a.date, months: a.months || 12 }));
-  if (r.state !== 'SUCCEEDED') throw new Error(`SQL ${r.state}: ${r.error.slice(0, 200)}`);
-  return r.rows.map(([currency, value]) => ({ currency, value: Number(value) }));
+  const run = walkSqlExecutor({ warehouse: a.warehouse, host, token });
+  return moneyFigure(async (statement) => {
+    const r = await run.sql(statement);
+    if (r.state !== 'SUCCEEDED') throw new Error(`SQL ${r.state}: ${r.error.slice(0, 200)}`);
+    return r.rows;
+  }, { table: a.table, amount: a.amount, currency: a.currency, date: a.date, months: a.months || 12 });
 }
 
 for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {

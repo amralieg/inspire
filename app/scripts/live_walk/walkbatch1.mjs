@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { findSession } from './walk432.mjs';
 import { checks, applyExpected } from './rowwalk.mjs';
-import { compareMoney, moneySql } from './moneyParity.mjs';
+import { compareMoney, moneyFigure } from './moneyParity.mjs';
 import { REMOVED_TAB_LABELS } from '../../frontend/src/lib/tabs.js';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
 import { walkSqlExecutor } from './walkSql.mjs';
@@ -346,7 +346,7 @@ step('REQ-067', async ({ page }) => {
   const tiles = await page.locator('section.kpis .kpi').evaluateAll((l) => l.map((e) => ({ label: e.querySelector('.kpi-l')?.innerText || '', value: e.querySelector('.kpi-v')?.innerText || '' })));
   const tile = tiles.find((t) => want.test(t.label) && /\d/.test(t.value));
   if (!tile) { c.failures.push(`no money KPI tile; tiles: ${tiles.map((t) => `${t.label}: ${t.value}`).join(' | ').slice(0, 200)}`); return verdict(c, ''); }
-  const rows = (await sqlRows(moneySql({ table: a.table, amount: a.amount, currency: a.currency, date: a.date, months: a.months || 12 }))).map(([currency, value]) => ({ currency, value: Number(value) }));
+  const rows = await moneyFigure(sqlRows, { table: a.table, amount: a.amount, currency: a.currency, date: a.date, months: a.months || 12 });
   const v = compareMoney(tile.value, rows);
   c.ok(v.ok, v.problems.join('; '));
   return verdict(c, `${tile.label} "${trim(tile.value, 60)}" equals SQL ${JSON.stringify(rows)}`);

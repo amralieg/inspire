@@ -30,10 +30,39 @@ export function compareMoney(shownText, sqlRows) {
   for (const s of shown) if (s.currency && !want.has(s.currency)) problems.push(`App shows ${s.currency}, SQL has no such currency`);
   return { ok: !problems.length, problems };
 }
-// The App's rule: closed periods of the last N months, rows with no date never count, one total per currency.
-export function moneySql({ table, amount, currency, date, months = 12 }) {
-  const id = (s) => '`' + String(s).replace(/`/g, '') + '`';
-  const t = String(table).split('.').map(id).join('.');
-  const cur = currency ? id(currency) : "''";
-  return `SELECT ${cur} AS currency, SUM(${id(amount)}) AS value FROM ${t} WHERE ${id(date)} IS NOT NULL AND ${id(date)} >= add_months(date_trunc('month', current_date()), -${Number(months)}) AND ${id(date)} < date_trunc('month', current_date())${currency ? ` GROUP BY ${cur}` : ''} ORDER BY 1`;
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
+const FACTS = dirname(fileURLToPath(new URL('../../agent/agent/app_shell/server/shell_facts.py', import.meta.url)));
+const RULE = `
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import shell_facts as f
+a = json.loads(sys.argv[2])
+q = lambda c: f.quote(c)
+ds = "d"
+page = {"datasets": [{"name": ds, "sql": ""}], "filters": [{"id": "as_of", "type": "date_range", "grain": "month", "columns": {ds: a["date"]}}],
+        "money": {"currency": "per_currency", "window": {"periods": int(a["months"])}}}
+if a.get("currency"):
+    page["filters"].append({"id": f.CURRENCY_FILTER, "type": "select", "columns": {ds: a["currency"]}})
+if a.get("anchor"):
+    page[f.DEFAULT_RANGE] = {"as_of": {"high": a["anchor"]}}
+if a["op"] == "anchor":
+    print("SELECT CAST(MAX(" + f.read_date(q(a["date"])) + ") AS STRING) FROM " + f.table_name(a["table"]))
+else:
+    src = f.money_source(page, ds, "SELECT * FROM " + f.table_name(a["table"]))
+    cur = q(a["currency"]) if a.get("currency") else "''"
+    print("SELECT " + cur + " AS currency, SUM(" + q(a["amount"]) + ") AS value FROM (" + src + ") AS d" + (" GROUP BY " + cur if a.get("currency") else "") + " ORDER BY 1")
+`;
+function rule(op, { table, amount, currency, date, months = 12, anchor }) {
+  const r = spawnSync('python3', ['-I', '-c', RULE, FACTS, JSON.stringify({ op, table, amount, currency, date, months, anchor })], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`the App's money rule failed: ${r.stderr.trim().split('\n').pop()}`);
+  return r.stdout.trim();
+}
+// The App's rule, from the App's own shell_facts.money_source: dated rows of closed periods in the window, counted back from the data's last date (anchor).
+export const moneySql = (spec) => rule('sql', spec);
+export const dataEndSql = (spec) => rule('anchor', spec);
+export async function moneyFigure(readRows, spec) {
+  const anchor = ((await readRows(dataEndSql(spec)))[0] || [])[0] || undefined;
+  return (await readRows(moneySql({ ...spec, anchor }))).map(([currency, value]) => ({ currency, value: Number(value) }));
 }
