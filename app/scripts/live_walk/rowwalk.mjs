@@ -2,6 +2,7 @@
 // expect() returns the list of failures: a missing expected element is a failure, so the row is FAIL (never a silent PASS). Pure of walklib so a node test can drive it on a fixture page.
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { currentToken } from './walkToken.mjs';
 
 export const SCREENS = ['desktop', 'laptop']; // 1440x900 and 1280x800
 
@@ -81,11 +82,24 @@ export async function waitDiscoverEnd({ runId, getState, sleep = (ms) => new Pro
   throw new Error(`Discover run ${runId} did not end within ${Math.round((timeoutMs + (decided ? extendMs : 0)) / 60000)} minutes; the wizard rows were not walked`);
 }
 
+const appGet = async (path) => {
+  const r = await fetch(`${String(process.env.WALK_APP || '').replace(/\/$/, '')}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` } }).catch(() => null);
+  return r && r.ok ? r.json().catch(() => ({})) : {};
+};
+export const pdfPathIn = (body) => (JSON.stringify(body || {}).match(/"([^"]+\.pdf)"/i) || [])[1] || '';
+export const liveAppUrlIn = (body) => ((Array.isArray(body) ? body : body?.history || body?.usecases || []).find((x) => x && x.live_app_url) || {}).live_app_url || '';
 export async function resolveFromApp(a, needs) {
-  if (!needs.some((k) => ['session', 'uc', 'uc-id'].includes(k) && !a[k])) return a;
-  const { findUseCase } = await import('./walk432.mjs');
-  const f = await findUseCase(a);
-  a.session ||= f.session; a.uc ||= f.title; a['uc-id'] ||= f.id;
+  if (needs.some((k) => ['session', 'uc', 'uc-id'].includes(k) && !a[k])) {
+    const f = await (await import('./walk432.mjs')).findUseCase(a);
+    a.session ||= f.session; a.uc ||= f.title; a['uc-id'] ||= f.id;
+  }
+  if (needs.some((k) => ['pdf', 'mvp-url'].includes(k) && !a[k])) {
+    const d = await appGet('/api/defaults');
+    const sid = a.session || await (await import('./walk432.mjs')).findSession(a);
+    const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}&session_id=${encodeURIComponent(sid)}`;
+    if (needs.includes('pdf') && !a.pdf) { const p = pdfPathIn(await appGet(`/api/inspire/results?${q}`)); a.pdf = p.startsWith('/') ? `/api/workspace/export?path=${encodeURIComponent(p)}` : p; }
+    if (needs.includes('mvp-url') && !a['mvp-url']) a['mvp-url'] = liveAppUrlIn(await appGet(`/api/inspire/implement/history?${q}`));
+  }
   return a;
 }
 

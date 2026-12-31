@@ -35,6 +35,7 @@ async function readAnswer(page) {
 
 export async function run(argv = process.argv.slice(2)) {
   const a = args(argv);
+  await (await import('./rowwalk.mjs')).resolveFromApp(a, ['mvp-url']);
   if (!a['mvp-url']) throw new Error('--mvp-url required');
   const question = a.question || 'Show the top 5 rows of the main table with every column';
   const res = results(a.out, { walk: 'ask330', mvp: a['mvp-url'] });

@@ -25,7 +25,7 @@ WALKS = {
     "REQ-199": ("mvp_build.mjs", ["req199", *MVP, "--grouping", "{grouping}"]),
     "REQ-214": ("walkreq_vibe.mjs", ["--phase", "start", "--uc-title", "{uc}", "--uc-id", "{uc_id}", *SESSION]),
     "REQ-288": ("mvpwalk288.mjs", SESSION),
-    "REQ-226": ("walk1146_1151.mjs", ["--inspire"]),
+    "REQ-226": ("walk1146_1151.mjs", ["--inspire", "{app_url}"]),
     "REQ-1284": ("walkreq1284.mjs", ["--catalog", "{catalog}", "--schema", "{schema}", "--unreadable", "{unreadable}"]),
     "REQ-1591": ("walknew2.mjs", ["--only", "REQ-1591", "--walk-scope", "{nm_scope}"]),
     "REQ-294": ("walkx1.mjs", SESSION),
@@ -56,7 +56,8 @@ CAP_MARK = "the cap is"
 CAP_WAIT = 60
 CAP_TRIES = 120
 RUNTIME = ("session", "uc", "uc_id")
-OPTIONAL = ("grouping",)
+OPTIONAL = ("grouping", "pdf", "mvp_url")
+FIXTURE = "rc_e2e_unreadable"
 STORE_SQL = "select s.session_id, u.use_case, u.id from {database}.__inspire_session s join {database}.__inspire_usecases u on u.session_id = s.session_id where s.processing_status = 'done' order by s.create_at desc, u.id limit 1"
 
 
@@ -156,6 +157,9 @@ def fill(argv, values):
 def step_values(step, cfg, app, store=None):
     vals = {**(store or {}).get(step["profile"], {}), **cfg.get("all", {}), **cfg.get(step["profile"], {})}
     vals.setdefault("app", app)
+    if vals.get("database") and "." in str(vals["database"]):
+        vals.setdefault("schema", vals["database"].split(".")[1])
+        vals.setdefault("unreadable", vals["database"] + "." + FIXTURE)
     return {**vals, "app_url": fill([str(vals.get("app_url", "{app_url}"))], vals)[0]}
 
 
@@ -174,6 +178,23 @@ def resolve_store(profile, vals, runner=subprocess.run):
     except (ValueError, KeyError, IndexError, TypeError):
         return {}
     return dict(zip(RUNTIME, (row[0], row[1], row[2])))
+
+
+def make_fixture(profile, vals, app, runner=subprocess.run):
+    got = runner(["databricks", "apps", "get", app, "-o", "json", "--profile", profile], capture_output=True, text=True)
+    try:
+        sp = json.loads(got.stdout)["service_principal_client_id"]
+    except (ValueError, KeyError, TypeError):
+        return False
+    for sql in (f"create table if not exists {vals['unreadable']} (id int)", f"alter table {vals['unreadable']} set owner to `{sp}`"):
+        body = {"warehouse_id": vals["warehouse"], "statement": sql, "wait_timeout": "50s"}
+        done = runner(["databricks", "--profile", profile, "api", "post", "/api/2.0/sql/statements", "--json", json.dumps(body)], capture_output=True, text=True)
+        try:
+            if json.loads(done.stdout)["status"]["state"] != "SUCCEEDED":
+                return False
+        except (ValueError, KeyError, TypeError):
+            return False
+    return True
 
 
 def store_for(profile, vals, runner=subprocess.run):
@@ -252,6 +273,8 @@ def main(argv=None, runner=subprocess.run):
         v = step_values({"profile": p}, cfg, app_name(a.tag))
         if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
             store[p] = store_for(p, v)
+        if v.get("warehouse") and v.get("unreadable") and not make_fixture(p, v, app_name(a.tag)):
+            store.setdefault(p, {})["unreadable"] = "{unreadable}"
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs = []
         for s in (x for x in steps if x["kind"] == "walk"):

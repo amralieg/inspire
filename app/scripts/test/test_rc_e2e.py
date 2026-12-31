@@ -89,6 +89,33 @@ class RcE2e(unittest.TestCase):
         self.assertIn("https://inspire-rc5-1.example", [l for l in out.splitlines() if l.startswith("health") and "my-aws" in l][0])
         self.assertIn("BLOCKED", [l for l in out.splitlines() if l.startswith("install") and "my-gcp" in l][0])
 
+    def test_fresh_install_config_renders_every_walk_argv_without_a_placeholder(self):
+        import json, tempfile
+        prof = {"warehouse": "w", "catalog": "c", "database": "c._inspire", "app_url": "https://{app}-1.example"}
+        cfg = {"all": {"user": "u@x", "tables": "c.s.t", "owner": "u@x", "foreign_session": "1", "nm_scope": "s"}, **{p: dict(prof) for p in rc_e2e.PROFILES}}
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(cfg, f)
+        out = subprocess.run([sys.executable, str(HERE / "rc_e2e.py"), "--tag", "v1.6.3-rc.11", "--dry-run", "--config", f.name], capture_output=True, text=True).stdout
+        self.assertIn("BLOCKED steps 0", out)
+        walk = [l for l in out.splitlines() if l.startswith("walk")]
+        self.assertIn("--inspire https://inspire-rc11-1.example", [l for l in walk if "REQ-226" in l][0])
+        self.assertIn("--schema _inspire --unreadable c._inspire.rc_e2e_unreadable", [l for l in walk if "REQ-1284" in l][0])
+        for r in ("REQ-1538", "REQ-330"):
+            self.assertNotIn("{", [l for l in walk if r in l][0])
+
+    def test_unreadable_fixture_is_owned_by_the_app_identity_and_failure_stays_loud(self):
+        import types, json
+        calls = []
+        def runner(argv, **kw):
+            calls.append(argv)
+            out = {"service_principal_client_id": "sp-1"} if "apps" in argv else {"status": {"state": "SUCCEEDED"}}
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps(out))
+        vals = {"warehouse": "w", "unreadable": "c.s.rc_e2e_unreadable"}
+        self.assertTrue(rc_e2e.make_fixture("p", vals, "inspire-rc11", runner))
+        self.assertIn("set owner to `sp-1`", calls[-1][-1])
+        bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="denied")
+        self.assertFalse(rc_e2e.make_fixture("p", vals, "inspire-rc11", bad))
+
     def test_grouping_is_dropped_when_unset_and_kept_when_set(self):
         argv = rc_e2e.WALKS["REQ-199"][1]
         self.assertNotIn("--grouping", rc_e2e.fill(argv, {"uc": "u"}))
