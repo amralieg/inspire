@@ -39,3 +39,48 @@ def test_req330_a_tab_separated_result_without_genie_rows_is_a_table_with_header
     _start, _end, head, body = found[0]
     assert shell_agent.table_cells(head) == ["Region", "Revenue"]
     assert [shell_agent.table_cells(r) for r in body] == [["East", "120"], ["West", "40"]]
+
+
+RAW_RESULT = {"statement_response": {"statement_id": "s1", "status": {"state": "SUCCEEDED"},
+                                     "manifest": {"schema": {"column_count": 2, "columns": [{"name": "Region"}, {"name": "Revenue"}]}},
+                                     "result": {"data_array": [["East", "120"], ["West", "40"]]}}}
+RAW_ROWS = [{"Region": "East", "Revenue": "120"}, {"Region": "West", "Revenue": "40"}]
+
+
+def panel_text(text, columns, rows):
+    import types
+    import shell_core
+
+    class Ws:
+        def genie_message(self, space, conversation, message, row_limit=50):
+            return {"state": "done", "text": text, "sql": "SELECT Region, Revenue FROM t", "columns": columns, "rows": rows, "truncated": False,
+                    "question": "Revenue by region?"}
+
+    shell = types.SimpleNamespace(genie_page=lambda page: {}, genie_space=lambda page: "sp", workspace=lambda headers: (Ws(), "me"),
+                                  genie_scope=lambda ws, who, page: {})
+    return shell_core.Shell.genie_message(shell, {}, {"conversation_id": "c1", "message_id": "m1"})["text"]
+
+
+def test_req330_a_genie_text_attachment_holding_the_raw_statement_response_is_never_shown_beside_the_genie_rows():
+    import json
+    text = panel_text("Revenue by region.\n\n" + json.dumps(RAW_RESULT), [{"name": "Region"}, {"name": "Revenue"}], RAW_ROWS)
+    assert text.startswith("Revenue by region.")
+    for raw in ("statement_response", "data_array", "manifest", "{", '"East"'):
+        assert raw not in text, text
+
+
+def test_req330_a_raw_json_result_without_genie_rows_is_a_table_with_headers_and_rows_not_json():
+    import json
+    for payload in (json.dumps(RAW_RESULT, indent=2), json.dumps(RAW_ROWS), "```json\n" + json.dumps(RAW_ROWS, indent=2) + "\n```"):
+        text = shell_agent.finish_text(f"Revenue by region.\n\n{payload}", "Revenue by region?", genie=[], rows=0)
+        assert "{" not in text and "[" not in text and "```" not in text, text
+        _lines, found = shell_agent.markdown_tables(text)
+        assert len(found) == 1, text
+        _start, _end, head, body = found[0]
+        assert shell_agent.table_cells(head) == ["Region", "Revenue"]
+        assert [shell_agent.table_cells(r) for r in body] == [["East", "120"], ["West", "40"]]
+
+
+def test_req330_json_looking_words_in_an_answer_are_kept():
+    text = shell_agent.finish_text("See [1] and [the guide](http://x) for {details}.", "Why?", genie=[], rows=0)
+    assert "[1]" in text and "[the guide](http://x)" in text and "{details}" in text
