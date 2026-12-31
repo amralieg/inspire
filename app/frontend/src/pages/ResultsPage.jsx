@@ -1120,12 +1120,12 @@ export default function ResultsPage({
     setArtifactsLoading(false);
   }, [token, databricksHost, artifactHeaders, deepScanFolder]);
 
-  const loadFolder = useCallback(async (folderPath) => {
+  const loadFolder = useCallback(async (folderPath, { optional = false } = {}) => {
     if (!folderPath) return;
     setArtifactTree(prev => ({ ...prev, [folderPath]: { files: [], loading: true, error: null } }));
     const headers = artifactHeaders();
     try {
-      const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(folderPath)}`, { headers });
+      const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(folderPath)}${optional ? '&optional=1' : ''}`, { headers });
       const refused = resp.ok ? null : await responseError(resp.clone());
       if (resp.ok) {
         const data = await resp.json();
@@ -2427,6 +2427,7 @@ export default function ResultsPage({
                 selectedSessionId={selectedSessionId}
                 loadArtifacts={loadArtifacts}
                 loadFolder={loadFolder}
+                notebookPath={settingsNotebookPath}
                 showcase={showcase}
                 assetFocus={assetFocus}
                 viewFile={viewFile}
