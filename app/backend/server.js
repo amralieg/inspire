@@ -3468,11 +3468,27 @@ async function outputTaskRunId(req, runId) {
   }
 }
 
+async function onlyTaskRunId(req, runId) {
+  try {
+    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(runId)}`);
+    const task = response.ok ? ((await response.json()).tasks || []).find((t) => t && t.run_id) : null;
+    return task ? String(task.run_id) : '';
+  } catch (_) {
+    return '';
+  }
+}
+
 app.get('/api/run/:runId/output', requireToken, async (req, res) => {
   try {
     if (await refuseHiddenRun(req, res, req.params.runId)) return;
     const outputRunId = await outputTaskRunId(req, req.params.runId);
-    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(outputRunId)}`);
+    let response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(outputRunId)}`);
+    if (response.status === 400 && outputRunId === req.params.runId) {
+      const refusal = await response.text();
+      const only = /multiple tasks/i.test(refusal) ? await onlyTaskRunId(req, outputRunId) : '';
+      if (!only) response = new Response(refusal, { status: 400 });
+      else response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(only)}`);
+    }
     if (!response.ok) {
       const action = `read the output of run ${req.params.runId}`;
       const refusalBody = await response.text();
