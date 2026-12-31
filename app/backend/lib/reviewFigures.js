@@ -22,7 +22,8 @@ const RUN_FIGURES = ['use_cases', 'domains', 'subdomains', 'best_of_best', 'mvps
   ...PORTFOLIO_ASSETS.map(([key]) => key)];
 const IMPLEMENT_FAILED = 'failed';
 const SESSION_LIST_COLUMNS = ['session_id', 'processing_status', 'completed_percent', 'create_at', 'last_updated', 'completed_on', 'business_name',
-  'inspire_database_name', 'operation_mode', 'generation_path', 'business_domains', 'catalogs'];
+  'inspire_database_name', 'operation_mode', 'generation_path', 'business_domains', 'catalogs', 'schemas_str', 'tables_str'];
+const SCOPE = Symbol('sessionScope');
 
 const INSPIRE_QUALITY_WEIGHT = 0.65;
 const INSPIRE_PRIORITY_WEIGHT = 0.35;
@@ -223,8 +224,8 @@ async function loadSessionList(run, table, cap = SESSION_LIST_CAP) {
     }
   }
   return {
-    sessions: rows.slice(0, cap).map((row) => ({
-      ...row, business_runs: whole(row.business_runs), business_rank: whole(row.business_rank), bar_mode: barModeOf(row.bar_mode),
+    sessions: rows.slice(0, cap).map(({ schemas_str, tables_str, ...row }) => ({
+      ...row, ...(schemas_str === undefined || tables_str === undefined ? {} : { [SCOPE]: { session_id: row.session_id, catalogs: row.catalogs, schemas_str, tables_str } }), business_runs: whole(row.business_runs), business_rank: whole(row.business_rank), bar_mode: barModeOf(row.bar_mode),
     })),
     truncated: rows.length > cap,
   };
@@ -346,6 +347,7 @@ module.exports = {
   sessionListStatement,
   sessionListCap,
   loadSessionList,
+  SCOPE,
   sessionPreviewStatement,
   loadSessionPreviews,
   sessionOverviewStatement,
