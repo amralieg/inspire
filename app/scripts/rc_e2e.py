@@ -143,7 +143,7 @@ def walk_argv(profile, app, script, extra):
 
 def fill(argv, values):
     out = []
-    drop = {"{%s}" % k for k in OPTIONAL + (("session",) if values.get("app_session") else ()) if k not in values}
+    drop = {"{%s}" % k for k in OPTIONAL + (RUNTIME if values.get("app_session") else ()) if k not in values}
     for i, a in enumerate(argv):
         if a.startswith("--") and i + 1 < len(argv) and argv[i + 1] in drop:
             continue

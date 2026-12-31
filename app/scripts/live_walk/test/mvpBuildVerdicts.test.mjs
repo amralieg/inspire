@@ -66,7 +66,7 @@ test('REQ-331: --fault adds test_fault: true to the posted build spec and keeps 
   assert.deepEqual(sent, { session_id: '7', spec: { use_case_id: 'N01-U01', test_fault: true } });
 });
 
-import { finishedSessions, useCaseList } from '../walk432.mjs';
+import { finishedSessions, useCaseList, firstUseCase } from '../walk432.mjs';
 test('finishedSessions keeps only finished runs, newest first, capped; the session list carries no use case count', () => {
   const body = { sessions: [{ session_id: '3', processing_status: 'running' }, { session_id: '2', processing_status: 'Done' }, { id: '1', processing_status: 'done' }, { processing_status: 'done' }] };
   assert.deepEqual(finishedSessions(body), ['2', '1']);
@@ -90,4 +90,9 @@ test('REQ-288 walks open the built App page listed by /api/app, not a fixed use 
   const src = fs.readFileSync(new URL('../mvpwalk288.mjs', import.meta.url), 'utf8');
   assert.match(src, /appPage\(context/);
   assert.match(src, /ackMvpNotice\(page\)/);
+});
+
+test('REQ-214: the walk takes the first use case the App lists for the session', () => {
+  assert.deepEqual(firstUseCase([{ name: 'x' }, { id: 'AI1UC001', name: 'Detect' }]).id, 'AI1UC001');
+  assert.deepEqual(firstUseCase([]), { id: '', title: '' });
 });

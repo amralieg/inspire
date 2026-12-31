@@ -77,8 +77,21 @@ class RcE2e(unittest.TestCase):
         bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="PERMISSION_DENIED")
         got = rc_e2e.store_for("p", {"warehouse": "w", "database": "d"}, runner=bad)
         argv = rc_e2e.fill(["w.mjs", "--session", "{session}", "--uc", "{uc}"], got)
-        self.assertEqual(argv, ["w.mjs", "--uc", "{uc}"])
-        self.assertEqual(rc_e2e.unresolved(argv), ["uc"])
+        self.assertEqual(argv, ["w.mjs"])
+        self.assertEqual(rc_e2e.unresolved(argv), [])
+
+    def test_unreadable_store_leaves_no_use_case_row_blocked(self):
+        import types
+        bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="PERMISSION_DENIED")
+        got = rc_e2e.store_for("p", {"warehouse": "w", "database": "d"}, runner=bad)
+        rows = [r for r, (_, argv) in rc_e2e.WALKS.items() if any(k in a for a in argv for k in ("{uc}", "{uc_id}"))]
+        self.assertIn("REQ-214", rows)
+        for r in rows:
+            argv = rc_e2e.fill(rc_e2e.WALKS[r][1], {**got, "grouping": "g", "database": "d", "warehouse": "w"})
+            self.assertEqual(rc_e2e.unresolved(argv), [], r)
+            self.assertNotIn("--uc", argv)
+            self.assertNotIn("--uc-id", argv)
+            self.assertNotIn("--uc-title", argv)
 
     def test_session_stays_required_when_nothing_resolves_it(self):
         self.assertEqual(rc_e2e.fill(["w.mjs", "--session", "{session}"], {}), ["w.mjs", "--session", "{session}"])
