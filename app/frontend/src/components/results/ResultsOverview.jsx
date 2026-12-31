@@ -77,7 +77,7 @@ function OverviewDocuments({
   const focusRef = useRef(null);
   // The run's own docs_<id> folder is loaded when the panel opens, so its files list (REQ-621).
   useEffect(() => { const folder = generationPath && selectedSessionId && artifactsRootFiles && loadFolder ? docsFolderToList({ generationPath, rootFiles: artifactsRootFiles, sessionId: selectedSessionId, showcase }) : ''; if (folder) loadFolder(folder); }, [generationPath, selectedSessionId, artifactsRootFiles?.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const folder = !showcase && selectedSessionId && loadFolder ? appDocsFolder(notebookPath, selectedSessionId) : ''; if (folder) loadFolder(folder, { optional: true }); }, [notebookPath, selectedSessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const folder = !showcase && selectedSessionId && loadFolder ? appDocsFolder(notebookPath, selectedSessionId) : ''; if (folder) loadFolder(folder, { optional: true }); }, [notebookPath, selectedSessionId, artifactsRootFiles?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { focusRef.current?.scrollIntoView?.({ block: 'center' }); }, [assetFocus, artifactsRootFiles, artifactTree]);
   const appDocs = appDocsFolder(notebookPath, selectedSessionId);
   const files = sessionOwnFiles([...artifactTreeFiles(artifactsRootFiles, artifactTree), ...(appDocs ? (artifactTree?.[appDocs]?.files || []).filter((f) => !f.is_directory) : [])], selectedSessionId);
