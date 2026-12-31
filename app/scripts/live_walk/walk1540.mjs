@@ -1,5 +1,5 @@
 // REQ-1540 (Amr 20 Dec): the value page is plain, simple language for business users. At 1440x900 (and 1280x800) the value page shows one big number
-// and the chosen wireframe's tiles only, no sentence over 20 words, no banned technical term. Usage: --session <run id> --uc <use case title that has a saved value>.
+// and the chosen wireframe's tiles only, no sentence over 20 words, no banned technical term. Usage: --session <run id> --uc <use case title that has a saved value> --uc-id <its id>.
 // Not submitted yet: the walk runner is being fixed. Dry-run: test/walk1540.test.mjs style fixture (spec.expect returns failures).
 import { checks, main } from './rowwalk.mjs';
 export const BANNED = /\b(NPV|CAGR|IRR|ROI|WACC|CAPEX|OPEX|EBITDA|amortiz\w*|discount rate|net present value)\b/i;
@@ -9,7 +9,8 @@ export const longSentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).m
 export const spec = {
   id: 'REQ-1540', title: 'Value page: one big number, plain short sentences, no jargon', needs: ['session', 'uc', 'uc-id'],
   route: (a) => `/#/build/${a.session}/${a['uc-id']}`,
-  async steps(page) {
+  async steps(page, a) {
+    await page.locator(`[data-build-custom="${a['uc-id']}"], [data-build-custom]`).first().click({ timeout: 60000 });
     const panel = page.locator('[data-mvp-value]');
     for (let i = 0; i < 14 && !(await panel.count()); i += 1) {
       const next = page.getByRole('button', { name: /^Next/ }).first();
