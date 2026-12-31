@@ -25,6 +25,7 @@ export function appUrlFromBuild(body, flagUrl) {
   let j = body; if (typeof body === 'string') { try { j = JSON.parse(body); } catch { j = null; } }
   return String(flagUrl || '').replace(/\/$/, '') || walk(j).replace(/\/$/, '');
 }
+export const DOC_DOWNLOAD_SEL = 'button[aria-label^="Download "]:not([aria-haspopup])';
 export const VALUE_READY_SEL = '[role=dialog] [data-wizard-body], [role=dialog][data-value-edit-panel]';
 const appHost = (v) => (/^https:\/\/[\w.-]+\.databricksapps\.com\/?/.exec(String(v || '')) || [])[0] || '';
 const asJson = (body) => { if (typeof body !== 'string') return body; try { return JSON.parse(body); } catch { return null; } };

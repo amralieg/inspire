@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS
+from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS, platform_failure, run_walk_bounded
 
 
 class LiveWalkCap(unittest.TestCase):
@@ -250,6 +250,35 @@ class OutsideImports(unittest.TestCase):
 
     def test_real_walks_ship_use_case_id(self):
         self.assertIn(os.path.join("shared", "useCaseId.mjs"), outside_imports(self.HERE))
+
+
+class PlatformRetry(unittest.TestCase):
+    def drive(self, *states):
+        ids = iter(range(1, 9))
+        calls = []
+        def submit():
+            calls.append(1)
+            return next(ids)
+        seen = list(states)
+        out = run_walk_bounded(submit, lambda rid: seen[rid - 1], sleep=lambda s: None)
+        return len(calls), out[0]
+
+    def test_internal_error_is_resubmitted_once(self):
+        bad = {"state": {"life_cycle_state": "INTERNAL_ERROR", "state_message": "Run submitted but cluster lost"}}
+        ok = {"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}
+        self.assertEqual(self.drive(bad, ok), (2, 2))
+        self.assertEqual(self.drive(bad, bad, ok), (2, 2))
+
+    def test_a_walk_assertion_failure_is_never_resubmitted(self):
+        red = {"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED", "state_message": "walk x red rc=1; 503 seen in a row"},
+               "status": {"termination_details": {"code": "RUN_EXECUTION_ERROR", "type": "CLIENT_ERROR"}}}
+        self.assertFalse(platform_failure(red))
+        self.assertEqual(self.drive(red), (1, 1))
+
+    def test_busy_and_cloud_failures_are_platform(self):
+        self.assertTrue(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED", "state_message": "HTTP 429 REQUEST_LIMIT_EXCEEDED"}}))
+        self.assertTrue(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED"}, "status": {"termination_details": {"type": "CLOUD_FAILURE"}}}))
+        self.assertFalse(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}))
 
 
 if __name__ == "__main__":
