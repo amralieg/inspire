@@ -272,7 +272,7 @@ def walk_gate_failures(ledger_text):
 
 # REQ-760-c27: before an rc is handed over, one table of every in-scope ask (inbox line, REQ id, SHA, walk verdict, deviation);
 # a row without a SHA and a GREEN walk blocks the hand-over. "Deviation: <reason>" in evidence lists a departure from the ask's words.
-SHA_TOKEN = re.compile(r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b")
+SHA_TOKEN = re.compile(r"\b(?=[0-9a-f]*\d)(?:(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}|[0-9]{12,40})\b")
 INBOX_LINE = re.compile(r"inbox lines? (\d+)")
 DEVIATION = re.compile(r"\bDeviation: *([^;|]+)")
 HANDOVER_SKIP_STATES = ("SUPERSEDED", "OUT")

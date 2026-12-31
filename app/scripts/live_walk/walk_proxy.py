@@ -17,7 +17,8 @@ MKDIRS = "/api/2.0/workspace/mkdirs"
 SCHEMAS = "/api/2.1/unity-catalog/schemas"
 FIXTURE_PREFIX = "walk_fixture_"
 WRITE_PATHS = re.compile(r"^/api/2\.[01]/(?:sql/statements(?:/[\w-]+/cancel)?|workspace/(?:mkdirs|import|delete)|alerts(?:/[\w-]+)?|sql/alerts(?:/[\w-]+)?|lakeview/dashboards(?:/[\w/-]+)?|genie/spaces(?:/[\w/-]+)?|jobs/runs/cancel|jobs/delete)$")
-HOP = {"connection", "keep-alive", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade", "host", "authorization", "content-length"}
+UPSTREAM = "X-Walk-Upstream"
+HOP = {"x-walk-upstream", "connection", "keep-alive", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade", "host", "authorization", "content-length"}
 
 
 def unquote_part(p):
@@ -87,10 +88,19 @@ def texts(body):
 
 
 class Upstream:
-    def __init__(self, origin, token):
-        self.origin, self.token = origin.rstrip("/"), token
+    def __init__(self, origin, token, siblings=False):
+        self.origin, self.token, self.siblings = origin.rstrip("/"), token, siblings
         u = urllib.parse.urlsplit(self.origin)
         self.https, self.netloc = u.scheme == "https", u.netloc
+
+    def pick(self, origin):
+        if not origin:
+            return self
+        u = urllib.parse.urlsplit(origin)
+        domain = self.netloc.partition(".")[2]
+        if self.siblings and domain and u.scheme == "https" and (u.hostname or "").endswith("." + domain):
+            return Upstream(f"https://{u.netloc}", self.token)
+        raise ValueError(f"an upstream outside the App domain: {u.netloc or origin}")
 
     def connect(self):
         if self.https:
@@ -254,24 +264,10 @@ class LoopbackServer(http.server.ThreadingHTTPServer):
     address_family = socket.AF_INET6
 
 
-BUILT_APP_HEADER = "X-Walk-Built-App"
-
-
-def built_app_host(app_host, host):
-    host = str(host or "").lower()
-    tail = app_host.lower().rsplit("-", 1)[-1]
-    return host if host.endswith("-" + tail) and re.fullmatch(r"[a-z0-9.-]+", host) else None
-
-
 class WalkProxy:
     def __init__(self, upstream, policy=lambda m, p, b, q="": None, extra=None, bare=lambda p: False):
         self.up, self.policy, self.refused, self.extra, self.bare = upstream, policy, [], extra or {}, bare
         proxy = self
-
-        def upstream_for(header):
-            host = built_app_host(upstream.netloc, header) if header else None
-            return Upstream(f"https://{host}", upstream.token) if host and upstream.https else upstream
-        self.upstream_for = upstream_for
 
         class Handler(http.server.BaseHTTPRequestHandler):
             protocol_version = "HTTP/1.1"
@@ -300,6 +296,7 @@ class WalkProxy:
                 enc = self.headers.get("Content-Encoding", "identity").lower()
                 why = f"an encoded body ({enc})" if body and enc not in ("", "identity") else None
                 try:
+                    up = proxy.up.pick(self.headers.get(UPSTREAM))
                     why = why or proxy.policy(self.command, path, body, query)
                 except Exception as e:
                     why = f"a request the proxy could not check: {str(e)[:160]}"
@@ -313,9 +310,8 @@ class WalkProxy:
                     self.end_headers()
                     self.wfile.write(data)
                     return
-                headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() != BUILT_APP_HEADER.lower() and k.lower() not in {x.lower() for x in proxy.extra}}
+                headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() not in {x.lower() for x in proxy.extra}}
                 headers.update({} if proxy.bare(path) else proxy.extra)
-                up = proxy.upstream_for(self.headers.get(BUILT_APP_HEADER))
                 headers["Authorization"] = f"Bearer {up.token()}"
                 headers["Content-Length"] = str(len(body))
                 c = up.connect()
@@ -325,8 +321,8 @@ class WalkProxy:
                 for k, v in r.getheaders():
                     if k.lower() in HOP:
                         continue
-                    if k.lower() == "location" and v.startswith(proxy.up.origin):
-                        v = proxy.origin + v[len(proxy.up.origin):]
+                    if k.lower() == "location" and up is proxy.up and v.startswith(up.origin):
+                        v = proxy.origin + v[len(up.origin):]
                     self.send_header(k, v)
                 self.send_header("Connection", "close")
                 self.end_headers()
@@ -393,9 +389,9 @@ def app_policy(method, path, body, query="", catalog=None):
 def start_walk(host, app, token, catalog=None):
     up = Upstream(host, token)
     ledger = GrantLedger(up)
-    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token), lambda m, p, b, q="": app_policy(m, p, b, q, catalog), {NO_PERSON_GRANTS: "1"}, lambda p: bool(APP_CATALOG_ROUTES.match(p)))
+    return ledger, WalkProxy(up, host_policy(ledger)), WalkProxy(Upstream(app, token, True), lambda m, p, b, q="": app_policy(m, p, b, q, catalog), {NO_PERSON_GRANTS: "1"}, lambda p: bool(APP_CATALOG_ROUTES.match(p)))
 
 
 def child_env(base, host_proxy, app_proxy, **extra):
     env = {k: v for k, v in base.items() if not SECRET_NAME.search(k)}
-    return {**env, **extra, "WALK_TOKEN": PLACEHOLDER_TOKEN, "WALK_HOST": host_proxy.origin, "WALK_APP": app_proxy.origin}
+    return {**env, **extra, "WALK_TOKEN": PLACEHOLDER_TOKEN, "WALK_HOST": host_proxy.origin, "WALK_APP": app_proxy.origin, "WALK_APPS_DOMAIN": app_proxy.up.netloc.partition(".")[2]}

@@ -19,3 +19,7 @@ def test_must_fail_already_done_with_sha_off_the_branch():
 
 def test_must_keep_already_done_with_ancestor_sha_and_count():
     assert rc.check("req1163", "ALREADY-DONE at %s, 38 passed" % HEAD, ref="HEAD", repo=str(ROOT)) == []
+
+
+def test_must_accept_sha_prefix_of_twelve_digits():
+    assert rc.check("req1163", "ALREADY-DONE at 123456789012, 38 passed") == []

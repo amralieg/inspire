@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, builtPage } from '../mvp_build.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
 test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
@@ -25,10 +25,18 @@ test('verdict329 matches the exact label, not a substring', () => {
   assert.equal(verdict329(['plan tier'], 'plan_tier').ok, true);
   assert.equal(verdict329(['plan tier extra'], 'plan_tier').ok, false);
 });
+test('verdict329 takes a wizard pick or a missing setting and names why it fails', () => {
+  assert.equal(verdict329(['plan tier'], '@picked:plan_tier').ok, true);
+  assert.match(verdict329(['plan tier'], null).evidence, /no group_by setting/);
+});
 test('verdict329 accepts a real column whose name starts with all or global', () => {
   assert.equal(verdict329(['allocation'], 'allocation').ok, true);
   assert.equal(verdict329(['global region'], 'global_region').ok, true);
   assert.equal(verdict329([], 'allocation').ok, false);
+});
+test('verdict329 on a build made with all groups wants no group_by column in the built App', () => {
+  assert.equal(verdict329([], 'all').ok, true);
+  assert.equal(verdict329(['status'], 'all').ok, false);
 });
 test('the walk never picks a multi-column or recommended grouping', () => {
   assert.equal(pickGrouping([{ id: 'all' }, { id: 'region', rec: true }, { id: 'region,store' }], ''), undefined);
@@ -38,8 +46,35 @@ test('the walk never picks a multi-column or recommended grouping', () => {
 test('the walk picks a use case title, never the Select all header', () => {
   assert.equal(useCaseTitle(['Select all', 'Select Churn risk by plan', 'Select Store demand']), 'Churn risk by plan');
   assert.equal(useCaseTitle(['Select all']), '');
+  assert.equal(useCaseTitle(['Select all', 'Select Churn risk by plan', 'Select Store demand'], ['', 'Open MVP', 'Build MVP']), 'Store demand');
   const list = [{ id: 7, name: 'Churn risk', user_use_case_name: 'Churn risk by plan' }, { id: 9, use_case_name: 'Store demand' }];
   assert.equal(findUseCase(list, 'Churn risk by plan').id, 7);
   assert.equal(findUseCase(list, 'Store demand').id, 9);
   assert.equal(findUseCase(list, 'all'), undefined);
+});
+
+import { finishedSessions, useCaseList } from '../walk432.mjs';
+test('finishedSessions keeps only finished runs, newest first, capped; the session list carries no use case count', () => {
+  const body = { sessions: [{ session_id: '3', processing_status: 'running' }, { session_id: '2', processing_status: 'Done' }, { id: '1', processing_status: 'done' }, { processing_status: 'done' }] };
+  assert.deepEqual(finishedSessions(body), ['2', '1']);
+  assert.deepEqual(finishedSessions(body, 1), ['2']);
+  assert.deepEqual(finishedSessions([{ session_id: '9' }]), []);
+  assert.deepEqual(useCaseList({ usecases: [{ id: 1 }] }), [{ id: 1 }]);
+  assert.deepEqual(useCaseList(null), []);
+});
+
+test('REQ-329: the built App filters are read for the page of the walked use case, else its first page', () => {
+  const app = { pages: [{ id: 'p1', use_case_id: 'AI1UC001' }, { id: 'ai083uc007', use_case_id: 'AI083UC007' }] };
+  assert.equal(builtPage(app, 'AI083UC007'), 'ai083uc007');
+  assert.equal(builtPage(app, 'AI9UC009'), 'p1');
+  assert.equal(builtPage(null, 'AI083UC007'), '');
+});
+test('REQ-288 walks open the built App page listed by /api/app, not a fixed use case route', async () => {
+  const fs = await import('node:fs');
+  const dir = new URL('../', import.meta.url);
+  const fixed = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs') && /#\/ai\d+uc\d+/i.test(fs.readFileSync(new URL(f, dir), 'utf8')));
+  assert.deepEqual(fixed, []);
+  const src = fs.readFileSync(new URL('../mvpwalk288.mjs', import.meta.url), 'utf8');
+  assert.match(src, /appPage\(context/);
+  assert.match(src, /ackMvpNotice\(page\)/);
 });

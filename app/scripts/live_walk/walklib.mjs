@@ -36,17 +36,18 @@ export function withBearer(url, appHost, headers, token) {
   return new URL(url).host === appHost ? { ...headers, Authorization: `Bearer ${token}` } : headers;
 }
 
-export function viaProxy(url, appOrigin) {
-  const u = new URL(url);
-  if (u.host === new URL(appOrigin).host || !u.hostname.endsWith('.databricksapps.com')) return null;
-  return { url: `${appOrigin}${u.pathname}${u.search}`, headers: { 'X-Walk-Built-App': u.hostname } };
+export async function ackMvpNotice(page) {
+  const notice = page.locator('[data-mvp-notice]').first();
+  if (!(await notice.isVisible().catch(() => false))) return false;
+  await notice.locator('[data-mvp-ack]').check();
+  await notice.locator('[data-mvp-continue]').click();
+  await notice.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+  return true;
 }
 
-export async function appGet(base, path) {
-  const built = viaProxy(`${base}${path}`, APP);
-  const r = await fetch(built ? built.url : `${base}${path}`, { headers: { ...(built?.headers || {}), Authorization: `Bearer ${currentToken()}` }, redirect: 'manual' });
-  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
-  return { status: r.status, json, text };
+export function viaAppProxy(url, app = APP, domain = process.env.WALK_APPS_DOMAIN || '') {
+  const u = new URL(url);
+  return app && domain && u.protocol === 'https:' && u.hostname.endsWith(`.${domain}`) ? { url: `${app}${u.pathname}${u.search}`, headers: { 'X-Walk-Upstream': u.origin } } : null;
 }
 
 export function signedInState(env = process.env, exists = existsSync) {
@@ -64,10 +65,10 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     ...(signedInState() ? { storageState: signedInState() } : {}),
   });
   await context.route('**/*', async (route) => {
-    const req = route.request(); const built = viaProxy(req.url(), APP);
-    if (!built) return route.continue({ headers: withBearer(req.url(), appHost, req.headers(), currentToken()) });
-    const { host, ...rest } = req.headers();
-    await route.fulfill({ response: await route.fetch({ url: built.url, headers: { ...rest, ...built.headers, Authorization: `Bearer ${currentToken()}` }, maxRedirects: 0 }) });
+    const req = route.request(); const via = viaAppProxy(req.url());
+    if (!via) return route.continue({ headers: withBearer(req.url(), appHost, req.headers(), currentToken()) });
+    const response = await context.request.fetch(via.url, { method: req.method(), headers: { ...req.headers(), ...via.headers }, data: req.postDataBuffer() || undefined, maxRedirects: 0 }).catch(() => null);
+    return response ? route.fulfill({ response }) : route.abort('connectionfailed');
   });
   await context.addInitScript((t) => { try { if (!localStorage.getItem('inspire_theme')) localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
   const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };
@@ -103,17 +104,6 @@ export function since(log, m) {
 export async function settle(page, ms = 1500) {
   await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(ms);
-}
-
-export async function showScreen(page) {
-  const ack = page.locator('[data-mvp-ack]').first();
-  if (await ack.waitFor({ timeout: 8000 }).then(() => true, () => false)) {
-    await ack.check();
-    await page.locator('[data-mvp-continue]').first().click();
-    await page.locator('[data-mvp-continue]').first().waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
-  }
-  const screen = page.locator('[data-mode-switch] [data-mode="screen"]').first();
-  if (await screen.count()) await screen.click();
 }
 
 export function results(out, meta) {

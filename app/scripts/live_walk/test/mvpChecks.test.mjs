@@ -168,3 +168,31 @@ test('B05 REQ-355: the banner reading "queued" for another use case does not fai
   assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Match Duplicate Customer Records' }).rag, 'FAIL'); // names the opened use case itself
   assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
 });
+
+import { startBlockedReason } from '../mvpChecks.mjs';
+test('startBlockedReason names the wizard alert when the build button stays disabled, and is empty when it is enabled', () => {
+  const alerts = ['App reads the data: go/inspire cannot manage the warehouse\nApp cannot be built: Needs access go/inspire does not have on the SQL warehouse.'];
+  assert.match(startBlockedReason({ disabled: true, alerts }), /cannot manage the warehouse App cannot be built/);
+  assert.equal(startBlockedReason({ disabled: false, alerts }), '');
+  assert.match(startBlockedReason({ disabled: true, alerts: ['', ' '] }), /named no reason/);
+});
+import { verdict1635 } from '../mvpChecks.mjs';
+test('verdict1635 passes only when the dialog has no Add vibe button and Rebuild posts the typed text', () => {
+  const typed = 'Use Global grouping';
+  const post = [{ url: '/api/inspire/implement/submit?x=1', body: JSON.stringify({ vibe: typed }) }];
+  assert.equal(verdict1635({ buttons: ['Rebuild', 'Close'], typed, posts: post }).ok, true);
+  assert.equal(verdict1635({ buttons: ['Add vibe', 'Rebuild'], typed, posts: post }).ok, false);
+  assert.equal(verdict1635({ buttons: ['Rebuild'], typed, posts: [{ url: '/api/inspire/implement/submit', body: '{}' }] }).ok, false);
+  assert.match(verdict1635({ buttons: ['+ Add', 'Rebuild'], typed, posts: post }).evidence, /still shows/);
+});
+
+import { verdict1640 } from '../mvpChecks.mjs';
+test('verdict1640 passes only when Next reaches the build button and no drawer opened by itself', () => {
+  assert.equal(verdict1640({ steps: ['Data', 'Where'], reachedStart: true }).ok, true);
+  const popped = verdict1640({ selfOpened: ['Data'], steps: ['Data'], reachedStart: true });
+  assert.equal(popped.ok, false);
+  assert.match(popped.evidence, /opened by itself after Next on "Data"/);
+  assert.equal(verdict1640({ steps: ['Data'], reachedStart: false }).ok, false);
+  assert.match(verdict1640({ steps: ['Data'], reachedStart: true, cleared: ['Goal sentence ""', 'Decision owner ""'] }).evidence, /left Goal sentence "", Decision owner ""$/);
+  assert.match(verdict1640({ steps: ['How to build', 'Data & results'], reachedStart: true, choice: 'advanced' }).evidence, /^with How to build "advanced", Next moved through 2 steps \("How to build", "Data & results"\)/);
+});
