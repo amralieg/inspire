@@ -49,6 +49,12 @@ class RcE2e(unittest.TestCase):
                     v = extra[i + 1]
                     self.assertTrue(v.startswith("{") or v in (row, "build", "rebuild", "start", "review", "hz14"), (row, x, v))
 
+    def test_req1540_walk_is_given_the_use_case_id_with_its_title(self):
+        script, extra = rc_e2e.WALKS["REQ-1540"]
+        self.assertEqual(script, "walk1540.mjs")
+        self.assertEqual(extra[extra.index("--uc-id") + 1], "{uc_id}")
+        self.assertEqual(extra[extra.index("--uc") + 1], "{uc}")
+
     def test_wizard_drawer_and_vibe_text_box_rows_are_walked_by_mvp_build(self):
         rows = rc_e2e.scope_rows()
         for r, phase in (("REQ-1640", "build"), ("REQ-1635", "rebuild")):

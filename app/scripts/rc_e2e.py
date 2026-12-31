@@ -36,7 +36,7 @@ WALKS = {
     "REQ-1548": FULL_E2E,
     "REQ-1549": ("walkNW5.mjs", ["--row", "REQ-1549", *SESSION]),
     "REQ-1552": ("walk1552.mjs", SESSION),
-    "REQ-1540": ("walk1540.mjs", [*SESSION, "--uc", "{uc}"]),
+    "REQ-1540": ("walk1540.mjs", [*SESSION, "--uc", "{uc}", "--uc-id", "{uc_id}"]),
     "REQ-1541": ("walk1541.mjs", SESSION),
     "REQ-1537": ("walkreq1537.mjs", SESSION),
     "REQ-1538": ("walkNW5.mjs", ["--row", "REQ-1538", "--pdf", "{pdf}"]),
