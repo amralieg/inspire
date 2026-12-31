@@ -43,11 +43,11 @@ def _attempts(ns, monkeypatch, spec):
 def test_the_fault_fails_only_the_first_attempt_and_the_repair_round_rebuilds_with_a_smaller_query(fresh_ns, monkeypatch):
     status, calls, repairs = _attempts(fresh_ns, monkeypatch, {"test_fault": True})
     assert status == "built"
-    assert repairs == [fresh_ns["IMPLEMENT_TEST_FAULT"]]
+    assert repairs == ["result too large"]
     assert len(calls) == 1 and calls[0]["kind"] == "smaller_query"
 
 
-@pytest.mark.parametrize("spec", [{}, {"test_fault": False}])
+@pytest.mark.parametrize("spec", [{}, {"test_fault": False}, {"test_fault": "yes"}])
 def test_without_the_flag_the_first_attempt_builds_with_no_repair_round(fresh_ns, monkeypatch, spec):
     status, calls, repairs = _attempts(fresh_ns, monkeypatch, spec)
     assert (status, calls, repairs) == ("built", [None], [])

@@ -31950,7 +31950,6 @@ IMPLEMENT_RETABLE_STEP = "only tables with the same columns changed: go/inspire 
 IMPLEMENT_RETABLE_REFUSED = "go/inspire could not point the built notebook at the swapped source tables by itself, because {why}, so Genie rebuilds it"
 IMPLEMENT_RETABLE_MISSED = ("go/inspire pointed the notebook at {tables} with no rebuild, but its run could not find a column it reads there, "
                             "so Genie rebuilds it for the new table: {error}")
-IMPLEMENT_TEST_FAULT = "the spec's test_fault flag failed the first attempt on purpose: the result is too large"
 IMPLEMENT_RETABLE_REBUILD = "pointing the notebook at the new table did not work, so Genie rebuilds it for that table"
 IMPLEMENT_RETABLE_PART_REFUSED = "go/inspire could not point it at the swapped source tables by itself, because {why}, so Genie rebuilds it"
 IMPLEMENT_RETABLE_PART_MISSED = "go/inspire could not point it at {tables} with no Genie round, so Genie rebuilds it: {error}"
@@ -62528,14 +62527,12 @@ class JobLauncher:
 
     def _implement_attempts(self, target: dict, uc_id: str, key: tuple) -> str:
         inflight, history, transport = {}, [], []
-        fault = validate_implement_spec(implement_stored_spec(target.get("spec_json") or {}))[0].get("test_fault")
         attempt = 0
         while attempt < IMPLEMENT_BUILD_ATTEMPTS:
             attempt += 1
             inflight = {}
             try:
-                if fault and attempt == 1:
-                    raise ImplementNotebookFailed(IMPLEMENT_TEST_FAULT)
+                if attempt == 1 and (target.get("spec_json") or {}).get("test_fault") is True: raise ImplementNotebookFailed("result too large")
                 return self._implement_one_locked(dict(target, _implement_repair=history[-1]) if history else target, key, inflight)
             except Exception as error:
                 if isinstance(error, ImplementBlocked):
