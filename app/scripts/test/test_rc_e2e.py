@@ -242,6 +242,14 @@ class RcE2e(unittest.TestCase):
         rows = {s["row"]: s["profile"] for s in steps if s["kind"] == "walk"}
         self.assertEqual((rows["REQ-1591"], rows["REQ-1572"]), ("my-gcp", "my-gcp"))
 
+    def test_walks_that_read_the_built_session_run_on_the_profile_of_the_build_walk(self):
+        for cfg in ({}, {"my-aws": {"nm_scope": "s"}}):
+            rows = {s["row"]: s["profile"] for s in rc_e2e.plan("v1.6.3-rc.5", cfg) if s["kind"] == "walk"}
+            for r, dep in rc_e2e.AFTER.items():
+                self.assertEqual(rows[r], rows[dep], r)
+        self.assertEqual(set(rc_e2e.AFTER), {"REQ-067", "REQ-1549", "REQ-1558"})
+        self.assertEqual(set(rc_e2e.AFTER.values()), {"REQ-199"})
+
     def test_rows_that_read_a_sample_data_run_get_the_run_id_of_their_own_profile(self):
         steps = rc_e2e.plan("v1.6.3-rc.5", {"my-gcp": {"nm_scope": "s", "demo_run": "77"}})
         for s in steps:
