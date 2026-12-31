@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
-import { afterOpenedRun, holdForOpenedRun } from '../lib/openedRunGate';
+import { holdForOpenedRun } from '../lib/openedRunGate';
 import { sortMarker } from '../lib/sortMarker';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
@@ -139,7 +139,7 @@ import DemoNote from '../components/DemoNote';
 import { readOnlyReason } from '../lib/showcase';
 import { ARCHIVE_VIEWS, archiveKeyOf, inArchiveView, loadArchiveMap, toggledArchive } from '../lib/useCaseArchive';
 import QualityGateDrops from '../components/QualityGateDrops';
-import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
+import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError, takePrefetched } from '../lib/apiClient';
 import MatchResultsPanel from '../components/match/MatchResultsPanel';
 import { INSPIRE_ENTRY, RESULTS_PENDING_TEXT, noResultsText, resultsReadFailure, reviewLinkText } from '../lib/runPages';
 import ResultsNav, { ResultsTabs, resultsPanel } from '../components/results/ResultsNav';
@@ -562,8 +562,8 @@ export default function ResultsPage({
   useEffect(() => {
     if (autoLoaded.current || !inspireDb || !warehouseId) return;
     autoLoaded.current = true;
-    if (propSessionId && !linkRef.current) { setSelectedSessionId(propSessionId); loadResults(propSessionId).finally(() => releaseOpened?.()); } // the opened run reads first; the list fills in after it
-    afterOpenedRun().then(() => handleLoadSessions(true));
+    if (propSessionId && !linkRef.current) { setSelectedSessionId(propSessionId); loadResults(propSessionId).finally(() => releaseOpened?.()); } // the opened run reads first; the list fills in beside it
+    handleLoadSessions(true);
     if (linkRef.current) openLinkedRun(linkRef.current);
   }, [inspireDb, warehouseId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -653,9 +653,10 @@ export default function ResultsPage({
         warehouse_id: warehouseId,
       });
       if (sid) q.set('session_id', sid);
-      const usecasesRead = apiFetch(`/api/inspire/usecases?${q}`).then((ucData) => (ucData.usecases?.length > 0 ? ucData.usecases : null), () => null);
+      const firstRead = async (url) => (await takePrefetched(url)) || apiFetch(url);
+      const usecasesRead = firstRead(`/api/inspire/usecases?${q}`).then((ucData) => (ucData.usecases?.length > 0 ? ucData.usecases : null), () => null);
       // Try final results_json first
-      const data = await apiFetch(`/api/inspire/results?${q}`);
+      const data = await firstRead(`/api/inspire/results?${q}`);
       if (data.results) {
         // Await usecases before committing results so the first paint includes notebook_path / genie fields from __inspire_usecases when present.
         const loadedUsecases = await usecasesRead;

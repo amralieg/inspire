@@ -240,3 +240,14 @@ export function preloadLanding(hash, pages) {
   const load = page && Object.hasOwn(pages, page) ? pages[page] : null;
   return load ? load() : null;
 }
+
+export function openedRunReads(hash, storage) {
+  const link = hashLink(hash);
+  if (!link || link.page !== REVIEW_TAB || !link.sessionId || link.useCaseId || link.valid === false) return [];
+  const inspireDatabase = storage.getItem('db_inspire_database');
+  const warehouseId = storage.getItem('db_warehouse_id');
+  if (!inspireDatabase || !warehouseId) return [];
+  const q = new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId });
+  q.set('session_id', link.sessionId);
+  return [`/api/inspire/results?${q}`, `/api/inspire/usecases?${q}`];
+}

@@ -31,11 +31,11 @@ test('REQ-1539: opening a session reads its use cases beside its results, not af
   } finally { await ui.close(); }
 });
 
-test('REQ-1539: an opened session reads the run list and the portfolio only after its own results and use cases', async () => {
+test('REQ-1539: an opened session reads the portfolio only after its own results and use cases', async () => {
   const early = [];
   let answered = false;
   const ui = await openUi('results', {}, '', { mount: (app) => {
-    app.use((req, _res, next) => { if (!answered && /^\/api\/inspire\/(sessions|portfolio)\b/.test(req.path)) early.push(req.path); next(); });
+    app.use((req, _res, next) => { if (!answered && /^\/api\/inspire\/portfolio\b/.test(req.path)) early.push(req.path); next(); });
     app.get('/api/inspire/results', (_req, res) => setTimeout(() => { answered = true; res.json({ results: RESULTS, found: true }); }, 1500));
   } });
   try {
