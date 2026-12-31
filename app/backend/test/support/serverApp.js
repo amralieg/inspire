@@ -426,7 +426,7 @@ async function stubFetch(url, opts = {}) {
   if (u.pathname === '/api/2.1/jobs/runs/get-output' && state.runOutputs) {
     const rid = u.searchParams.get('run_id');
     const parent = state.runStates && state.runStates[rid];
-    if (parent && typeof parent === 'object' && (parent.tasks || []).length > 1) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: 'Retrieving the output of runs with multiple tasks is not supported. Please retrieve the output of each individual task run instead.' }, 400);
+    if (parent && typeof parent === 'object' && (parent.tasks || []).length > (state.parentRefusesSingle ? 0 : 1)) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: 'Retrieving the output of runs with multiple tasks is not supported. Please retrieve the output of each individual task run instead.' }, 400);
     const out = state.runOutputs[rid];
     return out ? json(out) : json({ error_code: 'RESOURCE_DOES_NOT_EXIST', message: 'no output' }, 404);
   }

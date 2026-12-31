@@ -55,3 +55,12 @@ test('a single-task run keeps reading its output directly (must-keep)', async ()
   assert.equal(got.status, 200, got.text.slice(0, 300));
   assert.equal(got.data.notebook_output.result, 'only');
 });
+
+test('the platform refuses the parent run even when it holds one task, so the output is read from that task run (REQ-1596)', async () => {
+  S.reset({ notebookPresent: true, runStates: {}, parentRefusesSingle: true, runOutputs: { 8821: { notebook_output: { result: 'solo' } } } });
+  await launch(821);
+  S.state.runStates[821] = { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', tasks: [task(8821, 'SUCCESS')] };
+  const got = await S.request('GET', '/api/run/821/output', { person: PERSON });
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.notebook_output.result, 'solo');
+});
