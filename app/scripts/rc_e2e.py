@@ -52,6 +52,9 @@ HEALTH = ("hz14probe.mjs", ["hz14", "--"])
 CAP_MARK = "the cap is"
 CAP_WAIT = 60
 CAP_TRIES = 120
+RUNTIME = ("session", "uc", "uc_id")
+OPTIONAL = ("grouping",)
+STORE_SQL = "select s.session_id, u.use_case, u.id from {database}.__inspire_session s join {database}.__inspire_usecases u on u.session_id = s.session_id where s.processing_status = 'done' order by s.create_at desc, u.id limit 1"
 
 
 def scope_rows(path=SCOPE):
@@ -69,7 +72,7 @@ def app_name(tag):
     return "inspire-rc" + m.group(1) if m else "inspire-" + re.sub(r"[^a-z0-9]", "", tag.lower())
 
 
-def plan(tag, params, installer="install_release.py", release="release", assets="assets"):
+def plan(tag, cfg, installer="install_release.py", release="release", assets="assets"):
     app = app_name(tag)
     steps = [{"kind": "build", "profile": PROFILES[0], "row": "-", "argv": [t for c in build_cmds(tag, assets, release) for t in (*c, "&&")][:-1]}]
     for p in PROFILES:
@@ -81,6 +84,8 @@ def plan(tag, params, installer="install_release.py", release="release", assets=
     for i, row in enumerate([*own, "E2E"]):
         script, extra = FULL_E2E if row == "E2E" else WALKS[row]
         p = PROFILES[i % len(PROFILES)]
+        if "{nm_scope}" in extra:
+            p = next((q for q in PROFILES if cfg.get(q, {}).get("nm_scope")), p)
         steps.append({"kind": "walk", "profile": p, "row": row, "argv": walk_argv(p, app, script, extra)})
     return steps
 
@@ -116,17 +121,37 @@ def walk_argv(profile, app, script, extra):
 
 
 def fill(argv, values):
-    return [re.sub(r"\{(\w+)\}", lambda m: str(values.get(m.group(1), m.group(0))), a) for a in argv]
+    out = []
+    for i, a in enumerate(argv):
+        if a.startswith("--") and i + 1 < len(argv) and argv[i + 1] in {"{%s}" % k for k in OPTIONAL if k not in values}:
+            continue
+        if a in {"{%s}" % k for k in OPTIONAL if k not in values}:
+            continue
+        out.append(re.sub(r"\{(\w+)\}", lambda m: str(values.get(m.group(1), m.group(0))), a))
+    return out
 
 
-def step_values(step, cfg, app):
-    vals = {**cfg.get("all", {}), **cfg.get(step["profile"], {})}
+def step_values(step, cfg, app, store=None):
+    vals = {**(store or {}).get(step["profile"], {}), **cfg.get("all", {}), **cfg.get(step["profile"], {})}
     vals.setdefault("app", app)
     return {**vals, "app_url": fill([str(vals.get("app_url", "{app_url}"))], vals)[0]}
 
 
-def unresolved(argv):
-    return sorted({m for a in argv for m in re.findall(r"\{(\w+)\}", a)})
+def unresolved(argv, vals=None, runtime=False):
+    keys = sorted({m for a in argv for m in re.findall(r"\{(\w+)\}", a)})
+    ready = runtime and vals and vals.get("warehouse") and vals.get("database")
+    return [k for k in keys if not (ready and k in RUNTIME)]
+
+
+def resolve_store(profile, vals, runner=subprocess.run):
+    body = {"warehouse_id": vals["warehouse"], "statement": STORE_SQL.format(database=vals["database"]), "wait_timeout": "50s"}
+    done = runner(["databricks", "--profile", profile, "api", "post", "/api/2.0/sql/statements", "--json", json.dumps(body)], capture_output=True, text=True)
+    try:
+        res = json.loads(done.stdout)
+        row = res["result"]["data_array"][0]
+    except (ValueError, KeyError, IndexError, TypeError):
+        return {}
+    return dict(zip(RUNTIME, (row[0], row[1], row[2])))
 
 
 def run_walk(step, values, out, runner=subprocess.run, sleep=time.sleep):
@@ -151,16 +176,18 @@ def main(argv=None):
     ap.add_argument("--jobs", type=int, default=2)
     a = ap.parse_args(argv)
     cfg = json.loads(pathlib.Path(a.config).read_text()) if a.config else {}
-    steps = plan(a.tag, cfg.get("all", {}), a.installer, a.release or "release")
+    steps = plan(a.tag, cfg, a.installer, a.release or "release")
     rows = [s["row"] for s in steps if s["kind"] == "walk"]
     covered = len([r for r in scope_rows() if r in rows or WALKS[r] == FULL_E2E])
     if a.dry_run:
         blocked = 0
         for s in steps:
             shown = s["argv"] if s["kind"] == "build" else fill(s["argv"], step_values(s, cfg, app_name(a.tag)))
-            miss = [] if s["kind"] == "build" else unresolved(shown)
+            vals = step_values(s, cfg, app_name(a.tag))
+            miss = [] if s["kind"] == "build" else unresolved(shown, vals, True)
+            late = [] if s["kind"] == "build" else [k for k in unresolved(shown) if k not in miss]
             blocked += bool(miss)
-            print(f"{s['kind']:7} {s['profile']:7} {s['row']:9} " + (("BLOCKED " + ",".join(miss) + " ") if miss else "") + " ".join(shown))
+            print(f"{s['kind']:7} {s['profile']:7} {s['row']:9} " + (("BLOCKED " + ",".join(miss) + " ") if miss else "") + (("RUNTIME " + ",".join(late) + " ") if late else "") + " ".join(shown))
         print(f"BLOCKED steps {blocked}")
         print("E2E walk also covers " + ",".join(r for r in scope_rows() if WALKS[r] == FULL_E2E))
         print(f"rows covered {covered}/{len(scope_rows())} plus E2E walk; profiles {','.join(PROFILES)}; nothing submitted")
@@ -174,7 +201,7 @@ def main(argv=None):
         if not ok:
             print("build\tmy-aws\t-\tFAIL")
             return 1
-        steps = plan(a.tag, cfg.get("all", {}), a.installer, a.release)
+        steps = plan(a.tag, cfg, a.installer, a.release)
     table = []
     for kind in ("install", "health"):
         for s in (x for x in steps if x["kind"] == kind):
@@ -191,10 +218,15 @@ def main(argv=None):
     if any(v != "PASS" for _, _, _, v in table):
         print("\n".join("\t".join(t) for t in table))
         return 1
+    store = {}
+    for p in PROFILES:
+        v = step_values({"profile": p}, cfg, app_name(a.tag))
+        if v.get("warehouse") and v.get("database") and not all(k in v for k in RUNTIME):
+            store[p] = resolve_store(p, v)
     with concurrent.futures.ThreadPoolExecutor(a.jobs * len(PROFILES)) as pool:
         futs = []
         for s in (x for x in steps if x["kind"] == "walk"):
-            vals = step_values(s, cfg, app_name(a.tag))
+            vals = step_values(s, cfg, app_name(a.tag), store)
             miss = unresolved(fill(s["argv"], vals))
             if miss:
                 table.append(("walk", s["profile"], s["row"], "BLOCKED " + ",".join(miss)))

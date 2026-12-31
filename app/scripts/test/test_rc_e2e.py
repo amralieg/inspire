@@ -46,6 +46,33 @@ class RcE2e(unittest.TestCase):
         self.assertIn("https://inspire-rc5-1.example", [l for l in out.splitlines() if l.startswith("health") and "my-aws" in l][0])
         self.assertIn("BLOCKED", [l for l in out.splitlines() if l.startswith("install") and "my-gcp" in l][0])
 
+    def test_grouping_is_dropped_when_unset_and_kept_when_set(self):
+        argv = rc_e2e.WALKS["REQ-199"][1]
+        self.assertNotIn("--grouping", rc_e2e.fill(argv, {"uc": "u"}))
+        self.assertEqual(rc_e2e.fill(argv, {"grouping": "g"})[-2:], ["--grouping", "g"])
+
+    def test_session_and_use_case_resolve_from_the_store_at_run_time(self):
+        import types, json
+        seen = []
+        def runner(argv, **kw):
+            seen.append(argv)
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps({"result": {"data_array": [["9", "Title", "AI001UC001"]]}}))
+        got = rc_e2e.resolve_store("p", {"warehouse": "w", "database": "c._inspire"}, runner=runner)
+        self.assertEqual(got, {"session": "9", "uc": "Title", "uc_id": "AI001UC001"})
+        self.assertIn("c._inspire.__inspire_session", seen[0][-1])
+        bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="denied")
+        self.assertEqual(rc_e2e.resolve_store("p", {"warehouse": "w", "database": "d"}, runner=bad), {})
+
+    def test_runtime_keys_block_only_without_a_store_to_read(self):
+        argv = ["x", "{session}", "{uc}", "{tables}"]
+        self.assertEqual(rc_e2e.unresolved(argv, {"warehouse": "w", "database": "d"}, True), ["tables"])
+        self.assertEqual(rc_e2e.unresolved(argv, {"warehouse": "w"}, True), ["session", "tables", "uc"])
+
+    def test_non_manager_rows_land_on_a_profile_that_has_the_scope(self):
+        steps = rc_e2e.plan("v1.6.3-rc.5", {"my-gcp": {"nm_scope": "s"}})
+        rows = {s["row"]: s["profile"] for s in steps if s["kind"] == "walk"}
+        self.assertEqual((rows["REQ-1591"], rows["REQ-1572"]), ("my-gcp", "my-gcp"))
+
     def test_walks_count_every_profile_toward_the_live_cap(self):
         argv = rc_e2e.walk_argv("my-aws", "inspire-rc5", "x.mjs", [])
         self.assertEqual([argv[i + 1] for i, t in enumerate(argv) if t == "--also-profile"], ["my-gcp", "my-uae"])
