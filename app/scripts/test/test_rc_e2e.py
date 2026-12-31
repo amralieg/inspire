@@ -183,6 +183,14 @@ class RcE2e(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             rc_e2e.grant_walk_tables("p", vals, "a", runner)
 
+    def test_walk_principal_gets_the_same_grants_on_the_walk_tables_only(self):
+        calls, runner = self.sql_runner([])
+        vals = {"warehouse": "w", "tables": "k.s.orders,k.s.items"}
+        sqls = rc_e2e.grant_walk_tables("p", vals, "inspire-rc11", runner, walker=True)
+        self.assertEqual(sqls, ["grant use catalog on catalog `k` to `walk-1`", "grant use schema on schema `k`.`s` to `walk-1`",
+                                "grant select on table `k`.`s`.`orders` to `walk-1`", "grant select on table `k`.`s`.`items` to `walk-1`"])
+        self.assertEqual(calls, sqls)
+
     def test_req330_passes_its_use_case_id(self):
         self.assertEqual(rc_e2e.WALKS["REQ-330"][1][:2], ["--uc-id", "{uc_id}"])
 
