@@ -15,3 +15,18 @@ test("C36-W8-01: opening a session id renders its Review once that session's res
     await ui.page.getByText('Predict churn').first().waitFor({ timeout: 10000 });
   } finally { await ui.close(); }
 });
+
+test('REQ-1539: opening a session reads its use cases beside its results, not after them', async () => {
+  let asked = null;
+  const usecasesAsked = new Promise((resolve) => { asked = resolve; });
+  const ui = await openUi('results', {}, '', { mount: (app) => {
+    app.get('/api/inspire/usecases', (_req, res) => { asked(); res.json({ usecases: [] }); });
+    app.get('/api/inspire/results', async (_req, res) => {
+      const first = await Promise.race([usecasesAsked.then(() => true), new Promise((r) => setTimeout(() => r(false), 4000))]);
+      if (first) res.json({ results: RESULTS, found: true });
+    });
+  } });
+  try {
+    await ui.page.getByText('Predict churn').first().waitFor({ timeout: 10000 });
+  } finally { await ui.close(); }
+});
