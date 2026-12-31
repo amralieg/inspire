@@ -13,11 +13,19 @@ SPEC.loader.exec_module(rc_e2e)
 class RcE2e(unittest.TestCase):
     def test_every_scope_row_maps_to_a_walk(self):
         rows = rc_e2e.scope_rows()
-        self.assertEqual(len(rows), 31)
+        self.assertEqual(len(rows), 33)
         self.assertEqual([r for r in rows if r not in rc_e2e.WALKS], [])
         for r in rows:
             script, extra = rc_e2e.WALKS[r]
             self.assertTrue((HERE / "live_walk" / script).is_file(), r)
+
+    def test_wizard_drawer_and_vibe_text_box_rows_are_walked_by_mvp_build(self):
+        rows = rc_e2e.scope_rows()
+        for r, phase in (("REQ-1640", "build"), ("REQ-1635", "rebuild")):
+            self.assertIn(r, rows)
+            script, extra = rc_e2e.WALKS[r]
+            self.assertEqual(script, "mvp_build.mjs")
+            self.assertEqual(extra[extra.index("--phase") + 1], phase)
 
     def test_plan_covers_rows_and_spreads_profiles_never_logfood(self):
         steps = rc_e2e.plan("v1.6.3-rc.4", {})
@@ -32,7 +40,7 @@ class RcE2e(unittest.TestCase):
         out = subprocess.run([sys.executable, str(HERE / "rc_e2e.py"), "--tag", "v1.6.3-rc.4", "--dry-run"], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("REQ-067", out.stdout)
-        self.assertIn("rows covered 31/31", out.stdout)
+        self.assertIn("rows covered 33/33", out.stdout)
 
     def test_unresolved_values_show_as_blocked_in_dry_run(self):
         import json, tempfile
