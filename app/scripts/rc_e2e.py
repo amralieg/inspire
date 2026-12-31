@@ -385,7 +385,7 @@ def main(argv=None, runner=subprocess.run):
                     pass
             vals = step_values(s, cfg, app_name(a.tag), store)
             miss = unresolved(fill(s["argv"], vals))
-            if "{unreadable}" in s["argv"] and s["profile"] in broken:
+            if s["profile"] in broken:
                 table.append(("walk", s["profile"], s["row"], "FAIL fixture: " + broken[s["profile"]]))
             elif miss:
                 table.append(("walk", s["profile"], s["row"], "BLOCKED " + ",".join(miss)))
