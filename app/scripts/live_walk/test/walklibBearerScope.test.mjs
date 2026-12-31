@@ -1,3 +1,4 @@
+import { mkdtempSync, readFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withBearer, signedInState, viaAppProxy, ackMvpNotice } from '../walklib.mjs';
@@ -49,4 +50,17 @@ test('REQ-330: a built App first-open MVP notice is ticked and continued before 
   assert.equal(await ackMvpNotice({ locator: () => el('[data-mvp-notice]') }), true);
   assert.deepEqual(calls, ['check [data-mvp-ack]', 'click [data-mvp-continue]', 'hidden']);
   assert.equal(await ackMvpNotice({ locator: () => el('[data-mvp-notice]', false) }), false);
+});
+
+test('REQ-329 REQ-1635 REQ-1589: every 4xx/5xx App response is kept in results.json with status, url, first 300 body characters and edge headers', async () => {
+  const { apiErrorEntry, results } = await import('../walklib.mjs?apierr');
+  const e = apiErrorEntry(403, 'POST', 'https://app.example/api/demo-data/start', 'x'.repeat(500), { 'x-databricks-org-id': '1', 'content-type': 'a', server: 'envoy' });
+  assert.equal(e.status, 403);
+  assert.equal(e.body.length, 300);
+  assert.deepEqual(e.edge, { 'x-databricks-org-id': '1', server: 'envoy' });
+  assert.deepEqual(apiErrorEntry(401, 'GET', 'https://app.example/x', '', { 'x-forwarded-access-token': 't', 'x-forwarded-email': 'a@b', 'x-request-id': 'r' }).edge, { 'x-request-id': 'r' });
+  const out = mkdtempSync(join(tmpdir(), 'wl-'));
+  const r = results(out, {});
+  r.save();
+  assert.ok(Array.isArray(JSON.parse(readFileSync(`${out}/results.json`, 'utf8')).apiErrors));
 });

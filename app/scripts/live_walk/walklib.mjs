@@ -82,7 +82,10 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
       const entry = `${r.status()} ${r.request().method()} ${u.pathname}`;
       log.badResponses.push(entry);
       // a refusal's own words (who was refused, which table) are the diagnosis; kept apart so the row line stays short
-      r.text().then((t) => { log.badBodies.push(`${entry} :: ${scrub(t).replace(/\s+/g, ' ').slice(0, 300)}`); }).catch(() => {});
+      r.text().then((t) => {
+        log.badBodies.push(`${entry} :: ${scrub(t).replace(/\s+/g, ' ').slice(0, 300)}`);
+        API_ERRORS.push(apiErrorEntry(r.status(), r.request().method(), r.url(), t, r.headers()));
+      }).catch(() => {});
     }
   });
   page.on('requestfailed', (r) => {
@@ -106,10 +109,17 @@ export async function settle(page, ms = 1500) {
   await page.waitForTimeout(ms);
 }
 
+const API_ERRORS = [];
+const EDGE_HEADER = /^(x-databricks-org-id|x-request-id|www-authenticate|server|via)$/i;
+export function apiErrorEntry(status, method, url, body, headers = {}) {
+  const edge = Object.fromEntries(Object.entries(headers).filter(([k]) => EDGE_HEADER.test(k)));
+  return { status, method, url: scrub(url), body: scrub(String(body || '')).replace(/\s+/g, ' ').slice(0, 300), edge };
+}
+
 export function results(out, meta) {
   mkdirSync(`${out}/shots`, { recursive: true });
   const r = { ...meta, app: APP, started: new Date().toISOString(), rows: [] };
-  r.save = () => { if (r.rows.some((x) => x.error || x.rag === 'FAIL')) process.exitCode = 1; r.finished = new Date().toISOString(); const { save, ...rest } = r; writeFileSync(`${out}/results.json`, JSON.stringify(rest, null, 1)); };
+  r.save = () => { if (r.rows.some((x) => x.error || x.rag === 'FAIL')) process.exitCode = 1; r.finished = new Date().toISOString(); const { save, ...rest } = r; rest.apiErrors = API_ERRORS; writeFileSync(`${out}/results.json`, JSON.stringify(rest, null, 1)); };
   return r;
 }
 
