@@ -49,3 +49,16 @@ export function barVerdict(label, ms, bar = BAR_MS) {
   return ms < bar ? { verdict: 'PASS', detail: `${label} ${ms} ms under ${bar} ms` } : { verdict: 'FAIL', detail: `${label} ${ms} ms is not under ${bar} ms` };
 }
 export const toRow = ({ verdict, detail }) => (verdict === 'PASS' ? { rag: 'PASS', detail } : verdict === 'UNPROVEN' ? { rag: 'AMBER', detail } : { error: detail });
+
+const STRATEGY_PLACEHOLDER = /\b(TODO|TBD|lorem|undefined|NaN|null)\b|\{\{.*?\}\}/i;
+const squash = (s) => String(s || '').replace(/\s+/g, ' ').toLowerCase();
+export function verdictStrategyDoc(text, useCaseNames) {
+  const t = String(text || ''); const flat = squash(t); const names = [...new Set((useCaseNames || []).map(squash).filter(Boolean))];
+  const need = Math.min(3, names.length); const found = names.filter((n) => flat.includes(n)).length;
+  const bad = [];
+  if (t.length <= 500) bad.push(`text is ${t.length} chars (needs over 500)`);
+  if (found < need) bad.push(`only ${found} of ${need} required use case names found`);
+  const ph = STRATEGY_PLACEHOLDER.exec(t); if (ph) bad.push(`placeholder text "${ph[0]}"`);
+  if (/genie code/i.test(t)) bad.push('contains "Genie Code"');
+  return { rag: bad.length ? 'FAIL' : 'PASS', error: bad.length ? `strategy doc content: ${bad.join('; ')}` : undefined };
+}
