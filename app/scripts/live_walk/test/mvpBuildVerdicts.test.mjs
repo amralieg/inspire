@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appPage, verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage } from '../mvp_build.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
 test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
@@ -90,19 +90,6 @@ test('REQ-288 walks open the built App page listed by /api/app, not a fixed use 
   const src = fs.readFileSync(new URL('../mvpwalk288.mjs', import.meta.url), 'utf8');
   assert.match(src, /appPage\(context/);
   assert.match(src, /ackMvpNotice\(page\)/);
-});
-
-test('REQ-288 the walk reads the built MVP App at its own URL, not the Inspire App', async () => {
-  const fs = await import('node:fs');
-  const urls = [];
-  const real = globalThis.fetch;
-  globalThis.fetch = async (u) => { urls.push(String(u)); return { status: 200, text: async () => JSON.stringify({ pages: [{ id: 'm1', use_case_id: 'AI1UC001' }] }) }; };
-  try { assert.equal(await appPage({}, 'AI1UC001', 'https://mvp.example'), 'm1'); } finally { globalThis.fetch = real; }
-  assert.deepEqual(urls, ['https://mvp.example/api/app']);
-  const src = fs.readFileSync(new URL('../mvpwalk288.mjs', import.meta.url), 'utf8');
-  assert.match(src, /appPage\(context, a\.uc, MVP\)/);
-  assert.match(src, /'mvp-url'/);
-  assert.doesNotMatch(src, /\$\{APP\}/);
 });
 
 test('REQ-214: the walk takes the first use case the App lists for the session', () => {

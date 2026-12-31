@@ -67,8 +67,8 @@ export function builtPage(app, useCaseId) {
   const pages = app?.pages || [];
   return String((pages.find((p) => norm(p.use_case_id) === norm(useCaseId)) || pages[0] || {}).id || '');
 }
-export async function appPage(context, useCaseId = '', base = APP) {
-  const id = builtPage((await appGet(base, '/api/app').catch(() => ({}))).json, useCaseId);
+export async function appPage(context, useCaseId = '') {
+  const id = builtPage(await context.request.get(`${APP}/api/app`).then((r) => r.json()).catch(() => null), useCaseId);
   if (!id) throw new Error('the built App lists no page at /api/app');
   return id;
 }
