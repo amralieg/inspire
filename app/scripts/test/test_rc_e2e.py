@@ -327,6 +327,63 @@ class RcE2e(unittest.TestCase):
             self.assertTrue((out / f"install_{p}.log").exists())
             self.assertTrue((out / f"health_{p}.log").exists())
 
+    def run_main(self, runner, grant=None):
+        import tempfile
+        from unittest import mock
+        out = pathlib.Path(tempfile.mkdtemp())
+        cfg = pathlib.Path(tempfile.mkdtemp()) / "c.json"
+        cfg.write_text(json.dumps({"all": {"user": "u", "warehouse": "w", "catalog": "c", "database": "d", "app_url": "http://a", "session": "s", "use_case": "uc"}}))
+        with mock.patch.object(rc_e2e, "grant_walk_tables", grant or (lambda *a, **k: [])), mock.patch.object(rc_e2e, "store_for", lambda *a, **k: {"app_session": True}), mock.patch.object(rc_e2e, "make_fixture", lambda *a, **k: True), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: False):
+            rc = rc_e2e.main(["--tag", "v1.6.3-rc.4", "--release", "rel", "--out", str(out), "--config", str(cfg), "--jobs", "4"], runner=runner)
+        return rc, [l.split("\t") for l in (out / "table.tsv").read_text().splitlines()] if (out / "table.tsv").exists() else None
+
+    def test_grant_failure_fails_that_profiles_walks_and_still_writes_the_table(self):
+        import types
+        bad = rc_e2e.PROFILES[0]
+        def grant(p, v, app, runner=None, walker=False):
+            if p == bad:
+                raise RuntimeError("secret inspire_walk/client_id missing")
+            return []
+        def runner(argv, **kw):
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        rc, table = self.run_main(runner, grant)
+        self.assertEqual(rc, 1)
+        walks = [t for t in table if t[0] == "walk"]
+        self.assertTrue([t for t in walks if t[1] == bad])
+        self.assertTrue(all(t[3].startswith("FAIL grant: secret") for t in walks if t[1] == bad))
+        self.assertTrue([t for t in walks if t[1] != bad and t[3] == "PASS"])
+
+    def test_after_walks_are_submitted_only_after_req_199_finishes_on_their_profile(self):
+        import types, threading, time
+        lock, events = threading.Lock(), []
+        def runner(argv, **kw):
+            text = " ".join(map(str, argv))
+            if "mvp_build.mjs" in text and "req199" in text:
+                time.sleep(0.4)
+                with lock:
+                    events.append(("end199", text))
+            elif any(f in text for f in ("req067", "req1549", "req1558")) and not any(k in text for k in ("install", "health")):
+                with lock:
+                    events.append(("after", text))
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        rc, table = self.run_main(runner)
+        kinds = [k for k, _ in events]
+        self.assertIn("after", kinds)
+        self.assertIn("end199", kinds)
+        self.assertLess(max(i for i, k in enumerate(kinds) if k == "end199"), kinds.index("after"))
+
+    def test_req_199_failing_still_yields_a_row_for_each_dependent_walk(self):
+        import types
+        def runner(argv, **kw):
+            text = " ".join(map(str, argv))
+            return types.SimpleNamespace(returncode=1 if "req199" in text else 0, stdout="", stderr="")
+        rc, table = self.run_main(runner)
+        self.assertEqual(rc, 1)
+        rows = {(t[1], t[2]) for t in table if t[0] == "walk"}
+        for dep in rc_e2e.AFTER:
+            self.assertTrue([r for r in rows if r[1] == dep], dep)
+        self.assertTrue([t for t in table if t[2] == "REQ-199" and t[3] == "FAIL"])
+
     def test_red_walk_is_not_retried_and_fails(self):
         import types, tempfile
         calls = []
