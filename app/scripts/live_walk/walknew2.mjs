@@ -256,7 +256,7 @@ step('REQ-1571', async ({ page }) => {
   const totals = [];
   for (let i = 0; i < 4; i += 1) {
     await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); if (i) await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('[data-run-value]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 6000);
+    await page.locator('[data-run-value]').first().waitFor({ timeout: 60000 }).catch(() => {}); await page.locator('[data-run-value-state="loading"]').first().waitFor({ state: 'detached', timeout: 60000 }).catch(() => {}); await settle(page, 6000);
     totals.push((await page.locator('[data-run-value]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim());
   }
   return verdict({ failures: judge1571(totals) }, `total ${totalOf(totals[0])} on 4 loads (first plus 3 reloads)`);
