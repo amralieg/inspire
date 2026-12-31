@@ -6,7 +6,7 @@
 // Writes ${out}/rows.txt: ROW <REQ> PROVEN|FAIL|NOT-TRIGGERED <evidence>.
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP, currentToken, appGet } from './walklib.mjs';
 import { openBuildMvp } from './buildMvp.mjs';
 import { wizardLoading } from './mvpChecks.mjs';
 import { findSession } from './walk432.mjs';
@@ -65,11 +65,6 @@ export function repairLine(text) {
   return m ? trim(m[0], 240) : '';
 }
 
-async function appGet(base, path) {
-  const r = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` }, redirect: 'manual' });
-  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
-  return { status: r.status, json };
-}
 
 export async function run(argv = process.argv.slice(2)) {
   const a = args(argv);

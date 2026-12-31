@@ -25,3 +25,13 @@ test('REQ-067: with no dialog and no switch nothing is clicked', async () => {
   await showScreen(page);
   assert.deepEqual(log, []);
 });
+
+import { viaProxy } from '../walklib.mjs';
+
+test('REQ-067 REQ-199: a built App on its own host is reached through the walk App origin with the built-App header', () => {
+  const app = 'http://[::1]:4000';
+  const got = viaProxy('https://inspire-mvp-x-7474654331476930.aws.databricksapps.com/api/filters?a=1', app);
+  assert.deepEqual(got, { url: 'http://[::1]:4000/api/filters?a=1', headers: { 'X-Walk-Built-App': 'inspire-mvp-x-7474654331476930.aws.databricksapps.com' } });
+  assert.equal(viaProxy('http://[::1]:4000/api/x', app), null);
+  assert.equal(viaProxy('https://example.com/x', app), null);
+});

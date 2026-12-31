@@ -36,6 +36,19 @@ export function withBearer(url, appHost, headers, token) {
   return new URL(url).host === appHost ? { ...headers, Authorization: `Bearer ${token}` } : headers;
 }
 
+export function viaProxy(url, appOrigin) {
+  const u = new URL(url);
+  if (u.host === new URL(appOrigin).host || !u.hostname.endsWith('.databricksapps.com')) return null;
+  return { url: `${appOrigin}${u.pathname}${u.search}`, headers: { 'X-Walk-Built-App': u.hostname } };
+}
+
+export async function appGet(base, path) {
+  const built = viaProxy(`${base}${path}`, APP);
+  const r = await fetch(built ? built.url : `${base}${path}`, { headers: { ...(built?.headers || {}), Authorization: `Bearer ${currentToken()}` }, redirect: 'manual' });
+  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
+  return { status: r.status, json, text };
+}
+
 export function signedInState(env = process.env, exists = existsSync) {
   const f = env.WALK_WS_STORAGE_STATE;
   return f && exists(f) ? f : undefined;
@@ -50,7 +63,12 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     colorScheme: theme,
     ...(signedInState() ? { storageState: signedInState() } : {}),
   });
-  await context.route('**/*', (route) => route.continue({ headers: withBearer(route.request().url(), appHost, route.request().headers(), currentToken()) }));
+  await context.route('**/*', async (route) => {
+    const req = route.request(); const built = viaProxy(req.url(), APP);
+    if (!built) return route.continue({ headers: withBearer(req.url(), appHost, req.headers(), currentToken()) });
+    const { host, ...rest } = req.headers();
+    await route.fulfill({ response: await route.fetch({ url: built.url, headers: { ...rest, ...built.headers, Authorization: `Bearer ${currentToken()}` }, maxRedirects: 0 }) });
+  });
   await context.addInitScript((t) => { try { if (!localStorage.getItem('inspire_theme')) localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
   const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };
   const page = await context.newPage();

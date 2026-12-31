@@ -254,10 +254,24 @@ class LoopbackServer(http.server.ThreadingHTTPServer):
     address_family = socket.AF_INET6
 
 
+BUILT_APP_HEADER = "X-Walk-Built-App"
+
+
+def built_app_host(app_host, host):
+    host = str(host or "").lower()
+    tail = app_host.lower().rsplit("-", 1)[-1]
+    return host if host.endswith("-" + tail) and re.fullmatch(r"[a-z0-9.-]+", host) else None
+
+
 class WalkProxy:
     def __init__(self, upstream, policy=lambda m, p, b, q="": None, extra=None, bare=lambda p: False):
         self.up, self.policy, self.refused, self.extra, self.bare = upstream, policy, [], extra or {}, bare
         proxy = self
+
+        def upstream_for(header):
+            host = built_app_host(upstream.netloc, header) if header else None
+            return Upstream(f"https://{host}", upstream.token) if host and upstream.https else upstream
+        self.upstream_for = upstream_for
 
         class Handler(http.server.BaseHTTPRequestHandler):
             protocol_version = "HTTP/1.1"
@@ -299,11 +313,12 @@ class WalkProxy:
                     self.end_headers()
                     self.wfile.write(data)
                     return
-                headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() not in {x.lower() for x in proxy.extra}}
+                headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() != BUILT_APP_HEADER.lower() and k.lower() not in {x.lower() for x in proxy.extra}}
                 headers.update({} if proxy.bare(path) else proxy.extra)
-                headers["Authorization"] = f"Bearer {proxy.up.token()}"
+                up = proxy.upstream_for(self.headers.get(BUILT_APP_HEADER))
+                headers["Authorization"] = f"Bearer {up.token()}"
                 headers["Content-Length"] = str(len(body))
-                c = proxy.up.connect()
+                c = up.connect()
                 c.request(self.command, urllib.parse.quote(path, safe="/:@!$&'()*+,;=-._~") + (f"?{query}" if query else ""), body, headers)
                 r = c.getresponse()
                 self.send_response(r.status, r.reason)
