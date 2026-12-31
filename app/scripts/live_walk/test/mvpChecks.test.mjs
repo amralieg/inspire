@@ -185,3 +185,12 @@ test('verdict1635 passes only when the dialog has no Add vibe button and Rebuild
   assert.equal(verdict1635({ buttons: ['Rebuild'], typed, posts: [{ url: '/api/inspire/implement/submit', body: '{}' }] }).ok, false);
   assert.match(verdict1635({ buttons: ['+ Add', 'Rebuild'], typed, posts: post }).evidence, /still shows/);
 });
+
+import { verdict1640 } from '../mvpChecks.mjs';
+test('verdict1640 passes only when Next reaches the build button and no drawer opened by itself', () => {
+  assert.equal(verdict1640({ steps: ['Data', 'Where'], reachedStart: true }).ok, true);
+  const popped = verdict1640({ selfOpened: ['Data'], steps: ['Data'], reachedStart: true });
+  assert.equal(popped.ok, false);
+  assert.match(popped.evidence, /opened by itself after Next on "Data"/);
+  assert.equal(verdict1640({ steps: ['Data'], reachedStart: false }).ok, false);
+});

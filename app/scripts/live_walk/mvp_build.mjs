@@ -6,9 +6,9 @@
 // Writes ${out}/rows.txt: ROW <REQ> PROVEN|FAIL|NOT-TRIGGERED <evidence>.
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP, currentToken, viaAppProxy } from './walklib.mjs';
 import { openBuildMvp } from './buildMvp.mjs';
-import { wizardLoading, startBlockedReason, verdict1635 } from './mvpChecks.mjs';
+import { wizardLoading, startBlockedReason, verdict1635, verdict1640 } from './mvpChecks.mjs';
 import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
 
@@ -68,7 +68,8 @@ export function repairLine(text) {
 }
 
 async function appGet(base, path) {
-  const r = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` }, redirect: 'manual' });
+  const via = viaAppProxy(`${base}${path}`);
+  const r = await fetch(via?.url || `${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}`, ...via?.headers }, redirect: 'manual' });
   const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
   return { status: r.status, json };
 }
@@ -140,6 +141,7 @@ export async function run(argv = process.argv.slice(2)) {
       await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
       await dlg.waitFor({ state: 'visible', timeout: 30000 });
       const start = dlg.getByRole('button', { name: /All Good, Build it Now/ });
+      const steps = []; const selfOpened = [];
       for (let k = 0; k < 14 && !(await start.count()); k++) {
         const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
         if (await gone.count()) await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {});
@@ -153,11 +155,26 @@ export async function run(argv = process.argv.slice(2)) {
         const n = dlg.getByRole('button', { name: /^Next/ });
         for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
         if (!(await n.count())) break;
+        steps.push(`step ${k + 1}`);
         await n.first().click(); await page.waitForTimeout(2500);
+        const drawer = page.locator('[data-use-case-drawer]').first();
+        if (await drawer.isVisible().catch(() => false)) {
+          selfOpened.push(`step ${k + 1}`);
+          await shot('REQ-1640_drawer');
+          const goal = drawer.getByLabel('Goal sentence').first();
+          if (!(await goal.inputValue().catch(() => '')).trim()) await goal.fill(`Decide the next actions for ${a.uc} each week`);
+          const owner = drawer.getByLabel('Decision owner').first();
+          if (!(await owner.inputValue().catch(() => '')).trim()) await owner.fill('Operations lead');
+          await drawer.getByRole('button', { name: 'Close details' }).first().click().catch(() => page.keyboard.press('Escape'));
+          await page.waitForTimeout(1500);
+        }
       }
       const free = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
       if (await free.count()) await free.click().catch(() => {});
-      await start.waitFor({ state: 'visible', timeout: 90000 });
+      const reachedStart = await start.first().waitFor({ state: 'visible', timeout: 90000 }).then(() => true, () => false);
+      const v1640 = verdict1640({ selfOpened, steps, reachedStart });
+      rowLine('REQ-1640', v1640.ok ? 'PROVEN' : 'FAIL', `${v1640.evidence} shot=shots/${selfOpened.length ? 'REQ-1640_drawer' : 'REQ-329_wizard'}.png`);
+      if (!reachedStart) throw new Error('the wizard never showed All Good, Build it Now');
       await shot('REQ-329_wizard');
       for (let w = 0; w < 20 && (await start.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
       const blockedWhy = startBlockedReason({ disabled: await start.first().isDisabled().catch(() => false), alerts: await dlg.locator('[role=alert]').allInnerTexts().catch(() => []) });
