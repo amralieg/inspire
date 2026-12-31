@@ -109,8 +109,10 @@ export async function settle(page, ms = 1500) {
 export function results(out, meta) {
   mkdirSync(`${out}/shots`, { recursive: true });
   const r = { ...meta, app: APP, started: new Date().toISOString(), rows: [] };
-  r.save = () => { r.finished = new Date().toISOString(); const { save, ...rest } = r; writeFileSync(`${out}/results.json`, JSON.stringify(rest, null, 1)); };
+  r.save = () => { if (r.rows.some((x) => x.error || x.rag === 'FAIL')) process.exitCode = 1; r.finished = new Date().toISOString(); const { save, ...rest } = r; writeFileSync(`${out}/results.json`, JSON.stringify(rest, null, 1)); };
   return r;
 }
+
+export const vibeDialog = (page) => page.getByRole('dialog', { name: /^Add or change features/ });
 
 export const RAG = { PASS: '🟢', FAIL: '🔴', AMBER: '🟡', 'NOT-RUN': '⚫' };

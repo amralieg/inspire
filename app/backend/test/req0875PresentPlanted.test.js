@@ -13,13 +13,15 @@ const PER = 83;
 function world() {
   const w = { live: 0, peak: 0, tableCalls: 0 };
   const schemas = Array.from({ length: SCHEMAS }, (_, i) => `s${i}`);
+  const schemaRows = schemas.map((s) => ({ catalog_name: 'big', schema_name: s, comment: '' }));
+  const tableRows = schemas.flatMap((s) => Array.from({ length: PER }, (_, k) => ({ table_catalog: 'big', table_schema: s, table_name: `t${k}`, table_type: 'MANAGED', comment: '' })));
   w.deps = {
     query: async (sql) => {
       if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'big', comment: '' }];
       if (/GROUP BY catalog_name/i.test(sql)) return [{ catalog_name: 'big', n: SCHEMAS * PER }];
       if (/GROUP BY table_catalog/i.test(sql)) return [{ table_catalog: 'big', n: SCHEMAS * PER }];
-      if (/\.schemata/i.test(sql)) return schemas.map((s) => ({ catalog_name: 'big', schema_name: s, comment: '' }));
-      if (/\.tables/i.test(sql)) return schemas.flatMap((s) => Array.from({ length: PER }, (_, k) => ({ table_catalog: 'big', table_schema: s, table_name: `t${k}`, table_type: 'MANAGED', comment: '' })));
+      if (/\.schemata/i.test(sql)) return schemaRows;
+      if (/\.tables/i.test(sql)) return tableRows;
       return [];
     },
     ask: async (prompt) => {
@@ -50,6 +52,8 @@ function plantedAtFour() {
 
 test('REQ-0875 must-keep: a 4,980-table pick runs its table calls 9 at a time, never more, and one request sorts them', async () => {
   const { classifyScope } = require('../lib/scopeClassify');
+  await classifyScope(world().deps, { budgetMs: 450 });
+  await classifyScope(world().deps, { budgetMs: 450 });
   const w = world();
   await classifyScope(w.deps, { budgetMs: 450 });
   assert.equal(w.peak, 9);

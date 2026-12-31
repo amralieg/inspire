@@ -42,6 +42,7 @@ test('REQ-1217: a slow runplans/launch answers 202 starting inside the bound, a 
   try {
     S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'], jobCreateDelayMs: 1500 });
     memoryStore();
+    await S.startServer();
     const started = Date.now();
     const first = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body: body() });
     assert.ok(Date.now() - started < 1200, `the request was held ${Date.now() - started} ms`);
