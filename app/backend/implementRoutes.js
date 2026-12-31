@@ -267,7 +267,13 @@ function registerImplementRoutes(app, deps) {
   const missingControlLogs = new Map();
   const fetchJsonFor = (req) => (path) => jsonOf(dbFetch, req.dbHost, req.dbToken, path);
 
-  const readMeFor = (req) => (token) => jsonOf(dbFetch, req.dbHost, token, P.SCIM_ME_PATH);
+  const meReads = new WeakMap();
+  const readMeFor = (req) => (token) => {
+    if (!meReads.has(req)) meReads.set(req, new Map());
+    const reads = meReads.get(req);
+    if (!reads.has(token)) reads.set(token, jsonOf(dbFetch, req.dbHost, token, P.SCIM_ME_PATH));
+    return reads.get(token);
+  };
   const { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, runPersonGrants, sourceAccess } = SA.createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken });
 
   async function loadTokenPrincipal(req) {
