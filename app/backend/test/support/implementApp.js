@@ -279,10 +279,13 @@ function makeApp(overrides = {}, { mount } = {}) {
       }
       if (sql.includes('_summary` WHERE use_case_id = :uc')) return { rows: state.moneySummary || [] };
       if (sql.includes('_assumptions` WHERE use_case_id = :uc')) return { rows: state.moneyEdits || [] };
-      if (sql.includes('system.information_schema.catalogs') && !sql.includes('WITH o AS')) {
+      if ((sql.includes('system.information_schema.catalogs') || sql.includes('system.information_schema.table_privileges')) && !sql.includes('WITH o AS')) {
         if (state.accessError) throw new Error(state.accessError);
         const asked = ((parameters || []).find((p) => p.name === 's') || {}).value;
-        return { rows: (state.accessBySchema || {})[asked] || state.access };
+        const rows = (state.accessBySchema || {})[asked] || state.access;
+        const grant = (r) => r.level === 'table' && r.privilege !== 'OWNER';
+        if (!sql.includes('table_privileges')) return { rows: rows.filter((r) => !grant(r)) };
+        return { rows: sql.includes('information_schema.catalogs') ? rows : rows.filter(grant) };
       }
       if (sql.includes('COUNT_IF(use_case_id')) return { rows: [{ others: String(state.others) }] };
       if (sql.includes('information_schema.column_tags')) {

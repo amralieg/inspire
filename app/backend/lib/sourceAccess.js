@@ -75,7 +75,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   }
 
   const accessRowsOf = (req, token, warehouseId, table) => Promise.resolve()
-    .then(() => sqlRows(req.dbHost, token, warehouseId, I.outputAccessStatement(table)))
+    .then(() => I.readOutputAccess((asked) => sqlRows(req.dbHost, token, warehouseId, asked), table))
     .catch(() => []);
 
   // C47-CUJ-C-F03: the grant facts. The person's rows say what the person may grant (mine, can_grant); a person without a privilege on the
