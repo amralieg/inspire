@@ -2839,12 +2839,13 @@ function tableInScope(table, scope) {
 // scope listing and a probe of every scope table on the warehouse (a busy warehouse made the Build wizard's reads time out). A refusal is never kept.
 const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
+const sessionScopes = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
   const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.unprobed ? 'unprobed|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
-  if (key && !hidden && forwardedTokenOf(req)) {
+  if (key && !hidden) {
     if (sessionAllowed.size > 2000) sessionAllowed.clear();
     sessionAllowed.set(key, Date.now() + SESSION_ALLOW_MS);
   }
@@ -2975,7 +2976,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
   let unprobed = false;
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
-  if (isInt64Id(sid) && parsed && warehouseId) {
+  const scopeKey = `${inspireDatabase}|${warehouseId}|${sid}`;
+  const kept = sessionScopes.get(scopeKey);
+  if (kept && kept.until > Date.now()) scope = kept.scope;
+  else if (isInt64Id(sid) && parsed && warehouseId) {
     const statement = `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsed.catalog}\`.\`${parsed.schema}\`.\`__inspire_session\` WHERE session_id = ${sid} LIMIT 1`;
     // C75-VALUETOTALS-403: the scope is read as the App, then as the person, as /api/inspire/session reads it. A read that fails with both throws
     // (503 busy / 500) and is never read as an empty scope: an empty scope refused a person who can open the session (403 on value/totals, no table named).
@@ -2995,6 +2999,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
     // C89-MISSINGTABLE-500: a fresh database has no __inspire_session yet, so the session has no scope to hide: the same empty scope as a run with no row.
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
+    if (scope) {
+      if (sessionScopes.size > 2000) sessionScopes.clear();
+      sessionScopes.set(scopeKey, { scope, until: Date.now() + SESSION_ALLOW_MS });
+    }
   }
   return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, unprobed, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
@@ -4934,7 +4942,7 @@ if (fs.existsSync(STATIC_DIR)) {
 // Pre-warm SP token BEFORE listening so the first request already has a valid token.
 const PORT = process.env.PORT || 8080;
 
-module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, selfCheckModelAccess, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
+module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, selfCheckModelAccess, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); sessionScopes.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
 
 if (require.main === module) (async () => {
   redactCrashes();
