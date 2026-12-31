@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'; import test from 'node:test'; import assert from 'node:assert/strict';
-import { downloadRunVerdict, appInfoVerdict, barVerdict, runIdIn, toRow, olderRunPick, appUrlFromBuild, VALUE_READY_SEL, VALUE_LOADING_SEL, buildAppUrlOf, startedRunsOf } from '../wcovVerdicts.mjs';
+import { downloadRunVerdict, appInfoVerdict, barVerdict, runIdIn, toRow, olderRunPick, appUrlFromBuild, VALUE_READY_SEL, VALUE_LOADING_SEL, buildAppUrlOf, startedRunsOf, DOC_DOWNLOAD_SEL } from '../wcovVerdicts.mjs';
 test('REQ-1601: a download of the run on screen passes, the newest run fails', () => {
   assert.equal(downloadRunVerdict({ shown: '42', urls: ['/api/inspire/docs/download?session_id=42&file=a.pdf'] }).verdict, 'PASS');
   assert.equal(downloadRunVerdict({ shown: '42', urls: ['/api/inspire/docs/download?session_id=99&file=a.pdf'] }).verdict, 'FAIL');
@@ -67,4 +67,9 @@ test('rv6: the older run is chosen by its created time, not by its id', () => {
   const runs = [{ session_id: '9', create_at: '2026-01-01T00:00:00Z' }, { session_id: '5', create_at: '2026-03-01T00:00:00Z' }, { session_id: '7', create_at: '2026-02-01T00:00:00Z' }];
   assert.deepEqual(olderRunPick(runs), { newest: '5', shown: '7' });
   assert.deepEqual(olderRunPick([{ id: '1797687145569816999', created: '2026-01-01' }, { id: '1797687145569816935', created: '2026-02-01' }]), { newest: '1797687145569816935', shown: '1797687145569816999' });
+});
+test('NEW-1: the older-run download clicks a file button, never the run menu opener that downloads nothing', () => {
+  assert.match(DOC_DOWNLOAD_SEL, /:not\(\[aria-haspopup\]\)/);
+  assert.match(readFileSync(new URL('../journey_docs.mjs', import.meta.url), 'utf8'), /locator\(DOC_DOWNLOAD_SEL\)\.first\(\)/);
+  assert.doesNotMatch(readFileSync(new URL('../journey_docs.mjs', import.meta.url), 'utf8'), /name: \/\^Download \/ \}\)/);
 });
