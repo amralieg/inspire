@@ -597,13 +597,29 @@ def run(cmd, cwd, env=None, progress=None, shares=None, root=None, files=()):
         return code, out
 
 
+GIT_SHIP = ".ci_git"
+
+
 def init_git(root):
-    """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
-    for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "commit", "-q", "--no-verify", "-m", "snapshot"]):
+    """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree.
+    REQ-RC-CI: the submitter ships the commit graph and tags (GIT_SHIP) so rc_status proof checks run on real history."""
+    ship = os.path.join(root, GIT_SHIP)
+    steps = [["git", "init", "-q"]]
+    if os.path.isdir(ship):
+        with open(os.path.join(ship, "refs")) as f:
+            refs = [ln.split() for ln in f if ln.strip()]
+        steps += [["sh", "-c", "git unpack-objects -q < %s/commits.pack" % GIT_SHIP]]
+        steps += [["git", "update-ref", ref, sha] for ref, sha in refs]
+        steps += [["git", "add", "-A", "--", ".", ":!" + GIT_SHIP], ["git", "write-tree"]]
+    else:
+        steps += [["git", "add", "-A"], ["git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "commit", "-q", "--no-verify", "-m", "snapshot"]]
+    for cmd in steps:
         code, out = run(cmd, root)
         if code:
             print("git setup failed: " + out[-500:])
             return False
+    if os.path.isdir(ship):
+        shutil.rmtree(ship)
     return True
 
 
