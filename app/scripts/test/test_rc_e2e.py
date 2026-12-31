@@ -1,0 +1,128 @@
+import importlib.util
+import pathlib
+import subprocess
+import sys
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent.parent
+SPEC = importlib.util.spec_from_file_location("rc_e2e", HERE / "rc_e2e.py")
+rc_e2e = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(rc_e2e)
+
+
+class RcE2e(unittest.TestCase):
+    def test_every_scope_row_maps_to_a_walk(self):
+        rows = rc_e2e.scope_rows()
+        self.assertEqual(len(rows), 31)
+        self.assertEqual([r for r in rows if r not in rc_e2e.WALKS], [])
+        for r in rows:
+            script, extra = rc_e2e.WALKS[r]
+            self.assertTrue((HERE / "live_walk" / script).is_file(), r)
+
+    def test_plan_covers_rows_and_spreads_profiles_never_logfood(self):
+        steps = rc_e2e.plan("v1.6.3-rc.4", {})
+        walks = [s for s in steps if s["kind"] == "walk"]
+        covered = {s["row"] for s in walks} | {r for r in rc_e2e.scope_rows() if rc_e2e.WALKS[r] == rc_e2e.FULL_E2E}
+        self.assertEqual(covered - {"E2E"}, set(rc_e2e.scope_rows()))
+        self.assertIn("E2E", {s["row"] for s in walks})
+        self.assertEqual({s["profile"] for s in steps}, {"my-aws", "my-gcp", "my-uae"})
+        self.assertEqual({s["kind"] for s in steps}, {"build", "install", "health", "walk"})
+
+    def test_dry_run_prints_and_submits_nothing(self):
+        out = subprocess.run([sys.executable, str(HERE / "rc_e2e.py"), "--tag", "v1.6.3-rc.4", "--dry-run"], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("REQ-067", out.stdout)
+        self.assertIn("rows covered 31/31", out.stdout)
+
+    def test_unresolved_values_show_as_blocked_in_dry_run(self):
+        import json, tempfile
+        cfg = {"my-aws": {"warehouse": "w", "catalog": "c", "user": "u@x", "app_url": "https://{app}-1.example"}}
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(cfg, f)
+        out = subprocess.run([sys.executable, str(HERE / "rc_e2e.py"), "--tag", "v1.6.3-rc.5", "--dry-run", "--config", f.name], capture_output=True, text=True).stdout
+        self.assertIn("BLOCKED steps ", out)
+        aws_install = [l for l in out.splitlines() if l.startswith("install") and "my-aws" in l][0]
+        self.assertNotIn("BLOCKED", aws_install)
+        self.assertIn("https://inspire-rc5-1.example", [l for l in out.splitlines() if l.startswith("health") and "my-aws" in l][0])
+        self.assertIn("BLOCKED", [l for l in out.splitlines() if l.startswith("install") and "my-gcp" in l][0])
+
+    def test_grouping_is_dropped_when_unset_and_kept_when_set(self):
+        argv = rc_e2e.WALKS["REQ-199"][1]
+        self.assertNotIn("--grouping", rc_e2e.fill(argv, {"uc": "u"}))
+        self.assertEqual(rc_e2e.fill(argv, {"grouping": "g"})[-2:], ["--grouping", "g"])
+
+    def test_session_and_use_case_resolve_from_the_store_at_run_time(self):
+        import types, json
+        seen = []
+        def runner(argv, **kw):
+            seen.append(argv)
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps({"result": {"data_array": [["9", "Title", "AI001UC001"]]}}))
+        got = rc_e2e.resolve_store("p", {"warehouse": "w", "database": "c._inspire"}, runner=runner)
+        self.assertEqual(got, {"session": "9", "uc": "Title", "uc_id": "AI001UC001"})
+        self.assertIn("c._inspire.__inspire_session", seen[0][-1])
+        bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="denied")
+        self.assertEqual(rc_e2e.resolve_store("p", {"warehouse": "w", "database": "d"}, runner=bad), {})
+
+    def test_refused_store_read_lets_the_walk_resolve_the_session_through_the_app(self):
+        import types
+        bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="PERMISSION_DENIED")
+        got = rc_e2e.store_for("p", {"warehouse": "w", "database": "d"}, runner=bad)
+        argv = rc_e2e.fill(["w.mjs", "--session", "{session}", "--uc", "{uc}"], got)
+        self.assertEqual(argv, ["w.mjs", "--uc", "{uc}"])
+        self.assertEqual(rc_e2e.unresolved(argv), ["uc"])
+
+    def test_session_stays_required_when_nothing_resolves_it(self):
+        self.assertEqual(rc_e2e.fill(["w.mjs", "--session", "{session}"], {}), ["w.mjs", "--session", "{session}"])
+
+    def test_runtime_keys_block_only_without_a_store_to_read(self):
+        argv = ["x", "{session}", "{uc}", "{tables}"]
+        self.assertEqual(rc_e2e.unresolved(argv, {"warehouse": "w", "database": "d"}, True), ["tables"])
+        self.assertEqual(rc_e2e.unresolved(argv, {"warehouse": "w"}, True), ["session", "tables", "uc"])
+
+    def test_non_manager_rows_land_on_a_profile_that_has_the_scope(self):
+        steps = rc_e2e.plan("v1.6.3-rc.5", {"my-gcp": {"nm_scope": "s"}})
+        rows = {s["row"]: s["profile"] for s in steps if s["kind"] == "walk"}
+        self.assertEqual((rows["REQ-1591"], rows["REQ-1572"]), ("my-gcp", "my-gcp"))
+
+    def test_walks_count_every_profile_toward_the_live_cap(self):
+        argv = rc_e2e.walk_argv("my-aws", "inspire-rc5", "x.mjs", [])
+        self.assertEqual([argv[i + 1] for i, t in enumerate(argv) if t == "--also-profile"], ["my-gcp", "my-uae"])
+
+    def test_walk_queues_while_the_live_cap_refuses(self):
+        import types, tempfile
+        calls, naps = [], []
+        def runner(argv, **kw):
+            calls.append(argv)
+            return types.SimpleNamespace(returncode=1 if len(calls) < 3 else 0, stdout="", stderr="6 live walks are running, the cap is 6: wait")
+        step = {"row": "R", "profile": "my-aws", "argv": ["x"]}
+        _, verdict = rc_e2e.run_walk(step, {}, pathlib.Path(tempfile.mkdtemp()), runner=runner, sleep=naps.append)
+        self.assertEqual((verdict, len(calls), len(naps)), ("PASS", 3, 2))
+
+    def test_red_walk_is_not_retried_and_fails(self):
+        import types, tempfile
+        calls = []
+        def runner(argv, **kw):
+            calls.append(argv)
+            return types.SimpleNamespace(returncode=1, stdout="RUN 1 FAILED", stderr="")
+        _, verdict = rc_e2e.run_walk({"row": "R", "profile": "p", "argv": ["x"]}, {}, pathlib.Path(tempfile.mkdtemp()), runner=runner, sleep=lambda s: None)
+        self.assertEqual((verdict, len(calls)), ("FAIL", 1))
+
+    def test_build_runs_submit_fetch_release_from_the_tag(self):
+        import types
+        seen = []
+        def runner(argv, **kw):
+            seen.append((argv, kw["env"].get("SKIP_BUILD")))
+            return types.SimpleNamespace(returncode=0, stdout="RUN 77 /ws/folder source abc\n", stderr="")
+        ok, _ = rc_e2e.build("v1.6.3-rc.5", "/o/assets", "/o/release", runner=runner)
+        self.assertTrue(ok)
+        self.assertEqual([seen[0][0][2], seen[1][0][2]], ["submit", "fetch"])
+        self.assertEqual(seen[2][0][1], "app/installer/release.py")
+        self.assertIn("v1.6.3-rc.5", seen[0][0])
+        self.assertEqual(seen[1][0][seen[1][0].index("--run") + 1], "77")
+        self.assertEqual(seen[1][0][seen[1][0].index("--folder") + 1], "/ws/folder")
+        self.assertEqual(seen[2][1], "1")
+        self.assertIn("/o/release", seen[2][0])
+
+
+if __name__ == "__main__":
+    unittest.main()

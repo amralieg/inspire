@@ -107,6 +107,10 @@ def run_walk_bounded(submit, get_run, sleep=time.sleep, poll=30, retries=1):
         sleep(poll)
 
 
+def exit_status(run):
+    return 0 if (run.get("state") or {}).get("result_state") == "SUCCESS" else 1
+
+
 def grant_body(app_sp):
     # The results folder belongs to the submitter; the walk principal cannot read or change its permissions (HTTP 403 at L02, run 754266005338011),
     # so the submitter gives the App service principal CAN MANAGE (the App writes the run's files there with its own token, REQ-620).
@@ -198,5 +202,6 @@ if __name__ == "__main__":
     if a.wait:
         run_id, run = run_walk_bounded(submit, get_run)
         print("RUN", run_id, run.get("state"))
+        raise SystemExit(exit_status(run))
     else:
         submit()

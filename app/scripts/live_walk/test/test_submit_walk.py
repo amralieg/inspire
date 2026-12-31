@@ -286,5 +286,15 @@ class PlatformRetry(unittest.TestCase):
         self.assertFalse(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}))
 
 
+class WaitExitStatus(unittest.TestCase):
+    # ISSUE-RC5-E2E: --wait printed the run state and exited 0 for a red walk, so rc_e2e.py counted every failed walk as PASS.
+    def test_only_a_successful_run_exits_zero(self):
+        from submit_walk import exit_status
+        self.assertEqual(exit_status({"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}), 0)
+        self.assertEqual(exit_status({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED"}}), 1)
+        self.assertEqual(exit_status({"state": {"life_cycle_state": "INTERNAL_ERROR"}}), 1)
+        self.assertEqual(exit_status({}), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
