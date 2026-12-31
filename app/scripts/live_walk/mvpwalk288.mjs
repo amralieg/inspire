@@ -2,7 +2,7 @@
 // Merges 2 of the scratch MVP's own open records (row Merge button), then reverses them. Counts are read after a reload and BEFORE a dialog is opened
 // (a reload closes the dialog; c104w04r8 clicked Undo after such a reload and timed out).
 import { args, launch, openContext, settle, results, mark, since, APP, ackMvpNotice } from './walklib.mjs';
-import { builtPage } from './mvp_build.mjs';
+import { appPage } from './mvp_build.mjs';
 const a = args();
 const res = results(a.out, { walk: 'mvp288' });
 const browser = await launch();
@@ -14,8 +14,7 @@ const fresh = async (page) => { await page.goto(`${APP}/#/${work}/work`, { waitU
 const until = async (page, pred) => { let c = await fresh(page); for (let i = 0; i < 5 && !pred(c); i++) { await page.waitForTimeout(15000); c = await fresh(page); } return c; };
 for (const vp of ['desktop', 'laptop']) {
   const { page, log, context } = await openContext(browser, { viewport: vp, theme: 'light' });
-  work ||= builtPage(await context.request.get(`${APP}/api/app`).then((r) => r.json()).catch(() => null), a.uc || '');
-  if (!work) throw new Error('the built App lists no page at /api/app');
+  work ||= await appPage(context, a.uc);
   const row = (id, fn) => async () => {
     const m = mark(log); const r = { id: `${id}_${vp}`, viewport: vp, steps: [] };
     try { await fn(r); } catch (e) { r.error = String(e.message).split('\n')[0]; r.pass = false; }

@@ -66,6 +66,11 @@ export function builtPage(app, useCaseId) {
   const pages = app?.pages || [];
   return String((pages.find((p) => norm(p.use_case_id) === norm(useCaseId)) || pages[0] || {}).id || '');
 }
+export async function appPage(context, useCaseId = '') {
+  const id = builtPage(await context.request.get(`${APP}/api/app`).then((r) => r.json()).catch(() => null), useCaseId);
+  if (!id) throw new Error('the built App lists no page at /api/app');
+  return id;
+}
 export function repairLine(text) {
   const m = String(text).match(/[^/\n]*(GENIE-RULE-METHODS FIRED|a repair tried to change it|repair round)[^/\n]*/i);
   return m ? trim(m[0], 240) : '';
