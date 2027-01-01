@@ -1,3 +1,4 @@
+import { alertRecipient } from './mvpChecks.mjs';
 // REQ-800: the scripted live lifecycle lane, as data. One ordered plan of steps; each step names what it asserts. Pure (no browser, no network),
 // so a node test can prove a plan with a missing step is caught and the runner records the first red step with the rest BLOCKED.
 export const STEPS = [
@@ -180,7 +181,7 @@ export function docsVerdict(res) {
   return res && res.ok ? [] : [`documents save ${res ? res.status : 'unreachable'}`];
 }
 
-export const chainOutputs = (email) => ({ dashboard: true, genie_space: true, alert: true, alert_recipients: email ? [email] : [] });
+export const chainOutputs = (email) => ({ dashboard: true, genie_space: true, alert: true, alert_recipients: [alertRecipient(email)] });
 
 export function dashboardVerdict(assets, ucId) {
   const flags = assets?.use_cases?.[ucId];
