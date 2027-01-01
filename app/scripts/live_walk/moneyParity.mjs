@@ -5,7 +5,7 @@ const NUM = '(\\d[\\d,]*(?:\\.\\d+)?)\\s*([KMBT])?';
 // "USD 1.2M · EUR 340K", "$1,234.50", "1.2M USD": every amount with its currency code ('' when the text names none).
 export function parseMoney(text = '') {
   const out = []; const seen = new Set();
-  const add = (cur, n, s, at) => { if (seen.has(at)) return; seen.add(at); out.push({ currency: cur, value: parseFloat(n.replace(/,/g, '')) * (SCALE[s] || 1), compact: !!s }); };
+  const add = (cur, n, s, at) => { if (seen.has(at)) return; seen.add(at); out.push({ currency: cur, value: parseFloat(n.replace(/,/g, '')) * (SCALE[s] || 1), compact: !!s, half: 0.5 * Math.pow(10, -((n.split('.')[1] || '').length)) * (SCALE[s] || 1) }); };
   for (const m of text.matchAll(new RegExp(`\\b([A-Z]{3})\\s*${NUM}`, 'g'))) add(m[1], m[2], m[3], m.index + m[0].indexOf(m[2]));
   for (const m of text.matchAll(new RegExp(`${NUM}\\s*([A-Z]{3})\\b`, 'g'))) add(m[3], m[1], m[2], m.index);
   for (const m of text.matchAll(new RegExp(`([$€£¥])\\s*${NUM}`, 'g'))) add(SYMBOL[m[1]], m[2], m[3], m.index + m[0].indexOf(m[2]));
@@ -25,7 +25,7 @@ export function compareMoney(shownText, sqlRows) {
     const s = shown.find((x) => x.currency === cur) || (want.size === 1 && shown.length === 1 ? shown[0] : null);
     if (!s) { problems.push(`no figure shown for ${cur}`); continue; }
     const tol = s.compact ? 0.01 : 0.0005; // compact text rounds to 2-3 digits
-    if (Math.abs(s.value - v) > Math.abs(v) * tol + 0.5) problems.push(`${cur}: App shows ${s.value}, SQL gives ${v}`);
+    if (Math.abs(s.value - v) > Math.max(Math.abs(v) * tol, s.half) + 0.5) problems.push(`${cur}: App shows ${s.value}, SQL gives ${v}`);
   }
   for (const s of shown) if (s.currency && !want.has(s.currency)) problems.push(`App shows ${s.currency}, SQL has no such currency`);
   return { ok: !problems.length, problems };
