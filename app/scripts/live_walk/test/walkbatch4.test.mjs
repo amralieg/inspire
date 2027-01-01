@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STEPS, unresolved, sameParams, effective, inspireTask, BUILT, amountShown, findDeep, pricingByDemand, RETRY, BUSY, norm } from '../walkbatch4.mjs';
+import { STEPS, unresolved, sameParams, effective, inspireTask, BUILT, amountShown, findDeep, pricingByDemand, RETRY, BUSY, norm, ucNamesOf } from '../walkbatch4.mjs';
 
 const ROWS = ['REQ-1592', 'REQ-1593', 'REQ-1594', 'REQ-1596', 'REQ-1597', 'REQ-1598', 'REQ-1601', 'REQ-247', 'REQ-251', 'REQ-326', 'REQ-327', 'REQ-332', 'REQ-346', 'REQ-374'];
 
@@ -104,4 +104,11 @@ test('rv-nw5 REQ-332: the Agentic App is the recorded experience choice, not any
   assert.equal(experienceOf({ spec_json: JSON.stringify({ outputs: { app_options: { experience: 'agentic' } } }) }), 'agentic');
   assert.equal(experienceOf({ spec_json: { outputs: { app_options: { experience: 'both' } } } }), 'both');
   assert.equal(experienceOf({ status_message: 'agentic page skipped', spec_json: { outputs: { app_purpose: 'an agentic helper' } } }), 'ui');
+});
+
+test('REQ-1601: a run'+"'"+'s use case names are read from results domains, a use case list or a top-level list', () => {
+  assert.deepEqual(ucNamesOf({ results: { domains: [{ use_cases: [{ Name: 'A' }, { name: 'B' }] }, { use_cases: [{ use_case: 'C' }] }] } }), ['A', 'B', 'C']);
+  assert.deepEqual(ucNamesOf({ usecases: [{ use_case: 'D' }] }), ['D']);
+  assert.deepEqual(ucNamesOf([{ Name: 'E' }]), ['E']);
+  assert.deepEqual(ucNamesOf({ results: {} }), []);
 });
