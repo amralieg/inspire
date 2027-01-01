@@ -226,3 +226,10 @@ test('REQ-AUD-09: the final cut passes only when tables and every plan step pass
   assert.match(finalCutVerdict(pass.map((r, i) => (i === 3 ? { ...r, rag: 'BLOCKED' } : r)), tables).failures.join(), /is BLOCKED/);
   assert.match(finalCutVerdict(pass, [{ id: 'L00-tables', rag: 'FAIL' }]).failures.join(), /L00-tables is FAIL/);
 });
+import { VALUE_ANSWERS } from '../lifecyclePlan.mjs';
+import { readFileSync as readSrc } from 'node:fs';
+test('REQ-1637: the L06b value estimate carries the Value at stake answers the route requires (without them it answers 400)', () => {
+  assert.equal(VALUE_ANSWERS.money.value.method, 'fixed');
+  assert.ok(VALUE_ANSWERS.money.value.amount > 0 && VALUE_ANSWERS.money.value.currency);
+  assert.match(readSrc(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /answers: VALUE_ANSWERS/);
+});

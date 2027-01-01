@@ -172,6 +172,8 @@ export function genieVerdict(assets, ucId) {
 }
 
 /** REQ-445: the value step passes only when the estimate carries a finite positive yearly total. */
+export const VALUE_ANSWERS = { money: { currency: 'per_currency', value: { method: 'fixed', amount: 25, currency: 'USD' } }, kpi: { name: 'revenue', direction: 'increase' } };
+
 export function valueVerdict(body) {
   const amount = Number(body?.yearly?.total?.amount);
   return Number.isFinite(amount) && amount > 0 ? [] : [`no yearly value came back (${body?.yearly?.total?.amount ?? 'none'})`];
