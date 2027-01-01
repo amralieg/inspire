@@ -35,7 +35,8 @@ const submit = async (spec, more = {}) => (ctx.appSubmitted = true, followLaunch
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const lost = authLost(r); if (lost) throw new Error(lost); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s.body; if (buildCancelled(s.body)) throw new Error(`${what} was cancelled (REQ-231: no build is cancelled in the walk): ${buildFailureDetail(s.body)}`); if (s.st === 'failed') throw new Error(`${what} failed: ${buildFailureDetail(s.body)}`); return built(s.st) && s.ver >= minVer ? s : null; }); } catch (e) { throw /^timed out/.test(e.message) ? new Error(timeoutDetail(what, last)) : e; } };
-const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const st = runStatesOf(r.json); return { r, bad: st.some((x) => /^(FAILED|TIMEDOUT|CANCELED)/.test(x)) || !r.ok, seen: st.includes('SUCCESS') }; };
+const jobsBad = (j) => (j.bad ? [`a job run failed (status ${j.r.status}, runs ${j.st.join(',') || 'none'})`] : []);
+const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const st = runStatesOf(r.json); return { r, st, bad: st.some((x) => /^(FAILED|TIMEDOUT|CANCELED)/.test(x)) || !r.ok, seen: st.includes('SUCCESS') }; };
 
 const handlers = {
   async 'L01-install'() {
@@ -97,7 +98,7 @@ const handlers = {
     const s = await waitBuilt('vibe build', ctx.version + 1);
     const j = await jobsOk();
     const asked = JSON.stringify(s.body).includes('Risk');
-    const f = [...(s.ver > ctx.version ? [] : [`version did not advance (${ctx.version} -> ${s.ver})`]), ...(j.bad ? ['a job run failed'] : []), ...(asked ? [] : ['the vibe is not on the built version'])];
+    const f = [...(s.ver > ctx.version ? [] : [`version did not advance (${ctx.version} -> ${s.ver})`]), ...jobsBad(j), ...(asked ? [] : ['the vibe is not on the built version'])];
     ctx.version = s.ver;
     return { failures: f, asserted: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'], detail: `version ${s.ver}` };
   },
@@ -121,7 +122,7 @@ const handlers = {
     const s = await waitBuilt('genie build', ctx.version + 1); ctx.version = s.ver;
     const j = await jobsOk();
     const u = await api('GET', `/api/inspire/implement/usecase-assets?${dbq()}`);
-    return { failures: [...(j.bad ? ['a job run failed'] : []), ...genieVerdict(u.json, ctx.uc)], asserted: ['genieBuilt', 'jobsSucceeded'], detail: `version ${s.ver}` };
+    return { failures: [...jobsBad(j), ...genieVerdict(u.json, ctx.uc)], asserted: ['genieBuilt', 'jobsSucceeded'], detail: `version ${s.ver}` };
   },
   async 'L06b-value'() {
     const r = await api('POST', `/api/inspire/value/estimate?${dbq()}`, { table: ctx.tables[0] || '', answers: valueAnswers() });
@@ -133,7 +134,7 @@ const handlers = {
     const s = await waitBuilt('dashboard build', ctx.version + 1); ctx.version = s.ver;
     const j = await jobsOk();
     const u = await api('GET', `/api/inspire/implement/usecase-assets?${dbq()}`);
-    return { failures: [...(j.bad ? ['a job run failed'] : []), ...dashboardVerdict(u.json, ctx.uc)], asserted: ['dashboardBuilt', 'alertAsked', 'jobsSucceeded'], detail: `version ${s.ver}` };
+    return { failures: [...jobsBad(j), ...dashboardVerdict(u.json, ctx.uc)], asserted: ['dashboardBuilt', 'alertAsked', 'jobsSucceeded'], detail: `version ${s.ver}` };
   },
   async 'L07-uninstall'() {
     const r = await submit(uninstallSpec(specOf()));
