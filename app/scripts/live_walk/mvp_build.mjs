@@ -7,7 +7,7 @@
 // Writes ${out}/rows.txt: ROW <REQ> PROVEN|FAIL|NOT-TRIGGERED <evidence>.
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken, viaAppProxy, closePermission } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP, currentToken, closePermission, appGet } from './walklib.mjs';
 import { presentWithin, wizardLoading, startBlockedReason, verdict1635, verdict1640, verdictAppWalk } from './mvpChecks.mjs';
 import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
@@ -115,12 +115,6 @@ export function verdict331(text, labels, chosen) {
   return { state: kept && fixed ? 'PROVEN' : 'FAIL', evidence: `${line}; fixed "${fixed}"; ${verdict329(labels, chosen).evidence}` };
 }
 
-async function appGet(base, path) {
-  const via = viaAppProxy(`${base}${path}`);
-  const r = await fetch(via?.url || `${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}`, ...via?.headers }, redirect: 'manual' });
-  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
-  return { status: r.status, json };
-}
 
 export async function run(argv = process.argv.slice(2)) {
   const a = args(argv);

@@ -56,6 +56,13 @@ export function viaAppProxy(url, app = APP, domain = process.env.WALK_APPS_DOMAI
   return app && domain && u.protocol === 'https:' && u.hostname.endsWith(`.${domain}`) ? { url: `${app}${u.pathname}${u.search}`, headers: { 'X-Walk-Upstream': u.origin } } : null;
 }
 
+export async function appGet(base, path) {
+  const via = viaAppProxy(`${base}${path}`);
+  const r = await fetch(via?.url || `${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}`, ...via?.headers }, redirect: 'manual' });
+  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
+  return { status: r.status, json, text };
+}
+
 export function signedInState(env = process.env, exists = existsSync) {
   const f = env.WALK_WS_STORAGE_STATE;
   return f && exists(f) ? f : undefined;
