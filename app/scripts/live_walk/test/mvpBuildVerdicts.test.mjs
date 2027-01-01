@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage , waitMs } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage , waitMs, openFeaturesDialog } from '../mvp_build.mjs';
 import { closePermission } from '../walklib.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
@@ -107,4 +107,11 @@ test('closePermission closes the Permission Required dialog that hides the wizar
   assert.equal(await closePermission(page), 1);
   assert.deepEqual(clicks, [['button', '/^close/i']]);
   assert.equal(await closePermission(page), 0);
+});
+test('the rebuild phase closes the Permission Required dialog before it opens Add or change features', async () => {
+  let open = 1; const events = [];
+  const dlgLoc = { count: async () => open, last: () => ({ getByRole: () => ({ first: () => ({ click: async () => { open = 0; events.push('close'); } }) }) }), waitFor: async () => {} };
+  const page = { waitForTimeout: async () => {}, getByRole: () => ({ first: () => ({ click: async () => { if (open) throw new Error('permission dialog intercepts pointer events'); events.push('features'); } }) }), locator: (sel) => (sel === '[data-permission-dialog]' ? dlgLoc : { waitFor: async () => {} }) };
+  await openFeaturesDialog(page);
+  assert.deepEqual(events, ['close', 'features']);
 });

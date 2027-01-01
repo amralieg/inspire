@@ -79,3 +79,4 @@ export const docText = async (page, ext) => {
   const name = names.find((n) => n.toLowerCase().endsWith(ext)); if (!name) return { why: `no ${ext} among the saved documents ${names.join(',') || '(none)'}; run journey_docs.mjs --session first` };
   const path = await downloadDoc(page, name); return { name, path, text: ext === '.pdf' ? pdfInfo(readFileSync(path)).text : zipText(path) };
 };
+export const pptxXml = (p) => JSON.parse(execFileSync('python3', ['-I', '-c', 'import sys,zipfile,json\nz=zipfile.ZipFile(sys.argv[1])\nprint(json.dumps({n: z.read(n).decode("utf8","ignore") for n in z.namelist() if n=="ppt/presentation.xml" or (n.startswith("ppt/slides/slide") and n.endswith(".xml"))}))', p], { maxBuffer: 1 << 28 }).toString('utf8'));

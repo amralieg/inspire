@@ -13,6 +13,12 @@ import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
 
 export const GLOBAL_VIBE = 'Use Global grouping: fit one model for all groups';
+export async function openFeaturesDialog(page) {
+  await closePermission(page);
+  await page.getByRole('button', { name: /^Add or change features/ }).first().click();
+  const d = page.locator('[data-vibe-features-dialog]'); await d.waitFor({ timeout: 20000 });
+  return d;
+}
 export const trim = (s, n = 200) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 export function groupLabels(json) {
@@ -244,13 +250,13 @@ export async function run(argv = process.argv.slice(2)) {
       await start.first().click(); await page.waitForTimeout(5000);
     } else if (phase === 'rebuild') {
       await page.goto(`${APP}/#/build/${a.session}/${encodeURIComponent(ucId)}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
-      await page.getByRole('button', { name: /^Add or change features/ }).first().click();
-      const d = page.locator('[data-vibe-features-dialog]'); await d.waitFor({ timeout: 20000 });
+      const d = await openFeaturesDialog(page);
       await d.locator('textarea').first().fill(GLOBAL_VIBE);
       await shot('REQ-1635_typed');
       const buttons = await d.locator('button:visible').allInnerTexts().catch(() => []);
       const posts = [];
       page.on('request', (r) => { if (r.method() === 'POST' && /\/api\/inspire\/implement\//.test(r.url())) posts.push({ url: r.url(), body: r.postData() || '' }); });
+      await closePermission(page);
       await d.locator('[data-rebuild]').click(); await page.waitForTimeout(6000);
       await shot('REQ-199_vibe');
       const v1635 = verdict1635({ buttons, typed: GLOBAL_VIBE, posts });

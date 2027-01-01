@@ -20,12 +20,15 @@ export async function appGet(base, path) {
 }
 export async function session(needs = null) { return needs ? findSession(a, needs) : (state.session ??= await findSession(a)); }
 export async function reviewPage(page) { const sid = await session(); if (!sid) return false; await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); await page.locator('[data-run-box]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 1500); return true; }
+export const UC_ROW = '[data-use-case-id], [data-row-key]';
+export const ucIdOf = (ids) => (ids || []).find((x) => /^[A-Za-z0-9_-]+$/.test(x)) || '';
+export const ucRowOf = (uc) => `[data-use-case-id="${uc}"], [data-row-key="${uc}"]`;
 export async function useCase(page) {
   if (state.uc) return state.uc;
   if (!(await reviewPage(page))) return '';
-  await page.locator('[data-row-key]').first().waitFor({ timeout: 60000 }).catch(() => {});
-  const ids = await page.locator('[data-row-key]').evaluateAll((l) => l.map((e) => e.getAttribute('data-row-key') || ''));
-  state.uc = ids.find((x) => /^[A-Za-z0-9_-]+$/.test(x)) || '';
+  await page.locator(UC_ROW).first().waitFor({ timeout: 60000 }).catch(() => {});
+  const ids = await page.locator(UC_ROW).evaluateAll((l) => l.map((e) => e.getAttribute('data-use-case-id') || e.getAttribute('data-row-key') || ''));
+  state.uc = ucIdOf(ids);
   return state.uc;
 }
 export async function mvpUrl(page) {
