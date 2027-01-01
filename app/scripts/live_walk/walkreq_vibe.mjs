@@ -43,9 +43,10 @@ if ((a.phase || 'start') === 'start') {
   let href = null;
   await row('REQ-214-check', 'Scoreboard lists the chart and the filter and matches what the published App serves', async () => {
     await openBuild();
-    await page.getByRole('button', { name: /Add or change features/ }).first().click();
-    await page.locator('[data-vibe-features-dialog]').waitFor({ state: 'visible', timeout: 30000 });
-    const checks = checksFromRequirements(await page.locator('[data-vibe-checklist]:not([data-checklist-live]) [data-requirement]').evaluateAll((els) => els.map((e) => ({ ask: e.querySelector('p')?.textContent || '', state: e.getAttribute('data-requirement') }))));
+    const card = page.locator('[data-progress-card]').first();
+    if ((await card.getAttribute('data-progress-open')) !== 'true') await card.locator('[data-progress-show]').click();
+    await page.locator('[data-progress-panel] [data-vibe-checklist]').first().waitFor({ state: 'visible', timeout: 30000 });
+    const checks = checksFromRequirements(await page.locator('[data-progress-panel] [data-vibe-checklist]').first().locator('[data-requirement]').evaluateAll((els) => els.map((e) => ({ ask: e.querySelector('p')?.textContent || '', state: e.getAttribute('data-requirement') }))));
     await page.keyboard.press('Escape'); await settle(page, 1500);
     const fullText = (await page.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ');
     const buildText = fullText.slice(0, 900);
