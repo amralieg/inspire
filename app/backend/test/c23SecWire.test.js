@@ -67,6 +67,15 @@ test('item 5: one denied table among 600 refuses the launch and names it', async
   assert.ok(got.live.personGets.includes(denied), 'the name was shown only after the person could list it');
 });
 
+test('REQ-1539: a denied table in a small scope is found by one wave of single-table probes, not by halving the chunk', async () => {
+  const denied = 'main.s.t00017';
+  const got = await launch({ tables: many(40), scope: 'main.s', personProbe: 'denied', deniedTables: [denied] });
+  assert.equal(got.status, 403, got.text);
+  assert.ok(got.text.includes(denied), got.text);
+  const sizes = new Set(personProbes(got).map((c) => (String(c.body.statement).match(/main\.?`?\.?s?`?\.?t\d{5}|`t\d{5}`/g) || []).length));
+  assert.deepEqual([...sizes].filter((n) => n !== 1 && n !== 40), [], `probe sizes ${[...sizes]}`);
+});
+
 test('item 5: a scope above the 5000-table bound is refused with "take some tables off"', async () => {
   const got = await launch({ tables: many(5001), scope: 'main.s' });
   assert.equal(got.status, 403, got.text);

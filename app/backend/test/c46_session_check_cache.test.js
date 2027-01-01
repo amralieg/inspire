@@ -27,3 +27,15 @@ test('a refusal is not kept: the reader is refused again on every request', asyn
   await W.seed();
   for (let i = 0; i < 3; i += 1) assert.equal((await S.request('GET', `/api/inspire/steps?${W.DB}&session_id=${W.SECRET}`, { person: W.READER })).status, 403);
 });
+
+const sessionReads = () => S.state.calls.filter((c) => c.path === '/api/2.0/sql/statements' && /__inspire_session`|__inspire_launch/.test(c.statement || ''));
+for (const userToken of [true, false]) {
+  test(`REQ-1539: the launcher's repeat request of one session reads neither its scope nor its launch record again (sign-in token ${userToken})`, async () => {
+    await W.seed();
+    assert.equal((await S.request('GET', path, { person: W.LAUNCHER, userToken })).status, 200);
+    const afterFirst = sessionReads().length;
+    assert.ok(afterFirst > 0, 'the first request reads the session');
+    for (let i = 0; i < 3; i += 1) assert.equal((await S.request('GET', path, { person: W.LAUNCHER, userToken })).status, 200);
+    assert.equal(sessionReads().length, afterFirst, 'a repeat request waits on no warehouse read of the session check');
+  });
+}

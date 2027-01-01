@@ -8,13 +8,13 @@ import SetupWizard from './pages/SetupWizard';
 import { ROUTE_ENTER, ROUTE_EXIT } from './theme';
 import ChoosePage from './pages/ChoosePage';
 import {
-  BUILD_TAB, HOME_PAGE, showsBuildNext, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
+  BUILD_TAB, HOME_PAGE, showsBuildNext, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, openedRunReads, pageHash, preloadLanding, queryLink,
 } from './lib/runPages';
 import ScrollProgressRing from './components/ScrollProgressRing';
 import ParticleField from './components/ParticleField';
 import ShowcaseBar from './components/ShowcaseBar';
 import { FRAME, RESULTS_FRAME } from './lib/layout';
-import { BOOT_TIMEOUT_TEXT, bootRead, makeApiFetch } from './lib/apiClient';
+import { BOOT_TIMEOUT_TEXT, bootRead, makeApiFetch, prefetchReads } from './lib/apiClient';
 import { sessionSucceeded } from './lib/monitorState';
 import { runBusiness } from './lib/reviewFigures';
 import { PlainMessage } from './components/TechnicalDetails';
@@ -37,6 +37,13 @@ const LATER_PAGES = {
   run: () => import('./pages/RunPage'),
   runs: () => import('./pages/RunsPage'),
 };
+if (typeof window !== 'undefined') preloadLanding(window.location.hash, LATER_PAGES)?.catch?.(() => {});
+if (typeof window !== 'undefined') {
+  try {
+    const opened = openedRunReads(window.location.hash, window.localStorage);
+    if (opened.length) prefetchReads(opened, makeApiFetch({ token: window.localStorage.getItem('db_token') || '', databricksHost: window.localStorage.getItem('db_databricks_host') || '' }));
+  } catch { /* no saved settings: the page reads as usual */ }
+}
 const LaunchPage = lazy(LATER_PAGES.launch);
 const GenerateDataPage = lazy(LATER_PAGES.generate);
 const MonitorPage = lazy(LATER_PAGES.monitor);
