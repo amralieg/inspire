@@ -98,6 +98,10 @@ export function verdict1640({ selfOpened = [], steps = [], reachedStart = false,
   return { ok, evidence: cleared.length ? `${said}; before Next the walk left ${cleared.join(', ')}` : said };
 }
 export function wizardLoading(text = '') { return /Loading the steps|Loading the use case/.test(text); }
+export async function presentWithin(locator, tries = 30, pause = async () => {}) {
+  for (let i = 0; i < tries; i++) { if (await locator.count()) return true; await pause(); }
+  return false;
+}
 export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
