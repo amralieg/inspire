@@ -239,7 +239,7 @@ step('REQ-1533', async ({ page }) => {
   await page.locator(ucRowOf(uc)).first().click({ timeout: 15000 }).catch(() => {});
   let openError = ''; let planShown = false;
   try {
-    await openValueWizard(page, page.locator('[data-use-case-row]').filter({ has: page.locator('[data-value-calculate]') }).first());
+    await openValueWizard(page, page.locator('[data-use-case-row]').filter({ has: page.locator(VALUE_CTRL) }).first());
     await d.first().waitFor({ timeout: 20000 });
     const next = d.getByRole('button', { name: /^(Next|Continue)$/ }).first();
     await waitNextEnabled(page, next, 'data', 150000);
