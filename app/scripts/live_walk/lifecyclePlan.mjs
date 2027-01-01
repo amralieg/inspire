@@ -131,7 +131,9 @@ export function authLost(r) {
   return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
 }
 export const vibeInPlace = (spec, built) => (built && spec.vibes ? { ...spec, vibe_previous: 'remove' } : spec);
-export const uninstallSpec = (spec) => { const { vibes, vibe_previous, ...rest } = spec; return { ...rest, uninstall: true }; };
+export const UNINSTALL_ALL = { app: 'delete', dashboard: 'delete', genie_space: 'delete', alert: 'delete' };
+export const uninstallSpec = (spec) => { const { vibes, vibe_previous, ...rest } = spec; return { ...rest, removed_outputs: UNINSTALL_ALL, uninstall: true }; };
+export const valueAnswers = () => ({ drivers: { cost_cut: { spend_per_year: 500000, cut_pct: 10 } }, currency: 'USD', attribution_pct: 100 });
 // REQ-189: the built App serves the vibe when the status body's app_status shows it running, its deployment succeeded, and it is the vibe's version (the vibe text itself is checked in L05 on the built spec).
 export function appServedVerdict(statusBody, version) {
   const a = (statusBody || {}).app_status;
