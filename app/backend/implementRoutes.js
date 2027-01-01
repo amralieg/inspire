@@ -589,6 +589,8 @@ function registerImplementRoutes(app, deps) {
     const person = P.forwardedTokenOf(req);
     // REQ-1260: the person's access rows need nothing from the App's, so they are read in the same round and used only when the App has gaps.
     const personRows = person ? accessRowsOf(req, person, warehouseId, table) : null;
+    const createsRead = I.tableParts(table).schema.toLowerCase().startsWith('_inspire_') ? createsUseCaseSchema(req, warehouseId, table, useCaseId) : null;
+    if (createsRead) createsRead.catch(() => {});
     // REQ-1260: the builder name and the warehouse checks need nothing from the access rows, so they ride the same round.
     const [rows, useCase, modelRows, holder, builderPrincipal, warehouse, ownRead] = await Promise.all([
       I.readOutputAccess(read, table),
@@ -602,7 +604,7 @@ function registerImplementRoutes(app, deps) {
     const warehouseName = await options.warehouseName;
     // REQ-418: every build runs as the App's service principal, so the App is the builder of the result table.
     const builder = true;
-    const createsSchema = I.schemaNotCreated(rows) ? await createsUseCaseSchema(req, warehouseId, table, useCaseId) : false;
+    const createsSchema = I.schemaNotCreated(rows) ? await (createsRead || createsUseCaseSchema(req, warehouseId, table, useCaseId)) : false;
     const builderName = builderLabelOf(builderPrincipal);
     const access = I.outputAccess(rows, table, { builder, createsSchema, identity: builderName });
     const model = I.trainsModel(useCase)
@@ -850,11 +852,12 @@ function registerImplementRoutes(app, deps) {
   async function createsUseCaseSchema(req, warehouseId, table, useCaseId) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
     const sid = sessionIdOf(req);
+    const asked = I.tableParts(table);
+    const schemaRead = String(asked.schema || '').toLowerCase().startsWith('_inspire_') ? useCaseSchemaRows(req, warehouseId, catalog, [asked.schema]) : null;
     const session = await loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid);
     const own = I.useCaseOwnSchemas(`${catalog}.${schema}`, useCaseId, sid, session.business_name);
-    const asked = I.tableParts(table);
     if (!own.includes(`${asked.catalog}.${asked.schema}`.toLowerCase())) return false;
-    const { rows } = await useCaseSchemaRows(req, warehouseId, catalog, [asked.schema]);
+    const { rows } = await (schemaRead || useCaseSchemaRows(req, warehouseId, catalog, [asked.schema]));
     return Boolean(rows) && I.useCaseSchemaFacts(rows).canCreate;
   }
 

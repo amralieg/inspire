@@ -278,6 +278,17 @@ class RcE2e(unittest.TestCase):
         bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="denied")
         self.assertEqual(rc_e2e.resolve_store("p", {"warehouse": "w", "database": "d"}, runner=bad), {})
 
+    def test_store_session_is_one_this_app_created_not_the_shared_stores_older_session(self):
+        import types, json
+        seen = []
+        def runner(argv, **kw):
+            seen.append(argv)
+            if "apps" in argv:
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps({"create_time": "2026-12-31T17:35:41Z"}))
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps({"result": {"data_array": [["9", "T", "U1"]]}}))
+        rc_e2e.resolve_store("p", {"warehouse": "w", "database": "c._inspire", "app": "a"}, runner=runner)
+        self.assertIn("s.create_at >= timestamp'2026-12-31 17:35:41'", seen[-1][-1])
+
     def test_refused_store_read_lets_the_walk_resolve_the_session_through_the_app(self):
         import types
         bad = lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="PERMISSION_DENIED")
@@ -367,7 +378,7 @@ class RcE2e(unittest.TestCase):
         out = pathlib.Path(tempfile.mkdtemp())
         cfg = pathlib.Path(tempfile.mkdtemp()) / "c.json"
         cfg.write_text(json.dumps({"all": {"user": "u", "warehouse": "w", "catalog": "c", "database": "d", "app_url": "http://a", "session": "s", "use_case": "uc"}}))
-        with mock.patch.object(rc_e2e, "grant_walk_tables", grant or (lambda *a, **k: [])), mock.patch.object(rc_e2e, "store_for", lambda *a, **k: {"app_session": True}), mock.patch.object(rc_e2e, "app_sp", lambda *a, **k: "sp"), mock.patch.object(rc_e2e, "make_fixture", fixture or (lambda *a, **k: True)), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: bool(fixture)):
+        with mock.patch.object(rc_e2e, "STORE_WAIT", 0), mock.patch.object(rc_e2e, "grant_walk_tables", grant or (lambda *a, **k: [])), mock.patch.object(rc_e2e, "store_for", lambda *a, **k: {"app_session": True}), mock.patch.object(rc_e2e, "app_sp", lambda *a, **k: "sp"), mock.patch.object(rc_e2e, "make_fixture", fixture or (lambda *a, **k: True)), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: bool(fixture)):
             rc = rc_e2e.main(["--tag", "v1.6.3-rc.4", "--release", "rel", "--out", str(out), "--config", str(cfg), "--jobs", "4"], runner=runner)
         return rc, [l.split("\t") for l in (out / "table.tsv").read_text().splitlines()] if (out / "table.tsv").exists() else None
 
@@ -422,6 +433,34 @@ class RcE2e(unittest.TestCase):
         walks = [t for t in table if t[0] == "walk" and t[1] == bad]
         self.assertTrue(walks)
         self.assertTrue(all(t[3].startswith("FAIL") for t in walks))
+
+    def test_an_empty_store_runs_discovery_first_and_the_session_walks_get_the_discovered_session(self):
+        import types, threading
+        from unittest import mock
+        lock, events, found = threading.Lock(), [], set()
+        def runner(argv, **kw):
+            text = " ".join(map(str, argv))
+            if "submit_walk.py" in text and "hz14probe" not in text:
+                p = argv[argv.index("--profile") + 1]
+                with lock:
+                    events.append((p, "discover" if "--phase start" in text else ("session" if "--session SID" in text else "none"), text))
+                    if "--phase start" in text:
+                        found.add(p)
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        def store(p, v, runner=None):
+            return {"session": "SID", "uc": "UC", "uc_id": "U1"} if p in found else {"app_session": True}
+        import tempfile
+        out = pathlib.Path(tempfile.mkdtemp())
+        cfg = pathlib.Path(tempfile.mkdtemp()) / "c.json"
+        cfg.write_text(json.dumps({"all": {"user": "u", "warehouse": "w", "catalog": "c", "database": "d", "app_url": "http://a"}}))
+        with mock.patch.object(rc_e2e, "STORE_WAIT", 0), mock.patch.object(rc_e2e, "grant_walk_tables", lambda *a, **k: []), mock.patch.object(rc_e2e, "store_for", store), mock.patch.object(rc_e2e, "app_sp", lambda *a, **k: "sp"), mock.patch.object(rc_e2e, "make_fixture", lambda *a, **k: True), mock.patch.object(rc_e2e, "fixture_wanted", lambda v: False):
+            rc_e2e.main(["--tag", "v1.6.3-rc.4", "--release", "rel", "--out", str(out), "--config", str(cfg), "--jobs", "4"], runner=runner)
+        for p in rc_e2e.PROFILES:
+            mine = [k for q, k, _ in events if q == p]
+            self.assertIn("discover", mine)
+            self.assertEqual([k for k in mine[:mine.index("discover")] if k != "none"], [], p)
+        self.assertTrue([e for e in events if e[1] == "session" and "journey.mjs" in e[2] and "--phase review" in e[2]])
+        self.assertEqual([e for e in events if e[1] == "none" and "--phase review" in e[2]], [])
 
     def test_after_walks_are_submitted_only_after_req_199_finishes_on_their_profile(self):
         import types, threading, time
