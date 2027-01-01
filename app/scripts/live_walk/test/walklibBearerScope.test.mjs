@@ -64,3 +64,31 @@ test('REQ-329 REQ-1635 REQ-1589: every 4xx/5xx App response is kept in results.j
   r.save();
   assert.ok(Array.isArray(JSON.parse(readFileSync(`${out}/results.json`, 'utf8')).apiErrors));
 });
+
+test('REQ-331: appGet sends a built-App call through the walk proxy with its upstream header, and a direct call when no proxy domain is set', async () => {
+  const seen = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { seen.push({ url, h: o.headers }); return { status: 200, text: async () => '{"ok":1}' }; };
+  process.env.WALK_APP = 'https://inspire-main.example.test'; process.env.WALK_TOKEN = 't';
+  try {
+    process.env.WALK_APPS_DOMAIN = 'apps.example.test';
+    const { appGet } = await import('../walklib.mjs?appget');
+    const r = await appGet('https://mvp-1.apps.example.test', '/api/filters');
+    assert.equal(r.status, 200); assert.deepEqual(r.json, { ok: 1 });
+    assert.equal(seen[0].url, 'https://inspire-main.example.test/api/filters');
+    assert.equal(seen[0].h['X-Walk-Upstream'], 'https://mvp-1.apps.example.test');
+  } finally { globalThis.fetch = real; delete process.env.WALK_APPS_DOMAIN; }
+});
+
+test('REQ-331: filtersOfApp reads /api/app first and asks /api/filters for the built page of the use case', async () => {
+  const seen = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => { seen.push(url); const j = url.includes('/api/app') ? { pages: [{ id: 'p1', use_case_id: 'X1' }, { id: 'p2', use_case_id: 'AI026UC001' }] } : { grouping: { group_by: [{ label: 'Channel' }] } }; return { status: 200, text: async () => JSON.stringify(j) }; };
+  process.env.WALK_APP = 'https://inspire-main.example.test'; process.env.WALK_TOKEN = 't'; delete process.env.WALK_APPS_DOMAIN;
+  try {
+    const { filtersOfApp, groupLabels } = await import('../mvp_build.mjs');
+    const r = await filtersOfApp('https://mvp.example.test/#/x', 'AI026UC001');
+    assert.deepEqual(groupLabels(r.json), ['channel']);
+    assert.equal(seen[1], 'https://mvp.example.test/api/filters?page=p2');
+  } finally { globalThis.fetch = real; }
+});
