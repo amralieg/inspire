@@ -115,3 +115,11 @@ test('the rebuild phase closes the Permission Required dialog before it opens Ad
   await openFeaturesDialog(page);
   assert.deepEqual(events, ['close', 'features']);
 });
+
+import { buildStarter } from '../mvp_build.mjs';
+test('REQ-199: a use case that already has an MVP offers only Open MVP, so the walk starts its build from the detail pane', () => {
+  assert.equal(buildStarter(['Open MVP', 'Strategy Docs', 'More']), 'detail');
+  assert.equal(buildStarter(['Build MVP', 'Strategy Docs']), 'row');
+  assert.equal(buildStarter(['Rebuild MVP', 'Open MVP']), 'row');
+  assert.equal(buildStarter([]), 'detail');
+});

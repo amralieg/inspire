@@ -227,7 +227,7 @@ test('the Runs button opens from the keyboard and hides the filters', async () =
     segments: [], tables: null, records: 50, to_fix: 20, could_save: null, currency: '', summary: '', nothing_to_act: '', error: '' });
   const runs = [run('81', '2026-10-17T06:00:00Z'), run('80', '2026-09-26T06:00:00Z'), run('79', '2026-09-15T06:00:00Z'), run('78', '2026-09-08T06:00:00Z')];
   const { calls, routes } = recorder({ runs: ({ json }) => { calls.runs += 1; return json(200, { runs, total: 4, offset: 0, limit: 20, job: null, errors: {} }); } });
-  const { page, seen, context } = await open({ ...appInfo({}, 1, TABLE), is_owner: true }, routes);
+  const { page, seen, context } = await open({ ...appInfo({}, 1, TABLE), is_owner: true }, routes, { clock: Date.parse('2026-10-27T09:30:00Z') });
   await page.locator('[data-avatar-menu] .av-b').focus();
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: /^Runs\s*4$/ }).focus(); // 8338018e8 (REQ-506): the Runs entry carries its count

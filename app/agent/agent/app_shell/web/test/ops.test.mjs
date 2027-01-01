@@ -280,7 +280,7 @@ test('a page without a date filter, or whose filters fail, says how far the data
 });
 
 test('the default page with no job and no run says it was not updated and why it cannot be', async () => {
-  const { page, seen, context } = await openApp(browser, served.base, appInfo(), { hash: OPEN });
+  const { page, seen, context } = await openApp(browser, served.base, appInfo(), { clock: NOW, hash: OPEN });
   await banner(page).waitFor();
   assert.equal(await dotSays(page), `Data not refreshed yet${PUBLISHED}`);
   assert.equal(await page.getByRole('button', { name: 'Refresh now' }).isDisabled(), true);
@@ -602,7 +602,7 @@ const history = (extra) => ({ runs: [FAILED, SCHEDULED, OLD], total: 3, offset: 
 async function openRuns(data, info = appInfo({}, 1, TABLE), options = {}) {
   const asked = { offsets: [] };
   const routes = { runs: ({ json, url }) => { asked.offsets.push(url.searchParams.get('offset')); return json(200, typeof data === 'function' ? data(url) : data); }, ...options.routes };
-  const opened = await openApp(browser, served.base, info, { hash: RUNS, ...options, routes });
+  const opened = await openApp(browser, served.base, info, { clock: NOW, hash: RUNS, ...options, routes });
   await opened.page.locator('.runs .runs-tbl').waitFor();
   return { ...opened, asked };
 }
