@@ -9,7 +9,8 @@ import { findSession } from './walk432.mjs';
 import { checks, applyExpected } from './rowwalk.mjs';
 import { compareMoney, moneyFigure } from './moneyParity.mjs';
 import { REMOVED_TAB_LABELS } from '../../frontend/src/lib/tabs.js';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP, currentToken, appGet } from './walklib.mjs';
+import { filtersOfApp } from './mvp_build.mjs';
 import { walkSqlExecutor } from './walkSql.mjs';
 
 const a = args();
@@ -28,11 +29,6 @@ async function host(method, path, body) {
   const r = await fetch(`${HOST}${path}`, { method, headers: { Authorization: `Bearer ${currentToken()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
-  return { status: r.status, json, text };
-}
-async function appGet(base, path) {
-  const r = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` }, redirect: 'manual' });
-  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
   return { status: r.status, json, text };
 }
 async function sqlRows(statement) {
@@ -450,7 +446,7 @@ step('REQ-011', async ({ page }) => {
 step('REQ-012', async ({ page }) => {
   if (!(await work(page))) return blocked(NO_MVP);
   const url = state.mvpUrl.replace(/#.*$/, '').replace(/\/$/, '');
-  const meta = await appGet(url, '/api/filters');
+  const meta = await filtersOfApp(url, state.uc);
   const c = checks();
   const group = meta.json?.grouping?.group_by || [];
   if (!group.length) return blocked(`the built App has no grouping (filters grouping: ${trim(JSON.stringify(meta.json?.grouping), 80)}); cannot compare top and Work filters`);
@@ -496,7 +492,7 @@ step('REQ-302', async ({ page }) => {
 async function groupingSteps(page, req) {
   if (!a.grouping) return blocked('--grouping <chosen grouping label> not given; the walk cannot tell what the person chose');
   const url = await mvpUrl(page); if (!url) return blocked(NO_MVP);
-  const meta = await appGet(url.replace(/#.*$/, '').replace(/\/$/, ''), '/api/filters');
+  const meta = await filtersOfApp(url, state.uc);
   const c = checks();
   const groups = (meta.json?.grouping?.group_by || []).map((g) => String(g.label || g.name || g.column || '').toLowerCase());
   const want = String(a.grouping).toLowerCase();

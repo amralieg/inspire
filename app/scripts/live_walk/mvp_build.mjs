@@ -7,7 +7,7 @@
 // Writes ${out}/rows.txt: ROW <REQ> PROVEN|FAIL|NOT-TRIGGERED <evidence>.
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken, viaAppProxy, closePermission } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP, currentToken, closePermission, appGet } from './walklib.mjs';
 import { presentWithin, wizardLoading, startBlockedReason, verdict1635, verdict1640, verdictAppWalk } from './mvpChecks.mjs';
 import { findSession, useCaseList } from './walk432.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
@@ -71,6 +71,11 @@ export function findUseCase(list, title) {
   const want = norm(title);
   return want ? (list || []).find((x) => norm(storedNameOfUseCase(x)) === want || [x.name, x.Name, x.title, x.use_case_name].some((v) => v && norm(v) === want)) : undefined;
 }
+export async function filtersOfApp(url, useCaseId = '') {
+  const base = String(url).replace(/#.*$/, '').replace(/\/$/, '');
+  const page = builtPage((await appGet(base, '/api/app')).json, useCaseId);
+  return appGet(base, `/api/filters?page=${encodeURIComponent(page)}`);
+}
 export function builtPage(app, useCaseId) {
   const pages = app?.pages || [];
   return String((pages.find((p) => norm(p.use_case_id) === norm(useCaseId)) || pages[0] || {}).id || '');
@@ -115,12 +120,6 @@ export function verdict331(text, labels, chosen) {
   return { state: kept && fixed ? 'PROVEN' : 'FAIL', evidence: `${line}; fixed "${fixed}"; ${verdict329(labels, chosen).evidence}` };
 }
 
-async function appGet(base, path) {
-  const via = viaAppProxy(`${base}${path}`);
-  const r = await fetch(via?.url || `${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}`, ...via?.headers }, redirect: 'manual' });
-  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
-  return { status: r.status, json };
-}
 
 export async function run(argv = process.argv.slice(2)) {
   const a = args(argv);
@@ -161,12 +160,7 @@ export async function run(argv = process.argv.slice(2)) {
     return null;
   }
   let ucId = '';
-  async function filtersOf(url) {
-    if (!url) return { status: 0, json: null };
-    const base = String(url).replace(/#.*$/, '').replace(/\/$/, '');
-    const page = builtPage((await appGet(base, '/api/app')).json, ucId);
-    return appGet(base, `/api/filters?page=${encodeURIComponent(page)}`);
-  }
+  const filtersOf = (url) => (url ? filtersOfApp(url, ucId) : { status: 0, json: null });
   async function builtApp() {
     await ucRow().getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
     await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
