@@ -66,12 +66,10 @@ export const FIXTURE_TABLE_SQL = (schema) => [
   `CREATE OR REPLACE TABLE ${schema}.orders AS SELECT id AS order_id, CAST(id % 50 AS INT) AS customer_id, CAST(10 + id % 90 AS DOUBLE) AS amount, CASE WHEN id % 7 = 0 THEN 'returned' ELSE 'shipped' END AS status, date_add(DATE'2026-01-01', CAST(id % 300 AS INT)) AS order_date FROM range(1, 2001) AS t(id)`,
   `CREATE OR REPLACE TABLE ${schema}.order_items AS SELECT id AS item_id, CAST(1 + id % 2000 AS BIGINT) AS order_id, CAST(1 + id % 20 AS INT) AS product_id, CAST(1 + id % 5 AS INT) AS quantity, CAST(5 + id % 60 AS DOUBLE) AS unit_price FROM range(1, 6001) AS t(id)`,
 ];
-export async function fixtureTables({ host = process.env.WALK_HOST, token = currentToken(), schema, warehouse, fetchImpl = fetch }) {
+export async function fixtureTables({ schema, exec }) {
   for (const statement of FIXTURE_TABLE_SQL(schema)) {
-    const r = await fetchImpl(`${String(host).replace(/\/$/, '')}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: warehouse, statement, wait_timeout: '50s' }) });
-    const text = await r.text(); let data = {}; try { data = JSON.parse(text); } catch { data = { message: text }; }
-    const state = data.status && data.status.state;
-    if (!r.ok || (state && state !== 'SUCCEEDED')) throw new Error(`the walk could not make its source tables in ${schema}: HTTP ${r.status} ${state || ''} ${scrub(String((data.status && data.status.error && data.status.error.message) || data.message || text).slice(0, 200))}`);
+    const r = await exec.sql(statement);
+    if (r.state !== 'SUCCEEDED') throw new Error(`the walk could not make its source tables in ${schema}: ${r.state} ${scrub(String(r.error || '').slice(0, 200))}`);
   }
   return [`${schema}.orders`, `${schema}.order_items`];
 }

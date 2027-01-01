@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { chainOutputs, walkAlertEmail, STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, vibeInPlace, uninstallSpec, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 import { recordSession } from './recordSession.mjs';
 import { ownRunFolder, fixtureSchema, fixtureTables } from './fixture.mjs';
 import { runStatesOf } from './walk1469States.mjs';
@@ -47,7 +48,7 @@ const handlers = {
     return { failures: f, asserted: ['health', 'wizardSkipped', 'assetHash'], detail: `agent ${d.json.agentVersion} assets ${hashes.join(',')}` };
   },
   async 'L02-discovery'() {
-    if (!ctx.db && a['fixture-catalog']) { ctx.db = await fixtureSchema({ catalog: a['fixture-catalog'], stamp: Date.now().toString(36) }); if (!ctx.tables.length && ctx.wh) ctx.tables = await fixtureTables({ schema: ctx.db, warehouse: ctx.wh }); }
+    if (!ctx.db && a['fixture-catalog']) { ctx.db = await fixtureSchema({ catalog: a['fixture-catalog'], stamp: Date.now().toString(36) }); if (!ctx.tables.length && ctx.wh) ctx.tables = await fixtureTables({ schema: ctx.db, exec: walkSqlExecutor({ warehouse: ctx.wh }) }); }
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
     ctx.outFolder = ctx.outFolder || await ownRunFolder({ appSp: a['app-sp'], base: a['out-base'], stamp: Date.now().toString(36) });
     const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: ctx.outFolder, warehouse: ctx.wh })), (p) => api('GET', p));
