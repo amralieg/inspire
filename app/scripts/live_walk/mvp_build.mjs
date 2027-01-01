@@ -1,5 +1,5 @@
 // REQ-329 / REQ-199 / REQ-330 / REQ-331 (Critical): MVP App build journey on one use case, one phase per run (a build takes minutes).
-// Usage: mvp_build.mjs <name> -- [--session ID] [--uc "<use case title>"] --phase build|rebuild|check [--run <implement_run_id>] [--grouping <column>] [--wait-min N] [--fault]
+// Usage: mvp_build.mjs <name> -- [--session ID] [--uc "<use case title>"] --phase build|rebuild|check [--run <implement_run_id>] [--grouping <column>] [--new-app use_case|domain|business] [--wait-min N] [--fault]
 //   build:   Build MVP with a Grouping other than the recommended one (or --grouping <column>), wait for a new finished build in the build record (spec_version or run id), read the built App's /api/filters grouping (REQ-329),
 //            ask Genie a table question through walkask330.mjs (REQ-330), scan the build page for a repair round (REQ-331).
 //            --fault (test only, off by default) adds test_fault: true to the build spec, so the first attempt fails with "result is too large" and the repair round runs.
@@ -202,6 +202,12 @@ export async function run(argv = process.argv.slice(2)) {
       if (a['clear-details'] && !clearOn) await clearDetails('');
       for (let k = 0; k < 14 && (await closePermission(page), !(await start.count())); k++) {
         if (a['build-choice'] && await dlg.locator('[data-build-choice]').count()) { await dlg.locator(`[data-build-choice="${a['build-choice']}"] input`).first().check(); await page.waitForTimeout(1000); }
+        if (a['new-app']) {
+          const fresh = dlg.locator('[data-app-place="new"] input[type=radio]').first();
+          if (await fresh.count() && !(await fresh.isChecked().catch(() => true))) { await fresh.check().catch(() => {}); await page.waitForTimeout(1500); }
+          const card = dlg.locator(`[data-choice="app-policy"] [data-option-card="${a['new-app']}"]`).first();
+          if (await card.count() && (await card.getAttribute('aria-checked')) !== 'true') { await card.click().catch(() => {}); await page.waitForTimeout(1000); }
+        }
         const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
         if (await gone.count()) await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {});
         const g = dlg.locator('[data-grouping-choice]');
