@@ -3554,8 +3554,8 @@ def inspire_sample_covers(frame, limit) -> bool:
 
 def inspire_read_source(table, spark=None, purpose=INSPIRE_READ_PURPOSES[0]):
     if purpose not in INSPIRE_READ_PURPOSES:
-        raise ValueError(f"inspire_read_source takes purpose={INSPIRE_READ_PURPOSES[0]!r} for the records the run scores or "
-                         f"purpose={INSPIRE_READ_PURPOSES[1]!r} for the rows a model trains on, not {purpose!r}")
+        raise ValueError(f"inspire_read_source takes purpose={INSPIRE_READ_PURPOSES[0]} for the records the run scores or "
+                         f"purpose={INSPIRE_READ_PURPOSES[1]} for the rows a model trains on, not {purpose!r}")
     session = spark if spark is not None else globals().get("spark")
     name = ".".join(inspire_table_parts(table))
     scope = inspire_table_scope(name)
