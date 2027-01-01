@@ -181,6 +181,7 @@ export function docsVerdict(res) {
   return res && res.ok ? [] : [`documents save ${res ? res.status : 'unreachable'}`];
 }
 
+export const walkAlertEmail = (flag, env, me) => [flag, env, me].find((v) => typeof v === 'string' && alertRecipient(v) === v) || '';
 export const chainOutputs = (email) => ({ dashboard: true, genie_space: true, alert: true, alert_recipients: [alertRecipient(email)] });
 
 export function dashboardVerdict(assets, ucId) {
