@@ -60,6 +60,11 @@ export function isNewBuild(before, after) {
   if (!before) return true;
   return after.version > before.version || (!!after.run && after.run !== before.run);
 }
+export const FAIL_GRACE_MS = 5 * 60000;
+export function buildFailedFor(before, now, failedMs, graceMs = FAIL_GRACE_MS) {
+  if (!now || !/fail|vibe_not_met/.test(now.status) || !(now.version > (before?.version ?? -1))) return false;
+  return failedMs >= graceMs;
+}
 export function pickGrouping(ids, asked) {
   return (asked && ids.find((x) => x.id === asked)) || ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(','));
 }
@@ -154,11 +159,13 @@ export async function run(argv = process.argv.slice(2)) {
   }
   const status = async () => (await appGet(APP, `/api/inspire/implement/status?${dbq}`)).json || {};
   async function waitNewBuild(before) {
-    const t0 = Date.now(); const limit = waitMs(a);
+    const t0 = Date.now(); const limit = waitMs(a); let failedAt = 0;
     while (Date.now() - t0 < limit) {
       const body = await status(); const now = buildMark(body);
       if (isNewBuild(before, now) && (!a.run || now.run === String(a.run))) return body;
-      if (now && (now.version > (before?.version ?? -1)) && /fail|vibe_not_met/.test(now.status)) return null;
+      const failing = !!now && /fail|vibe_not_met/.test(now.status) && now.version > (before?.version ?? -1);
+      failedAt = failing ? (failedAt || Date.now()) : 0;
+      if (buildFailedFor(before, now, failedAt ? Date.now() - failedAt : 0)) return null;
       await new Promise((r) => setTimeout(r, 60000));
     }
     return null;
@@ -224,8 +231,8 @@ export async function run(argv = process.argv.slice(2)) {
         }
         for (let w = 0; w < 40 && wizardLoading(await dlg.innerText().catch(() => '')); w++) await page.waitForTimeout(3000);
         const n = dlg.getByRole('button', { name: /^Next/ });
-        for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
-        if (!(await presentWithin(n, 30, () => page.waitForTimeout(3000)))) break;
+        for (let w = 0; w < 60 && (await closePermission(page), await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+        if (!(await presentWithin(n, 30, async () => { await closePermission(page); await page.waitForTimeout(3000); }))) break;
         const at = (await dlg.locator('li[aria-current="step"]').first().innerText().catch(() => '')).replace(/^\d+\.\s*/, '').trim() || `step ${k + 1}`;
         if (clearOn && !cleared.length && clearOn.test(at)) await clearDetails(at);
         steps.push(at);

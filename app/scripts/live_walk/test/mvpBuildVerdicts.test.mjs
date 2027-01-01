@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage , waitMs, openFeaturesDialog } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage , waitMs, buildFailedFor, openFeaturesDialog } from '../mvp_build.mjs';
 import { closePermission } from '../walklib.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
@@ -122,4 +122,12 @@ test('REQ-199: a use case that already has an MVP offers only Open MVP, so the w
   assert.equal(buildStarter(['Build MVP', 'Strategy Docs']), 'row');
   assert.equal(buildStarter(['Rebuild MVP', 'Open MVP']), 'row');
   assert.equal(buildStarter([]), 'detail');
+});
+test('a failed build record is not final until it has stayed failed for the grace window', () => {
+  const before = buildMark({ latest: { spec_version: 2, implement_run_id: 1, status: 'failed' } });
+  const failed = buildMark({ latest: { spec_version: 3, implement_run_id: 2, status: 'failed' } });
+  assert.equal(buildFailedFor(before, failed, 0, 60000), false);
+  assert.equal(buildFailedFor(before, failed, 300000, 300000), true);
+  assert.equal(buildFailedFor(before, buildMark({ latest: { spec_version: 3, implement_run_id: 2, status: 'building' } }), 999999, 300000), false);
+  assert.equal(buildFailedFor(before, buildMark({ latest: { spec_version: 2, implement_run_id: 1, status: 'failed' } }), 999999, 300000), false);
 });
