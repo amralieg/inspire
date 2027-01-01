@@ -211,7 +211,7 @@ test('REQ-231 must fail: a cancelled build is caught by the walk; a running or r
   assert.equal(buildCancelled(null), false);
 });
 
-import { TABLES_STEP, tablesVerdict, finalCutVerdict } from '../lifecyclePlan.mjs';
+import { TABLES_STEP, tablesVerdict, tablesPath, finalCutVerdict } from '../lifecyclePlan.mjs';
 test('REQ-AUD-09: an install that lists no table fails the tables step and one that lists tables passes', () => {
   assert.equal(TABLES_STEP.id, 'L00-tables');
   assert.equal(tablesVerdict({ tables: [] }).rag, 'FAIL');
@@ -231,4 +231,10 @@ test('REQ-1637: a red job step names the status answer and the run states, and o
   const src = readSrc(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   assert.match(src, /const jobsBad = /);
   assert.doesNotMatch(src, /\['a job run failed'\]/);
+});
+
+test('L00 lists the source schema of the first table through the picker route, not the implement settings route', () => {
+  assert.equal(tablesPath(['cat.sch.t1', 'cat.sch.t2'], 'wh1'), '/api/tables/cat/sch?warehouse_id=wh1');
+  assert.equal(tablesPath(['a b.s-1.t'], ''), '/api/tables/a%20b/s-1?warehouse_id=');
+  assert.equal(tablesPath([], 'w'), '');
 });

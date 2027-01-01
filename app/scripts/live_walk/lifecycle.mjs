@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { valueAnswers, chainOutputs, walkAlertEmail, STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, vibeInPlace, uninstallSpec, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { valueAnswers, chainOutputs, walkAlertEmail, STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, tablesPath, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, vibeInPlace, uninstallSpec, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
 import { walkSqlExecutor } from './walkSql.mjs';
 import { recordSession } from './recordSession.mjs';
@@ -157,7 +157,7 @@ const res = results(out, { walk: 'lifecycle', tables: ctx.tables, database: ctx.
 // --smoke: only the read-only install check runs (health, defaults, assets); every later step is NOT-RUN. Proves the job, token and App reach; starts no run and builds nothing.
 const smokeOnly = (r) => (r.id === STEPS[0].id ? r : { ...r, rag: 'NOT-RUN', cause: '--smoke' });
 const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntries(STEPS.slice(1).map((s) => [s.id, async () => ({ asserted: s.asserts })])) }, ctx)).map(smokeOnly) : await runPlan(STEPS, handlers, ctx, { cleanup });
-const tablesRow = a.smoke ? null : { ...TABLES_STEP, ...tablesVerdict((await api('GET', `/api/inspire/implement/tables?${dbq()}`)).json) };
+const tablesRow = a.smoke ? null : { ...TABLES_STEP, ...tablesVerdict((await api('GET', tablesPath(ctx.tables, ctx.wh))).json) };
 const uninstallAll = async () => {
   const ids = ctx.ucs || [];
   const planOf = async () => (await api('POST', `/api/inspire/implement/uninstall-plan?${dbq()}`, { use_case_ids: ids })).json;

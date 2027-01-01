@@ -204,6 +204,11 @@ export function chainVerdict(rows) {
 
 export const TABLES_STEP = { id: 'L00-tables', title: 'The installer user sees tables: the install lists at least one table', asserts: ['tablesListed'] };
 
+export function tablesPath(tables, warehouse) {
+  const [catalog, schema] = String((tables || [])[0] || '').split('.');
+  return catalog && schema ? `/api/tables/${encodeURIComponent(catalog)}/${encodeURIComponent(schema)}?warehouse_id=${encodeURIComponent(warehouse || '')}` : '';
+}
+
 export function tablesVerdict(json) {
   const list = Array.isArray(json) ? json : Array.isArray(json?.tables) ? json.tables : [];
   return list.length ? { rag: 'PASS', failures: [], detail: `${list.length} tables listed` } : { rag: 'FAIL', failures: ['the installer user sees no tables'], detail: '0 tables listed' };
