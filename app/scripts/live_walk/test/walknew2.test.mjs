@@ -80,7 +80,7 @@ test('REQ-1533: the session must belong to someone else, the case-plan must answ
   const f = { owner: 'a@x.com', me: 'b@x.com', seen: ['POST 200'], dialogs: 1, text: 'x'.repeat(80), alerts: 0 };
   good(W.judge1533, f);
   bad(W.judge1533, { ...f, owner: 'B@x.com' }, 'owned by the walk user'); bad(W.judge1533, { ...f, me: '' }, 'unknown walk user');
-  bad(W.judge1533, { ...f, seen: ['POST 403'] }, '403'); bad(W.judge1533, { ...f, dialogs: 0 }, 'no dialog'); bad(W.judge1533, { ...f, alerts: 1 }, 'error alert');
+  bad(W.judge1533, { ...f, seen: ['POST 403'] }, '403'); bad(W.judge1533, { ...f, dialogs: 0 }, 'no dialog'); bad(W.judge1533, { ...f, seen: [], planShown: false }, 'no plan'); bad(W.judge1533, { ...f, openError: 'Next stayed disabled' }, 'flow stopped'); bad(W.judge1533, { ...f, alerts: 1 }, 'error alert');
 });
 
 test('REQ-1558: deep value named, steps written, no gap over 5 minutes, Monitor names it', () => {

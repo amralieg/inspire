@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, ucRowOf, mvpPage, runSteps } from './batchlib.mjs';
 import { dashFailures, alertFailures, genieFailures, BAD } from './walk634.mjs';
 import { EMPTY_STATE } from './openScreen.mjs';
+import { openValueWizard, waitNextEnabled, VALUE_CTRL } from './walkpick.mjs';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -90,6 +91,7 @@ export const judge1485 = (f) => fails((c) => {
 
 export const judge1533 = (f) => fails((c) => {
   c.ok(f.owner && f.me && f.owner.toLowerCase() !== f.me.toLowerCase(), `the session is owned by the walk user (${f.me || 'unknown'}), so the 403 this row guards can never happen`);
+  c.ok(!f.openError, `the Value dialog flow stopped: ${f.openError}`);
   c.ok(f.dialogs > 0, 'the Value dialog did not open');
   c.ok(f.seen.some((x) => x === 'POST 200'), `POST value/case-plan did not answer 200: ${f.seen.join(', ') || 'no request'}`);
   c.ok(!f.seen.some((x) => /POST 40[13]/.test(x)), `case-plan refused: ${f.seen.join(', ')}`);
@@ -232,12 +234,20 @@ step('REQ-1533', async ({ page }) => {
   const me = (await appGet(APP, '/api/me')).json?.person?.username || '';
   const seen = []; page.on('response', (r) => { if (/value\/case-plan/.test(r.url())) seen.push(`${r.request().method()} ${r.status()}`); });
   await reviewPage(page);
-  const uc = await useCase(page);
+  await useCase(page);
   const d = page.locator('[role=dialog]');
-  await page.locator(ucRowOf(uc)).first().click({ timeout: 15000 }).catch(() => {});
-  await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 }).catch(() => {});
-  await d.first().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(8000);
-  const f = { owner: a.owner, me, seen, dialogs: await d.count(), text: await d.first().innerText().catch(() => ''), alerts: await d.locator('[role=alert]').count() };
+  let openError = ''; let planShown = false;
+  try {
+    await openValueWizard(page, page.locator('[data-use-case-row]').filter({ has: page.locator(VALUE_CTRL) }).first());
+    await d.first().waitFor({ timeout: 20000 });
+    const next = d.getByRole('button', { name: /^(Next|Continue)$/ }).first();
+    await waitNextEnabled(page, next, 'data', 150000);
+    await next.click();
+    await d.getByRole('checkbox').first().waitFor({ timeout: 90000 });
+    planShown = true;
+  } catch (e) { openError = String(e.message).split('\n')[0].slice(0, 200); }
+  await page.waitForTimeout(3000);
+  const f = { openError, planShown, owner: a.owner, me, seen, dialogs: await d.count(), text: await d.first().innerText().catch(() => ''), alerts: await d.locator('[role=alert]').count() };
   return verdict({ failures: judge1533(f) }, `session owned by ${a.owner}, walk user ${me}: case-plan ${seen.join(', ')}, plan shown`);
 }, API_ONLY);
 
