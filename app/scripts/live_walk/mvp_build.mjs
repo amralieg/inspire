@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP, currentToken, closePermission, appGet } from './walklib.mjs';
 import { presentWithin, wizardLoading, startBlockedReason, verdict1635, verdict1640, verdictAppWalk } from './mvpChecks.mjs';
 import { findSession, useCaseList } from './walk432.mjs';
+import { openBuildMvp } from './buildMvp.mjs';
 import { storedNameOfUseCase } from '../../frontend/src/lib/useCaseFields.js';
 
 export const GLOBAL_VIBE = 'Use Global grouping: fit one model for all groups';
@@ -66,6 +67,9 @@ export function useCaseTitle(labels, actions = []) {
   const titles = (labels || []).map((l) => String(l || '').replace(/^Select /, ''));
   const open = titles.filter((t, i) => t && t !== 'all' && /^Build MVP$/i.test(String(actions[i] || '').trim()));
   return open[0] || titles.find((t) => t && t !== 'all') || '';
+}
+export function buildStarter(names) {
+  return (names || []).some((n) => /^(Re)?build MVP/i.test(String(n).trim())) ? 'row' : 'detail';
 }
 export function findUseCase(list, title) {
   const want = norm(title);
@@ -188,7 +192,9 @@ export async function run(argv = process.argv.slice(2)) {
     const beforeLabels = groupLabels((await filtersOf(prior.latest?.app_url)).json);
     if (phase === 'build') {
       if (a.fault) await page.route('**/api/inspire/implement/submit', (route) => route.continue({ postData: faultBody(route.request().postData()) }));
-      await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
+      const rowButtons = await ucRow().getByRole('button').evaluateAll((l) => l.map((b) => b.innerText.trim()));
+      if (buildStarter(rowButtons) === 'row') await ucRow().getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
+      else await openBuildMvp(page, a.uc);
       await dlg.waitFor({ state: 'visible', timeout: 30000 });
       const start = dlg.getByRole('button', { name: /All Good, Build it Now/ });
       const steps = []; const selfOpened = []; const cleared = [];
