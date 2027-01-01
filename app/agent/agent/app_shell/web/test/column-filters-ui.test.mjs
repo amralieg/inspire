@@ -251,3 +251,32 @@ test('a column with the same label as a top filter moves the top bar and every t
     await context.close();
   }
 });
+
+test('REQ-064: a top bar Category and the Work list Category column are one state: each choice shows in the other, and Clear filters empties both', async () => {
+  const { page, seen, context } = await openList();
+  try {
+    const list = card(page, LIST);
+    const bar = page.locator('.fbar .fld').filter({ hasText: /^Category/ }).locator('.msel');
+    await bar.click();
+    await page.getByRole('listbox', { name: 'Category' }).getByText('Toys').click();
+    await page.keyboard.press('Escape');
+    await until(() => JSON.stringify(lastList(seen).filters.category) === JSON.stringify(['Toys']));
+    await list.getByRole('button', { name: /^Filter Category, Toys$/ }).waitFor();
+    assert.deepEqual(lastList(seen).column_filters.category, ['Toys'], 'the Work column asks for the same value as the top bar');
+    await list.getByRole('button', { name: /^Filter Category/ }).click();
+    const pop = page.getByRole('dialog', { name: 'Category' });
+    await pop.waitFor();
+    await pop.getByText('Garden').click();
+    await page.keyboard.press('Escape');
+    await until(() => JSON.stringify([...lastList(seen).filters.category].sort()) === JSON.stringify(['Garden', 'Toys']));
+    assert.deepEqual([...lastList(seen).column_filters.category].sort(), ['Garden', 'Toys'], 'the Work column and the top bar agree');
+    await list.getByRole('button', { name: /^Filter Category, / }).waitFor();
+    assert.notEqual(await bar.locator('b').innerText(), 'All', 'the top bar shows the pick made in the Work column');
+    await list.getByRole('button', { name: 'Clear filters' }).click();
+    await until(() => !('category' in (lastList(seen).filters || {})));
+    assert.equal(await bar.locator('b').innerText(), 'All', 'clearing the Work column clears the top bar');
+    assert.deepEqual(seen.errors, []);
+  } finally {
+    await context.close();
+  }
+});

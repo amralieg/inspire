@@ -12758,7 +12758,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "b78628ca9cd0c42ae8f5f3600e43569d881b6eea36a45c1020efc3b5b6d1ddad", "size": 2061616}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "56da398cd0da73f15eafdcaef7b31b709ce6dff50d9e379f666fa7b653d3f624", "size": 270555}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8acd025f777d4efd73fe367afbb5611f5ac3e2908c20c91fb4c6ebe62dc1b4a9", "size": 307294}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "afb977aa0a563ad6310c4fa36f57fa98e805568eb114aa4a0a77eeb3adaaebb0", "size": 2062652}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "56da398cd0da73f15eafdcaef7b31b709ce6dff50d9e379f666fa7b653d3f624", "size": 270555}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8acd025f777d4efd73fe367afbb5611f5ac3e2908c20c91fb4c6ebe62dc1b4a9", "size": 307294}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -20318,6 +20318,8 @@ def validate_implement_spec(spec, impact=None) -> tuple:
             seen.add((kind, name.lower()))
             principals.append({"type": kind, "name": name})
     out["sharing"] = {"principals": principals}
+    if _implement_flag(spec.get("test_fault"), "test_fault", errors):
+        out["test_fault"] = True
     return out, errors
 
 def _implement_vibes_text(raw, field: str, label: str, errors: list) -> str:
@@ -32159,6 +32161,24 @@ def implement_busy(error) -> bool:
         return False
     return _classify_runtime_error(error) in ("throttled", "server")
 
+def implement_budget_left(stage_started: float, build_started: float) -> tuple:
+    now = time.time()
+    build_left = IMPLEMENT_BUILD_BUDGET_S - (now - build_started)
+    return min(IMPLEMENT_STAGE_BUDGET_S - (now - stage_started), build_left), build_left
+
+
+def implement_bound_round(runner, left: float):
+    cap = getattr(runner, "round_cap_s", None) or getattr(runner, "timeout_s", None)
+    if cap:
+        runner.round_cap_s = cap
+        runner.timeout_s = min(cap, max(int(left), IMPLEMENT_STAGE_MIN_ROUND_S))
+
+
+def implement_budget_used(label: str, round_no: int) -> str:
+    return (f"{label} stopped after round {round_no}: its {IMPLEMENT_STAGE_BUDGET_S // 60} min stage budget or the "
+            f"{IMPLEMENT_BUILD_BUDGET_S // 60} min budget of this MVP build was used")
+
+
 def implement_busy_exit(result: dict, prompt: str = "") -> str:
     # REQ-326: why a Genie round ended busy after the CLI's own retries (429, 503, REQUEST_LIMIT_EXCEEDED), or '' when it did not.
     if not result.get("exit") or result.get("timed_out") or result.get("route_refused"):
@@ -43022,6 +43042,16 @@ Start your response with the CSV header line: use_case_id,domain
             self.funnel_ledger = ledger
         ledger.append(entry)
         step_ledger_candidates(stage, n_in, n_out)
+        try:
+            label = stage.replace("_", " ")
+            label = label if "filter" in label else f"{label} filter"
+            self._emit_pipeline_status(
+                stage_name="Use Case Prioritization", step_name="Selection Filters", sub_step_name=stage,
+                message=f"{label.capitalize()}: {int(n_in)} in, {int(n_out)} kept, {max(0, int(n_in) - int(n_out))} dropped",
+                status="ended_success", progress_increment=0.0, result_json={"funnel_stage": entry}, keep_detail=True,
+            )
+        except Exception:
+            pass
         self.logger.info(f"[FUNNEL] stage={stage} in={int(n_in)} out={int(n_out)} drops={json.dumps(drops, sort_keys=True)}")
         return entry
 
@@ -49844,7 +49874,7 @@ Only include entries for subdomains that need renaming. Start your response with
                 def progress(finished, count):  # REQ-1558: a step at least every INSPIRE_PROGRESS_STEP_SECONDS
                     row = self._emit_pipeline_status(stage_name=stage, step_name=step, sub_step_name="Progress", status="started",
                                                      message=f"go/inspire has valued {finished} of {inspire_plural(count, 'shortlisted use case')}",
-                                                     step_id=run.step_id)
+                                                     step_id=run.step_id, keep_detail=True)
                     return row
                 results = inspire_run_bounded(use_cases, value, "Deep value", logger=self.logger, progress=progress)
                 for uc, deep in zip(use_cases, results):
@@ -62515,11 +62545,12 @@ class JobLauncher:
 
     def _implement_attempts(self, target: dict, uc_id: str, key: tuple) -> str:
         inflight, history, transport = {}, [], []
-        attempt = 0
+        attempt, target = 0, dict(target, _implement_build_started=target.get("_implement_build_started") or time.time())
         while attempt < IMPLEMENT_BUILD_ATTEMPTS:
             attempt += 1
             inflight = {}
             try:
+                if attempt == 1 and (target.get("spec_json") or {}).get("test_fault") is True: raise ImplementNotebookFailed("result too large")
                 return self._implement_one_locked(dict(target, _implement_repair=history[-1]) if history else target, key, inflight)
             except Exception as error:
                 if isinstance(error, ImplementBlocked):
@@ -62536,8 +62567,12 @@ class JobLauncher:
                 if self._implement_transport_retry(uc_id, key, "the MVP build", error, transport, self._implement_stopped_fields(key, inflight)):
                     attempt -= 1
                     continue
+                spent = implement_budget_left(time.time(), target["_implement_build_started"])[1] < IMPLEMENT_STAGE_MIN_ROUND_S
+                if spent:
+                    self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} the MVP build: no attempt {attempt + 1} starts, "
+                                        f"the {IMPLEMENT_BUILD_BUDGET_S // 60} min budget of this MVP build was used")
                 repair = (self._implement_repair(uc_id, "the MVP build", error, message, attempt, history)
-                          if attempt < IMPLEMENT_BUILD_ATTEMPTS else {"kind": "stop"})
+                          if attempt < IMPLEMENT_BUILD_ATTEMPTS and not spent else {"kind": "stop"})
                 history.append(dict(repair, error=message))
                 if repair["kind"] == "stop":
                     break
@@ -62902,6 +62937,7 @@ class JobLauncher:
             plan["restyle"].clear()
             implement_retry_unmet(plan, spec, implement_live_unmet(asset_status, spec), assets)
         plan["update"] = implement_app_update_outputs(plan, asset_status)
+        build_started = target.get("_implement_build_started") or time.time()
         self._implement_update(key, status="filling", change_classes=",".join(plan["classes"]),
                                status_message=implement_plan_message(plan),
                                asset_status=asset_status, **carried)
@@ -63097,6 +63133,7 @@ class JobLauncher:
             if plan["preview"] or plan["refill"]:
                 self._implement_keep_edits_setting(uc_id, result_table, spec, warnings)
                 use_case["_implement_vibe_state"] = {"asset_status": asset_status, "vibes_split": vibes_split, "notebook_before": notebook_before}
+                use_case["_implement_build_started"] = build_started
                 outcome, job_id, fill = self._implement_fill_and_preview(uc_id, key, use_case, spec, basis, notebook_path,
                                                                          widget_names, runner, plan["refill"])
                 if fill:
@@ -63181,6 +63218,7 @@ class JobLauncher:
         allowed += [info["table"] for info in (kind_spec or {}).get("tables", {}).values() if info["table"].lower() not in {a.lower() for a in allowed}]
         summary_table = self._implement_summary_table(result_table, warnings) if shown else ""
         context = {"uc_id": uc_id, "key": key, "use_case": use_case, "spec": spec, "result_table": result_table, "allowed": allowed,
+                   "build_started": build_started,
                    "reasons_view": reasons_view, "summary_table": summary_table, "run_log": run_log, "writer_current": bool(writer_current),
                    "run_id": outcome.get("run_id"),
                    "side": tuple(side),
@@ -64105,7 +64143,16 @@ class JobLauncher:
 
         round_no, last_failure, resumed, cut_off = 0, "", 0, None
         refused_gates = []
+        stage_started = time.time()
+        build_started = use_case.get("_implement_build_started") or stage_started
         while round_no < rounds:
+            left, build_left = implement_budget_left(stage_started, build_started)
+            if refill and (round_no or build_left < IMPLEMENT_STAGE_MIN_ROUND_S) and left < IMPLEMENT_STAGE_MIN_ROUND_S:
+                used = implement_budget_used("The Genie build of the notebook", round_no)
+                self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} Genie build: {used}")
+                self._implement_emit(uc_id, "Genie build", used, "ended_error", {"spec_version": key[2], "round": round_no}, step_id=step)
+                return ended((dict(outcome, status="failed", error=used) if outcome else {"status": "failed", "launched": False, "error": used},
+                              job_id, fill))
             round_no += 1
             problems, reply = [], []
             if refill:
@@ -64121,6 +64168,7 @@ class JobLauncher:
                 if cut_off:
                     implement_carry_files(cut_off, work)
                 ran, held, before = round_no, implement_work_state(work), self._implement_notebook_modified_at(notebook_path)
+                implement_bound_round(runner, left)
                 result = runner.run(prompt, work, GENIE_FILL_RESULT_SCHEMA, label="build")
                 extra = bool(result.get("timed_out")) and resumed < IMPLEMENT_TIMEOUT_RESUME_ROUNDS
                 cut = self._implement_cut_off(uc_id, "Genie build", result, work, held, runner, extra, notebook_path, before)
@@ -65121,11 +65169,10 @@ class JobLauncher:
         base = (context.get("bases") or {}).get(name) or {}
         context.setdefault("round_vibes", {}).pop(name, None)
         round_no, resumed, busy_rounds = 0, 0, 0
-        stage_started, round_cap = time.time(), getattr(runner, "timeout_s", None)
+        stage_started = time.time()
         build_started = context.setdefault("build_started", stage_started)
         while round_no < rounds:
-            build_left = IMPLEMENT_BUILD_BUDGET_S - (time.time() - build_started)
-            left = min(IMPLEMENT_STAGE_BUDGET_S - (time.time() - stage_started), build_left)
+            left, build_left = implement_budget_left(stage_started, build_started)
             if (round_no or build_left < IMPLEMENT_STAGE_MIN_ROUND_S) and left < IMPLEMENT_STAGE_MIN_ROUND_S:
                 self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} {label}: {IMPLEMENT_STAGE_BUDGET_S / 60:.0f} min stage budget or {IMPLEMENT_BUILD_BUDGET_S / 60:.0f} min build budget used after round {round_no}")
                 last_error = last_error or f"the {IMPLEMENT_BUILD_BUDGET_S // 60} min budget of this MVP build was used by the stages before"
@@ -65143,8 +65190,7 @@ class JobLauncher:
                                         "started", {"spec_version": key[2], "round": round_no, "rounds": most}, step_id=step)
             held = implement_work_state(work)
             round_started = time.time()
-            if round_cap:
-                runner.timeout_s = min(round_cap, max(int(left), IMPLEMENT_STAGE_MIN_ROUND_S))
+            implement_bound_round(runner, left)
             result = runner.run(prompt + feedback, work, GENIE_ARTIFACT_RESULT_SCHEMA, label=label)
             round_min = (time.time() - round_started) / 60
             self.logger.info(f"[GENIE-ROUND] {uc_id} {label} round {round_no} of up to {most}: {round_min:.1f} min, "

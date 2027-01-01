@@ -75,7 +75,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   }
 
   const accessRowsOf = (req, token, warehouseId, table) => Promise.resolve()
-    .then(() => sqlRows(req.dbHost, token, warehouseId, I.outputAccessStatement(table)))
+    .then(() => I.readOutputAccess((asked) => sqlRows(req.dbHost, token, warehouseId, asked), table))
     .catch(() => []);
 
   // C47-CUJ-C-F03: the grant facts. The person's rows say what the person may grant (mine, can_grant); a person without a privilege on the
@@ -129,6 +129,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       return null;
     }
   }
+
+  const warmListings = (req, tables) => Promise.all(tables.map((t) => listedInfo(req, t))).catch(() => []);
 
   async function nativePolicied(req, app, table) {
     try {
@@ -418,7 +420,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     return { left: ran.length ? await appReadsLeftOf(req, reader, warehouseId, record, principals, who) : before, ran, failed, principals, app: who };
   }
 
-  return { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, policiedOf, runPersonGrants, sourceAccess };
+  return { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, policiedOf, runPersonGrants, sourceAccess, warmListings };
 }
 
 module.exports = { createSourceAccess, provenReadable };

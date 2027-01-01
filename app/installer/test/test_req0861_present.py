@@ -36,6 +36,29 @@ class Req0861Test(unittest.TestCase):
         stub(NOTEBOOK, "SPNEW")
         self.assertEqual(_patches(stub_calls), [], "the planted stub never patches: the defect the check can see")
 
+    def test_must_fail_a_refused_permission_patch_is_said_with_the_folder_and_the_principal_not_a_tick(self):
+        api, calls = t.lakebase_api()
+        refuse = lambda method, path, body=None: t.Resp(403, {"message": "denied"}) if method == "PATCH" and "/permissions/directories/" in path else api(method, path, body)
+        said = setup._mvp_folder_access(refuse, NOTEBOOK, "SPNEW")
+        self.assertIn("cannot save MVPs", said)
+        self.assertIn(FOLDER, said)
+        self.assertIn("SPNEW", said)
+        self.assertNotIn("\u2705", said)
+
+    def _deploy(self, **extra):
+        seen = []
+        real = setup._mvp_folder_access
+        setup._mvp_folder_access = lambda api, notebook, sp: seen.append((notebook, sp)) or "mvp folder said"
+        try:
+            t.AppYamlTest("deploy").deploy(extra)
+        finally:
+            setup._mvp_folder_access = real
+        return seen
+
+    def test_the_schema_mode_install_makes_the_mvp_folder_for_the_new_app_principal_and_the_plain_install_does_not(self):
+        self.assertEqual(self._deploy(SCHEMA_MODE=True), [("/Shared/inspire-ai/dbx_inspire_ai_agent", "SPNEW")])
+        self.assertEqual(self._deploy(SCHEMA_MODE=False), [])
+
 
 if __name__ == "__main__":
     unittest.main()

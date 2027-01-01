@@ -2,17 +2,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
-import { mountReview, SCORED } from './req512Support.mjs';
+import { mountReview, SCORED, TOTALS } from './req512Support.mjs';
 import { REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
 
-async function openHeld(size, take = Infinity) {
+async function openHeld(size, take = Infinity, totals = null) {
   const inflight = { now: 0, peak: 0, asked: [] };
   let release = () => {};
   const gate = new Promise((r) => { release = r; });
   const useCases = SCORED.domains.flatMap((d) => d.use_cases).slice(0, take).map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
   const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: take === Infinity ? SCORED : { ...SCORED, domains: [{ ...SCORED.domains[0], use_cases: SCORED.domains[0].use_cases.slice(0, take) }] } }, '', { mount: (app) => {
+    if (totals) app.get('/api/inspire/value/totals', (_req, res) => res.json(totals));
     mountReview(app);
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
     app.post('/api/inspire/value/case-plan', async (req, res) => {
@@ -105,7 +106,7 @@ test('REQ-443: Open on the value bar scrolls the list back to the use case being
 
 // REQ-1552: the first value run on a session (one use case with no saved value) shows "n of N" while it runs, as later runs do.
 test('REQ-1552: a first run of one use case shows the "0 of 1 calculated" count while it runs', async () => {
-  const { ui, release } = await openHeld({ width: 1440, height: 900 }, 1);
+  const { ui, release } = await openHeld({ width: 1440, height: 900 }, 1, { ...TOTALS, use_cases: { ...TOTALS.use_cases, 'N01-U01': { status: 'none', verb: null, amount: null, currency: null } } });
   const { page } = ui;
   try {
     const progress = page.locator('[data-value-run-progress]');

@@ -4,10 +4,11 @@ import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 import { grantAppFolder } from './fixture.mjs';
-import { downloadRunVerdict, olderRunPick, toRow } from './wcovVerdicts.mjs';
+import { downloadRunVerdict, olderRunPick, toRow, DOC_DOWNLOAD_SEL } from './wcovVerdicts.mjs';
 
 const a = args();
 const out = a.out;
+await (await import('./rowwalk.mjs')).resolveFromApp(a, ['session', 'grant-folder']);
 const session = a.session;
 if (!session) throw new Error('--session required');
 const res = results(out, { walk: 'journey-docs', session });
@@ -187,7 +188,7 @@ await row(c1, 'D04_dlrun', 'REQ-1601: Download of an older run asks for that run
   await visible(c1.page.getByRole('checkbox', { name: UC_SELECT }), 60000);
   await c1.page.getByRole('tab', { name: /^Overview/ }).first().click(); await settle(c1.page, 2000);
   await c1.page.locator('[data-overview-panel=documents]').click(); await settle(c1.page, 3000);
-  const loc = c1.page.getByRole('button', { name: /^Download / }).first();
+  const loc = c1.page.locator(DOC_DOWNLOAD_SEL).first();
   if (!(await loc.count())) return { rag: 'AMBER', detail: `the older run ${pick.shown} has no file to download` };
   const urls = []; const onReq = (r) => { if (/download|file|doc/i.test(new URL(r.url()).pathname)) urls.push(r.url()); }; c1.page.on('request', onReq);
   const [d] = await Promise.all([c1.page.waitForEvent('download', { timeout: 90000 }), loc.click()]); urls.push(d.url()); c1.page.off('request', onReq);

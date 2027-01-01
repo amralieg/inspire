@@ -37,7 +37,7 @@ export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, sh
 export function ValueBulkRunProvider({ children }) {
   const [run, setRun] = useState(null);
   const [shown, setShown] = useState(false);
-  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [], flushers: new Set() });
+  const live = useRef({ token: 0, ctl: null, active: 0, gots: {}, worker: null, items: [], flushers: new Set(), pool: { inFlight: 0, pumps: new Set() } });
 
   const track = useCallback((token, items, onlyRows) => {
     const L = live.current;
@@ -61,7 +61,7 @@ export function ValueBulkRunProvider({ children }) {
     const now = () => { if (!last || L.token !== token) return; clearTimeout(timer); timer = 0; latest = null; flushedAt = Date.now(); publish(last); };
     L.flushers.add(now);
     const merge = (next) => { latest = next; last = next; timer ||= setTimeout(flush, Math.max(0, 150 - (Date.now() - flushedAt))); };
-    runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
+    runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null, pool: L.pool }).then(() => {
       L.active -= 1;
       L.flushers.delete(now);
       flush();
@@ -74,6 +74,7 @@ export function ValueBulkRunProvider({ children }) {
     L.token += 1;
     L.ctl = new AbortController();
     L.active = 0;
+    L.pool = { inFlight: 0, pumps: new Set() };
     L.gots = {};
     L.worker = worker;
     L.items = items;
@@ -105,10 +106,10 @@ export function ValueBulkRunProvider({ children }) {
 
 // REQ-769, REQ-443: at the top of the use cases: the box with the total of the values finished so far and the run's bar (the docs run's BackgroundRunBar: Open, Stop, Dismiss).
 // Open takes you to the use case being calculated (or the first one not done).
-export function ValueRunProgress({ sessionId }) {
+export function ValueRunProgress({ sessionId, valued }) {
   const { run, shown, stop, dismiss, show, hide } = useValueBulkRun();
   if (!run || run.sessionId !== String(sessionId ?? '') || !run.rows.length) return null; // REQ-1552: a first run of one use case shows its "n of N" too
-  const { done, total, label, totals } = runProgress(run.rows);
+  const { done, total, label, totals } = runProgress(run.rows, valued);
   const open = () => {
     const at = run.rows.find((r) => r.state === 'working') || run.rows.find((r) => r.state === 'waiting' || r.state === 'failed') || run.rows[0];
     const card = [...document.querySelectorAll('[data-use-case-id]')].find((el) => el.getAttribute('data-use-case-id') === String(at.id));

@@ -88,7 +88,7 @@ const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
-const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
+const { SCOPE, loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, firstUseCaseAt, ttfucSeconds, runStartStatement, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
@@ -1966,9 +1966,11 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     console.log(`   📚 catalogs: REST=${raw.length} merged=${catalogs.length} warehouse=${warehouseId ? 'yes' : 'no'} (${source})`);
     // REQ-420: the App reads as its own service principal, so the list is the catalogs the person sees that the principal can read now.
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
-    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, Math.min(deadline, Date.now() + grantWaitMs()), null, ahead), Math.max(deadline - Date.now(), 0), LATE);
-    const granted = grantRead === LATE ? null : grantRead;
-    if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
+    const grantUntil = Math.min(deadline, Date.now() + grantWaitMs());
+    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, grantUntil, null, ahead), Math.max(deadline - Date.now(), 0), LATE);
+    const spent = grantRead === LATE || Boolean(grantRead && grantRead.cut && grantUntil === deadline);
+    const granted = spent ? null : grantRead;
+    if (spent) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
     if (granted) {
       const offered = grantedCatalogList(catalogs, granted);
       // SEC-18: `picked` (comma-separated catalog names) narrows the ask to the catalogs the person is asking about.
@@ -1983,7 +1985,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
       source,
       truncated: restCut && byName.size === countAfterRest,
       restError: restErr && catalogs.length === 0 ? restErr : undefined,
-      ...(grantRead === LATE ? PICKER_PARTIAL : {}),
+      ...(spent ? PICKER_PARTIAL : {}),
     });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
@@ -2638,6 +2640,7 @@ const SCOPE_PROBE_CEILING = 5000;
 // C65-CLS5K (REQ-793): live, a 500-table LIMIT 0 statement took 3.4 s and a 50-table one 1.1-2.8 s, so 5,000 tables are 10 statements per reader, not 100
 // that queue on a warehouse the wizard's listings and Classify also use. A refused chunk is bisected down to its tables as before.
 const SCOPE_PROBE_CHUNK = 500;
+const SCOPE_PROBE_SINGLES = 64; // a refused chunk this small is probed table by table in one wave, not halved level by level (each level is a warehouse round)
 const SCOPE_PROBE_PARALLEL = 12; // a 5,000-table scope is 10 statements: one wave per reader
 const UNCHECKED_SCOPE = { status: 403, request: 'person', permissions: [], unreadable: [] };
 // SEC-02 (c23): the check fails closed for a launch as well as for a session. A launch with no sign-in token of the person, a scope that cannot be
@@ -2706,6 +2709,8 @@ async function probeScopeTables(req, person, warehouseId, tables) {
         notChecked = true;
       } else if (chunk.length === 1) {
         lost.push(chunk[0]);
+      } else if (chunk.length <= SCOPE_PROBE_SINGLES) {
+        await Promise.all(chunk.map((table) => probe([table])));
       } else {
         const half = Math.ceil(chunk.length / 2);
         await Promise.all([probe(chunk.slice(0, half)), probe(chunk.slice(half))]);
@@ -2834,12 +2839,13 @@ function tableInScope(table, scope) {
 // scope listing and a probe of every scope table on the warehouse (a busy warehouse made the Build wizard's reads time out). A refusal is never kept.
 const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
+const sessionScopes = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
   const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.unprobed ? 'unprobed|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
-  if (key && !hidden && forwardedTokenOf(req)) {
+  if (key && !hidden) {
     if (sessionAllowed.size > 2000) sessionAllowed.clear();
     sessionAllowed.set(key, Date.now() + SESSION_ALLOW_MS);
   }
@@ -2926,12 +2932,14 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   const ids = [...new Set(sessions.map((s) => String(s.session_id)).filter((id) => /^\d+$/.test(id)))];
   if (!ids.length) return [];
   isManager(req).catch(() => {});
+  const carried = new Map(sessions.filter((s) => s[SCOPE]).map((s) => [String(s.session_id), s[SCOPE]]));
+  const unread = ids.filter((id) => !carried.has(id));
   const [scopeRows, launchers] = await Promise.all([
-    executeSql(req.dbHost, await appOwnToken(), warehouseId,
-      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`).then(sqlResultToObjects),
+    unread.length ? executeSql(req.dbHost, await appOwnToken(), warehouseId,
+      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${unread.join(', ')})`).then(sqlResultToObjects) : [],
     launchersOf(req, ids),
   ]);
-  const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
+  const scopes = new Map([...carried, ...scopeRows.map((r) => [String(r.session_id), r])]);
   const checked = new Map();
   // RC11KF-K15-01: the scopes of the runs the person did not launch are checked together before the per-run verdicts read them.
   if (launchers && forwardedTokenOf(req)) {
@@ -2968,7 +2976,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
   let unprobed = false;
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
-  if (isInt64Id(sid) && parsed && warehouseId) {
+  const scopeKey = `${inspireDatabase}|${warehouseId}|${sid}`;
+  const kept = sessionScopes.get(scopeKey);
+  if (kept && kept.until > Date.now()) scope = kept.scope;
+  else if (isInt64Id(sid) && parsed && warehouseId) {
     const statement = `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsed.catalog}\`.\`${parsed.schema}\`.\`__inspire_session\` WHERE session_id = ${sid} LIMIT 1`;
     // C75-VALUETOTALS-403: the scope is read as the App, then as the person, as /api/inspire/session reads it. A read that fails with both throws
     // (503 busy / 500) and is never read as an empty scope: an empty scope refused a person who can open the session (403 on value/totals, no table named).
@@ -2988,6 +2999,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
     // C89-MISSINGTABLE-500: a fresh database has no __inspire_session yet, so the session has no scope to hide: the same empty scope as a run with no row.
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
+    if (scope) {
+      if (sessionScopes.size > 2000) sessionScopes.clear();
+      sessionScopes.set(scopeKey, { scope, until: Date.now() + SESSION_ALLOW_MS });
+    }
   }
   return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, unprobed, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
@@ -3464,11 +3479,27 @@ async function outputTaskRunId(req, runId) {
   }
 }
 
+async function onlyTaskRunId(req, runId) {
+  try {
+    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(runId)}`);
+    const task = response.ok ? ((await response.json()).tasks || []).find((t) => t && t.run_id) : null;
+    return task ? String(task.run_id) : '';
+  } catch (_) {
+    return '';
+  }
+}
+
 app.get('/api/run/:runId/output', requireToken, async (req, res) => {
   try {
     if (await refuseHiddenRun(req, res, req.params.runId)) return;
     const outputRunId = await outputTaskRunId(req, req.params.runId);
-    const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(outputRunId)}`);
+    let response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(outputRunId)}`);
+    if (response.status === 400 && outputRunId === req.params.runId) {
+      const refusal = await response.text();
+      const only = /multiple tasks/i.test(refusal) ? await onlyTaskRunId(req, outputRunId) : '';
+      if (!only) response = new Response(refusal, { status: 400 });
+      else response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(only)}`);
+    }
     if (!response.ok) {
       const action = `read the output of run ${req.params.runId}`;
       const refusalBody = await response.text();
@@ -4498,9 +4529,11 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_session\``;
 
     let sql;
+    let pendingRead = null;
     if (session_id) {
       if (await refuseHiddenSession(req, res, session_id)) return;
       sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${session_id} LIMIT 1`;
+      pendingRead = readPendingArtifacts(req, warehouse_id, table, session_id);
     } else {
       // Get the latest completed session this person may see (SEC-02 F4): the newest ones are checked in order.
       const latest = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id,
@@ -4529,7 +4562,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
       results = { ...cleaned, executive_summary: executiveSummaryOf(cleaned) };
     }
 
-    const pending_artifacts = await readPendingArtifacts(req, warehouse_id, table, rows[0].session_id);
+    const pending_artifacts = await (pendingRead || readPendingArtifacts(req, warehouse_id, table, rows[0].session_id));
     res.json({
       results,
       found: true,
@@ -4911,7 +4944,7 @@ if (fs.existsSync(STATIC_DIR)) {
 // Pre-warm SP token BEFORE listening so the first request already has a valid token.
 const PORT = process.env.PORT || 8080;
 
-module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, selfCheckModelAccess, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
+module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, selfCheckModelAccess, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); sessionScopes.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
 
 if (require.main === module) (async () => {
   redactCrashes();

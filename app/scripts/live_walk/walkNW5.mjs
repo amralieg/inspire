@@ -13,12 +13,25 @@ const wsGet = async (path) => { const r = await fetch(String(process.env.WALK_HO
 const fontOf = (e) => { const s = getComputedStyle(e); return `${s.fontFamily}|${s.fontSize}`; };
 const cleanText = (page) => page.evaluate(() => { const b = document.body.cloneNode(true); b.querySelectorAll('button,a,nav,header').forEach((e) => e.remove()); return b.innerText.replace(/\s+/g, ' '); });
 const MAGIC = { pdf: '%PDF', xlsx: 'PK\u0003\u0004', pptx: 'PK\u0003\u0004', docx: 'PK\u0003\u0004' };
-const stepCounts = (t) => [...t.matchAll(/^.*\bfilter\b.*$/gim)].map((m) => m[0]).filter((l) => /\d/.test(l));
+const stepCounts = (t) => [...t.matchAll(/^.*\bfilter(?:\s+step)?\s*\d*\s*:.*$/gim)].map((m) => m[0]).filter((l) => /\d/.test(l));
+const pathBoxes = (page) => page.split('\n').filter((l) => /^q .* (?:f|S|B) Q$/.test(l)).map((l) => { const xs = []; const ys = []; let n = []; for (const t of l.split(' ')) { if (/^-?[\d.]+$/.test(t)) n.push(Number(t)); else { if (t === 'm' || t === 'l') n.slice(-2).forEach((v, i) => (i ? ys : xs).push(v)); else if (t === 'c') n.slice(-6).forEach((v, i) => (i % 2 ? ys : xs).push(v)); n = []; } } return xs.length ? { x0: Math.min(...xs), x1: Math.max(...xs), h: Math.max(...ys) - Math.min(...ys) } : null; }).filter(Boolean);
+function vectorDiagram(streams, W) {
+  let best = null;
+  for (const st of streams.filter((x) => x.includes('(Use case priority) Tj'))) {
+    const k = st.match(/^([\d.]+) 0 0 -\1 0 [\d.]+ cm/m); const sc = k ? Number(k[1]) : 1; const pw = W / sc;
+    const bs = pathBoxes(st).filter((b) => b.x1 - b.x0 < pw * 0.99); if (!bs.length) continue;
+    const d = bs.reduce((a, b) => (b.h > a.h ? b : a)); const left = Math.min(...bs.map((b) => b.x0)) * sc;
+    if (!best || d.h * sc > best.box.h) best = { box: { w: (d.x1 - d.x0) * sc, h: d.h * sc }, textW: W - 2 * left };
+  }
+  return best;
+}
 export function pdfBoxes(buf) {
   const raw = buf.toString('latin1'); const mb = raw.match(/\/MediaBox\s*\[\s*([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s*\]/);
   const W = mb ? Number(mb[3]) - Number(mb[1]) : 0; const H = mb ? Number(mb[4]) - Number(mb[2]) : 0; const ops = [];
   for (const m of raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) { const b = Buffer.from(m[1], 'latin1'); try { ops.push(inflateSync(b).toString('latin1')); } catch { ops.push(m[1]); } }
   const all = ops.join('\n'); const num = '(-?[\\d.]+)';
+  const vec = vectorDiagram(ops, W);
+  if (vec) return { W, H, ...vec };
   const imgs = [...all.matchAll(new RegExp(`${num} 0 0 ${num} ${num} ${num} cm\\s*/\\w+ Do`, 'g'))].map((m) => ({ w: Math.abs(Number(m[1])), h: Math.abs(Number(m[2])) }));
   const tx = [...all.matchAll(new RegExp(`${num} ${num} (?:Td|Tm)`, 'g'))].map((m) => Number(m[1]));
   const pts = [...all.matchAll(new RegExp(`${num} ${num} (?:m|l)\\b`, 'g'))].map((m) => [Number(m[1]), Number(m[2])]);
@@ -353,18 +366,23 @@ const logRow = (id, title, re, check) => row(id, title, ['session'], (a) => `/#/
   async (page) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } },
   async (page) => { const c = mk(); const t = await text(page); c.ok(re.test(t), `Monitor has no ${re}`); check(c, t); say(c, 'monitor text asserted'); return done(c); });
 row('REQ-1549', 'Every filter step strict, counts dropped per step', ['session'], (a) => `/#/monitor/${a.session}`,
-  async (page) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } },
+  async (page) => { const l = findButton(page, /^Every step/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); const g = page.getByRole('button', { name: /Use Case Prioritization/ }); if (await g.count()) { await g.first().click(); await page.waitForTimeout(1500); await g.last().click(); await page.waitForTimeout(2500); } } },
   async (page) => { const c = mk(); const t = await text(page); const steps = stepCounts(await page.locator('body').innerText()); c.ok(steps.length >= 2, `Monitor shows ${steps.length} filter steps with counts, wanted every step`);
     for (const s of steps) c.ok(/dropped\D{0,12}\d+|\d+\s+dropped/i.test(s), `filter step shows no dropped count: ${s.trim().slice(0, 90)}`); c.ok(t.length > 0, 'empty Monitor'); say(c, `${steps.length} filter steps`); return done(c); });
 logRow('REQ-1556', 'One stage label Use Case Generation', /Use Case Generation/, (c, t) => { c.ok(!/Case variants/i.test(t), 'Monitor still shows Case variants'); c.ok((t.match(/Use Case Generation/g) || []).length >= 1, 'label missing'); });
 
 row('REQ-1547', 'Over 100 use cases: dedupe aggressive, count and list consistent', ['session'], (a) => `/#/monitor/${a.session}`,
   async (page, a) => { const l = findButton(page, /Log|Every step|Steps/i); if (await l.count()) { await l.click(); await page.waitForTimeout(2500); } a.mon = await text(page);
-    await page.goto(`${origin(page)}${reviewHash(a)}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3500); a.rows = await page.locator('[data-use-case-row]').count(); a.rev = await text(page); },
+    await page.goto(`${origin(page)}${reviewHash(a)}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3500); a.rows = await page.locator('[data-use-case-row]').count(); a.rev = await text(page);
+    a.cand = await call('GET', `/api/inspire/candidates?session_id=${a.session}&inspire_database=${encodeURIComponent(a.database)}&warehouse_id=${a.warehouse}`); },
   async (_p, a) => { const c = mk(); const d = a.mon.match(/dedup\w*[^\n]*?(\d+)\s+(?:removed|dropped|duplicates?)/i); const g = a.mon.match(/(\d+)\s+use cases?\s+(?:generated|before)/i); const n = a.rev.match(/(\d+)\s+use cases/i);
     c.ok(!!g && Number(g[1]) > 100, `run generated ${g ? g[1] : 'unknown'} use cases, the row needs a run over 100`); c.ok(!!d, 'Monitor log has no dedupe line with a removed count'); c.ok(!!n, 'no use case count on Review');
     if (g && d && n) { c.ok(Number(g[1]) - Number(d[1]) === Number(n[1]), `generated ${g[1]} - removed ${d[1]} != Review count ${n[1]}`); c.ok(a.rows > 0 && a.rows <= Number(n[1]), `list shows ${a.rows} rows vs count ${n[1]}`); }
-    c.ok(false, 'BLOCKED: "only true duplicates removed" needs a ground-truth duplicate list that the UI does not expose'); say(c, `${g && g[1]} generated, ${d && d[1]} removed, ${n && n[1]} listed`); return done(c); });
+    const cands = (a.cand && a.cand.json && a.cand.json.candidates) || []; const byId = new Map(cands.map((x) => [String(x.candidate_id), x])); const merged = cands.filter((x) => x.merged_into);
+    c.ok(a.cand && a.cand.status === 200 && cands.length > 0, `candidates list answered ${a.cand && a.cand.status} with ${cands.length} rows, wanted the session's merge record`);
+    for (const m of merged) { const t = byId.get(String(m.merged_into)); c.ok(!!t && t !== m && !t.merged_into, `removed use case ${m.candidate_id} names ${m.merged_into} as its twin, which is not a kept use case: not a true duplicate`); }
+    if (d) c.ok(merged.length >= Number(d[1]), `Monitor says ${d[1]} removed but only ${merged.length} removed use cases name the kept twin they duplicate`);
+    say(c, `${g && g[1]} generated, ${d && d[1]} removed, ${n && n[1]} listed`); return done(c); });
 
 row('REQ-155', 'Renamed use case: Build card title clean once, Genie instruction no joined name', ['session', 'old-name', 'new-name'], buildHash,
   async () => {},
@@ -385,6 +403,7 @@ export async function runAll(argv = process.argv.slice(2)) {
   const out = a0.out || process.env.WALK_OUT || '.'; const res = lib.results(out, { walk: 'newwalk5' });
   const browser = await lib.launch(); let red = 0;
   for (const spec of SPECS.filter((s) => !want || want.has(s.id))) {
+    await (await import('./rowwalk.mjs')).resolveFromApp(a0, spec.needs);
     const missing = spec.needs.filter((k) => !a0[k]);
     if (missing.length) { console.log(`${spec.id} FAIL missing ${missing.map((k) => `--${k}`).join(' ')}`); red++; res.rows.push({ id: spec.id, rag: 'FAIL', failures: ['missing args'] }); continue; }
     const ev = []; let ok = true;

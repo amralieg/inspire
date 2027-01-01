@@ -525,12 +525,15 @@ test('what blocks a step shows in the footer, opens Advanced on the field to fix
     await page.locator('[role="alert"]').waitFor();
     assert.deepEqual(await footerErrors(page), ['write the goal sentence', 'name the decision owner']);
     assert.equal(await page.locator('[aria-current="step"]').innerText(), '3. Data & results', 'the goal and decision owner keep the wizard on Data & results');
-    assert.equal(await page.locator('[data-use-case-drawer]').count(), 1, 'the goal and decision owner open in Details, where they are typed');
+    assert.equal(await page.locator('[data-use-case-drawer]').count(), 0, 'REQ-1640: no drawer opens by itself; the goal and decision owner are typed in the step');
+    await page.locator('[data-go-to-field="Goal sentence"]').click();
+    await page.waitForFunction(() => document.activeElement?.dataset.useCaseField === 'goal');
     await page.getByLabel('Goal sentence').fill('Cut churn in the top segment');
     await page.waitForFunction(() => [...document.querySelectorAll('[role="alert"] p')].length === 1);
     assert.deepEqual(await footerErrors(page), ['name the decision owner']);
+    await page.locator('[data-go-to-field="Decision owner"]').click();
+    await page.waitForFunction(() => document.activeElement?.dataset.useCaseField === 'owner');
     await page.getByLabel('Decision owner').fill('Head of Retention');
-    await page.getByRole('button', { name: 'Close details' }).click();
     await toDelivery(page);
     await page.getByRole('checkbox', { name: /^Alert/ }).check();
     await page.getByText('Nobody gets it yet: add an email under Change delivery settings.').waitFor();
@@ -545,6 +548,35 @@ test('what blocks a step shows in the footer, opens Advanced on the field to fix
     await implementWhenReady(page);
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     assert.deepEqual(submittedSpec(made).outputs.alert_recipients, [OWNER]);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('REQ-1640: a use case whose saved MVP holds a blank goal, owner and result table opens no drawer and reaches Build on its own defaults', async () => {
+  const spec = builtSpec();
+  const blank = { ...spec, use_case: { goal: '', decision_owner: '', success_measures: [] }, config: { ...spec.config, result_table: '' } };
+  const failed = built({
+    status: 'failed', spec_json: JSON.stringify(blank), result_rows: null, asset_status: null,
+    dashboard_id: null, dashboard_url: null, genie_space_id: null, genie_space_url: null, app_name: null, app_url: null, alert_id: null, alert_url: null,
+  });
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, history: [failed] });
+  const { page, made } = ui;
+  await page.route('**/api/inspire/implement/create-schema**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ warnings: [] }) }));
+  try {
+    await goToStep(page, 'Data');
+    assert.equal(await page.locator('[data-use-case-drawer]').count(), 0, 'no drawer opens on entering Data & results');
+    await next(page);
+    assert.equal(await page.locator('[data-use-case-drawer]').count(), 0, 'Next opens no drawer');
+    assert.equal(await page.locator('[data-use-case-inline]').count(), 0, 'the goal and owner are already known, so nothing is asked');
+    await implementWhenReady(page);
+    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+    assert.equal(await page.locator('[data-use-case-drawer]').count(), 0);
+    const sent = submittedSpec(made);
+    assert.equal(sent.use_case.goal, HARNESS_USE_CASE.statement, 'the goal is drafted from the use case statement');
+    assert.equal(sent.use_case.decision_owner, OWNER, 'the decision owner is the signed-in person');
+    assert.equal(sent.config.result_table.split('.').length, 3, 'the result table keeps its default');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

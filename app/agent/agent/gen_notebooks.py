@@ -68,7 +68,7 @@ def lib_sha():
 
 
 def _dump(nb):
-    return json.dumps(nb, indent=2, ensure_ascii=False) + "\n"
+    return json.dumps(nb, indent=1, ensure_ascii=False) + "\n"
 
 
 def thin(name, sha):

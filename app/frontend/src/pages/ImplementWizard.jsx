@@ -84,11 +84,13 @@ import {
   tableOfRef as refTable,
   columnOfRef as refColumn,
   withDecisionOwner,
+  withBlanksFilled,
   cronInWords,
   cronProblem,
   alertTriggerText,
   sectionErrors,
   stepErrors,
+  stepAsks,
   advancedWithErrors,
   freshnessOf,
   withFreshness,
@@ -813,7 +815,8 @@ export default function ImplementWizard({
         if (draft) {
           groupingDefaulted.current = true;
           accessDefaulted.current = true;
-          setSpec(draft.spec.money ? withMoneyRule(draft.spec, draft.spec.money) : draft.spec);
+          const drafted = withBlanksFilled(draft.spec, fallback);
+          setSpec(drafted.money ? withMoneyRule(drafted, drafted.money) : drafted);
           if (draft.spec.outputs?.app) setPlaceSet('person');
           // A draft from before REQ-457 has no choice and may hold a Measure step: its Advanced-only step needs Advanced, Measure is now Build.
           setBuild(draft.build || buildOfFocus({ step: draft.step }) || remembered.current.choice || BUILD_STANDARD);
@@ -974,11 +977,30 @@ export default function ImplementWizard({
     return { ...prev, config };
   });
 
-  // Opens the Advanced line and the Details drawer that hold a problem, so the person sees the field to fix.
+  const useCaseHere = stepAsks(stepId, 'use_case', spec, extras, mode);
+  const useCaseBlank = !spec.use_case.goal || !spec.use_case.decision_owner;
+  const [useCaseAsked, setUseCaseAsked] = useState(false);
+  useEffect(() => { if (!loading && useCaseHere && useCaseBlank) setUseCaseAsked(true); }, [loading, useCaseHere, useCaseBlank]);
+  const [focusWhere, setFocusWhere] = useState('');
+  useEffect(() => {
+    if (!focusWhere) return;
+    bodyRef.current?.querySelector(focusWhere)?.focus();
+    setFocusWhere('');
+  }, [focusWhere]);
+  const fieldPlaces = [
+    ['write the goal sentence', 'Goal sentence', '[data-use-case-field="goal"]', useCaseHere],
+    ['name the decision owner', 'Decision owner', '[data-use-case-field="owner"]', useCaseHere],
+    ...resultTableProblems('').map((e) => [e, 'Result table', '[data-choice="result-table"] input[name="result-place"]', shows('results')]),
+  ].filter(([, , , here]) => here);
+  const goToField = (where) => {
+    if (where.includes('use-case-field')) setUseCaseAsked(true);
+    else openFoldSection('results');
+    setFocusWhere(where);
+  };
+  // Opens the Advanced line that holds a problem, so the person sees the field to fix; the goal and decision owner sit in the step itself.
   const revealProblems = (id) => {
     const hidden = advancedWithErrors(id, spec, extras, mode);
     if (hidden.length) setAdvanced((prev) => ({ ...prev, ...Object.fromEntries(hidden.map((section) => [section, true])) }));
-    if (id === 'data' && (!String(spec.use_case.goal || '').trim() || !String(spec.use_case.decision_owner || '').trim())) setDetails(true);
   };
   const blockedBy = (id) => {
     setAttempted((prev) => ({ ...prev, [id]: true }));
@@ -1712,6 +1734,11 @@ export default function ImplementWizard({
 
         {(stepId === (standard ? 'delivery' : 'data') ? (appUnreadable || appGrant) : (lastStep && appGrant)) && <AppReadAccess offer={appUnreadable} result={appGrant} busy={granting} onGrant={grantAppRead} />}
 
+        {useCaseHere && useCaseAsked && (
+          <section aria-label="Use case goal" data-use-case-inline="" className="space-y-3">
+            <UseCaseFields spec={spec} patch={patch} onOwner={(owner) => setSpec((prev) => withDecisionOwner(prev, owner))} />
+          </section>
+        )}
         {!(stepId === 'data' && mode === 'mvp' && sourcesFold) && foldLine('data', 'Source table', primaryChosen || 'not picked yet')}
         {stepId === 'data' && mode === 'mvp' && !isOpenSection('data') && <>{sourcesFold}{filtersFold}</>}
         {stepId === 'data' && mode === 'mvp' && isOpenSection('data') && (
@@ -2512,7 +2539,11 @@ export default function ImplementWizard({
         {waitingTables.length > 0 && <WaitingForAccess tables={waitingTables} onRetry={submit} />}
         {footerErrors.length > 0 && (
           <div role="alert" className="bg-error-bg border border-error/20 rounded-md px-3 py-2 space-y-0.5">
-            {footerErrors.map((e, i) => <PlainMessage key={`${i}-${e}`} text={e} onRetry={footerRetry.get(e) || null} copy={footerRetry.has(e)} className="text-xs text-error-fg" />)}
+            {footerErrors.map((e, i) => {
+              const place = fieldPlaces.find(([text]) => text === e);
+              return <PlainMessage key={`${i}-${e}`} text={e} onRetry={footerRetry.get(e) || null} copy={footerRetry.has(e)} className="text-xs text-error-fg"
+                actions={place ? <button type="button" data-go-to-field={place[1]} onClick={() => goToField(place[2])} className="text-xs font-semibold text-db-red-fg underline">Go to {place[1]}</button> : null} />;
+            })}
           </div>
         )}
         {missingSourcePick(missingTables, steps) && (
@@ -3670,6 +3701,19 @@ function SourceTableBlocks({ tables, spec, setSpec }) {
   );
 }
 
+function UseCaseFields({ spec, patch, onOwner }) {
+  return (
+    <>
+      <Field label="Goal sentence">
+        <textarea dir="auto" data-use-case-field="goal" className={inputCls} rows={3} value={spec.use_case.goal} onChange={(e) => patch('use_case.goal', e.target.value)} />
+      </Field>
+      <Field label="Decision owner">
+        <input dir="auto" data-use-case-field="owner" className={inputCls} value={spec.use_case.decision_owner} onChange={(e) => onOwner(e.target.value)} />
+      </Field>
+    </>
+  );
+}
+
 function UseCaseDrawer({ title, ucRow, spec, patch, onOwner, onClose }) {
   const facts = [
     ['Who it helps', ucRow.beneficiary || ucRow.Beneficiary],
@@ -3696,12 +3740,7 @@ function UseCaseDrawer({ title, ucRow, spec, patch, onOwner, onClose }) {
             ))}
           </dl>
         )}
-        <Field label="Goal sentence">
-          <textarea dir="auto" className={inputCls} rows={3} value={spec.use_case.goal} onChange={(e) => patch('use_case.goal', e.target.value)} />
-        </Field>
-        <Field label="Decision owner">
-          <input dir="auto" className={inputCls} value={spec.use_case.decision_owner} onChange={(e) => onOwner(e.target.value)} />
-        </Field>
+        <UseCaseFields spec={spec} patch={patch} onOwner={onOwner} />
         {[0, 1, 2].map((i) => (
           <Field key={i} label={i === 0 ? 'Success measures' : `Measure ${i + 1} (optional)`}>
             <input dir="auto"

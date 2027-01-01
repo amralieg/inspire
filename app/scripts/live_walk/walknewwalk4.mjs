@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { SPECS as S, xlsxRows, gapText } from './walknewwalk4Specs.mjs';
 import { a, APP, checks, settle, trim, blocked, verdict, words, appGet, session, reviewPage, useCase, mvpUrl, NO_MVP, mvpPage, runSteps } from './batchlib.mjs';
+import { vibeDialog } from './walklib.mjs';
 
 const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -33,7 +34,7 @@ const startTour = async (page) => { const b = page.locator('[data-take-tour], [d
 const JARGON = /AI Enhanced Discovery reads it|PERMISSION_DENIED|\bGRANT\b|snake_case|\b[a-z]+_[a-z]+_[a-z]+\b/;
 const vibeStart = async (page, text) => {
   if (!(await buildWizard(page))) return NO_BUILD;
-  await page.getByRole('button', { name: /Add or change features/ }).first().click({ timeout: 30000 }); const dlg = page.locator('[role=dialog]'); await dlg.waitFor({ state: 'visible', timeout: 30000 });
+  await page.getByRole('button', { name: /Add or change features/ }).first().click({ timeout: 30000 }); const dlg = vibeDialog(page); await dlg.waitFor({ state: 'visible', timeout: 30000 });
   await dlg.locator('textarea').first().fill(text); await dlg.locator('[data-rebuild]').click(); await page.waitForTimeout(6000); return '';
 };
 

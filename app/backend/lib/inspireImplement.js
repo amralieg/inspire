@@ -691,6 +691,7 @@ function validateImplementSpec(input, { shell = null, legacyAccess = '', impact 
     }
   }
   out.sharing = { principals };
+  if (flagField(spec.test_fault, 'test_fault', errors)) out.test_fault = true;
   return { spec: out, errors };
 }
 
@@ -3237,29 +3238,41 @@ function groupWidgets(widgets) {
 
 const IMPLEMENT_RESULT_KEY_COLUMNS = ['use_case_id', 'run_id', 'as_of_date'];
 
-function outputAccessStatement(name) {
+function outputAccessStatement(name, part = 'all') {
   if (resultTableNameError(name)) throw badRequest(resultTableNameError(name));
   const t = tableParts(name);
   const c = 'catalog_name = lower(:c)';
   const s = 'schema_name = lower(:s)';
   const tbl = 'table_catalog = lower(:c) AND table_schema = lower(:s) AND table_name = lower(:t)';
   const isc = 'system.information_schema';
+  const head = [`SELECT 'catalog' AS level, 'OWNER' AS privilege, catalog_owner AS principal FROM ${isc}.catalogs WHERE ${c} `,
+    `SELECT 'schema', 'OWNER', schema_owner FROM ${isc}.schemata WHERE ${c} AND ${s} `,
+    `SELECT 'table', 'OWNER', table_owner FROM ${isc}.tables WHERE ${tbl} `,
+    `SELECT 'catalog', privilege_type, grantee FROM ${isc}.catalog_privileges WHERE ${c} `,
+    `SELECT 'schema', privilege_type, grantee FROM ${isc}.schema_privileges WHERE ${c} AND ${s} `];
+  const tablePrivileges = `SELECT 'table' AS level, privilege_type AS privilege, grantee AS principal FROM ${isc}.table_privileges WHERE ${tbl}`;
+  const parts = { all: [...head, tablePrivileges], head, table_privileges: [tablePrivileges] }[part];
+  const sql = 'SELECT level, privilege, principal, '
+    + '(lower(principal) = lower(current_user()) OR is_account_group_member(principal)) AS mine, current_user() AS me FROM ('
+    + parts.join('UNION ALL ').trimEnd()
+    + ') WHERE principal IS NOT NULL';
   return {
-    sql: 'SELECT level, privilege, principal, '
-      + '(lower(principal) = lower(current_user()) OR is_account_group_member(principal)) AS mine, current_user() AS me FROM ('
-      + `SELECT 'catalog' AS level, 'OWNER' AS privilege, catalog_owner AS principal FROM ${isc}.catalogs WHERE ${c} `
-      + `UNION ALL SELECT 'schema', 'OWNER', schema_owner FROM ${isc}.schemata WHERE ${c} AND ${s} `
-      + `UNION ALL SELECT 'table', 'OWNER', table_owner FROM ${isc}.tables WHERE ${tbl} `
-      + `UNION ALL SELECT 'catalog', privilege_type, grantee FROM ${isc}.catalog_privileges WHERE ${c} `
-      + `UNION ALL SELECT 'schema', privilege_type, grantee FROM ${isc}.schema_privileges WHERE ${c} AND ${s} `
-      + `UNION ALL SELECT 'table', privilege_type, grantee FROM ${isc}.table_privileges WHERE ${tbl}`
-      + ') WHERE principal IS NOT NULL',
+    sql,
     parameters: [
       { name: 'c', value: t.catalog, type: 'STRING' },
       { name: 's', value: t.schema, type: 'STRING' },
       { name: 't', value: t.table, type: 'STRING' },
-    ],
+    ].filter((p) => sql.includes(`:${p.name})`)),
   };
+}
+
+// REQ-1260: table_privileges costs seconds on a real warehouse even for a table that does not exist, and a table with no owner row has no grants,
+// so it runs beside the rest and is waited for only when the table exists.
+async function readOutputAccess(read, name) {
+  const late = Promise.resolve().then(() => read(outputAccessStatement(name, 'table_privileges')));
+  late.catch(() => {});
+  const rows = await read(outputAccessStatement(name, 'head'));
+  return rows.some((r) => r && r.level === 'table') ? [...rows, ...await late] : rows;
 }
 
 function privilegeOf(value) {
@@ -4575,6 +4588,7 @@ module.exports = {
   cronProblem,
   resultTableNameError,
   outputAccessStatement,
+  readOutputAccess,
   outputAccess,
   schemaNotCreated,
   modelAccess,

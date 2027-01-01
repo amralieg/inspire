@@ -136,3 +136,10 @@ test('REQ-1591: a non-manager launcher reads the run and may cancel it; managers
 test('walknew2 BLOCKED, never PASS, without the inputs that prove the row', async () => {
   for (const req of ['REQ-1485', 'REQ-1573']) assert.match((await STEPS.find((s) => s.req === req).fn({ page: null })).evidence, /^BLOCKED: /, req);
 });
+
+test('REQ-1558: the walk reads the newest finished session that has a deep value row, never the first session', async () => {
+  const { firstSessionWith } = await import('../walk432.mjs');
+  const rows = { 9: [{ step_name: 'Other' }], 8: [{ step_name: 'go/inspire is working on valuing the shortlisted use cases' }], 7: [{ step_name: 'Deep Value' }] };
+  assert.equal(await firstSessionWith(['9', '8', '7'], async (sid) => W.hasDeepValueRow(rows[sid])), '8');
+  assert.equal(await firstSessionWith(['9'], async (sid) => W.hasDeepValueRow(rows[sid])), '');
+});

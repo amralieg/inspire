@@ -203,7 +203,7 @@ function answerSql(body) {
     return sqlResult(['session_id'], asked.filter((sid) => state.knownSessions.includes(sid)).map((sid) => [sid]));
   }
   if (/^\s*SELECT\b/i.test(sql) && sql.includes('AS business_rank') && sql.includes('__inspire_session')) {
-    const columns = ['session_id', 'business_name', 'completed_percent', 'create_at', 'business_runs', 'business_rank'];
+    const columns = ['session_id', 'business_name', 'completed_percent', 'create_at', 'business_runs', 'business_rank', ...['catalogs', 'schemas_str', 'tables_str'].filter((c) => state.sessionList.some((s) => s[c] != null))];
     return sqlResult(columns, state.sessionList.map((s) => columns.map((c) => (s[c] == null ? null : String(s[c])))));
   }
   if (/^SELECT .+ FROM `[^`]+`\.`information_schema`\.`\w+`/.test(sql)) return sqlResult(['x'], []); // the snapshot reads (REQ-593a)
@@ -318,7 +318,7 @@ async function stubFetch(url, opts = {}) {
       if (opts.signal) opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })), { once: true });
     });
   }
-  if (state.delayFetch) { const ms = state.delayFetch(u, method); if (ms) await new Promise((resolve) => setTimeout(resolve, ms)); }
+  if (state.delayFetch) { const ms = state.delayFetch(u, method, call); if (ms) await new Promise((resolve) => setTimeout(resolve, ms)); }
   if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: state.oidcExpiresIn || 3600 });
   // REQ-597: respond(url, method, token) => { status, data } answers one probe a test shapes; null falls through to the defaults.
   const shaped = state.respond && state.respond(u, method, token);
@@ -426,7 +426,7 @@ async function stubFetch(url, opts = {}) {
   if (u.pathname === '/api/2.1/jobs/runs/get-output' && state.runOutputs) {
     const rid = u.searchParams.get('run_id');
     const parent = state.runStates && state.runStates[rid];
-    if (parent && typeof parent === 'object' && (parent.tasks || []).length > 1) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: 'Retrieving the output of runs with multiple tasks is not supported. Please retrieve the output of each individual task run instead.' }, 400);
+    if (parent && typeof parent === 'object' && (parent.tasks || []).length > (state.parentRefusesSingle ? 0 : 1)) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: 'Retrieving the output of runs with multiple tasks is not supported. Please retrieve the output of each individual task run instead.' }, 400);
     const out = state.runOutputs[rid];
     return out ? json(out) : json({ error_code: 'RESOURCE_DOES_NOT_EXIST', message: 'no output' }, 404);
   }

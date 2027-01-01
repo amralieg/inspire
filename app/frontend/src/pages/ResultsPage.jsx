@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
+import { holdForOpenedRun } from '../lib/openedRunGate';
 import { sortMarker } from '../lib/sortMarker';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
@@ -138,7 +139,7 @@ import DemoNote from '../components/DemoNote';
 import { readOnlyReason } from '../lib/showcase';
 import { ARCHIVE_VIEWS, archiveKeyOf, inArchiveView, loadArchiveMap, toggledArchive } from '../lib/useCaseArchive';
 import QualityGateDrops from '../components/QualityGateDrops';
-import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
+import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError, takePrefetched } from '../lib/apiClient';
 import MatchResultsPanel from '../components/match/MatchResultsPanel';
 import { INSPIRE_ENTRY, RESULTS_PENDING_TEXT, noResultsText, resultsReadFailure, reviewLinkText } from '../lib/runPages';
 import ResultsNav, { ResultsTabs, resultsPanel } from '../components/results/ResultsNav';
@@ -240,6 +241,7 @@ export default function ResultsPage({
   const [isProgressive, setIsProgressive] = useState(false);
   const [usecases, setUsecases] = useState(null);
   const linkRef = useRef(link);
+  const [releaseOpened] = useState(() => (propSessionId && !link ? holdForOpenedRun() : null));
   const pendingUseCase = useRef('');
   const [linkNote, setLinkNote] = useState('');
 
@@ -560,7 +562,7 @@ export default function ResultsPage({
   useEffect(() => {
     if (autoLoaded.current || !inspireDb || !warehouseId) return;
     autoLoaded.current = true;
-    if (propSessionId && !linkRef.current) { setSelectedSessionId(propSessionId); loadResults(propSessionId); } // the opened run reads first; the list fills in beside it
+    if (propSessionId && !linkRef.current) { setSelectedSessionId(propSessionId); loadResults(propSessionId).finally(() => releaseOpened?.()); } // the opened run reads first; the list fills in beside it
     handleLoadSessions(true);
     if (linkRef.current) openLinkedRun(linkRef.current);
   }, [inspireDb, warehouseId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -651,15 +653,13 @@ export default function ResultsPage({
         warehouse_id: warehouseId,
       });
       if (sid) q.set('session_id', sid);
+      const firstRead = async (url) => (await takePrefetched(url)) || apiFetch(url);
+      const usecasesRead = firstRead(`/api/inspire/usecases?${q}`).then((ucData) => (ucData.usecases?.length > 0 ? ucData.usecases : null), () => null);
       // Try final results_json first
-      const data = await apiFetch(`/api/inspire/results?${q}`);
+      const data = await firstRead(`/api/inspire/results?${q}`);
       if (data.results) {
         // Await usecases before committing results so the first paint includes notebook_path / genie fields from __inspire_usecases when present.
-        let loadedUsecases = null;
-        try {
-          const ucData = await apiFetch(`/api/inspire/usecases?${q}`);
-          if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
-        } catch { /* silent */ }
+        const loadedUsecases = await usecasesRead;
         setResults(data.results);
         setRunPath(String(data.generation_path || ''));
         setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
@@ -674,11 +674,7 @@ export default function ResultsPage({
       // No final results — try progressive results from __inspire_step
       const stepData = await apiFetch(`/api/inspire/step-results?${q}`);
       if (stepData.results && stepData.results._use_case_count > 0) {
-        let loadedUsecases = null;
-        try {
-          const ucData = await apiFetch(`/api/inspire/usecases?${q}`);
-          if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
-        } catch { /* silent */ }
+        const loadedUsecases = await usecasesRead;
         setResults(stepData.results);
         setUsecases(loadedUsecases);
         setIsProgressive(true);
@@ -734,6 +730,7 @@ export default function ResultsPage({
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
   const runDoneIds = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'done').map((r) => String(r.id))), [bulkHere]);
+  const runRowValued = valuedNowOf(runDoneIds, valueTotals, String);
   const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
@@ -1119,12 +1116,12 @@ export default function ResultsPage({
     setArtifactsLoading(false);
   }, [token, databricksHost, artifactHeaders, deepScanFolder]);
 
-  const loadFolder = useCallback(async (folderPath) => {
+  const loadFolder = useCallback(async (folderPath, { optional = false } = {}) => {
     if (!folderPath) return;
     setArtifactTree(prev => ({ ...prev, [folderPath]: { files: [], loading: true, error: null } }));
     const headers = artifactHeaders();
     try {
-      const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(folderPath)}`, { headers });
+      const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(folderPath)}${optional ? '&optional=1' : ''}`, { headers });
       const refused = resp.ok ? null : await responseError(resp.clone());
       if (resp.ok) {
         const data = await resp.json();
@@ -1453,7 +1450,7 @@ export default function ResultsPage({
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings} live={valueTotalSettling({ isProgressive, bulkRun: bulkRun.run, sessionId: selectedSessionId })}
           stats={[['Avg go/inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], waitingTyped ? ['Use cases', `${waitingTyped} waiting for Accept`] : ['Value calculated', `${qualityBarCounts.valued} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
-          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={consultantCounts({ useCases: qualityBarCounts.useCases, mvpsLive: qualityBarCounts.mvpsLive, docs: runDocs })} />
+          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} valueLoading={valueTotals === undefined} counts={consultantCounts({ useCases: qualityBarCounts.useCases, mvpsLive: qualityBarCounts.mvpsLive, docs: runDocs })} />
       )}
       {embedded && filteredUseCases.length > 0 && (
         <div className="flex items-center gap-2 mb-4">
@@ -2297,12 +2294,12 @@ export default function ResultsPage({
               {calcAsk && <BulkCalculateDialog total={calcAsk.all.length} have={calcAsk.have.length} edited={calcAsk.edited} onCancel={() => setCalcAsk(null)}
                 onStart={(all) => { startCalc(all ? calcAsk.all : calcAsk.none); setCalcAsk(null); }} />}
               {docsRun.run && <DocsRunProgress />}
-              <ValueRunProgress sessionId={selectedSessionId} />
+              <ValueRunProgress sessionId={selectedSessionId} valued={runRowValued} />
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
                   onGenerate={mayEdit ? () => setDocsUcs(pickedUseCases()) : null} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
                   onUninstall={canImplement && mayEdit ? () => setUninstallAsk(pickedUseCases().filter((uc) => builtOnly([trackingIdOf(uc)], implementLatestById).length)) : null} uninstallCount={builtOnly(bulkIds, implementLatestById).length}
-                  onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows).done} of ${runProgress(bulkHere.rows).total}` : ''}
+                  onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows, runRowValued).done} of ${runProgress(bulkHere.rows, runRowValued).total}` : ''}
                   onClear={() => setBulkPicked(new Set())}
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
               )}
@@ -2426,6 +2423,7 @@ export default function ResultsPage({
                 selectedSessionId={selectedSessionId}
                 loadArtifacts={loadArtifacts}
                 loadFolder={loadFolder}
+                notebookPath={settingsNotebookPath}
                 showcase={showcase}
                 assetFocus={assetFocus}
                 viewFile={viewFile}

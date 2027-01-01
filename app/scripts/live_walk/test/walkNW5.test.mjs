@@ -58,8 +58,19 @@ test('REQ-1538: measured, not assumed, width and height', async () => { const { 
   assert.ok((await expectOn(by('REQ-1538'), M, { status: 200, buf: Buffer.from('%PDF-1.4 nothing') })).length > 0);
   assert.ok((await expectOn(by('REQ-1538'), M, { status: 404, buf: Buffer.from('x') })).length > 0); });
 const mon = 'Use case generation 140 use cases generated. Dedupe removed 6 duplicates. kept';
-const f47 = { mon, rev: '134 use cases', rows: 20 };
-test('REQ-1547: consistency holds, a mismatch fails, and ground truth stays BLOCKED', async () => { const { expectOn } = await import('./dryRun.mjs'); const f = await expectOn(by('REQ-1547'), M, f47); assert.equal(f.length, 1); assert.match(f[0], /BLOCKED/);
-  for (const x of [{ rev: '120 use cases' }, { mon: 'Dedupe removed 6 duplicates. 80 use cases generated' }, { mon: 'nothing' }, { rev: 'no count' }, { rows: 0 }]) assert.ok((await expectOn(by('REQ-1547'), M, { ...f47, ...x })).some((m) => !/BLOCKED/.test(m)), JSON.stringify(x)); });
+const cd = (id, m) => ({ candidate_id: id, merged_into: m || null });
+const f47 = { mon, rev: '134 use cases', rows: 20, cand: { status: 200, json: { candidates: [cd('1'), cd('2'), cd('3', '1'), cd('4', '1'), cd('5', '2'), cd('6', '2'), cd('7', '1'), cd('8', '2')] } } };
+test('REQ-1547: consistency and true-duplicate record hold, every break fails', async () => { const { expectOn } = await import('./dryRun.mjs'); assert.deepEqual(await expectOn(by('REQ-1547'), M, f47), []);
+  const bad = [{ rev: '120 use cases' }, { mon: 'Dedupe removed 6 duplicates. 80 use cases generated' }, { mon: 'nothing' }, { rev: 'no count' }, { rows: 0 },
+    { cand: { status: 200, json: { candidates: [cd('1'), cd('3', '9')] } } }, { cand: { status: 200, json: { candidates: [cd('1', '2'), cd('2', '1')] } } }, { cand: { status: 200, json: { candidates: [cd('1'), cd('2'), cd('3', '1')] } } }, { cand: { status: 500, json: {} } }];
+  for (const x of bad) assert.ok((await expectOn(by('REQ-1547'), M, { ...f47, ...x })).length > 0, JSON.stringify(x)); });
 const fl = (lines) => `<main><pre>${lines.join('\n')}</pre></main>`;
 dryRunSuite(test, assert, by('REQ-1549'), fl(['Filter step 1: dropped 12 of 140', 'Filter step 2: 5 dropped of 128']), [['a step without a dropped count', fl(['Filter step 1: dropped 12 of 140', 'Filter step 2: ran 128 rows'])], ['only one filter step', fl(['Filter step 1: dropped 12 of 140'])], ['no filter log', fl(['nothing'])]], {});
+const vpdf = (hPx) => { const body = `0.75 0 0 -0.75 0 842.25 cm\nq 1 1 1 rg 0 0 794 1123 re f Q\nq 0.1 0.2 0.3 rg 57 186 m 737 186 l 737 ${186 + hPx} l 57 ${186 + hPx} l h f Q\nq 0 0 0 rg BT 0 Tc 1 0 0 -1 71 210 Tm /F1 13 Tf (Use case priority) Tj ET Q`; return Buffer.concat([Buffer.from('%PDF-1.4\n<< /MediaBox [0 0 595.5 842.25] >>\nstream\n', 'latin1'), deflateSync(Buffer.from(body, 'latin1')), Buffer.from('\nendstream\n', 'latin1')]); };
+test('REQ-1538: a vector strategy PDF is measured in points on the diagram page, not in page px', async () => { const { expectOn } = await import('./dryRun.mjs');
+  const m = pdfBoxes(vpdf(520)); assert.equal(Math.round(m.box.h), 390); assert.equal(Math.round(m.box.w), 510); assert.equal(Math.round(m.textW), 510);
+  assert.deepEqual(await expectOn(by('REQ-1538'), M, { status: 200, buf: vpdf(520) }), []);
+  assert.ok((await expectOn(by('REQ-1538'), M, { status: 200, buf: vpdf(420) })).length > 0); });
+test('REQ-1538: the walk picks the strategy PDF, not the first PDF in the folder', async () => { const { pdfPathIn } = await import('../rowwalk.mjs');
+  assert.equal(pdfPathIn({ files: [{ name: 'a_infograph_en.pdf', path: '/x/a_infograph_en.pdf' }, { name: 'Acme_strategy.pdf', path: '/x/Acme_strategy.pdf' }] }), '/x/Acme_strategy.pdf');
+  assert.equal(pdfPathIn({ files: [{ name: 'only.pdf', path: '/x/only.pdf' }] }), '/x/only.pdf'); });

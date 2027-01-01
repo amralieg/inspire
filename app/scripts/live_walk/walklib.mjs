@@ -36,6 +36,26 @@ export function withBearer(url, appHost, headers, token) {
   return new URL(url).host === appHost ? { ...headers, Authorization: `Bearer ${token}` } : headers;
 }
 
+export async function closePermission(page) {
+  const dlg = page.locator('[data-permission-dialog]');
+  let closed = 0;
+  for (let i = 0; i < 5 && await dlg.count(); i += 1) { await dlg.last().getByRole('button', { name: /^close/i }).first().click(); closed += 1; await page.waitForTimeout(500); }
+  return closed;
+}
+export async function ackMvpNotice(page) {
+  const notice = page.locator('[data-mvp-notice]').first();
+  if (!(await notice.isVisible().catch(() => false))) return false;
+  await notice.locator('[data-mvp-ack]').check();
+  await notice.locator('[data-mvp-continue]').click();
+  await notice.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+  return true;
+}
+
+export function viaAppProxy(url, app = APP, domain = process.env.WALK_APPS_DOMAIN || '') {
+  const u = new URL(url);
+  return app && domain && u.protocol === 'https:' && u.hostname.endsWith(`.${domain}`) ? { url: `${app}${u.pathname}${u.search}`, headers: { 'X-Walk-Upstream': u.origin } } : null;
+}
+
 export function signedInState(env = process.env, exists = existsSync) {
   const f = env.WALK_WS_STORAGE_STATE;
   return f && exists(f) ? f : undefined;
@@ -50,7 +70,12 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     colorScheme: theme,
     ...(signedInState() ? { storageState: signedInState() } : {}),
   });
-  await context.route('**/*', (route) => route.continue({ headers: withBearer(route.request().url(), appHost, route.request().headers(), currentToken()) }));
+  await context.route('**/*', async (route) => {
+    const req = route.request(); const via = viaAppProxy(req.url());
+    if (!via) return route.continue({ headers: withBearer(req.url(), appHost, req.headers(), currentToken()) });
+    const response = await context.request.fetch(via.url, { method: req.method(), headers: { ...req.headers(), ...via.headers }, data: req.postDataBuffer() || undefined, maxRedirects: 0 }).catch(() => null);
+    return response ? route.fulfill({ response }) : route.abort('connectionfailed');
+  });
   await context.addInitScript((t) => { try { if (!localStorage.getItem('inspire_theme')) localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
   const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badBodies: [] };
   const page = await context.newPage();
@@ -63,7 +88,10 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
       const entry = `${r.status()} ${r.request().method()} ${u.pathname}`;
       log.badResponses.push(entry);
       // a refusal's own words (who was refused, which table) are the diagnosis; kept apart so the row line stays short
-      r.text().then((t) => { log.badBodies.push(`${entry} :: ${scrub(t).replace(/\s+/g, ' ').slice(0, 300)}`); }).catch(() => {});
+      r.text().then((t) => {
+        log.badBodies.push(`${entry} :: ${scrub(t).replace(/\s+/g, ' ').slice(0, 300)}`);
+        API_ERRORS.push(apiErrorEntry(r.status(), r.request().method(), r.url(), t, r.headers()));
+      }).catch(() => {});
     }
   });
   page.on('requestfailed', (r) => {
@@ -87,11 +115,20 @@ export async function settle(page, ms = 1500) {
   await page.waitForTimeout(ms);
 }
 
+const API_ERRORS = [];
+const EDGE_HEADER = /^(x-databricks-org-id|x-request-id|www-authenticate|server|via)$/i;
+export function apiErrorEntry(status, method, url, body, headers = {}) {
+  const edge = Object.fromEntries(Object.entries(headers).filter(([k]) => EDGE_HEADER.test(k)));
+  return { status, method, url: scrub(url), body: scrub(String(body || '')).replace(/\s+/g, ' ').slice(0, 300), edge };
+}
+
 export function results(out, meta) {
   mkdirSync(`${out}/shots`, { recursive: true });
   const r = { ...meta, app: APP, started: new Date().toISOString(), rows: [] };
-  r.save = () => { r.finished = new Date().toISOString(); const { save, ...rest } = r; writeFileSync(`${out}/results.json`, JSON.stringify(rest, null, 1)); };
+  r.save = () => { if (r.rows.some((x) => x.error || x.rag === 'FAIL')) process.exitCode = 1; r.finished = new Date().toISOString(); const { save, ...rest } = r; rest.apiErrors = API_ERRORS; writeFileSync(`${out}/results.json`, JSON.stringify(rest, null, 1)); };
   return r;
 }
+
+export const vibeDialog = (page) => page.getByRole('dialog', { name: /^Add or change features/ });
 
 export const RAG = { PASS: '🟢', FAIL: '🔴', AMBER: '🟡', 'NOT-RUN': '⚫' };

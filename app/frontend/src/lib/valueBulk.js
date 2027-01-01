@@ -46,11 +46,11 @@ export const rangeNote = (unit, amount) => (outsideValueRange(amount) || !Number
 export const shownCheck = (check, unit, amount) => (check?.outside ? check : outsideValueRange(amount) ? { outside: true, plain: true, reason: rangeNote(unit, amount) } : null);
 
 // REQ-769: the bar's "n of N calculated" and the box's growing total (per currency, formatted like the value box) from the run's rows.
-export function runProgress(rows) {
+export function runProgress(rows, valued = () => false) {
   const counted = rows.filter((r) => r.state !== 'skipped' && !r.extra);
   const sums = {};
   for (const r of counted) if (r.state === 'done' && Number.isFinite(Number(r.yearly?.total?.amount))) sums[r.yearly.total.unit || 'USD'] = (sums[r.yearly.total.unit || 'USD'] || 0) + Number(r.yearly.total.amount);
-  const done = counted.filter((r) => r.state === 'done').length;
+  const done = counted.filter((r) => r.state === 'done' || valued(r.id)).length;
   return { done, total: counted.length, label: `${done} of ${counted.length} calculated`, totals: Object.entries(sums).map(([unit, amount]) => ({ unit, amount, text: moneyText(unit, amount) })) };
 }
 
@@ -61,7 +61,7 @@ const messageOf = (err) => String(err?.message || err || 'The value could not be
 // At most `concurrency` workers are in flight; the next item starts when one ends; a failure never stops the others.
 // Abort (signal) starts nothing new and marks every waiting item 'stopped'; the ones in flight finish. Resolves with the final rows.
 // onUpdate(rows) gets a fresh array of { id, state, ... } after every change.
-export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpdate = () => {}, signal = null, afterRun = null }) {
+export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpdate = () => {}, signal = null, afterRun = null, pool = { inFlight: 0, pumps: new Set() } }) {
   const rows = items.map((it) => (it.skip ? { id: it.id, state: 'skipped', reason: it.skip } : { id: it.id, state: 'waiting' }));
   const publish = () => onUpdate(rows.map((r) => ({ ...r })));
   const queue = items.map((it, i) => i).filter((i) => rows[i].state === 'waiting');
@@ -69,9 +69,10 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
   return new Promise((resolve) => {
     let inFlight = 0;
     const pump = () => {
-      while (inFlight < concurrency && queue.length && !signal?.aborted) {
+      while (pool.inFlight < concurrency && queue.length && !signal?.aborted) {
         const i = queue.shift();
         inFlight += 1;
+        pool.inFlight += 1;
         rows[i] = { id: items[i].id, state: 'working' };
         Promise.resolve().then(() => worker(items[i])).then(
           (got) => { rows[i] = { id: items[i].id, state: 'done', yearly: got?.yearly || got || null, ...(got?.check ? { check: got.check } : {}), ...(got?.review ? { review: got.review } : {}) }; },
@@ -86,10 +87,11 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
             }
             rows[i] = err?.status === 422 ? { id: items[i].id, state: 'skipped', reason: messageOf(err) } : { id: items[i].id, state: 'failed', message: messageOf(err), ...(isDeterministicFailure(err) ? { final: true } : {}) };
           },
-        ).then(() => { inFlight -= 1; publish(); pump(); });
+        ).then(() => { inFlight -= 1; pool.inFlight -= 1; publish(); pool.pumps.forEach((p) => p()); });
       }
       if (signal?.aborted) queue.splice(0).forEach((i) => { rows[i] = { id: items[i].id, state: 'stopped' }; });
       if (!inFlight && !queue.length) {
+        pool.pumps.delete(pump);
         publish();
         const final = rows.map((r) => ({ ...r }));
         // REQ-480: the run's values are in; the run review (one model call for the whole run) follows. It never fails the run.
@@ -99,6 +101,7 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
       }
       publish();
     };
+    pool.pumps.add(pump);
     signal?.addEventListener?.('abort', pump);
     pump();
   });
