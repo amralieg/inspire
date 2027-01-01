@@ -234,9 +234,8 @@ step('REQ-1533', async ({ page }) => {
   const me = (await appGet(APP, '/api/me')).json?.person?.username || '';
   const seen = []; page.on('response', (r) => { if (/value\/case-plan/.test(r.url())) seen.push(`${r.request().method()} ${r.status()}`); });
   await reviewPage(page);
-  const uc = await useCase(page);
+  await useCase(page);
   const d = page.locator('[role=dialog]');
-  await page.locator(ucRowOf(uc)).first().click({ timeout: 15000 }).catch(() => {});
   let openError = ''; let planShown = false;
   try {
     await openValueWizard(page, page.locator('[data-use-case-row]').filter({ has: page.locator(VALUE_CTRL) }).first());
