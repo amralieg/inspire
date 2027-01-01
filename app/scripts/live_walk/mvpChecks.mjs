@@ -126,6 +126,7 @@ export const reqMvpVerdict = {
 export const REBUILD_ENTRY = { features: /Add or change features/, settings: /Open all settings/ };
 
 // REQ-214: the vibe scoreboard tells the truth both ways. The vibe asked for a bar chart and a filter; each ask must be listed, and listed done exactly when the published App serves it.
+export const checksFromRequirements = (rows = []) => rows.map((r) => ({ ask: String(r.ask || ''), done: r.state === 'met' }));
 export function vibeScoreboardVerdict({ checks = [], served = {} }) {
   const parts = [['chart', /chart/i], ['filter', /filter/i]];
   const bad = [];

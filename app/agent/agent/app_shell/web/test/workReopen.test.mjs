@@ -60,7 +60,7 @@ async function openWork(example, { closed = null, row = null, freshness = null }
     },
     ...(freshness ? { freshness: ({ json }) => json(200, freshness) } : {}),
   };
-  const opened = await openApp(browser, served.base, appInfo({ ...DECIDE }, 1, { ...TABLE }, example), { routes });
+  const opened = await openApp(browser, served.base, appInfo({ ...DECIDE }, 1, { ...TABLE }, example), { clock: Date.parse('2026-10-27T09:30:00Z'), routes });
   return { ...opened, writes };
 }
 
