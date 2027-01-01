@@ -502,6 +502,23 @@ class RcE2e(unittest.TestCase):
         _, verdict = rc_e2e.run_walk({"row": "R", "profile": "p", "argv": ["x"]}, {}, pathlib.Path(tempfile.mkdtemp()), runner=runner, sleep=lambda s: None)
         self.assertEqual((verdict, len(calls)), ("FAIL", 1))
 
+    def test_build_uses_the_given_profile_not_the_first_one(self):
+        import types
+        seen = []
+        def runner(argv, **kw):
+            seen.append(argv)
+            return types.SimpleNamespace(returncode=0, stdout='{"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}' if argv[0] == "databricks" else "RUN 77 /ws/folder source abc\n", stderr="")
+        ok, _ = rc_e2e.build("v1.6.3-rc.6", "/o/assets", "/o/release", runner=runner, profile="my-adp")
+        self.assertTrue(ok)
+        used = [a[a.index("--profile") + 1] for a in seen if "--profile" in a]
+        self.assertEqual(set(used), {"my-adp"})
+        self.assertEqual(rc_e2e.plan("v1.6.3-rc.6", {}, build_profile="my-adp")[0]["profile"], "my-adp")
+
+    def test_mvp_build_dismisses_permission_dialog_inside_the_next_wait(self):
+        src = (rc_e2e.LIVE / "mvp_build.mjs").read_text()
+        wait = src[src.index("const n = dlg.getByRole('button', { name: /^Next/ })"):src.index("steps.push(at)")]
+        self.assertIn("closePermission", wait)
+
     def test_build_runs_submit_fetch_release_from_the_tag(self):
         import types
         seen = []
