@@ -93,7 +93,7 @@ export const judge1533 = (f) => fails((c) => {
   c.ok(f.owner && f.me && f.owner.toLowerCase() !== f.me.toLowerCase(), `the session is owned by the walk user (${f.me || 'unknown'}), so the 403 this row guards can never happen`);
   c.ok(!f.openError, `the Value dialog flow stopped: ${f.openError}`);
   c.ok(f.dialogs > 0, 'the Value dialog did not open');
-  c.ok(f.seen.some((x) => x === 'POST 200') || f.planShown, `POST value/case-plan did not answer 200 and no plan step was shown: ${f.seen.join(', ') || 'no request'}`); // a calculated row reopens on its saved plan (REQ-544): no case-plan POST by design
+  c.ok(f.seen.some((x) => x === 'POST 200'), `POST value/case-plan did not answer 200: ${f.seen.join(', ') || 'no request'}`);
   c.ok(!f.seen.some((x) => /POST 40[13]/.test(x)), `case-plan refused: ${f.seen.join(', ')}`);
   c.ok(f.text.trim().length > 60 && f.alerts === 0, 'no plan shown in the dialog or an error alert is shown');
 });
