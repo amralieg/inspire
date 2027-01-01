@@ -98,6 +98,10 @@ export function verdict1640({ selfOpened = [], steps = [], reachedStart = false,
   return { ok, evidence: cleared.length ? `${said}; before Next the walk left ${cleared.join(', ')}` : said };
 }
 export function wizardLoading(text = '') { return /Loading the steps|Loading the use case/.test(text); }
+export async function presentWithin(locator, tries = 30, pause = async () => {}) {
+  for (let i = 0; i < tries; i++) { if (await locator.count()) return true; await pause(); }
+  return false;
+}
 export function signedOut(url = '') { return /\/login\.html|\/oidc\/oauth2\//.test(url); }
 // M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
 export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }
@@ -122,6 +126,7 @@ export const reqMvpVerdict = {
 export const REBUILD_ENTRY = { features: /Add or change features/, settings: /Open all settings/ };
 
 // REQ-214: the vibe scoreboard tells the truth both ways. The vibe asked for a bar chart and a filter; each ask must be listed, and listed done exactly when the published App serves it.
+export const checksFromRequirements = (rows = []) => rows.map((r) => ({ ask: String(r.ask || ''), done: r.state === 'met' }));
 export function vibeScoreboardVerdict({ checks = [], served = {} }) {
   const parts = [['chart', /chart/i], ['filter', /filter/i]];
   const bad = [];
@@ -135,3 +140,9 @@ export function vibeScoreboardVerdict({ checks = [], served = {} }) {
 
 // c119b1: a walk whose rows include a FAIL exits nonzero, so the job and its watcher see red (walk 630019816050904 said rc=0 with B01-B06 all FAIL).
 export const walkExitCode = (rows = []) => (rows.length === 0 || rows.some((r) => r.rag === 'FAIL') ? 1 : 0);
+
+export function verdictAppWalk(pages = []) {
+  if (!pages.length) return { state: 'FAIL', evidence: 'the generated App lists no page' };
+  const bad = pages.map((p) => (p.status >= 400 || !p.status ? `"${p.id}" HTTP ${p.status || 'none'}` : !p.dataChars ? `"${p.id}" has no data` : p.errors?.length ? `"${p.id}" shows error "${p.errors[0]}"` : '')).filter(Boolean);
+  return { state: bad.length ? 'FAIL' : 'PASS', evidence: `${pages.length - bad.length} of ${pages.length} pages loaded with data and no error${bad.length ? `; failing: ${bad.join('; ')}` : ''}` };
+}

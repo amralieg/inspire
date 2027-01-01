@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { findSession } from './walk432.mjs';
 import { checks, applyExpected } from './rowwalk.mjs';
-import { args, launch, openContext, settle, results, mark, since, APP, currentToken } from './walklib.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP, currentToken, appGet } from './walklib.mjs';
 
 export { checks, settle, APP, currentToken };
 export const a = args();
@@ -13,19 +13,18 @@ export const verdict = (c, good) => ({ ok: !c.failures.length, evidence: c.failu
 export const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
 const state = { mvpUrl: a['mvp-app'] || '', uc: a.uc || '' };
 
-export async function appGet(base, path) {
-  const r = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${currentToken()}` }, redirect: 'manual' });
-  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
-  return { status: r.status, json, text };
-}
-export async function session() { return (state.session ??= await findSession(a)); }
+export { appGet };
+export async function session(needs = null) { return needs ? findSession(a, needs) : (state.session ??= await findSession(a)); }
 export async function reviewPage(page) { const sid = await session(); if (!sid) return false; await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); await page.locator('[data-run-box]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 1500); return true; }
+export const UC_ROW = '[data-use-case-id], [data-row-key]';
+export const ucIdOf = (ids) => (ids || []).find((x) => /^[A-Za-z0-9_-]+$/.test(x)) || '';
+export const ucRowOf = (uc) => `[data-use-case-id="${uc}"], [data-row-key="${uc}"]`;
 export async function useCase(page) {
   if (state.uc) return state.uc;
   if (!(await reviewPage(page))) return '';
-  await page.locator('[data-row-key]').first().waitFor({ timeout: 60000 }).catch(() => {});
-  const ids = await page.locator('[data-row-key]').evaluateAll((l) => l.map((e) => e.getAttribute('data-row-key') || ''));
-  state.uc = ids.find((x) => /^[A-Za-z0-9_-]+$/.test(x)) || '';
+  await page.locator(UC_ROW).first().waitFor({ timeout: 60000 }).catch(() => {});
+  const ids = await page.locator(UC_ROW).evaluateAll((l) => l.map((e) => e.getAttribute('data-use-case-id') || e.getAttribute('data-row-key') || ''));
+  state.uc = ucIdOf(ids);
   return state.uc;
 }
 export async function mvpUrl(page) {

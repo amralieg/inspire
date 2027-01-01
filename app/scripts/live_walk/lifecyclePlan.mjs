@@ -1,3 +1,4 @@
+import { alertRecipient } from './mvpChecks.mjs';
 // REQ-800: the scripted live lifecycle lane, as data. One ordered plan of steps; each step names what it asserts. Pure (no browser, no network),
 // so a node test can prove a plan with a missing step is caught and the runner records the first red step with the rest BLOCKED.
 export const STEPS = [
@@ -130,7 +131,9 @@ export function authLost(r) {
   return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
 }
 export const vibeInPlace = (spec, built) => (built && spec.vibes ? { ...spec, vibe_previous: 'remove' } : spec);
-export const uninstallSpec = (spec) => { const { vibes, vibe_previous, ...rest } = spec; return { ...rest, uninstall: true }; };
+export const UNINSTALL_ALL = { app: 'delete', dashboard: 'delete', genie_space: 'delete', alert: 'delete' };
+export const uninstallSpec = (spec) => { const { vibes, vibe_previous, ...rest } = spec; return { ...rest, removed_outputs: UNINSTALL_ALL, uninstall: true }; };
+export const valueAnswers = () => ({ drivers: { cost_cut: { spend_per_year: 500000, cut_pct: 10 } }, currency: 'USD', attribution_pct: 100 });
 // REQ-189: the built App serves the vibe when the status body's app_status shows it running, its deployment succeeded, and it is the vibe's version (the vibe text itself is checked in L05 on the built spec).
 export function appServedVerdict(statusBody, version) {
   const a = (statusBody || {}).app_status;
@@ -179,6 +182,9 @@ export function valueVerdict(body) {
 export function docsVerdict(res) {
   return res && res.ok ? [] : [`documents save ${res ? res.status : 'unreachable'}`];
 }
+
+export const walkAlertEmail = (flag, env, me) => [flag, env, me].find((v) => typeof v === 'string' && alertRecipient(v) === v) || '';
+export const chainOutputs = (email) => ({ dashboard: true, genie_space: true, alert: true, alert_recipients: [alertRecipient(email)] });
 
 export function dashboardVerdict(assets, ucId) {
   const flags = assets?.use_cases?.[ucId];

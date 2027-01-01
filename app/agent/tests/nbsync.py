@@ -40,7 +40,7 @@ def inject(nb_path, in_path):
     lines = src.splitlines(keepends=True)
     nb["cells"][IMPL_CELL_INDEX]["source"] = lines
     with open(nb_path, "w", encoding="utf-8") as fh:
-        json.dump(nb, fh, indent=2, ensure_ascii=False)
+        json.dump(nb, fh, indent=1, ensure_ascii=False)
         fh.write("\n")
     return len(lines)
 

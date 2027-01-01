@@ -318,7 +318,7 @@ async function stubFetch(url, opts = {}) {
       if (opts.signal) opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })), { once: true });
     });
   }
-  if (state.delayFetch) { const ms = state.delayFetch(u, method); if (ms) await new Promise((resolve) => setTimeout(resolve, ms)); }
+  if (state.delayFetch) { const ms = state.delayFetch(u, method, call); if (ms) await new Promise((resolve) => setTimeout(resolve, ms)); }
   if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: state.oidcExpiresIn || 3600 });
   // REQ-597: respond(url, method, token) => { status, data } answers one probe a test shapes; null falls through to the defaults.
   const shaped = state.respond && state.respond(u, method, token);
@@ -426,7 +426,7 @@ async function stubFetch(url, opts = {}) {
   if (u.pathname === '/api/2.1/jobs/runs/get-output' && state.runOutputs) {
     const rid = u.searchParams.get('run_id');
     const parent = state.runStates && state.runStates[rid];
-    if (parent && typeof parent === 'object' && (parent.tasks || []).length > 1) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: 'Retrieving the output of runs with multiple tasks is not supported. Please retrieve the output of each individual task run instead.' }, 400);
+    if (parent && typeof parent === 'object' && (parent.tasks || []).length > (state.parentRefusesSingle ? 0 : 1)) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: 'Retrieving the output of runs with multiple tasks is not supported. Please retrieve the output of each individual task run instead.' }, 400);
     const out = state.runOutputs[rid];
     return out ? json(out) : json({ error_code: 'RESOURCE_DOES_NOT_EXIST', message: 'no output' }, 404);
   }

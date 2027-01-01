@@ -29,6 +29,8 @@ REQ-1572
 REQ-1533
 REQ-1601
 REQ-1636
+REQ-1640
+REQ-1635
 --- CUT LINE: 30 rows at $25 each, builder money $768 (30 Dec 05:30 Cairo); below waits for January ---
 REQ-594i
 REQ-109

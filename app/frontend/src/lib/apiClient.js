@@ -135,3 +135,17 @@ export const makeApiPostJson = makeApiSendJson('POST');
 export const makeApiPostText = (auth = {}) => (url, { body, signal, raise } = {}) => sendText(auth || {}, 'POST', url, body, { signal, raise });
 // REQ-435: the same call with PUT, for the saved Value at stake answers.
 export const makeApiPutJson = makeApiSendJson('PUT');
+
+const prefetched = new Map();
+export function prefetchReads(urls, read) {
+  for (const url of urls) {
+    let reading;
+    try { reading = Promise.resolve(read(url)); } catch { reading = Promise.resolve(null); }
+    prefetched.set(url, reading.catch(() => null));
+  }
+}
+export function takePrefetched(url) {
+  const kept = prefetched.get(url);
+  prefetched.delete(url);
+  return kept;
+}

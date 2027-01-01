@@ -1,6 +1,8 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS, platform_failure, run_walk_bounded
+from walk_token import split_scope
+from walk_proxy import GrantLedger, host_policy
+from submit_walk import walk_folder, over_cap, MAX_LIVE_WALKS, job_spec, grant_body, app_grant_body, walk_extra, app_name_of, outside_imports, CLASSIC_MAX_WORKERS, platform_failure, run_walk_bounded
 
 
 class LiveWalkCap(unittest.TestCase):
@@ -85,6 +87,10 @@ class JobSpec(unittest.TestCase):
     # REQ-515 (run 644130057920765): the walk principal needs CAN MANAGE on the App or its uninstall is refused 403.
     def test_walk_principal_gets_manage_on_the_app(self):
         self.assertEqual(app_grant_body("w1"), {"access_control_list": [{"service_principal_name": "w1", "permission_level": "CAN_MANAGE"}]})
+
+    def test_walk_scope_names_the_secret_scope_and_is_not_passed_to_the_walk(self):
+        self.assertEqual(split_scope(["--tables", "a", "--walk-scope", "s2", "--vp", "desktop"]), ("s2", ["--tables", "a", "--vp", "desktop"]))
+        self.assertEqual(split_scope(["--tables", "a"]), ("inspire_walk", ["--tables", "a"]))
 
     def test_walk_principal_manages_the_app_named_by_its_url_when_no_app_name_is_passed(self):
         self.assertEqual(app_name_of("https://inspire-c178-walkb-8259555029405006.gcp.databricksapps.com"), "inspire-c178-walkb")
@@ -275,10 +281,58 @@ class PlatformRetry(unittest.TestCase):
         self.assertFalse(platform_failure(red))
         self.assertEqual(self.drive(red), (1, 1))
 
+    def test_app_error_text_with_503_or_429_is_never_resubmitted(self):
+        for msg in ("App returned HTTP 503 from upstream", "429 Too Many Requests from the App"):
+            run = {"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED", "state_message": msg}}
+            self.assertFalse(platform_failure(run))
+            self.assertEqual(self.drive(run), (1, 1))
+        self.assertTrue(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED"}, "status": {"termination_details": {"code": "503", "type": "SERVICE_ERROR"}}}))
+
     def test_busy_and_cloud_failures_are_platform(self):
         self.assertTrue(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED", "state_message": "HTTP 429 REQUEST_LIMIT_EXCEEDED"}}))
         self.assertTrue(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED"}, "status": {"termination_details": {"type": "CLOUD_FAILURE"}}}))
         self.assertFalse(platform_failure({"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}))
+
+
+class WaitExitStatus(unittest.TestCase):
+    # ISSUE-RC5-E2E: --wait printed the run state and exited 0 for a red walk, so rc_e2e.py counted every failed walk as PASS.
+    def test_only_a_successful_run_exits_zero(self):
+        from submit_walk import exit_status
+        self.assertEqual(exit_status({"state": {"life_cycle_state": "TERMINATED", "result_state": "SUCCESS"}}), 0)
+        self.assertEqual(exit_status({"state": {"life_cycle_state": "TERMINATED", "result_state": "FAILED"}}), 1)
+        self.assertEqual(exit_status({"state": {"life_cycle_state": "INTERNAL_ERROR"}}), 1)
+        self.assertEqual(exit_status({}), 1)
+
+
+class WalkFolder(unittest.TestCase):
+    def test_two_walks_of_one_name_submitted_in_the_same_second_get_their_own_folder(self):
+        a, b = walk_folder("/w", "mvp_build", 1767000000), walk_folder("/w", "mvp_build", 1767000000)
+        self.assertNotEqual(a, b)
+        self.assertRegex(a, r"^/w/mvp_build_\d{8}T\d{6}Z_[0-9a-f]{6}$")
+
+
+class FolderGrantPolicy(unittest.TestCase):
+    GRANT = '{"access_control_list":[{"service_principal_name":"sp","permission_level":"CAN_MANAGE"}]}'
+
+    def policy(self, me_level):
+        class Up:
+            def get(self, path):
+                if path.startswith("/api/2.0/preview/scim/v2/Me"):
+                    return {"userName": "walker"}
+                if path.startswith("/api/2.0/permissions/directories/7"):
+                    return {"access_control_list": [{"user_name": "walker", "all_permissions": [{"permission_level": me_level}]}]}
+                return {}
+        return host_policy(GrantLedger(Up()))
+
+    def test_the_app_is_given_manage_on_a_folder_the_walk_identity_manages(self):
+        self.assertIsNone(self.policy("CAN_MANAGE")("PATCH", "/api/2.0/permissions/directories/7", self.GRANT))
+
+    def test_a_folder_the_walk_identity_cannot_manage_is_refused(self):
+        self.assertIn("not a folder", self.policy("CAN_READ")("PATCH", "/api/2.0/permissions/directories/7", self.GRANT))
+
+    def test_any_other_grant_is_still_refused(self):
+        body = '{"access_control_list":[{"user_name":"x","permission_level":"CAN_MANAGE"}]}'
+        self.assertIn("not a CAN_MANAGE grant", self.policy("CAN_MANAGE")("PATCH", "/api/2.0/permissions/directories/7", body))
 
 
 if __name__ == "__main__":

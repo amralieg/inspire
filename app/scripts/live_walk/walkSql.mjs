@@ -136,7 +136,7 @@ const urlOfArgs = (args) => {
   return { url: typeof a === 'string' || a instanceof URL ? new URL(o.path || '', String(a)).href : (o.path || '/'), method: o.method || 'GET' };
 };
 
-const PYTHON_PROGRAMS = new Set(['617ec0949fd4f0ea227ffdbb09c7914b6b28bf19b834c608e588b1d4709f4c48', 'ba5cda609e3ee0049254473fa381389d4dfba871ed19d32d6a324034a35d4c7d', '089dd3093b302466e38e4028ec19e36feb0a3ecd8111609053465345bc3e2233', 'afee01e8c33f32de2679dd7db5268b036836f74222d4b3c371bd14077c38fc7b', 'f3e70e5f36779fd4b1a64d81387a4483d567fe7007fde4cdbe58aefef7689e1c']);
+const PYTHON_PROGRAMS = new Set(['8feba5957050489762c77a9d65a9d10e775f1880e321f82d351b32d77519c42c', '088e9e125f575692ec52b4d5f6c51aab60f321d09f8e1ab863e08aa3f8b3831a', 'ae93273b7cd885437966af81d4dc1bfde0939a67ccce0d5989c10bb59cc53eed', '617ec0949fd4f0ea227ffdbb09c7914b6b28bf19b834c608e588b1d4709f4c48', 'ba5cda609e3ee0049254473fa381389d4dfba871ed19d32d6a324034a35d4c7d', '089dd3093b302466e38e4028ec19e36feb0a3ecd8111609053465345bc3e2233', 'afee01e8c33f32de2679dd7db5268b036836f74222d4b3c371bd14077c38fc7b', 'f3e70e5f36779fd4b1a64d81387a4483d567fe7007fde4cdbe58aefef7689e1c']);
 const BROWSERS = new Set(['chrome', 'chromium', 'chromium-browser', 'chrome-headless-shell', 'headless_shell', 'ldd']);
 const NODES = new Set([basename(process.execPath), 'node', 'nodejs', 'npm']);
 const CHILD_ENV = `--import=${SELF}`;

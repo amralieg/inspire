@@ -1,3 +1,4 @@
+import { mkdtempSync, readFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withBearer, signedInState, viaAppProxy, ackMvpNotice } from '../walklib.mjs';
@@ -49,4 +50,45 @@ test('REQ-330: a built App first-open MVP notice is ticked and continued before 
   assert.equal(await ackMvpNotice({ locator: () => el('[data-mvp-notice]') }), true);
   assert.deepEqual(calls, ['check [data-mvp-ack]', 'click [data-mvp-continue]', 'hidden']);
   assert.equal(await ackMvpNotice({ locator: () => el('[data-mvp-notice]', false) }), false);
+});
+
+test('REQ-329 REQ-1635 REQ-1589: every 4xx/5xx App response is kept in results.json with status, url, first 300 body characters and edge headers', async () => {
+  const { apiErrorEntry, results } = await import('../walklib.mjs?apierr');
+  const e = apiErrorEntry(403, 'POST', 'https://app.example/api/demo-data/start', 'x'.repeat(500), { 'x-databricks-org-id': '1', 'content-type': 'a', server: 'envoy' });
+  assert.equal(e.status, 403);
+  assert.equal(e.body.length, 300);
+  assert.deepEqual(e.edge, { 'x-databricks-org-id': '1', server: 'envoy' });
+  assert.deepEqual(apiErrorEntry(401, 'GET', 'https://app.example/x', '', { 'x-forwarded-access-token': 't', 'x-forwarded-email': 'a@b', 'x-request-id': 'r' }).edge, { 'x-request-id': 'r' });
+  const out = mkdtempSync(join(tmpdir(), 'wl-'));
+  const r = results(out, {});
+  r.save();
+  assert.ok(Array.isArray(JSON.parse(readFileSync(`${out}/results.json`, 'utf8')).apiErrors));
+});
+
+test('REQ-331: appGet sends a built-App call through the walk proxy with its upstream header, and a direct call when no proxy domain is set', async () => {
+  const seen = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { seen.push({ url, h: o.headers }); return { status: 200, text: async () => '{"ok":1}' }; };
+  process.env.WALK_APP = 'https://inspire-main.example.test'; process.env.WALK_TOKEN = 't';
+  try {
+    process.env.WALK_APPS_DOMAIN = 'apps.example.test';
+    const { appGet } = await import('../walklib.mjs?appget');
+    const r = await appGet('https://mvp-1.apps.example.test', '/api/filters');
+    assert.equal(r.status, 200); assert.deepEqual(r.json, { ok: 1 });
+    assert.equal(seen[0].url, 'https://inspire-main.example.test/api/filters');
+    assert.equal(seen[0].h['X-Walk-Upstream'], 'https://mvp-1.apps.example.test');
+  } finally { globalThis.fetch = real; delete process.env.WALK_APPS_DOMAIN; }
+});
+
+test('REQ-331: filtersOfApp reads /api/app first and asks /api/filters for the built page of the use case', async () => {
+  const seen = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => { seen.push(url); const j = url.includes('/api/app') ? { pages: [{ id: 'p1', use_case_id: 'X1' }, { id: 'p2', use_case_id: 'AI026UC001' }] } : { grouping: { group_by: [{ label: 'Channel' }] } }; return { status: 200, text: async () => JSON.stringify(j) }; };
+  process.env.WALK_APP = 'https://inspire-main.example.test'; process.env.WALK_TOKEN = 't'; delete process.env.WALK_APPS_DOMAIN;
+  try {
+    const { filtersOfApp, groupLabels } = await import('../mvp_build.mjs');
+    const r = await filtersOfApp('https://mvp.example.test/#/x', 'AI026UC001');
+    assert.deepEqual(groupLabels(r.json), ['channel']);
+    assert.equal(seen[1], 'https://mvp.example.test/api/filters?page=p2');
+  } finally { globalThis.fetch = real; }
 });

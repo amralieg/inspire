@@ -132,3 +132,102 @@ def test_REQ_1576_guard_four_failing_stages_never_run_one_mvp_build_past_two_hou
     runner, outcomes = _build_budget_run(agent_ns, monkeypatch, 25, ["Dashboard", "Genie Agent", "App", "Alert"])
     assert len(runner.bounds) * 25 <= 115, f"one MVP build ran {len(runner.bounds) * 25} min of rounds: {runner.bounds}"
     assert all(isinstance(o, str) and o for o in outcomes), outcomes
+
+
+def _slow_fill_run(agent_ns, monkeypatch, round_minutes):
+    import time as real_time
+
+    from v140_implement_test import VALID, _fill
+
+    clock = [real_time.time()]
+    monkeypatch.setattr(real_time, "time", lambda: clock[0])
+
+    class SlowRunner(_FakeRunner):
+        timeout_s = agent_ns["GENIE_CODE_TIMEOUT_S"]
+
+        def __init__(self):
+            super().__init__([{"exit": 0, "final": _fill()}] * 12)
+            self.bounds = []
+
+        def run(self, prompt, work_dir, schema=None, label=""):
+            self.bounds.append(self.timeout_s)
+            clock[0] += round_minutes * 60
+            return super().run(prompt, work_dir, schema, label)
+
+    inst = _flow_inspire(agent_ns, [({"status": "failed", "error": "AnalysisException: slow join"}, 11, 100 + n) for n in range(12)])
+    inst.logger = MagicMock()
+    inst._implement_emit = MagicMock(return_value=None)
+    runner = SlowRunner()
+    spec = agent_ns["validate_implement_spec"](VALID)[0]
+    outcome, _job, _fill_out = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, spec, None, "/W/nb",
+                                                                ["result_table", "run_profile"], runner, True)
+    return runner, outcome
+
+
+def test_REQ_1576_the_notebook_build_rounds_share_the_stage_budget_and_end_with_a_named_error(agent_ns, monkeypatch):
+    """REQ-1576: the live MVP build on my-gcp (run 338770915946436, AI009UC001) spent 25+ min in one notebook Genie round and its
+    record stayed "filling" past the walk's 30 min wait; the notebook rounds ran outside the stage and build budgets."""
+    budget = agent_ns["IMPLEMENT_STAGE_BUDGET_S"]
+    runner, outcome = _slow_fill_run(agent_ns, monkeypatch, 30)
+    assert len(runner.bounds) * 30 * 60 <= budget + 30 * 60, f"notebook rounds kept starting past the stage budget: {runner.bounds}"
+    assert runner.bounds[1] <= budget - 30 * 60, f"round 2 must get only the time left: {runner.bounds}"
+    assert outcome["status"] == "failed" and "budget of this MVP build" in outcome["error"], outcome
+
+
+def test_REQ_1576_a_late_notebook_build_shares_the_mvp_build_budget_with_the_stages_after_it(agent_ns, monkeypatch):
+    import time as real_time
+
+    from v140_implement_test import VALID, _fill
+
+    clock = [real_time.time()]
+    monkeypatch.setattr(real_time, "time", lambda: clock[0])
+    inst = _flow_inspire(agent_ns, [({"status": "failed", "error": "boom"}, 11, 101)])
+    inst.logger = MagicMock()
+    inst._implement_emit = MagicMock(return_value=None)
+    runner = _FakeRunner([{"exit": 0, "final": _fill()}] * 3)
+    spec = agent_ns["validate_implement_spec"](VALID)[0]
+    started = clock[0] - agent_ns["IMPLEMENT_BUILD_BUDGET_S"]
+    outcome, _job, _fill_out = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {"_implement_build_started": started},
+                                                                spec, None, "/W/nb", ["result_table", "run_profile"], runner, True)
+    assert not runner.prompts and "budget of this MVP build" in outcome["error"], (runner.prompts, outcome)
+
+
+def test_REQ_1576_a_quick_notebook_build_still_gets_every_round(agent_ns, monkeypatch):
+    runner, outcome = _slow_fill_run(agent_ns, monkeypatch, 1)
+    assert len(runner.bounds) >= agent_ns["IMPLEMENT_MAX_GENIE_ROUNDS"] and "budget of this MVP build" not in str(outcome.get("error")), (runner.bounds, outcome)
+
+
+def test_REQ_1576_a_shortened_last_round_does_not_shrink_the_round_cap_of_the_next_stage(agent_ns, monkeypatch):
+    runner, _outcomes = _build_budget_run(agent_ns, monkeypatch, 25, ["Dashboard", "Genie Agent"])
+    assert len(runner.bounds) == 4 and runner.bounds[2] > runner.bounds[1], f"stage 2 started from the shrunk bound of stage 1: {runner.bounds}"
+
+
+def test_REQ_1576_a_self_repair_attempt_gets_only_the_time_left_of_the_mvp_build(agent_ns, monkeypatch):
+    """REQ-1576: live walk run 715476908412189 (build 299988827251259): the notebook stage stopped at its budget after 44 min, then
+    self-repair attempt 2 started the whole build with a fresh 90 min budget and the build stayed filling for 77 min."""
+    import time as real_time
+
+    from rc16_f_filter_cols_test import make_inspire
+
+    clock = [real_time.time()]
+    monkeypatch.setattr(real_time, "time", lambda: clock[0])
+    monkeypatch.setattr(real_time, "sleep", lambda s: None)
+    inst, starts = make_inspire(agent_ns), []
+
+    def one(target, key, inflight):
+        starts.append(target.get("_implement_build_started"))
+        clock[0] += 50 * 60
+        raise agent_ns["ImplementNotebookFailed"]("the notebook took too long")
+
+    inst.logger = MagicMock()
+    inst._implement_one_locked = one
+    inst._implement_emit = lambda *a, **k: None
+    inst._implement_update = lambda key, **fields: None
+    inst._implement_notebook_undo = lambda uc_id, inflight: None
+    inst._implement_stopped_fields = lambda key, inflight: {}
+    inst._implement_failure_message = lambda error, known: str(error)
+    inst._implement_failed = lambda uc_id, key, message, extra, fields: message
+    inst._implement_repair = lambda uc_id, step, error, message, attempt, history: {"kind": "repair", "why": "retry", "feedback": "x"}
+    inst._implement_repairing = lambda *a, **k: None
+    inst._implement_attempts({"use_case_id": "N01-U01", "spec_json": {"use_case_id": "N01-U01"}}, "N01-U01", (1, "N01-U01", 1))
+    assert len(starts) == 2 and starts[0] and starts[0] == starts[1], f"each attempt restarted the build budget: {starts}"

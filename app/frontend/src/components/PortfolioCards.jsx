@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { PORTFOLIO_GROUPS, portfolioCardAction } from '../lib/reviewFigures';
 import { PlainMessage } from './TechnicalDetails';
+import { afterOpenedRun } from '../lib/openedRunGate';
 
 const STATS_OPEN_KEY = 'inspire_start_stats_open';
 
@@ -14,7 +15,7 @@ export function usePortfolio(apiFetch, inspireDatabase, warehouseId, tick = 0) {
     if (!inspireDatabase || !warehouseId) return undefined;
     let cancelled = false;
     const q = new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId });
-    apiFetch(`/api/inspire/portfolio?${q}`)
+    afterOpenedRun().then(() => (cancelled ? null : apiFetch(`/api/inspire/portfolio?${q}`)))
       .then((data) => { if (!cancelled) setState({ portfolio: data, error: '' }); })
       .catch((err) => { if (!cancelled) setState((prev) => ({ portfolio: prev.portfolio, error: String(err?.message || err) })); });
     return () => { cancelled = true; };

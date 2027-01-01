@@ -910,6 +910,55 @@ def drop_tab_blocks(text: str, genie=None) -> str:
     return tab_blocks(text, lambda block: [])
 
 
+JSON_START = re.compile(r"(?:```[A-Za-z]*[ \t]*\n[ \t]*|(?<![^\s:(]))[\[{]")
+JSON_FENCE_END = re.compile(r"[ \t]*\n?[ \t]*```[ \t]*(?=\n|$)")
+
+
+def json_table(value) -> list:
+    if isinstance(value, dict):
+        done = value.get("statement_response") if isinstance(value.get("statement_response"), dict) else value
+        schema = ((done.get("manifest") or {}).get("schema") or {}) if isinstance(done.get("manifest"), dict) else {}
+        names = [str(c.get("name")) for c in schema.get("columns") or [] if isinstance(c, dict)]
+        data = (done.get("result") or {}).get("data_array") if isinstance(done.get("result"), dict) else None
+        rows = [list(r) for r in data or [] if isinstance(r, list)]
+    elif isinstance(value, list) and value and all(isinstance(r, dict) for r in value):
+        names = [str(k) for k in value[0]]
+        rows = [[r.get(k) for k in value[0]] for r in value]
+    elif isinstance(value, list) and value and all(isinstance(r, list) for r in value):
+        names, rows = [], [list(r) for r in value]
+    else:
+        return []
+    if not rows or not all(isinstance(c, (str, int, float, bool, type(None))) for r in rows for c in r):
+        return []
+    names = names if len(names) == len(rows[0]) else [f"Column {n + 1}" for n in range(len(rows[0]))]
+    cell = lambda v: "" if v is None else str(v).replace("|", "/")
+    return ["| " + " | ".join(names) + " |", "|" + "---|" * len(names)] + ["| " + " | ".join(cell(c) for c in r) + " |" for r in rows]
+
+
+def json_blocks(text: str, shown: bool) -> str:
+    out, at, text = [], 0, str(text or "")
+    while True:
+        found = JSON_START.search(text, at)
+        if not found:
+            break
+        start = found.end() - 1
+        try:
+            value, end = json.JSONDecoder().raw_decode(text, start)
+        except ValueError:
+            out.append(text[at:found.end()])
+            at = found.end()
+            continue
+        table = json_table(value)
+        if not table and not (isinstance(value, dict) and ("statement_response" in value or "manifest" in value)):
+            out.append(text[at:found.end()])
+            at = found.end()
+            continue
+        tail = JSON_FENCE_END.match(text, end) if found.group(0).startswith("```") else None
+        out.append(text[at:found.start()] + ("" if shown else "\n\n" + "\n".join(table) + "\n\n"))
+        at = tail.end() if tail else end
+    return "".join(out) + text[at:]
+
+
 def drop_tables(text: str, genie=None) -> str:
     """The answer's tables that the App would show twice or misaligned. A table whose body rows do not have as many cells as its header is
     never shown. A table that repeats the Genie rows (duplicates_rows) is dropped, because the Genie rows are already its one table. Any
@@ -1009,7 +1058,7 @@ STEP_RELAY = re.compile(r"^[ \t>*_]*(?:Asked Genie\b[*_]*\s*:|Looked at \S+ reco
 
 
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
-    text = plain_words(STEP_RELAY.sub("", str(text or "")).strip())
+    text = plain_words(json_blocks(STEP_RELAY.sub("", str(text or "")).strip(), any(isinstance(g, dict) and g.get("rows") for g in genie or [])).strip())
     text = drop_tables(text if any(isinstance(g, dict) and g.get("rows") for g in genie or []) else tab_blocks(text, tab_rows_table), genie)
     if asks_one(question):
         lines, found = markdown_tables(text)

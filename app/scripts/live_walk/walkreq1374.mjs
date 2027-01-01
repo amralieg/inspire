@@ -14,6 +14,7 @@ export const spec = {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.getByRole('tab', { name: /^Overview/ }).first().click();
     await openDocumentsPanel(page);
+    await page.waitForFunction(() => ['.xlsx', '.pdf', '.pptx'].every((x) => [...document.querySelectorAll('[data-doc-file]')].some((e) => e.dataset.docFile.toLowerCase().endsWith(x))), null, { timeout: 60000 }).catch(() => {});
     const names = await page.locator('[data-doc-file]').evaluateAll((l) => l.map((x) => x.dataset.docFile));
     const files = [];
     for (const k of KINDS) {

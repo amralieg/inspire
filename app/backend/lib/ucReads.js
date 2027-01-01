@@ -528,9 +528,9 @@ const grantLine = (appId, id) => `PATCH /api/2.0/permissions/directories/${id} $
 const statusOf = (folder) => `/api/2.0/workspace/get-status?path=${encodeURIComponent(folder)}`;
 const directoryId = (got) => (got.ok && String(got.data.object_type || '').toUpperCase() === 'DIRECTORY' ? String(got.data.object_id || '') : '');
 
-function ownFolderCall(dbFetch, req, folder, appId) {
+function ownFolderCall(dbFetch, req, folder, appId, anyFolder = false) {
   const token = P.personTokenOf(req);
-  if (!token || !appId || !folder || folder !== ownFolderOf(RP.forwardedPerson(req.headers))) {
+  if (!token || !appId || !folder || (!anyFolder && folder !== ownFolderOf(RP.forwardedPerson(req.headers)))) {
     return { refusal: [`go/inspire did not change ${folder || 'your folder'}: ${!token ? 'no sign-in of yours reached the App' : 'it knows no App to share with'}`, grantLine(appId, '<folder id>')] };
   }
   return { call: (p, options) => answer(dbFetch, req.dbHost, token, p, options).catch((err) => ({ ok: false, status: err.status || 502, data: { message: whyOf(err) } })) };
@@ -550,9 +550,9 @@ async function ownFolderShareable(dbFetch, req, folder, appId) {
 const grantAnswer = (folder, got) => console.log(`output write check: the App's grant on ${folder} answered HTTP ${got.status}`
   + (got.ok ? '' : `: ${redactSecrets(String(got.data.message || got.data.error || got.data.raw || '')).slice(0, 300)}`));
 
-async function shareOwnFolder(dbFetch, req, folder, appId) {
+async function shareOwnFolder(dbFetch, req, folder, appId, anyFolder = false) {
   const grant = (id) => grantLine(appId, id);
-  const { call, refusal } = ownFolderCall(dbFetch, req, folder, appId);
+  const { call, refusal } = ownFolderCall(dbFetch, req, folder, appId, anyFolder);
   if (refusal) return { ok: false, scope: false, details: refusal };
   const failed = (got, details) => ({ ok: false, scope: !got.ok && scopeMissing(got), details });
   const made = await call('/api/2.0/workspace/mkdirs', json('POST', { path: folder }));
@@ -610,6 +610,12 @@ async function ownFolderPreview(dbFetch, req, home, fallback, appId) {
   return { refused: null, folder: fallback, generationPath: workspaceFolderPath(fallback), warnings: [sharedFallbackText(home, fallback, ready.scope)], details: ready.details };
 }
 
+async function repairSharedFolder(dbFetch, req, folder, appId, appToken, plan) {
+  if (plan.refused || !plan.app.verdict) return plan;
+  const done = await shareOwnFolder(dbFetch, req, folder, appId, true);
+  return done.ok ? folderPlan(dbFetch, req, folder, { appToken }) : plan;
+}
+
 async function outputPlan(dbFetch, req, writes, { appToken = '', appId = '', preview = false } = {}) {
   const folders = ((writes && writes.folders) || []).filter(Boolean);
   if (!folders.length) return { refused: null, folder: '', generationPath: '', warnings: [], details: [] };
@@ -623,7 +629,7 @@ async function outputPlan(dbFetch, req, writes, { appToken = '', appId = '', pre
   if (preview) return ownFolderPreview(dbFetch, req, home, folders[0], appId);
   const { plan: own, details, scope } = await ownFolderPlan(dbFetch, req, home, { appToken, appId });
   if (folderScore(own) === 2 || own.refused?.status === 401) return savedIn(own);
-  const shared = await folderPlan(dbFetch, req, folders[0], { appToken });
+  const shared = await repairSharedFolder(dbFetch, req, folders[0], appId, appToken, await folderPlan(dbFetch, req, folders[0], { appToken }));
   if (shared.refused) return own.refused ? planVerdict(shared) : unrunnableOwn(home, scope, details, appId);
   if (folderScore(shared) <= folderScore(own)) return unrunnableOwn(home, scope, details, appId);
   return savedIn(shared, [sharedFallbackText(home, shared.folder, scope)], own.refused ? [own.refused.message] : details);

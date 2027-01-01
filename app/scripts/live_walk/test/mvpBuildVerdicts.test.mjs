@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, builtPage } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage , waitMs, openFeaturesDialog } from '../mvp_build.mjs';
+import { closePermission } from '../walklib.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
 test('verdict199 passes on the real Global shape: column grouping before, none after, build setting all', () => {
@@ -52,8 +53,21 @@ test('the walk picks a use case title, never the Select all header', () => {
   assert.equal(findUseCase(list, 'Store demand').id, 9);
   assert.equal(findUseCase(list, 'all'), undefined);
 });
+test('REQ-331 reads the repair round the Build page shows and what it fixed, and needs the grouping kept', () => {
+  const page = 'Build\nBuilt on attempt 2 of 3. What go/inspire fixed: a query read too much, so Genie rewrites it to aggregate in SQL and read fewer rows\nOpen MVP';
+  const v = verdict331(page, ['payment method'], 'payment_method');
+  assert.equal(v.state, 'PROVEN');
+  assert.match(v.evidence, /fixed "a query read too much/);
+  assert.equal(verdict331(page, ['all'], 'payment_method').state, 'FAIL');
+  assert.equal(verdict331('Build\nBuilt on attempt 1 of 3\nOpen MVP', ['payment method'], 'payment_method').state, 'NOT-TRIGGERED');
+});
 
-import { finishedSessions, useCaseList } from '../walk432.mjs';
+test('REQ-331: --fault adds test_fault: true to the posted build spec and keeps the rest', () => {
+  const sent = JSON.parse(faultBody(JSON.stringify({ session_id: '7', spec: { use_case_id: 'N01-U01' } })));
+  assert.deepEqual(sent, { session_id: '7', spec: { use_case_id: 'N01-U01', test_fault: true } });
+});
+
+import { finishedSessions, useCaseList, firstUseCase } from '../walk432.mjs';
 test('finishedSessions keeps only finished runs, newest first, capped; the session list carries no use case count', () => {
   const body = { sessions: [{ session_id: '3', processing_status: 'running' }, { session_id: '2', processing_status: 'Done' }, { id: '1', processing_status: 'done' }, { processing_status: 'done' }] };
   assert.deepEqual(finishedSessions(body), ['2', '1']);
@@ -77,4 +91,35 @@ test('REQ-288 walks open the built App page listed by /api/app, not a fixed use 
   const src = fs.readFileSync(new URL('../mvpwalk288.mjs', import.meta.url), 'utf8');
   assert.match(src, /appPage\(context/);
   assert.match(src, /ackMvpNotice\(page\)/);
+});
+
+test('REQ-214: the walk takes the first use case the App lists for the session', () => {
+  assert.deepEqual(firstUseCase([{ name: 'x' }, { id: 'AI1UC001', name: 'Detect' }]).id, 'AI1UC001');
+  assert.deepEqual(firstUseCase([]), { id: '', title: '' });
+});
+test('the build wait covers the 46-minute MVP build seen on serverless and a --wait-min still wins', () => {
+  assert.ok(waitMs({}) >= 46 * 60000);
+  assert.equal(waitMs({ 'wait-min': '30' }), 30 * 60000);
+});
+test('closePermission closes the Permission Required dialog that hides the wizard build button', async () => {
+  let open = 1; const clicks = [];
+  const page = { waitForTimeout: async () => {}, locator: (sel) => ({ count: async () => (sel === '[data-permission-dialog]' ? open : 0), last: () => ({ getByRole: (role, o) => ({ first: () => ({ click: async () => { clicks.push([role, String(o.name)]); open -= 1; } }) }) }) }) };
+  assert.equal(await closePermission(page), 1);
+  assert.deepEqual(clicks, [['button', '/^close/i']]);
+  assert.equal(await closePermission(page), 0);
+});
+test('the rebuild phase closes the Permission Required dialog before it opens Add or change features', async () => {
+  let open = 1; const events = [];
+  const dlgLoc = { count: async () => open, last: () => ({ getByRole: () => ({ first: () => ({ click: async () => { open = 0; events.push('close'); } }) }) }), waitFor: async () => {} };
+  const page = { waitForTimeout: async () => {}, getByRole: () => ({ first: () => ({ click: async () => { if (open) throw new Error('permission dialog intercepts pointer events'); events.push('features'); } }) }), locator: (sel) => (sel === '[data-permission-dialog]' ? dlgLoc : { waitFor: async () => {} }) };
+  await openFeaturesDialog(page);
+  assert.deepEqual(events, ['close', 'features']);
+});
+
+import { buildStarter } from '../mvp_build.mjs';
+test('REQ-199: a use case that already has an MVP offers only Open MVP, so the walk starts its build from the detail pane', () => {
+  assert.equal(buildStarter(['Open MVP', 'Strategy Docs', 'More']), 'detail');
+  assert.equal(buildStarter(['Build MVP', 'Strategy Docs']), 'row');
+  assert.equal(buildStarter(['Rebuild MVP', 'Open MVP']), 'row');
+  assert.equal(buildStarter([]), 'detail');
 });

@@ -1,12 +1,12 @@
 // REQ-1542 (option A, REQ-1559 icons): the value wizard shows its side steps and a live value box; the value page shows a big number.
 // Usage: --session <run id with a calculated use case>.
 import { checks, main } from './rowwalk.mjs';
+import { openValueWizard } from './walkpick.mjs';
 export const spec = {
   id: 'REQ-1542', title: 'Value wizard: side steps and a live value box', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page) {
-    await page.getByRole('checkbox', { name: 'Select all', exact: true }).first().check();
-    await page.getByRole('button', { name: /^Calculate value for \d+/ }).click();
+    await openValueWizard(page, page.locator('[data-use-case-row]').first());
     await page.locator('[role=dialog]').waitFor({ state: 'visible', timeout: 30000 });
     await page.waitForTimeout(1500);
   },

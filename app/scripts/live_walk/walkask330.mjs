@@ -16,6 +16,10 @@ export function checkAnswer({ text, headers, rowCells, tables }) {
   return failures;
 }
 
+export function answerProse(text, tableTexts) {
+  return tableTexts.reduce((t, x) => (x ? t.split(x).join('') : t), text);
+}
+
 async function readAnswer(page) {
   return page.evaluate(() => {
     const log = document.querySelector('[role=log][aria-label="Genie conversation"]');
@@ -25,6 +29,7 @@ async function readAnswer(page) {
     const t = tables[tables.length - 1];
     return {
       text: (log || document.body).innerText,
+      tableTexts: tables.map((x) => x.innerText),
       tables: tables.length,
       headers: t ? [...t.querySelectorAll('thead th')].map((h) => h.innerText.trim()) : [],
       rowCells: t ? [...t.querySelectorAll('tbody tr')].map((r) => r.children.length) : [],
@@ -35,6 +40,7 @@ async function readAnswer(page) {
 
 export async function run(argv = process.argv.slice(2)) {
   const a = args(argv);
+  await (await import('./rowwalk.mjs')).resolveFromApp(a, ['mvp-url']);
   if (!a['mvp-url']) throw new Error('--mvp-url required');
   const question = a.question || 'Show the top 5 rows of the main table with every column';
   const res = results(a.out, { walk: 'ask330', mvp: a['mvp-url'] });
@@ -58,7 +64,7 @@ export async function run(argv = process.argv.slice(2)) {
       for (let k = 0; k < 40; k++) { await page.waitForTimeout(3000); const r = await readAnswer(page); if (r.tables >= 1 || /could not|error/i.test(r.last)) break; }
       const ans = await readAnswer(page);
       row.answer = { headers: ans.headers, rowCells: ans.rowCells, tables: ans.tables, last: ans.last };
-      row.failures = checkAnswer(ans);
+      row.failures = checkAnswer({ ...ans, text: answerProse(ans.text, ans.tableTexts) });
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
     row.shot = `shots/REQ-330_${viewport}.png`;
     await page.screenshot({ path: `${a.out}/${row.shot}` }).catch(() => {});

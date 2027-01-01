@@ -260,3 +260,12 @@ test('the installer shared output folder is the same default the Launch page res
   assert.equal(literal[1], DEFAULT_GENERATION_PATH, 'the installer and the backend share one default Generation Path');
   assert.equal(RP.outputFolderOf(DEFAULT_GENERATION_PATH, '/Shared/inspire-ai/dbx_inspire_ai_agent'), '/Shared/demos');
 });
+
+test('a settings-free install whose own folder cannot be shared still runs: the person creates the shared folder and gives the App CAN MANAGE on it, then the run saves there (REQ-1639)', async () => {
+  const folders = { '/Shared': { id: 2, writers: [ME] }, [HOME]: { id: 12, writers: [ME] } };
+  const ws = workspace(folders, { scopeFor: (path, token) => (token === PERSON && ws.model.folders[OWN] && path === `/api/2.0/permissions/directories/${ws.model.folders[OWN].id}` ? 'workspace' : '') });
+  const got = await plan(ws);
+  assert.deepEqual([got.refused, got.folder, got.generationPath], [null, '/Shared/demos', '/Workspace/Shared/demos']);
+  assert.deepEqual(ws.model.grants.map((g) => [g.path, g.token]), [['/Shared/demos', PERSON]]);
+  assert.ok(ws.model.folders['/Shared/demos'].writers.includes(APP_ID));
+});

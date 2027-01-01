@@ -8,7 +8,7 @@ const snap = (page) => page.evaluate(() => {
   return { tiles: panel.querySelectorAll('[data-value-tile]').length, icons: icons.length, color: getComputedStyle(big).color, background: getComputedStyle(document.body).backgroundColor };
 });
 export const spec = {
-  id: 'REQ-1559', title: 'Value page: app icons and theme in light and dark', needs: ['session', 'uc'],
+  id: 'REQ-1559', title: 'Value page: app icons and theme in light and dark', needs: ['session', 'uc', 'uc-id'],
   route: value.route, steps: value.steps,
   async expect(page, a = {}) {
     const c = checks();

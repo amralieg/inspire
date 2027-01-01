@@ -1,7 +1,7 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--app-name APP] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, re, shutil, subprocess, tempfile, time, urllib.parse
+import argparse, json, os, re, secrets, shutil, subprocess, tempfile, time, urllib.parse
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 MAX_LIVE_WALKS = 6
@@ -10,6 +10,10 @@ MAX_LIVE_WALKS = 6
 def live_walks(listed):
     runs = listed.get("runs", []) if isinstance(listed, dict) else (listed or [])
     return sum(1 for r in runs if str(r.get("run_name", "")).startswith("live walk"))
+
+
+def walk_folder(base, name, now=None, nonce=None):
+    return f"{base}/{name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(now))}_{nonce or secrets.token_hex(3)}"
 
 
 def over_cap(profile_listings, cap=MAX_LIVE_WALKS):
@@ -79,7 +83,8 @@ def redispatch_name(report):
     return m.group(1) + chr(ord(m.group(2)) + 1)
 
 
-PLATFORM_FAULT = re.compile(r"INTERNAL_ERROR|CLOUD_FAILURE|CLUSTER_ERROR|\b(?:429|503)\b|TEMPORARILY_UNAVAILABLE|REQUEST_LIMIT_EXCEEDED|cluster\b[^\n]{0,40}\b(?:lost|terminated unexpectedly)", re.I)
+PLATFORM_FAULT = re.compile(r"INTERNAL_ERROR|CLOUD_FAILURE|CLUSTER_ERROR|TEMPORARILY_UNAVAILABLE|REQUEST_LIMIT_EXCEEDED|cluster\b[^\n]{0,40}\b(?:lost|terminated unexpectedly)", re.I)
+PLATFORM_STATUS = re.compile(r"\b(?:429|503)\b")
 TERMINAL_STATES = ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
 
 
@@ -92,7 +97,7 @@ def platform_failure(run):
     td = (run.get("status") or {}).get("termination_details") or {}
     if td.get("type") == "CLIENT_ERROR":
         return False
-    return td.get("type") in ("INTERNAL_ERROR", "CLOUD_FAILURE") or bool(PLATFORM_FAULT.search(f"{td.get('code', '')} {st.get('state_message', '')}"))
+    return td.get("type") in ("INTERNAL_ERROR", "CLOUD_FAILURE") or bool(PLATFORM_STATUS.search(str(td.get("code", "")))) or bool(PLATFORM_FAULT.search(f"{td.get('code', '')} {st.get('state_message', '')}"))
 
 
 def run_walk_bounded(submit, get_run, sleep=time.sleep, poll=30, retries=1):
@@ -105,6 +110,10 @@ def run_walk_bounded(submit, get_run, sleep=time.sleep, poll=30, retries=1):
                 continue
             return run_id, run
         sleep(poll)
+
+
+def exit_status(run):
+    return 0 if (run.get("state") or {}).get("result_state") == "SUCCESS" else 1
 
 
 def grant_body(app_sp):
@@ -156,7 +165,7 @@ if __name__ == "__main__":
     refused = over_cap(listings, a.max_live_walks)
     if refused:
         raise SystemExit(refused)
-    ws = f"{a.base}/{a.name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
+    ws = walk_folder(a.base, a.name)
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
                    check=True, stdout=subprocess.DEVNULL)
@@ -176,7 +185,7 @@ if __name__ == "__main__":
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
-    a.app_name = app_name_of(a.app, a.app_name)
+    a.app_name = None if "--walk-scope" in a.extra else app_name_of(a.app, a.app_name)
     if a.app_name:
         import base64
         sec = json.loads(subprocess.run(["databricks", "secrets", "get-secret", "inspire_walk", "client_id", "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
@@ -198,5 +207,6 @@ if __name__ == "__main__":
     if a.wait:
         run_id, run = run_walk_bounded(submit, get_run)
         print("RUN", run_id, run.get("state"))
+        raise SystemExit(exit_status(run))
     else:
         submit()

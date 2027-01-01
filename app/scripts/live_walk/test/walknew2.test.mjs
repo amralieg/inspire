@@ -80,7 +80,7 @@ test('REQ-1533: the session must belong to someone else, the case-plan must answ
   const f = { owner: 'a@x.com', me: 'b@x.com', seen: ['POST 200'], dialogs: 1, text: 'x'.repeat(80), alerts: 0 };
   good(W.judge1533, f);
   bad(W.judge1533, { ...f, owner: 'B@x.com' }, 'owned by the walk user'); bad(W.judge1533, { ...f, me: '' }, 'unknown walk user');
-  bad(W.judge1533, { ...f, seen: ['POST 403'] }, '403'); bad(W.judge1533, { ...f, dialogs: 0 }, 'no dialog'); bad(W.judge1533, { ...f, alerts: 1 }, 'error alert');
+  bad(W.judge1533, { ...f, seen: ['POST 403'] }, '403'); bad(W.judge1533, { ...f, dialogs: 0 }, 'no dialog'); bad(W.judge1533, { ...f, seen: [], planShown: false }, 'no plan'); bad(W.judge1533, { ...f, openError: 'Next stayed disabled' }, 'flow stopped'); bad(W.judge1533, { ...f, alerts: 1 }, 'error alert');
 });
 
 test('REQ-1558: deep value named, steps written, no gap over 5 minutes, Monitor names it', () => {
@@ -135,4 +135,18 @@ test('REQ-1591: a non-manager launcher reads the run and may cancel it; managers
 
 test('walknew2 BLOCKED, never PASS, without the inputs that prove the row', async () => {
   for (const req of ['REQ-1485', 'REQ-1573']) assert.match((await STEPS.find((s) => s.req === req).fn({ page: null })).evidence, /^BLOCKED: /, req);
+});
+
+test('REQ-1558: the walk reads the newest finished session that has a deep value row, never the first session', async () => {
+  const { firstSessionWith } = await import('../walk432.mjs');
+  const rows = { 9: [{ step_name: 'Other' }], 8: [{ step_name: 'go/inspire is working on valuing the shortlisted use cases' }], 7: [{ step_name: 'Deep Value' }] };
+  assert.equal(await firstSessionWith(['9', '8', '7'], async (sid) => W.hasDeepValueRow(rows[sid])), '8');
+  assert.equal(await firstSessionWith(['9'], async (sid) => W.hasDeepValueRow(rows[sid])), '');
+});
+
+test('REQ-1572: the use case picker reads the full row attribute data-use-case-id', async () => {
+  const B = await import('../batchlib.mjs');
+  assert.match(B.UC_ROW, /data-use-case-id/);
+  assert.equal(B.ucIdOf(['', 'AI026UC001']), 'AI026UC001');
+  assert.match(B.ucRowOf('AI026UC001'), /data-use-case-id="AI026UC001"/);
 });

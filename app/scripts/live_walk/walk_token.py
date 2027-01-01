@@ -6,6 +6,14 @@ import os, threading
 REFRESH_S = 1800
 
 
+def split_scope(extra):
+    extra = list(extra)
+    if "--walk-scope" not in extra:
+        return "inspire_walk", extra
+    i = extra.index("--walk-scope")
+    return extra[i + 1], extra[:i] + extra[i + 2:]
+
+
 class TokenFile:
     def __init__(self, mint, path, every=REFRESH_S):
         self.mint, self.path, self.every = mint, path, every

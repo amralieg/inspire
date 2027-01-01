@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, mvpPage, runSteps } from './batchlib.mjs';
+import { a, APP, checks, settle, trim, blocked, verdict, appGet, session, reviewPage, useCase, ucRowOf, mvpPage, runSteps } from './batchlib.mjs';
 import { dashFailures, alertFailures, genieFailures, BAD } from './walk634.mjs';
 import { EMPTY_STATE } from './openScreen.mjs';
+import { openValueWizard, waitNextEnabled, VALUE_CTRL } from './walkpick.mjs';
 
 export const STEPS = [];
 const step = (req, fn, o = {}) => STEPS.push({ req, fn, ...o });
@@ -90,15 +91,21 @@ export const judge1485 = (f) => fails((c) => {
 
 export const judge1533 = (f) => fails((c) => {
   c.ok(f.owner && f.me && f.owner.toLowerCase() !== f.me.toLowerCase(), `the session is owned by the walk user (${f.me || 'unknown'}), so the 403 this row guards can never happen`);
+  c.ok(!f.openError, `the Value dialog flow stopped: ${f.openError}`);
   c.ok(f.dialogs > 0, 'the Value dialog did not open');
   c.ok(f.seen.some((x) => x === 'POST 200'), `POST value/case-plan did not answer 200: ${f.seen.join(', ') || 'no request'}`);
   c.ok(!f.seen.some((x) => /POST 40[13]/.test(x)), `case-plan refused: ${f.seen.join(', ')}`);
   c.ok(f.text.trim().length > 60 && f.alerts === 0, 'no plan shown in the dialog or an error alert is shown');
 });
 
+export const DEEP_VALUE_STEP = /Valuing the Shortlisted|Deep Value/i;
+export const hasDeepValueRow = (rows) => (rows || []).some((x) => DEEP_VALUE_STEP.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
+const withDeepValue = async (q, sid) => hasDeepValueRow(((await appGet(APP, `/api/inspire/steps?${q}&session_id=${sid}`)).json || {}).steps);
+const NO_DEEP_SESSION = 'no finished session has a deep value step row (Valuing the Shortlisted Use Cases): run Discover on this install first';
+
 export const judge1558 = (f) => fails((c) => {
   const rows = [...f.rows].filter((x) => x.last_updated).sort((p, q) => Date.parse(p.last_updated) - Date.parse(q.last_updated));
-  const dv = rows.findIndex((x) => /Valuing the Shortlisted|Deep Value/i.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
+  const dv = rows.findIndex((x) => DEEP_VALUE_STEP.test(`${x.step_name} ${x.sub_step_name} ${x.message}`));
   c.ok(dv >= 0, 'no progress step names deep value (Valuing the Shortlisted Use Cases)');
   if (dv >= 0) {
     const tail = rows.slice(dv); let gap = 0;
@@ -227,17 +234,25 @@ step('REQ-1533', async ({ page }) => {
   const me = (await appGet(APP, '/api/me')).json?.person?.username || '';
   const seen = []; page.on('response', (r) => { if (/value\/case-plan/.test(r.url())) seen.push(`${r.request().method()} ${r.status()}`); });
   await reviewPage(page);
-  const uc = await useCase(page);
+  await useCase(page);
   const d = page.locator('[role=dialog]');
-  await page.locator(`[data-row-key="${uc}"]`).first().click({ timeout: 15000 }).catch(() => {});
-  await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 }).catch(() => {});
-  await d.first().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(8000);
-  const f = { owner: a.owner, me, seen, dialogs: await d.count(), text: await d.first().innerText().catch(() => ''), alerts: await d.locator('[role=alert]').count() };
+  let openError = ''; let planShown = false;
+  try {
+    await openValueWizard(page, page.locator('[data-use-case-row]').filter({ has: page.locator(VALUE_CTRL) }).first());
+    await d.first().waitFor({ timeout: 20000 });
+    const next = d.getByRole('button', { name: /^(Next|Continue)$/ }).first();
+    await waitNextEnabled(page, next, 'data', 150000);
+    await next.click();
+    await d.getByRole('checkbox').first().waitFor({ timeout: 90000 });
+    planShown = true;
+  } catch (e) { openError = String(e.message).split('\n')[0].slice(0, 200); }
+  await page.waitForTimeout(3000);
+  const f = { openError, planShown, owner: a.owner, me, seen, dialogs: await d.count(), text: await d.first().innerText().catch(() => ''), alerts: await d.locator('[role=alert]').count() };
   return verdict({ failures: judge1533(f) }, `session owned by ${a.owner}, walk user ${me}: case-plan ${seen.join(', ')}, plan shown`);
 }, API_ONLY);
 
 step('REQ-1558', async ({ page }) => {
-  const sid = await session(); if (!sid) return blocked('no Discover session to read');
+  const sid = await session(withDeepValue); if (!sid) return blocked(NO_DEEP_SESSION);
   const d = (await appGet(APP, '/api/defaults')).json || {};
   const st = await appGet(APP, `/api/inspire/steps?inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(a.warehouse || d.warehouseId || '')}&session_id=${sid}`);
   const rows = (st.json?.steps || []).filter((x) => x.last_updated);
@@ -251,7 +266,7 @@ step('REQ-1571', async ({ page }) => {
   const totals = [];
   for (let i = 0; i < 4; i += 1) {
     await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); if (i) await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('[data-run-value]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 6000);
+    await page.locator('[data-run-value]').first().waitFor({ timeout: 60000 }).catch(() => {}); await page.locator('[data-run-value-state="loading"]').first().waitFor({ state: 'detached', timeout: 60000 }).catch(() => {}); await settle(page, 6000);
     totals.push((await page.locator('[data-run-value]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim());
   }
   return verdict({ failures: judge1571(totals) }, `total ${totalOf(totals[0])} on 4 loads (first plus 3 reloads)`);
@@ -264,8 +279,8 @@ step('REQ-1572', async ({ page }) => {
   const n = Number((/(\d+) reviewed calculations?/i.exec(head) || [])[1] ?? NaN);
   if (!Number.isFinite(n)) return blocked('Review header shows no reviewed-calculations count');
   if (n !== 0) return blocked(`session has ${n} reviewed calculations; this row needs a session with 0`);
-  await page.locator(`[data-row-key="${uc}"]`).first().click({ timeout: 15000 }).catch(() => {});
-  await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click({ timeout: 20000 }).catch(() => {});
+  const btn = page.locator(ucRowOf(uc)).first().getByRole('button', { name: /^(Re)?build MVP/i });
+  await ((await btn.count()) ? btn : page.getByRole('button', { name: /^(Re)?build MVP/i })).first().click({ timeout: 20000 }).catch(() => {});
   const d = page.locator('[role=dialog]').first(); await d.waitFor({ timeout: 20000 }).catch(() => {}); await settle(page, 3000);
   return verdict({ failures: judge1572({ text: await d.innerText().catch(() => '') }) }, 'header 0 reviewed calculations; no Reviewed label in the wizard');
 }, API_ONLY);

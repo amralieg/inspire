@@ -52,3 +52,20 @@ def test_no_progress_step_after_the_stage_ends(agent_ns, monkeypatch):
     agent_ns["DatabricksInspire"]._deep_value_shortlist(worker, use_cases(2))
     time.sleep(0.4)
     assert steps[-1]["status"] == "ended_success", [s["sub_step_name"] for s in steps]
+
+
+def test_stored_rows_name_deep_value_in_step_and_progress(agent_ns, monkeypatch):
+    monkeypatch.setitem(agent_ns, "INSPIRE_PROGRESS_STEP_SECONDS", 0.05)
+    rows = []
+
+    class Writer:
+        def emit_step(self, **kw):
+            rows.append(kw)
+            return kw["step_id"] or len(rows)
+    import time
+    worker = make_inspire(agent_ns, ai_agent=types.SimpleNamespace(_call_ai_query=lambda **kw: (time.sleep(0.15), json.dumps(DEEP))[1]), atomic_writer=Writer())
+    agent_ns["DatabricksInspire"]._deep_value_shortlist(worker, use_cases(4))
+    assert all("valuing the shortlisted use cases" in f"{r['step_name']} {r['message']}".lower() for r in rows)
+    progress = [r for r in rows if r["sub_step_name"].endswith("rogress")]
+    assert len(progress) >= 2 and all("valuing the shortlisted use cases" in r["message"].lower() for r in progress)
+    assert "valued" in progress[-1]["message"] and "of 4" in progress[-1]["message"]
