@@ -224,8 +224,8 @@ export async function run(argv = process.argv.slice(2)) {
         }
         for (let w = 0; w < 40 && wizardLoading(await dlg.innerText().catch(() => '')); w++) await page.waitForTimeout(3000);
         const n = dlg.getByRole('button', { name: /^Next/ });
-        for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
-        if (!(await presentWithin(n, 30, () => page.waitForTimeout(3000)))) break;
+        for (let w = 0; w < 60 && (await closePermission(page), await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+        if (!(await presentWithin(n, 30, async () => { await closePermission(page); await page.waitForTimeout(3000); }))) break;
         const at = (await dlg.locator('li[aria-current="step"]').first().innerText().catch(() => '')).replace(/^\d+\.\s*/, '').trim() || `step ${k + 1}`;
         if (clearOn && !cleared.length && clearOn.test(at)) await clearDetails(at);
         steps.push(at);
