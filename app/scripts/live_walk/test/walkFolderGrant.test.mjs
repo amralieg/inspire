@@ -86,3 +86,14 @@ test('lifecycle.mjs asks the walk SP own folder for discovery output (no default
   assert.match(src, /ownRunFolder\(/);
   assert.doesNotMatch(src, /out: a\.out/);
 });
+test('REQ-1637: a folder under --out-base is made without any permission call (the App folder already gives users CAN MANAGE)', async () => {
+  const calls = [];
+  const reply = (status, body) => ({ ok: status < 300, status, text: async () => JSON.stringify(body) });
+  const fetchImpl = async (url, opts = {}) => { calls.push(`${opts.method || 'GET'} ${new URL(url).pathname}`); return reply(200, {}); };
+  const folder = await ownRunFolder({ host: 'https://ws.example', token: 't', appSp: SP, stamp: 'abc', base: '/Workspace/Shared/inspire-ai/apps/app1', fetchImpl });
+  assert.equal(folder, '/Workspace/Shared/inspire-ai/apps/app1/c98_lifecycle_abc');
+  assert.deepEqual(calls, ['POST /api/2.0/workspace/mkdirs']);
+});
+test('REQ-1637: lifecycle.mjs passes --out-base to ownRunFolder', () => {
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /base: a\['out-base'\]/);
+});

@@ -143,3 +143,10 @@ test('REQ-1558: the walk reads the newest finished session that has a deep value
   assert.equal(await firstSessionWith(['9', '8', '7'], async (sid) => W.hasDeepValueRow(rows[sid])), '8');
   assert.equal(await firstSessionWith(['9'], async (sid) => W.hasDeepValueRow(rows[sid])), '');
 });
+
+test('REQ-1572: the use case picker reads the full row attribute data-use-case-id', async () => {
+  const B = await import('../batchlib.mjs');
+  assert.match(B.UC_ROW, /data-use-case-id/);
+  assert.equal(B.ucIdOf(['', 'AI026UC001']), 'AI026UC001');
+  assert.match(B.ucRowOf('AI026UC001'), /data-use-case-id="AI026UC001"/);
+});
