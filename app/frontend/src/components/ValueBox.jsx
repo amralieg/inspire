@@ -49,13 +49,13 @@ export function boxModel({ yearly = null, summary = null, status = '' } = {}) {
 
 // The amount counts up to a new figure over half a second (no motion when the person asks for less, and none in a hidden tab, where rAF never ticks).
 function useCountUp(target) {
-  const [shown, setShown] = useState(target);
+  const [shown, setShown] = useState(target ?? 0);
   const from = useRef(target);
   useEffect(() => {
     if (from.current === target) return undefined;
     const start = from.current;
     const reduce = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.hidden);
-    if (reduce) { from.current = target; setShown(target); return undefined; }
+    if (reduce || start == null || target == null) { from.current = target; setShown(target ?? 0); return undefined; }
     let raf = 0;
     const t0 = performance.now();
     const tick = (now) => {
@@ -86,7 +86,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const editable = !readOnly && onEdit && m.state !== 'measured';
   const SZ = inset ? ROW_BOX : BOX; // RC7W-W3-02: one size with the score box, tall enough for the Edit strip (RC11K3-K05-02), so it never covers the verb
   const [panel, setPanel] = useState(false);
-  const amount = useCountUp(m.amount ?? 0);
+  const amount = useCountUp(Number.isFinite(m.amount) ? m.amount : null);
   const last = useRef(m.amount);
   const [pulse, setPulse] = useState(false);
   useEffect(() => {
