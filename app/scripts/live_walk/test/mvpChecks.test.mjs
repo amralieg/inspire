@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { walkExitCode, alertRecipient, wizardLoading, presentWithin, mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
+import { walkExitCode, alertRecipient, wizardLoading, presentWithin, checksFromRequirements, mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
 const WARN = 'Notebook: No data yet / Too few usable rows / registry monitoring (0)';
 const BUILT = { summary: '1 of 1 MVP ready / MVP READY WITH WARNINGS', alerts: [], body: `1 of 1 MVP ready / App Running / Dashboard Published / Genie Agent Live / Alert OK / Notebook ready / Job Idle / score 3.6 / ${WARN}` };
 // The pre-fix check: a free-text match anywhere on the page plus a numbers floor.
@@ -200,4 +200,7 @@ test('REQ-214 a wizard Next button that renders late is waited for, not read as 
   let n = 0; const late = { count: async () => (++n > 3 ? 1 : 0) };
   assert.equal(await presentWithin(late, 10), true);
   assert.equal(await presentWithin({ count: async () => 0 }, 3), false);
+});
+test('REQ-214 checklist requirement rows become asks with met as done', () => {
+  assert.deepEqual(checksFromRequirements([{ ask: 'a chart', state: 'met' }, { ask: 'a filter', state: 'not_met' }]), [{ ask: 'a chart', done: true }, { ask: 'a filter', done: false }]);
 });
