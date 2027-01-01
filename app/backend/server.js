@@ -2640,6 +2640,7 @@ const SCOPE_PROBE_CEILING = 5000;
 // C65-CLS5K (REQ-793): live, a 500-table LIMIT 0 statement took 3.4 s and a 50-table one 1.1-2.8 s, so 5,000 tables are 10 statements per reader, not 100
 // that queue on a warehouse the wizard's listings and Classify also use. A refused chunk is bisected down to its tables as before.
 const SCOPE_PROBE_CHUNK = 500;
+const SCOPE_PROBE_SINGLES = 64; // a refused chunk this small is probed table by table in one wave, not halved level by level (each level is a warehouse round)
 const SCOPE_PROBE_PARALLEL = 12; // a 5,000-table scope is 10 statements: one wave per reader
 const UNCHECKED_SCOPE = { status: 403, request: 'person', permissions: [], unreadable: [] };
 // SEC-02 (c23): the check fails closed for a launch as well as for a session. A launch with no sign-in token of the person, a scope that cannot be
@@ -2708,6 +2709,8 @@ async function probeScopeTables(req, person, warehouseId, tables) {
         notChecked = true;
       } else if (chunk.length === 1) {
         lost.push(chunk[0]);
+      } else if (chunk.length <= SCOPE_PROBE_SINGLES) {
+        await Promise.all(chunk.map((table) => probe([table])));
       } else {
         const half = Math.ceil(chunk.length / 2);
         await Promise.all([probe(chunk.slice(0, half)), probe(chunk.slice(half))]);
@@ -2836,12 +2839,13 @@ function tableInScope(table, scope) {
 // scope listing and a probe of every scope table on the warehouse (a busy warehouse made the Build wizard's reads time out). A refusal is never kept.
 const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
+const sessionScopes = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
   const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${opts.unprobed ? 'unprobed|' : ''}${opts.withinScope ? 'in-scope|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
-  if (key && !hidden && forwardedTokenOf(req)) {
+  if (key && !hidden) {
     if (sessionAllowed.size > 2000) sessionAllowed.clear();
     sessionAllowed.set(key, Date.now() + SESSION_ALLOW_MS);
   }
@@ -2972,7 +2976,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
   let unprobed = false;
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
-  if (isInt64Id(sid) && parsed && warehouseId) {
+  const scopeKey = `${inspireDatabase}|${warehouseId}|${sid}`;
+  const kept = sessionScopes.get(scopeKey);
+  if (kept && kept.until > Date.now()) scope = kept.scope;
+  else if (isInt64Id(sid) && parsed && warehouseId) {
     const statement = `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsed.catalog}\`.\`${parsed.schema}\`.\`__inspire_session\` WHERE session_id = ${sid} LIMIT 1`;
     // C75-VALUETOTALS-403: the scope is read as the App, then as the person, as /api/inspire/session reads it. A read that fails with both throws
     // (503 busy / 500) and is never read as an empty scope: an empty scope refused a person who can open the session (403 on value/totals, no table named).
@@ -2992,6 +2999,10 @@ async function sessionHidden(req, sessionId, { tables, withinScope } = {}) {
     // C89-MISSINGTABLE-500: a fresh database has no __inspire_session yet, so the session has no scope to hide: the same empty scope as a run with no row.
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
+    if (scope) {
+      if (sessionScopes.size > 2000) sessionScopes.clear();
+      sessionScopes.set(scopeKey, { scope, until: Date.now() + SESSION_ALLOW_MS });
+    }
   }
   return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession, unprobed, withinScope }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
@@ -4518,9 +4529,11 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_session\``;
 
     let sql;
+    let pendingRead = null;
     if (session_id) {
       if (await refuseHiddenSession(req, res, session_id)) return;
       sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${session_id} LIMIT 1`;
+      pendingRead = readPendingArtifacts(req, warehouse_id, table, session_id);
     } else {
       // Get the latest completed session this person may see (SEC-02 F4): the newest ones are checked in order.
       const latest = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id,
@@ -4549,7 +4562,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
       results = { ...cleaned, executive_summary: executiveSummaryOf(cleaned) };
     }
 
-    const pending_artifacts = await readPendingArtifacts(req, warehouse_id, table, rows[0].session_id);
+    const pending_artifacts = await (pendingRead || readPendingArtifacts(req, warehouse_id, table, rows[0].session_id));
     res.json({
       results,
       found: true,
@@ -4931,7 +4944,7 @@ if (fs.existsSync(STATIC_DIR)) {
 // Pre-warm SP token BEFORE listening so the first request already has a valid token.
 const PORT = process.env.PORT || 8080;
 
-module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, selfCheckModelAccess, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
+module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, selfCheckModelAccess, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); sessionScopes.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
 
 if (require.main === module) (async () => {
   redactCrashes();
