@@ -65,6 +65,11 @@ export function buildFailedFor(before, now, failedMs, graceMs = FAIL_GRACE_MS) {
   if (!now || !/fail|vibe_not_met/.test(now.status) || !(now.version > (before?.version ?? -1))) return false;
   return failedMs >= graceMs;
 }
+export async function groupingIdsAfterLoading(dlg, sleep, tries = 40) {
+  for (let w = 0; w < tries && (wizardLoading(await dlg.innerText().catch(() => '')) || await dlg.locator('[data-scope-profile="loading"]').count()); w++) await sleep(3000);
+  const g = dlg.locator('[data-grouping-choice]');
+  return await g.count() ? g.evaluateAll((rows) => rows.map((r) => ({ id: r.dataset.groupingChoice, rec: r.hasAttribute('data-recommended') || !!r.querySelector('[data-recommended]') }))) : [];
+}
 export function pickGrouping(ids, asked) {
   return (asked && ids.find((x) => x.id === asked)) || ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(','));
 }
@@ -223,13 +228,11 @@ export async function run(argv = process.argv.slice(2)) {
         }
         const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
         if (await gone.count()) await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {});
-        const g = dlg.locator('[data-grouping-choice]');
-        if (await g.count() && !chosen.startsWith('@picked:')) {
-          const ids = await g.evaluateAll((rows) => rows.map((r) => ({ id: r.dataset.groupingChoice, rec: r.hasAttribute('data-recommended') || !!r.querySelector('[data-recommended]') })));
+        const ids = await groupingIdsAfterLoading(dlg, (ms) => page.waitForTimeout(ms));
+        if (ids.length && !chosen.startsWith('@picked:')) {
           const pick = pickGrouping(ids, a.grouping);
           if (pick) { await dlg.locator(`[data-grouping-choice="${pick.id}"] input`).first().check(); chosen = `@picked:${pick.id}`; await page.waitForTimeout(1000); }
         }
-        for (let w = 0; w < 40 && wizardLoading(await dlg.innerText().catch(() => '')); w++) await page.waitForTimeout(3000);
         const n = dlg.getByRole('button', { name: /^Next/ });
         for (let w = 0; w < 60 && (await closePermission(page), await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
         if (!(await presentWithin(n, 30, async () => { await closePermission(page); await page.waitForTimeout(3000); }))) break;

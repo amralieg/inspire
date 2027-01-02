@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage , waitMs, buildFailedFor, openFeaturesDialog } from '../mvp_build.mjs';
+import { verdict199, verdict329, isNewBuild, buildMark, groupBySetting, groupingMode, pickGrouping, useCaseTitle, findUseCase, verdict331, faultBody, builtPage , waitMs, groupingIdsAfterLoading, buildFailedFor, openFeaturesDialog } from '../mvp_build.mjs';
 import { closePermission } from '../walklib.mjs';
 
 const row = (dflt) => ({ asset_status: JSON.stringify({ settings: [{ name: 'group_by', source: 'widget', default: dflt }] }) });
@@ -130,4 +130,25 @@ test('a failed build record is not final until it has stayed failed for the grac
   assert.equal(buildFailedFor(before, failed, 300000, 300000), true);
   assert.equal(buildFailedFor(before, buildMark({ latest: { spec_version: 3, implement_run_id: 2, status: 'building' } }), 999999, 300000), false);
   assert.equal(buildFailedFor(before, buildMark({ latest: { spec_version: 2, implement_run_id: 1, status: 'failed' } }), 999999, 300000), false);
+});
+function fakeDialog(loadingPolls) {
+  let polls = 0;
+  const loading = () => polls < loadingPolls;
+  return {
+    innerText: async () => { polls += 1; return '' },
+    locator: (sel) => sel === '[data-scope-profile="loading"]'
+      ? { count: async () => (loading() ? 1 : 0) }
+      : { count: async () => 1, evaluateAll: async (fn) => fn((loading() ? ['all'] : ['all', 'channel']).map((id) => ({ dataset: { groupingChoice: id }, hasAttribute: () => false, querySelector: () => null }))) },
+  };
+}
+test('the wizard grouping list is read only after the grouping profile finished loading', async () => {
+  const slept = [];
+  const ids = await groupingIdsAfterLoading(fakeDialog(3), async (ms) => { slept.push(ms); });
+  assert.deepEqual(ids.map((x) => x.id), ['all', 'channel']);
+  assert.ok(slept.length >= 2);
+  assert.equal(pickGrouping(ids, 'channel').id, 'channel');
+});
+test('a grouping profile that never finishes loading stops after the cap and lists what the wizard shows', async () => {
+  const ids = await groupingIdsAfterLoading(fakeDialog(999), async () => {}, 5);
+  assert.deepEqual(ids.map((x) => x.id), ['all']);
 });

@@ -3,6 +3,11 @@
 // Own file; the walk token reaches the built App the same way it reaches the Inspire App.
 import { args, launch, openContext, settle, results, mark, since, ackMvpNotice } from './walklib.mjs';
 
+export const ANSWER_POLLS = 100;
+export function answerDone(ans, same) {
+  return /could not|error/i.test(ans.last) || (ans.text.trim().length > 0 && same >= (ans.tables >= 1 ? 1 : 3));
+}
+
 export const SCREENS = ['desktop', 'laptop'];
 
 // Pure check over what the page shows (a node test can drive it): the answer region's text, header texts, row cell counts, table count.
@@ -61,7 +66,7 @@ export async function run(argv = process.argv.slice(2)) {
       const input = page.locator('aside[aria-label="Ask Genie"] input').first();
       await input.fill(question);
       await page.getByRole('button', { name: 'Send' }).click();
-      for (let k = 0; k < 40; k++) { await page.waitForTimeout(3000); const r = await readAnswer(page); if (r.tables >= 1 || /could not|error/i.test(r.last)) break; }
+      for (let k = 0, same = 0, prev = null; k < ANSWER_POLLS; k++) { await page.waitForTimeout(3000); const r = await readAnswer(page); same = prev !== null && prev === r.text ? same + 1 : 0; prev = r.text; if (answerDone(r, same)) break; }
       const ans = await readAnswer(page);
       row.answer = { headers: ans.headers, rowCells: ans.rowCells, tables: ans.tables, last: ans.last };
       row.failures = checkAnswer({ ...ans, text: answerProse(ans.text, ans.tableTexts) });
