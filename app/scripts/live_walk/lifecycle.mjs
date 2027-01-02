@@ -4,10 +4,11 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { valueAnswers, chainOutputs, walkAlertEmail, STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, vibeInPlace, uninstallSpec, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { valueAnswers, chainOutputs, walkAlertEmail, STEPS, TABLES_STEP, appUninstallVerdict, tablesVerdict, tablesPath, finalCutVerdict, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, appServedVerdict, vibeInPlace, uninstallSpec, genieVerdict, valueVerdict, docsVerdict, dashboardVerdict, chainVerdict, buildFailureDetail, buildCancelled, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
 import { currentToken } from './walkToken.mjs';
+import { walkSqlExecutor } from './walkSql.mjs';
 import { recordSession } from './recordSession.mjs';
-import { ownRunFolder, fixtureSchema } from './fixture.mjs';
+import { ownRunFolder, fixtureSchema, fixtureTables } from './fixture.mjs';
 import { runStatesOf } from './walk1469States.mjs';
 
 const a = args();
@@ -34,7 +35,8 @@ const submit = async (spec, more = {}) => (ctx.appSubmitted = true, followLaunch
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const lost = authLost(r); if (lost) throw new Error(lost); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s.body; if (buildCancelled(s.body)) throw new Error(`${what} was cancelled (REQ-231: no build is cancelled in the walk): ${buildFailureDetail(s.body)}`); if (s.st === 'failed') throw new Error(`${what} failed: ${buildFailureDetail(s.body)}`); return built(s.st) && s.ver >= minVer ? s : null; }); } catch (e) { throw /^timed out/.test(e.message) ? new Error(timeoutDetail(what, last)) : e; } };
-const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const st = runStatesOf(r.json); return { r, bad: st.some((x) => /^(FAILED|TIMEDOUT|CANCELED)/.test(x)) || !r.ok, seen: st.includes('SUCCESS') }; };
+const jobsBad = (j) => (j.bad ? [`a job run failed (status ${j.r.status}, runs ${j.st.join(',') || 'none'})`] : []);
+const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const st = runStatesOf(r.json); return { r, st, bad: st.some((x) => /^(FAILED|TIMEDOUT|CANCELED)/.test(x)) || !r.ok, seen: st.includes('SUCCESS') }; };
 
 const handlers = {
   async 'L01-install'() {
@@ -47,7 +49,7 @@ const handlers = {
     return { failures: f, asserted: ['health', 'wizardSkipped', 'assetHash'], detail: `agent ${d.json.agentVersion} assets ${hashes.join(',')}` };
   },
   async 'L02-discovery'() {
-    if (!ctx.db && a['fixture-catalog']) ctx.db = await fixtureSchema({ catalog: a['fixture-catalog'], stamp: Date.now().toString(36) });
+    if (!ctx.db && a['fixture-catalog']) { ctx.db = await fixtureSchema({ catalog: a['fixture-catalog'], stamp: Date.now().toString(36) }); if (!ctx.tables.length && ctx.wh) ctx.tables = await fixtureTables({ schema: ctx.db, exec: walkSqlExecutor({ warehouse: ctx.wh }) }); }
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
     ctx.outFolder = ctx.outFolder || await ownRunFolder({ appSp: a['app-sp'], base: a['out-base'], stamp: Date.now().toString(36) });
     const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: ctx.outFolder, warehouse: ctx.wh })), (p) => api('GET', p));
@@ -96,7 +98,7 @@ const handlers = {
     const s = await waitBuilt('vibe build', ctx.version + 1);
     const j = await jobsOk();
     const asked = JSON.stringify(s.body).includes('Risk');
-    const f = [...(s.ver > ctx.version ? [] : [`version did not advance (${ctx.version} -> ${s.ver})`]), ...(j.bad ? ['a job run failed'] : []), ...(asked ? [] : ['the vibe is not on the built version'])];
+    const f = [...(s.ver > ctx.version ? [] : [`version did not advance (${ctx.version} -> ${s.ver})`]), ...jobsBad(j), ...(asked ? [] : ['the vibe is not on the built version'])];
     ctx.version = s.ver;
     return { failures: f, asserted: ['versionAdvanced', 'jobsSucceeded', 'featureAsked'], detail: `version ${s.ver}` };
   },
@@ -120,7 +122,7 @@ const handlers = {
     const s = await waitBuilt('genie build', ctx.version + 1); ctx.version = s.ver;
     const j = await jobsOk();
     const u = await api('GET', `/api/inspire/implement/usecase-assets?${dbq()}`);
-    return { failures: [...(j.bad ? ['a job run failed'] : []), ...genieVerdict(u.json, ctx.uc)], asserted: ['genieBuilt', 'jobsSucceeded'], detail: `version ${s.ver}` };
+    return { failures: [...jobsBad(j), ...genieVerdict(u.json, ctx.uc)], asserted: ['genieBuilt', 'jobsSucceeded'], detail: `version ${s.ver}` };
   },
   async 'L06b-value'() {
     const r = await api('POST', `/api/inspire/value/estimate?${dbq()}`, { table: ctx.tables[0] || '', answers: valueAnswers() });
@@ -132,7 +134,7 @@ const handlers = {
     const s = await waitBuilt('dashboard build', ctx.version + 1); ctx.version = s.ver;
     const j = await jobsOk();
     const u = await api('GET', `/api/inspire/implement/usecase-assets?${dbq()}`);
-    return { failures: [...(j.bad ? ['a job run failed'] : []), ...dashboardVerdict(u.json, ctx.uc)], asserted: ['dashboardBuilt', 'alertAsked', 'jobsSucceeded'], detail: `version ${s.ver}` };
+    return { failures: [...jobsBad(j), ...dashboardVerdict(u.json, ctx.uc)], asserted: ['dashboardBuilt', 'alertAsked', 'jobsSucceeded'], detail: `version ${s.ver}` };
   },
   async 'L07-uninstall'() {
     const r = await submit(uninstallSpec(specOf()));
@@ -155,7 +157,7 @@ const res = results(out, { walk: 'lifecycle', tables: ctx.tables, database: ctx.
 // --smoke: only the read-only install check runs (health, defaults, assets); every later step is NOT-RUN. Proves the job, token and App reach; starts no run and builds nothing.
 const smokeOnly = (r) => (r.id === STEPS[0].id ? r : { ...r, rag: 'NOT-RUN', cause: '--smoke' });
 const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntries(STEPS.slice(1).map((s) => [s.id, async () => ({ asserted: s.asserts })])) }, ctx)).map(smokeOnly) : await runPlan(STEPS, handlers, ctx, { cleanup });
-const tablesRow = a.smoke ? null : { ...TABLES_STEP, ...tablesVerdict((await api('GET', `/api/inspire/implement/tables?${dbq()}`)).json) };
+const tablesRow = a.smoke ? null : { ...TABLES_STEP, ...tablesVerdict((await api('GET', tablesPath(ctx.tables, ctx.wh))).json) };
 const uninstallAll = async () => {
   const ids = ctx.ucs || [];
   const planOf = async () => (await api('POST', `/api/inspire/implement/uninstall-plan?${dbq()}`, { use_case_ids: ids })).json;

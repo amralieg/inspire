@@ -87,9 +87,9 @@ def app_name(tag):
     return "inspire-rc" + m.group(1) if m else "inspire-" + re.sub(r"[^a-z0-9]", "", tag.lower())
 
 
-def plan(tag, cfg, installer="install_release.py", release="release", assets="assets"):
+def plan(tag, cfg, installer="install_release.py", release="release", assets="assets", build_profile=PROFILES[0]):
     app = app_name(tag)
-    steps = [{"kind": "build", "profile": PROFILES[0], "row": "-", "argv": [t for c in build_cmds(tag, assets, release) for t in (*c, "&&")][:-1]}]
+    steps = [{"kind": "build", "profile": build_profile, "row": "-", "argv": [t for c in build_cmds(tag, assets, release, build_profile) for t in (*c, "&&")][:-1]}]
     for p in PROFILES:
         steps.append({"kind": "install", "profile": p, "row": "-", "argv": [
             "python3", installer, "--profile", p, "--release", release, "--folder", f"/Users/{{user}}/inspire-{app}", "--app", app, "--warehouse", "{warehouse}", "--catalog", "{catalog}"]})
@@ -140,9 +140,9 @@ def wait_run(run_id, profile, runner, sleep, interval=60, cap=5400):
         sleep(interval)
 
 
-def build(tag, assets, release, runner=subprocess.run, sleep=time.sleep):
+def build(tag, assets, release, runner=subprocess.run, sleep=time.sleep, profile=PROFILES[0]):
     vals = {}
-    for argv in build_cmds(tag, assets, release):
+    for argv in build_cmds(tag, assets, release, profile):
         env = dict(os.environ)
         while "=" in argv[0]:
             k, v = argv[0].split("=", 1)
@@ -154,7 +154,7 @@ def build(tag, assets, release, runner=subprocess.run, sleep=time.sleep):
         m = re.search(r"^RUN (\S+) (\S+)", done.stdout, re.M)
         if m:
             vals = {"build_run": m.group(1), "build_folder": m.group(2)}
-            err = wait_run(m.group(1), PROFILES[0], runner, sleep) if "submit" in argv else ""
+            err = wait_run(m.group(1), profile, runner, sleep) if "submit" in argv else ""
             if err:
                 return False, err
     return True, ""
@@ -339,9 +339,10 @@ def main(argv=None, runner=subprocess.run):
     ap.add_argument("--release", help="built release dir; built from --tag when absent")
     ap.add_argument("--out", default="rc_e2e_out")
     ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--build-profile", default=PROFILES[0], choices=PROFILES)
     a = ap.parse_args(argv)
     cfg = json.loads(pathlib.Path(a.config).read_text()) if a.config else {}
-    steps = plan(a.tag, cfg, a.installer, a.release or "release")
+    steps = plan(a.tag, cfg, a.installer, a.release or "release", build_profile=a.build_profile)
     rows = [s["row"] for s in steps if s["kind"] == "walk"]
     covered = len([r for r in scope_rows() if r in rows or WALKS[r] == FULL_E2E])
     if a.dry_run:
@@ -361,12 +362,12 @@ def main(argv=None, runner=subprocess.run):
     out.mkdir(parents=True, exist_ok=True)
     if not a.release:
         a.release = str(out / "release")
-        ok, log = build(a.tag, str(out / "assets"), a.release)
+        ok, log = build(a.tag, str(out / "assets"), a.release, profile=a.build_profile)
         (out / "build.log").write_text(log)
         if not ok:
             print("build\tmy-aws\t-\tFAIL")
             return 1
-        steps = plan(a.tag, cfg, a.installer, a.release)
+        steps = plan(a.tag, cfg, a.installer, a.release, build_profile=a.build_profile)
     def profile_steps(p):
         table = []
         for kind in ("install", "health"):

@@ -97,3 +97,15 @@ test('REQ-1637: a folder under --out-base is made without any permission call (t
 test('REQ-1637: lifecycle.mjs passes --out-base to ownRunFolder', () => {
   assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /base: a\['out-base'\]/);
 });
+test('REQ-1637: fixtureTables creates both source tables through the walk SQL executor and stops red on a refusal', async () => {
+  const { fixtureTables } = await import('../fixture.mjs');
+  const sent = [];
+  const exec = { sql: async (statement) => { sent.push(statement); return { state: 'SUCCEEDED', rows: [], error: '' }; } };
+  assert.deepEqual(await fixtureTables({ schema: 'c.s', exec }), ['c.s.orders', 'c.s.order_items']);
+  assert.equal(sent.length, 2); assert.match(sent[0], /^CREATE OR REPLACE TABLE c\.s\.orders /);
+  await assert.rejects(fixtureTables({ schema: 'c.s', exec: { sql: async () => ({ state: 'FAILED', rows: [], error: 'no' }) } }), /could not make its source tables.*FAILED/);
+  assert.doesNotMatch(readFileSync(new URL('../fixture.mjs', import.meta.url), 'utf8'), /sql\/statements/);
+});
+test('REQ-1637: lifecycle.mjs makes its own source tables when --fixture-catalog is given without --tables', () => {
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /fixtureTables\(/);
+});

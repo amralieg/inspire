@@ -254,14 +254,14 @@ step('REQ-1598', async () => {
 
 const needleOf = (name) => { const s = String(name); return [s, s.replace(/&/g, '&amp;'), s.replace(/&/g, '&amp;').replace(/</g, '&lt;')]; };
 export const zipText = (file) => { const r = spawnSync('python3', ['-I', '-c', 'import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\nprint("".join(z.read(n).decode("utf8","ignore") for n in z.namelist() if n.endswith(".xml")))', file], { encoding: 'utf8', maxBuffer: 1 << 28 }); return r.status === 0 ? r.stdout : ''; };
+export const ucNamesOf = (body) => { const r = body?.results || body || {}; const list = Array.isArray(r) ? r : r.usecases || r.use_cases || r.useCases || (Array.isArray(r.domains) ? r.domains.flatMap((d) => d?.use_cases || []) : []); return list.map((u) => u?.Name || u?.name || u?.use_case || u?.title).filter(Boolean); };
 step('REQ-1601', async ({ page, vp }) => {
   const c = checks(); const sid = a.session; if (!sid || !a['newer-session']) return blocked('--session (the run on screen) and --newer-session (a newer run with other use cases) are both required');
   const d = (await appGet(APP, '/api/defaults')).json || {};
   const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}`;
-  const shown = (await appGet(APP, `/api/inspire/results?${q}&session_id=${sid}`)).json?.results || {};
-  const ucNames = (shown.use_cases || shown.useCases || []).map((u) => u.Name || u.name).filter(Boolean);
-  const other = a['newer-session'] ? (await appGet(APP, `/api/inspire/results?${q}&session_id=${a['newer-session']}`)).json?.results || {} : {};
-  const otherNames = (other.use_cases || other.useCases || []).map((u) => u.Name || u.name).filter(Boolean).filter((n) => !ucNames.includes(n));
+  const namesOf = async (id) => { const r = ucNamesOf((await appGet(APP, `/api/inspire/results?${q}&session_id=${id}`)).json); return r.length ? r : ucNamesOf((await appGet(APP, `/api/inspire/usecases?${q}&session_id=${id}`)).json); };
+  const ucNames = await namesOf(sid);
+  const otherNames = (a['newer-session'] ? await namesOf(a['newer-session']) : []).filter((n) => !ucNames.includes(n));
   c.ok(ucNames.length > 0, `run ${sid} has no use cases to compare the files with`); c.ok(otherNames.length > 0, `newer run ${a['newer-session']} has no use case that run ${sid} lacks, so the not-the-newest check is empty`);
   await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' }); await page.locator('[data-run-box]').first().waitFor({ timeout: 60000 }).catch(() => {}); await settle(page, 3000);
   const seen = []; const onReq = (r) => { if (/\/api\/inspire\/(results|value\/totals)/.test(r.url())) seen.push(r.url()); }; page.on('request', onReq);
