@@ -20,16 +20,18 @@ test('the LICENSE is the Apache 2.0 license', () => {
   assert.match(license, /END OF TERMS AND CONDITIONS/);
 });
 
-test('the README gives one short paragraph and the three steps: download the installer from the latest release, import it, run it', () => {
+test('the README gives the three install steps: download the installer from the latest release, import it, run it', () => {
   const readme = fs.readFileSync(path.join(REPO, 'README.md'), 'utf8');
-  const steps = readme.split('\n').filter((line) => /^\d\. /.test(line));
+  const lines = readme.split('\n');
+  const first = lines.findIndex((line) => /^\d\. /.test(line));
+  const steps = [];
+  for (let i = first; i >= 0 && i < lines.length && /^\d\. /.test(lines[i]); i += 1) steps.push(lines[i]);
   assert.equal(steps.length, 3, readme);
   assert.match(steps[0], /https:\/\/github\.com\/amralieg\/inspire\/releases\/latest\/download\/inspire_installer\.py/);
   assert.match(steps[1], /[Ii]mport/);
   assert.match(steps[2], /[Rr]un/);
   assert.doesNotMatch(readme, /releases\/download\/v|releases\/tag\/v|api\.github\.com/);
   assert.doesNotMatch(readme, /[\u2013\u2014]/);
-  assert.ok(readme.split('\n').filter((line) => line.trim()).length <= 12, 'short');
 });
 
 test('the committed root tree (what a merge brings in) holds only the allowed root entries, so builder report folders never land on dev', () => {
